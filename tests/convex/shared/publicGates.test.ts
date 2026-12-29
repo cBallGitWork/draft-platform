@@ -94,6 +94,7 @@ beforeEach(async () => {
       "balanceLab/balanceLabRun:run": () => caller.action(api.balanceLab.balanceLabRun.run, { draftSavedAt: now }),
       "draft/draftBoard:inMenu": () => caller.query(api.draft.draftBoard.inMenu, { leagueId }),
       "draft/draftBoard:ofLeague": () => caller.query(api.draft.draftBoard.ofLeague, { leagueId }),
+      "draft/draftBoard:yourPickNow": () => caller.query(api.draft.draftBoard.yourPickNow, { leagueId }),
       "draft/draftLists:mine": () => caller.query(api.draft.draftLists.mine, { leagueId }),
       "draft/draftCommissioner:panel": () => caller.query(api.draft.draftCommissioner.panel, { leagueId }),
       "draft/draftOrder:teamOrder": () => caller.query(api.draft.draftOrder.teamOrder, { leagueId }),
@@ -253,7 +254,7 @@ beforeEach(async () => {
 });
 
 const isNothing = (answer: unknown) =>
-  answer === null || answer === 0 || (Array.isArray(answer) && answer.length === 0);
+  answer === null || answer === 0 || answer === false || (Array.isArray(answer) && answer.length === 0);
 
 /** What the call got: the gate's refusal, nothing, or let in. */
 async function outcomeOf(call: () => Promise<unknown>): Promise<string> {

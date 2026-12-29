@@ -25,6 +25,8 @@ export const nothingNeedsYouWords = "Nothing to do";
  *  2026: FM's "Continue" said nothing), and names where it goes for screen readers. */
 export { setLineupLink as setLineupJob } from "../shared/words";
 export const answerOfferJob = "Answer offer";
+/** While his pick is on the clock in the draft, ahead of every other job (S12.67). */
+export const makePickJob = "Make your pick";
 export const continueLabel = (job: string, place: string) => `${job}, in ${place}`;
 export const signOutWords = "Sign out";
 

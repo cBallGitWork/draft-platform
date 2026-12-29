@@ -6,10 +6,11 @@ import { latestRules } from "../rules/rulesHistory";
 import { leaguePositions } from "../positions/positionTables";
 import { cardLinesIn } from "../positions/playerLines";
 import { leaguePosition, tradedPick } from "../schema";
-import { memberOf } from "../shared/leagueAccess";
+import { memberOf, ownTeamOrNone } from "../shared/leagueAccess";
 import { clubsByCode, playerByCode } from "../football/clubs/players";
+import { picksAtClockStart } from "./draftClock";
 import { pickSecondsOf } from "./draftPickTime";
-import { draftIsOver, draftOf } from "./draftRow";
+import { draftIsOver, draftOf, liveClockOf, turnNow } from "./draftRow";
 import { isOnAutoPick, timeoutCountOf } from "./draftTimeouts";
 
 // The draft room's reads (spec/04, The draft room; #1098), beside the draft's own (draftStart.ts
@@ -102,5 +103,25 @@ export const inMenu = query({
   handler: async (ctx, { leagueId }) => {
     await memberOf(ctx, leagueId);
     return !(await draftIsOver(ctx, leagueId));
+  },
+});
+
+/** Whether the caller's own team's pick is on the clock now, the seconds before its clock starts
+ *  included, for the top bar's "Make your pick" (S12.67). No while the draft is paused, when
+ *  auto-pick picks for him as his clock starts, before the start, once it is over, and for anyone
+ *  who runs no team there: never a refusal, as every page asks it. It takes no minute and reads no
+ *  board. */
+export const yourPickNow = query({
+  args: { leagueId: v.id("leagues") },
+  returns: v.boolean(),
+  handler: async (ctx, { leagueId }) => {
+    const own = await ownTeamOrNone(ctx, leagueId);
+    if (own === null) return false;
+    const draft = await draftOf(ctx, leagueId);
+    if (draft === null) return false;
+    const turn = await turnNow(ctx, draft);
+    if (turn?.team !== own.team._id) return false;
+    const clock = liveClockOf(draft);
+    return clock.paused === undefined && !picksAtClockStart(draft, clock, own.team);
   },
 });
