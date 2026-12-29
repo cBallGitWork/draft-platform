@@ -47,6 +47,10 @@ export const lineupTables = {
      *  left could play it (lineup/lineups.ts `save`; spec/05 `S05.49`, #4203): the slot stays in
      *  the shape, and never switches the auto team on while nobody fits it. Absent when none. */
     savedGaps: v.optional(v.array(v.number())),
+    /** The last shape no preset has that the row stood in before its manager saved over it, as a
+     *  man coming on for one who left can leave it (spec/05 `S05.76`), carried through each save: a
+     *  save back to it, as Undo makes, stands (lineup/lineups.ts `save`; #4296). Absent when none. */
+    subsShape: v.optional(v.array(cellShape)),
     /** Marks the write that left the row as it is, a new one each write (lineup/lineupRows.ts
      *  `writeRowFor`), with the saving tab's own mark first, so a Tactics tab can tell another
      *  tab's save from its own (spec/05 `S05.55`; #2350). Absent from a row not written since. */

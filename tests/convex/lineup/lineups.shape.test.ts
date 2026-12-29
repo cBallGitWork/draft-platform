@@ -71,4 +71,28 @@ describe("a lineup saved (S05.38)", () => {
     expect(await ann.save(benchChanged)).toBe(NEXT);
     expect(await ann.mine(NEXT)).toEqual(saved(benchChanged, NEXT));
   });
+
+  test("S05.76: Undo back to the shape a sub left it in saves after a preset was saved over it (#4296)", async () => {
+    const ann = await as(ANN);
+    await ann.save(FOUR_FOUR_TWO);
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("lineups").collect()).find((each) => each.teamId === annsTeam)!;
+      await ctx.db.patch("lineups", row._id, { starters: SHIFTED.starters.map(({ playerCode, ...cell }) => ({ playerCode, ...heldCell(cell) })) });
+    });
+    expect(await ann.save(FOUR_FOUR_TWO)).toBe(NEXT);
+    expect(await ann.save(SHIFTED)).toBe(NEXT);
+    expect(await ann.mine(NEXT)).toEqual(saved(SHIFTED, NEXT));
+  });
+
+  test("S05.38: a made-up shape the lineup never stood in is still refused after Undo's saves", async () => {
+    const ann = await as(ANN);
+    await ann.save(FOUR_FOUR_TWO);
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("lineups").collect()).find((each) => each.teamId === annsTeam)!;
+      await ctx.db.patch("lineups", row._id, { starters: SHIFTED.starters.map(({ playerCode, ...cell }) => ({ playerCode, ...heldCell(cell) })) });
+    });
+    await ann.save(FOUR_FOUR_TWO);
+    const otherWay: Lineup = { ...FOUR_FOUR_TWO, starters: FOUR_FOUR_TWO.starters.map((starter) => (starter === rightStriker ? { ...starter, lane: "centre" } : starter)) };
+    await expectRefused(ann.save(otherWay), lineupRefusals.notAFormation);
+  });
 });

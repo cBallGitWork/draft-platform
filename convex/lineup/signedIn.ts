@@ -146,5 +146,6 @@ async function lineupAfterArrivals(
     firstLineup: undefined,
     managersEleven: managersElevenOf(row),
     savedGaps: savedGapsIn(row, lineup.starters),
+    subsShape: row.subsShape,
   }));
 }

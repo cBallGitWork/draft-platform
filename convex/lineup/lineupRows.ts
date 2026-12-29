@@ -2,6 +2,8 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { stillKept } from "./lineup";
+import { heldCell, type Cell } from "./pitch";
+import { inLawfulShape, type Preset } from "./presets";
 
 // A team's lineup rows (schema/lineup.ts), read and written: one row a gameweek at most, and the
 // lineup in a gameweek is the newest row from it or before (lineups.ts).
@@ -21,7 +23,7 @@ export function rowInForce(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"t
 /** Every field of a lineup row its writer sets, each one named, so a writer says whether it
  *  keeps, sets or clears each: `undefined` clears it, since a patch removes the field. */
 export type RowFields = Pick<Doc<"lineups">, "starters" | "bench"> & {
-  [Field in "classic" | "instructions" | "keptOutOfPosition" | "firstLineup" | "managersEleven" | "savedGaps"]: Doc<"lineups">[Field] | undefined;
+  [Field in "classic" | "instructions" | "keptOutOfPosition" | "firstLineup" | "managersEleven" | "savedGaps" | "subsShape"]: Doc<"lineups">[Field] | undefined;
 };
 
 /** Of the row's saved gaps (schema/lineup.ts `savedGaps`), those `starters` still name in their
@@ -34,6 +36,20 @@ export function savedGapsIn({ savedGaps }: Pick<Doc<"lineups">, "savedGaps">, st
 /** Who started when the manager last set the row's lineup (schema/lineup.ts `managersEleven`). */
 export const managersElevenOf = ({ managersEleven, starters }: Pick<Doc<"lineups">, "managersEleven" | "starters">): number[] =>
   managersEleven ?? starters.map(({ playerCode }) => playerCode);
+
+/** The shapes a save may stand in though no preset has them: the row's own, and the one a man
+ *  coming on left it in before its manager saved over it (schema/lineup.ts `subsShape`; spec/05
+ *  `S05.76`, #4296), so Undo can go back to it. */
+export const heldShapesOf = (existing: Doc<"lineups"> | null): (readonly Cell[])[] =>
+  [existing?.starters.map(heldCell) ?? [], ...(existing?.subsShape === undefined ? [] : [existing.subsShape])];
+
+/** The row's `subsShape` once a save replaces `existing`: its own shape if none of `presets`, the
+ *  league's in force, has it, else the one it carried. */
+export function subsShapeAfter(existing: Doc<"lineups"> | null, presets: readonly Preset[]): Cell[] | undefined {
+  if (existing === null) return undefined;
+  const cells = existing.starters.map(heldCell);
+  return inLawfulShape(cells, presets, []) ? existing.subsShape : cells;
+}
 
 /** Between a tab's own mark and the rest of a row's `edit`. */
 const EDIT_JOIN = ":";
@@ -88,11 +104,11 @@ export async function storeAutoTeamLineup(
   const managersEleven = existing === null ? undefined : managersElevenOf(existing);
   const savedGaps = existing === null ? undefined : savedGapsIn(existing, lineup.starters);
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, existing, (replacing) => {
-    if (replacing !== null) return { ...lineup, classic: undefined, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: undefined, managersEleven, savedGaps };
+    if (replacing !== null) return { ...lineup, classic: undefined, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: undefined, managersEleven, savedGaps, subsShape: replacing.subsShape };
     // A new row carries the team's instructions on: the auto team only ever touches the lineup
     // (spec/09). Who the row in force kept out of position stays kept while he stands where he
     // was: his one gameweek's grace is used (`S06.7`; #1789).
     const kept = existing === null ? [] : stillKept(existing, lineup.starters);
-    return { ...lineup, classic: undefined, instructions: existing?.instructions, keptOutOfPosition: kept.length > 0 ? kept : undefined, firstLineup: undefined, managersEleven, savedGaps };
+    return { ...lineup, classic: undefined, instructions: existing?.instructions, keptOutOfPosition: kept.length > 0 ? kept : undefined, firstLineup: undefined, managersEleven, savedGaps, subsShape: existing?.subsShape };
   });
 }
