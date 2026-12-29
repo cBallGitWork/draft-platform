@@ -48,7 +48,7 @@ interface Beside {
 
 /** What the match's goals, assists, cards and substitutions show of a man who played and has none of
  *  his own stats sent at full time (`S07.16`): his minutes, from kick-off or coming on to going off,
- *  being sent off or the 90th, his goals, own goals, assists (each a goal names him for, and each the
+ *  being sent off or the 90th and at least 1, his goals, own goals, assists (each a goal names him for, and each the
  *  rules give him), cards, goals let in while he was on and penalties missed. What no event tells
  *  (his tackles, passes, shots, saves) is left out, never a made-up 0. */
 export function toldByEvents(man: Pick<SportmonksMan, "playerId" | "started">, events: readonly SportmonksEvent[], beside: Beside): Record<string, number> {
@@ -60,7 +60,8 @@ export function toldByEvents(man: Pick<SportmonksMan, "playerId" | "started">, e
   const on = man.started ? 0 : minuteOf(his([SM_EVENT_TYPE.substitution]), 0);
   const off = minuteOf([...his([SM_EVENT_TYPE.substitution], (event) => event.relatedPlayerId), ...his(SENT_OFF_TYPES)], FULL_MINUTES);
   return {
-    [MINUTES_STAT]: Math.max(0, off - on),
+    // He played, so never under the first band's 1 minute (`S10.1`): one on at 90+3 is sent as 90.
+    [MINUTES_STAT]: Math.max(1, off - on),
     [GOALS]: his([SM_EVENT_TYPE.goal, SM_EVENT_TYPE.penaltyGoal]).length,
     [OWN_GOALS]: his([SM_EVENT_TYPE.ownGoal]).length,
     [ASSISTS]: his(GOAL_TYPES, (event) => event.relatedPlayerId).length + beside.ruledAssists,

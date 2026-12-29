@@ -4,7 +4,11 @@
 
 import { expect, test } from "vitest";
 import { SM_EVENT_TYPE } from "../../../../convex/football/feed/sportmonksIds";
-import { isWhole, statValue } from "../../../../convex/stats/matchRecords";
+import { gameweekPlay } from "../../../../convex/lineup/autoSubs";
+import type { Cell } from "../../../../convex/lineup/pitch";
+import { CLASSIC_SCORING } from "../../../../convex/scoring/classicScoring";
+import { scoreMatch } from "../../../../convex/scoring/scoring";
+import { isWhole, statsIfWhole, statValue } from "../../../../convex/stats/matchRecords";
 import { mergedHullEverton, withHullEvertonLive, withNoStatsOf } from "../../../support/convex/matchStats.harness";
 import { BELLOUMI, DEWSBURY_HALL, GELHARDT, TZOLAKIS } from "../../../support/convex/teamPoints.harness";
 import { recordedGw6, type Gw6Payloads } from "../../../support/recorded/gw6.payloads";
@@ -13,6 +17,8 @@ import { recordedGw6, type Gw6Payloads } from "../../../support/recorded/gw6.pay
 // Dewsbury-Hall scored at 55' and set up Barry's goal at 68'.
 const CROOKS = 101282; // Hull, started, booked at 13', off at 65'
 const STROUD = 608227; // Hull, on at 64', set up Belloumi's goal
+const LATE_SUB = 631000; // Hull, on at 86'
+const MIDFIELD: Cell = { area: "midfield", lane: "centre" };
 
 /** `players` with none of their stats sent, mapped as the match stands at full time. */
 function workedOutOf(players: readonly number[], payloads: Gw6Payloads = recordedGw6()) {
@@ -38,6 +44,19 @@ test("S07.16: a man who came on is worked out from his coming on, his assist fro
   const recordOf = workedOutOf([BELLOUMI, STROUD]);
   expect(recordOf(BELLOUMI).stats).toMatchObject({ minutes: 26, goals_scored: 1, assists: 0, goals_conceded: 1, total_sub_on: 1 });
   expect(recordOf(STROUD).stats).toMatchObject({ minutes: 26, goals_scored: 0, assists: 1, goals_conceded: 1 });
+});
+
+test.each([
+  ["at 90'", 90, null],
+  ["at 90+3'", 90, 3],
+])("S07.16, S10.1: a man who comes on %s with no stats sent gets 1 minute, his 1 point, and counts as played", (_, minute, extraMinute) => {
+  const payloads = recordedGw6();
+  const cameOn = payloads.match.events!.find(({ type_id, player_id }) => type_id === SM_EVENT_TYPE.substitution && player_id === LATE_SUB)!;
+  Object.assign(cameOn, { minute, extra_minute: extraMinute });
+  const record = workedOutOf([LATE_SUB], payloads)(LATE_SUB);
+  expect(record.stats).toMatchObject({ minutes: 1, goals_scored: 0, assists: 0, goals_conceded: 0 });
+  expect(scoreMatch(statsIfWhole(record), CLASSIC_SCORING, MIDFIELD).total).toBe(1);
+  expect(gameweekPlay([{ finished: true, minutes: statValue(record, "minutes") ?? 0, postponed: false }])).toBe("played");
 });
 
 test("S07.16: a man sent off is on until his red card, which counts", () => {
