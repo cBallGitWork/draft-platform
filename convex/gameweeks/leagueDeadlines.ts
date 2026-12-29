@@ -19,7 +19,10 @@ export function scheduledMatches(ctx: QueryCtx): Promise<ScheduledMatch[]> {
 
 /** The latest gameweek recorded as kicked off, whichever leagues there were then, or null before any:
  *  begun in a league whose own passed deadlines aren't recorded yet, as one made mid-season. */
-export const latestKickedOff = async (ctx: QueryCtx): Promise<number | null> => latestOf([...(await gameweekStartsOf(ctx, await scheduledMatches(ctx))).keys()]);
+export const latestKickedOff = async (ctx: QueryCtx): Promise<number | null> => latestOf(await kickedOffGameweeks(ctx));
+
+/** Every gameweek of the season recorded as kicked off, in no order. */
+export const kickedOffGameweeks = async (ctx: QueryCtx): Promise<number[]> => [...(await gameweekStartsOf(ctx, await scheduledMatches(ctx))).keys()];
 
 /** The league's own deadline for each of the season's gameweeks: the one recorded once it passed
  *  (#150), else the one kept when FPL stopped sending the gameweek (#202), else the one under the rule in force in it. When each begins, for its screens, refusals

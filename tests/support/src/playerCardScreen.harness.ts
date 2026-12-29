@@ -98,6 +98,7 @@ export const SAKA: PlayerCard = {
   oneBookingAway: null,
   matches: [NOT_ARRIVED, PRICED],
   postponed: [],
+  noMatch: [],
   categories: LOG_CATEGORIES,
   // At CAM, then at W, as each match's points.
   lastSeason: { season: 2025, played: { appearances: 34, minutes: 2810, points: [212, 198] } },

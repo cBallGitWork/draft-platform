@@ -10,19 +10,31 @@ type Fixture = PlayerCard["postponed"][number];
 /** How many of his latest priced matches the card's Last 5 shows. */
 const LAST_MATCHES_SHOWN = 5;
 
-/** A row of the game log: a match he was in, or one of his club's postponed with no new date. */
-export type LogRow = (Fixture & { kind: "postponed" }) | (PlayedMatch & { kind: "played"; match: PlayedMatch });
+/** A row of the game log: a match he was in, one of his club's postponed, or a gameweek his club
+ *  had no match in. */
+export type LogRow =
+  | (Fixture & { kind: "postponed" })
+  | (PlayedMatch & { kind: "played"; match: PlayedMatch })
+  | { kind: "noMatch"; gameweek: number };
 
-/** His matches, newest first as the server sends them, with each postponed match put in by its
- *  gameweek above the first match from before it; one with no gameweek left goes last. */
-export function logRowsOf(card: Pick<PlayerCard, "matches" | "postponed">): LogRow[] {
+/** His matches, newest first as the server sends them, with each postponed match and each gameweek
+ *  his club had no match in put in by its gameweek above the first row from before it; a postponed
+ *  one with no gameweek goes last. */
+export function logRowsOf(card: Pick<PlayerCard, "matches" | "postponed" | "noMatch">): LogRow[] {
   const rows: LogRow[] = card.matches.map((match) => ({ ...match, kind: "played", match }));
-  const postponed = card.postponed.toSorted((one, other) => (other.gameweek ?? -Infinity) - (one.gameweek ?? -Infinity));
-  for (const fixture of postponed) {
-    const before = fixture.gameweek === null ? -1 : rows.findIndex((row) => row.gameweek !== null && row.gameweek < fixture.gameweek!);
-    rows.splice(before === -1 ? rows.length : before, 0, { ...fixture, kind: "postponed" });
+  const gaps: LogRow[] = [...card.postponed.map((fixture) => ({ ...fixture, kind: "postponed" as const })), ...card.noMatch.map((gameweek) => ({ kind: "noMatch" as const, gameweek }))];
+  for (const gap of gaps.toSorted((one, other) => (other.gameweek ?? -Infinity) - (one.gameweek ?? -Infinity))) {
+    const before = gap.gameweek === null ? -1 : rows.findIndex((row) => row.gameweek !== null && row.gameweek < gap.gameweek!);
+    rows.splice(before === -1 ? rows.length : before, 0, gap);
   }
   return rows;
+}
+
+/** The row's key in the game log: its match's code, apart for a postponed one, as a match moved to
+ *  a later gameweek has a row there too once he plays it; its gameweek for one with no match. */
+export function logRowKey(row: LogRow) {
+  if (row.kind === "noMatch") return `gw${row.gameweek}`;
+  return row.kind === "postponed" ? `postponed${row.fixtureCode}` : String(row.fixtureCode);
 }
 
 /** The match from his club's side: "LIV (A)"; null when neither side is his club now, as for a

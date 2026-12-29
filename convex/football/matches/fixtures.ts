@@ -94,6 +94,15 @@ export function gameweekFixtures(ctx: QueryCtx, gameweek: number, why: string): 
   );
 }
 
+/** The matches the feed put in `round`, in whichever gameweek, or none, they are now (#4164). */
+export function roundFixtures(ctx: QueryCtx, round: number, why: string): Promise<Doc<"fixtures">[]> {
+  return takeAllOrThrow(
+    ctx.db.query("fixtures").withIndex("by_round_and_droppedAt", (q) => q.eq("round", round).eq("droppedAt", undefined)).filter(premierLeagueOnly),
+    GAMEWEEK_MATCHES_MOST,
+    `More than ${GAMEWEEK_MATCHES_MOST} matches are held for round ${round}, so ${why}`,
+  );
+}
+
 /** Each club's soonest match among `matches` by its kickoff, a postponed one left out. Pure. */
 export function clubsKickoffs(matches: readonly Pick<Doc<"fixtures">, "homeClubCode" | "awayClubCode" | "kickoff">[]): Map<number, number> {
   const soonest = new Map<number, number>();

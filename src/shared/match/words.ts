@@ -118,8 +118,10 @@ export const breakdownMatchParts = ({ home, away, kickoff, score }: NamedMatch):
 };
 /** Under best match, the lower of his double gameweek's two (spec/03; Craig, 6 Nov 2026). */
 export const notCountedWords = "Not counted: best match";
+/** A man or club with no match in a gameweek, short, as a status column or the game log's row says it. */
+export const noMatchWords = "No match";
 /** Where a club has none in the gameweek shown. */
-export const noMatchThisWeekWords = "No match this gameweek";
+export const noMatchThisWeekWords = `${noMatchWords} this gameweek`;
 export const noMatchBreakdownWords = `${noMatchThisWeekWords}.`;
 export const nothingEarnedWords = "No category earned him points.";
 /** Why a category's points are what they are (spec/14, On screen), after its name, with its points

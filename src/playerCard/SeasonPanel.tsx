@@ -10,7 +10,7 @@ import { GuideTerm } from "../ui/GuideTerm";
 import { TERM_ENTRIES } from "../guide/paths";
 import type { PlayedMatch, PlayerCard } from "./seam";
 import { MatchName } from "./MatchName";
-import { opponentOf, opponentWords, type LogRow, logRowsOf, pointsOf, scoreOf } from "./gameLog";
+import { logRowKey, opponentOf, opponentWords, type LogRow, logRowsOf, pointsOf, scoreOf } from "./gameLog";
 import {
   columns,
   figureWords,
@@ -22,6 +22,7 @@ import {
   logViews,
   noFigureWords,
   noMatchesWords,
+  noMatchRowWords,
   notArrivedWords,
   notInLastSeasonWords,
   overriddenWasWords,
@@ -127,7 +128,7 @@ export function Season({
             <ColumnHeads columns={heads} shown={shownHeads} classOf={(column) => cellClasses(column === "opponent")} />
             <tbody>
               {rows.map((row) => (
-                <LogLine key={row.fixtureCode} row={row} card={card} view={view} shown={shown} statColumns={statColumns} selected={selected} select={select} />
+                <LogLine key={logRowKey(row)} row={row} card={card} view={view} shown={shown} statColumns={statColumns} selected={selected} select={select} />
               ))}
             </tbody>
           </table>
@@ -138,7 +139,8 @@ export function Season({
   );
 }
 
-/** One row of the game log: a match, or a postponed one saying so across its figures. */
+/** One row of the game log: a match, or a postponed one or a gameweek with none, saying so
+ *  across its figures. */
 function LogLine({
   row,
   card,
@@ -156,6 +158,7 @@ function LogLine({
   selected: number | null;
   select: (fixtureCode: number) => void;
 }) {
+  if (row.kind === "noMatch") return <NoMatchLine gameweek={row.gameweek} wide={FIXED_RIGHT.length + statColumns.length + 1} />;
   const opponent = opponentWords(row, card.club.code);
   const isSelected = row.kind === "played" && row.fixtureCode === selected;
   return (
@@ -189,6 +192,21 @@ function LogLine({
           <PointsCell match={row.match} shown={shown} />
         </>
       )}
+    </tr>
+  );
+}
+
+/** A gameweek his club had no match in, saying so across its figures (spec/12). */
+function NoMatchLine({ gameweek, wide }: { gameweek: number; wide: number }) {
+  return (
+    <tr className="border-t border-panel-rule lg:h-row">
+      <td className={cellClasses(false)}>{gameweek}</td>
+      <th scope="row" className={`${cellClasses(true)} font-normal text-muted`}>
+        {noFigureWords}
+      </th>
+      <td colSpan={wide} className={`${cellClasses(true)} text-muted`}>
+        {noMatchRowWords}
+      </td>
     </tr>
   );
 }

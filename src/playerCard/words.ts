@@ -5,7 +5,7 @@ import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import { shownPosition } from "../../convex/positions/positionTables";
 import type { FirstRun } from "../myTeam/claims/words";
 import { bottomBidsFirstWords, figureWords, placeWords, SEASON_POINTS_WORDS, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
-import { versusWords } from "../shared/match/words";
+import { noMatchWords, versusWords } from "../shared/match/words";
 import { afterLastMatchWords, gameweekColumn, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
 
 export { bookingsWords, figureWords, flagWords, noFigureWords } from "../shared/words";
@@ -71,6 +71,8 @@ export { notArrivedWords } from "../shared/match/words";
  *  "Postponed: Newcastle". No reason, as no feed gives one (Craig, 12 Nov 2026, on #1496). */
 export const postponedWords = "Postponed";
 export const postponedRowWords = (opponent: string | null) => (opponent === null ? postponedWords : `${postponedWords}: ${opponent}`);
+/** A gameweek his club had no match in, kept as its row. */
+export const noMatchRowWords = noMatchWords;
 /** Before a match's points, the league's override, its reason on hover. */
 export const overriddenWasWords = (was: number | null) => (was === null ? "Overridden" : `Overridden, was ${figureWords(was)}`);
 /** The selected match's breakdown, at the top of the right column: "GW8, LIV (A) 2–1". */

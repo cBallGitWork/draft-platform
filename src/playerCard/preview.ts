@@ -168,6 +168,7 @@ function cardOf(player: PreviewPlayer): PlayerCard {
     matches: matchesOf(player),
     // His club's matches Football's preview has postponed, waiting for a new date (#2466).
     postponed: previewClubPostponed(player.club.code).map(({ fixtureCode, gameweek, kickoff, home, away }) => ({ fixtureCode, gameweek, kickoff, home, away })),
+    noMatch: [],
     categories: logCategories(CARD_SET, cardPricedAt(player), previewLineOf(player.ownPositions)),
     lastSeason: lastSeasonOf(player),
     // His club's next matches in Football's preview, as My team's Squad tab has them.
