@@ -236,6 +236,20 @@ export const previewTrades: TradesSeam = {
     const { seasonPoints, form } = previewSeasonOf(code);
     return { code, seasonPoints, form };
   }),
+  useTickWarnings: (_, toTeamId, ticks) => (toTeamId === null ? undefined : previewTickWarnings(toTeamId, ticks)),
   useReviews: () => toReview,
   useTradeChanges: () => changes,
 };
+
+/** The preview's warnings for the ticks: only a squad pushed past the squad maximum, which the
+ *  server would warn of with the rest (tradeSquads.ts). */
+function previewTickWarnings(toTeamId: Id<"teams">, { gives, gets }: { gives: readonly number[]; gets: readonly number[] }) {
+  const side = (teamId: Id<"teams">, out: readonly number[], into: readonly number[]) => {
+    const team = view.teams.find((each) => each.teamId === teamId);
+    const players = (team?.players.length ?? 0) - out.length + into.length;
+    const maximum = view.squadMaximum;
+    const over = maximum !== null && players > maximum && players > (team?.players.length ?? 0);
+    return { teamId, teamName: team?.teamName ?? "", warnings: over ? [{ kind: "overMaximum" as const, players, maximum }] : [] };
+  };
+  return [side(view.myTeamId, gives, gets), side(toTeamId, gets, gives)];
+}

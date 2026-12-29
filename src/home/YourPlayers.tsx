@@ -14,6 +14,7 @@ import { PanelLink } from "./PanelLink";
 import type { LeagueHome } from "./seam";
 import {
   allFixturesLink,
+  leftLeagueWords,
   statusLineWords,
   listSeparator,
   matchListLabel,
@@ -93,7 +94,8 @@ function Side({ leagueId, fixtureCode, label, men }: { leagueId: Id<"leagues">; 
 
 /** Each of his squad's players out or doubtful, his mark first and the feed's reason where it sends
  *  one (S12.8), then each with no game (S12.61), then each fit man one booking from a ban, with his
- *  bookings (S12.63); a name opens his card. The words beside it say
+ *  bookings (S12.63); one who has left the Premier League has the words for it in place of his mark
+ *  (S12.4, #4502); a name opens his card. The words beside it say
  *  what the mark does, so it is drawn only. */
 export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; news: Yours["squadNews"] }) {
   return (
@@ -105,12 +107,12 @@ export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; ne
           {news.map((player) => (
             <li key={player.playerCode} className="grid min-h-filter grid-cols-squad-news items-center gap-2 border-b border-panel-rule px-3">
               <span aria-hidden="true" className="flex shrink-0 items-center gap-px">
-                <StatusChip flag={player} className="size-3" />
+                {!player.gone && <StatusChip flag={player} className="size-3" />}
               </span>
               <Link to={playerCardPath(leagueId, player.playerCode)} className="inline-flex min-h-tap min-w-0 items-center font-semibold lg:min-h-0">
                 {player.name}
               </Link>
-              <span className="text-soft">{statusLineWords(player)}</span>
+              {player.gone ? <span className="text-event">{leftLeagueWords}</span> : <span className="text-soft">{statusLineWords(player)}</span>}
             </li>
           ))}
         </ul>

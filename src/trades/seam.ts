@@ -13,6 +13,7 @@ import type {
 } from "../../convex/trades/tradeScreen";
 import type { PlayerFigures } from "../../convex/trades/squadFigures";
 import type { TradeToReview } from "../../convex/trades/reviewScreen";
+import type { TeamWarnings } from "../../convex/trades/tradeSquads";
 import type { Change } from "../shared/refusal";
 
 export type { ClosedOffer, FinishedTrade, PlayerFigures, Reviewer, ScreenOffer, ScreenTeam, TradedPlayer, TradesView, TradeToReview };
@@ -57,6 +58,13 @@ export type TradesSeam = {
   useTrades(leagueId: Id<"leagues">): TradesView | undefined;
   /** What a team's players have scored, live (a hook): undefined while they load, or for no team. */
   useSquadFigures(leagueId: Id<"leagues">, teamId: Id<"teams"> | null): readonly PlayerFigures[] | undefined;
+  /** The squad limits each side would break if the ticked players were offered to the team, his
+   *  side first, live (a hook): undefined while they load, or for no team. */
+  useTickWarnings(
+    leagueId: Id<"leagues">,
+    toTeamId: Id<"teams"> | null,
+    ticks: { gives: readonly number[]; gets: readonly number[] },
+  ): TeamWarnings | undefined;
   /** The trades in review the caller reviews, live (a hook): undefined while they load. A
    *  commissioner with no team asks it too. */
   useReviews(leagueId: Id<"leagues">): TradeToReview[] | undefined;

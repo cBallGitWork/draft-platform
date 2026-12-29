@@ -147,6 +147,9 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
     case "playerDrafted":
       // Mail doesn't report each pick (Craig, 4 Nov 2026, on #1091), so its event is filed with no letter.
       throw new Error(`A ${event.kind} event files no letter: Mail doesn't report draft picks`);
+    case "pickUndone":
+      // A manager's own undo tells no one, and the commissioner's sends its own letter (#1458).
+      throw new Error(`A ${event.kind} event files no letter: the commissioner's undo sends its own`);
     case "playerMoved":
       return {
         subject: `${event.playerName} moved to ${event.teamName}`,

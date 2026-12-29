@@ -300,6 +300,7 @@ export const gates: Record<string, Gate> = {
   "trades/tradeReview:takeBack": "manager",
   "trades/squadFigures:ofTeam": "member",
   "trades/tradeScreen:ofMyTeam": "manager",
+  "trades/tradeSquads:ofTicks": "manager",
   "waivers/freeAgents:pickUp": "manager",
   "waivers/waiverClaims:changeDrop": "manager",
   "waivers/waiverClaims:countMine": "managerOrNothing",

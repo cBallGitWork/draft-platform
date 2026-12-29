@@ -11,11 +11,10 @@ import { managerOf, playerOrRefuse, refuse, teamIn } from "../shared/leagueAcces
 import { unmarked } from "../shared/typedText";
 import { positionedIn } from "../positions/playerLines";
 import { placeOf } from "../squads/squadPlace";
-import { squadWarning } from "../squads/squads";
 import { closeOffer, deadlinePassed, endOffer, heldInReview, leagueOffers } from "./tradeClose";
 import { managersOf, playersIn, tradedName, tradeSenderOf, tradeWordsOf } from "./tradeWords";
 import { startReview } from "./tradeReview";
-import { tradeWarnings } from "./tradeSquads";
+import { teamWarnings, tradeWarnings } from "./tradeSquads";
 import { NOTE_MOST, OFFERS_PER_TEAM_MOST } from "./tradeLimits";
 import { samePick } from "../draft/snakeOrder";
 import { checkPicks, checkPicksFree, type TradePicks } from "./tradePicks";
@@ -47,8 +46,6 @@ export const offerRefusals = {
   alreadyOffered: (teamName: string) => `You've already offered ${teamName} this trade.`,
   tooMany: `You have ${OFFERS_PER_TEAM_MOST} offers open, the most a team can: withdraw one before making another.`,
 };
-
-const teamWarnings = v.array(v.object({ teamId: v.id("teams"), teamName: v.string(), warnings: v.array(squadWarning) }));
 
 const offerArgs = {
   leagueId: v.id("leagues"),

@@ -239,6 +239,7 @@ beforeEach(async () => {
       "trades/reviewScreen:toReview": () => caller.query(api.trades.reviewScreen.toReview, { leagueId }),
       "trades/squadFigures:ofTeam": () => caller.query(api.trades.squadFigures.ofTeam, { leagueId, teamId: rows.otherTeam._id }),
       "trades/tradeScreen:ofMyTeam": () => caller.query(api.trades.tradeScreen.ofMyTeam, { leagueId, hour: now }),
+      "trades/tradeSquads:ofTicks": () => caller.query(api.trades.tradeSquads.ofTicks, { leagueId, toTeamId: rows.otherTeam._id, gives: [], gets: [] }),
       "waivers/waiverClaims:countMine": () => caller.query(api.waivers.waiverClaims.countMine, { leagueId }),
       "waivers/waiverClaims:pending": () => caller.query(api.waivers.waiverClaims.pending, { leagueId }),
       "waivers/waiverClock:clockOf": () => caller.query(api.waivers.waiverClock.clockOf, { leagueId, hour: now }),

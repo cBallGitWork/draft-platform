@@ -77,6 +77,10 @@ export async function tradeLeague() {
     /** The offers to and from `email`'s team, open or in review, as the Trades screen reads them now. */
     mine: async (email: string) => (await tradesOf(await actingAs(t, email), leagueId)).offers,
     offers,
+    /** The squad limits `email`'s offer to `toTeamId` of these ticks would warn of, as New offer
+     *  reads them before it is sent (#4514). */
+    ticks: async (email: string, toTeamId: Id<"teams">, gives: number[], gets: number[]) =>
+      (await actingAs(t, email)).query(api.trades.tradeSquads.ofTicks, { leagueId, toTeamId, gives, gets }),
     /** The league's trade rules, in force at once. */
     tradesAre: (trades: TradeRules) => changeEveryRules(t, leagueId, (rules) => ({ ...rules, trades })),
     /** The commissioner changes the trade rules in League settings now: from the next gameweek. */

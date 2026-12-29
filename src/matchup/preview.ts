@@ -250,15 +250,19 @@ function matchupAt(clock: Clock, gameweek: number): Matchup {
     deadline: previewSeason.deadlineOf(gameweek),
     gameNumber: 1,
     games: [{ kind: "team", teamName: opponent }],
-    game: {
-      kind: "scored",
-      team: sides[0],
-      opponent: sides[1],
-      commentary,
-      pointsDelayed: false,
-      version: null,
-      stats: PREVIEW_STAT_COLUMNS,
-    },
+    // A gameweek after the preview's own hasn't begun: who the team meets, and no lineup yet.
+    game:
+      gameweek > previewGameweek
+        ? { kind: "notBegun", opponent: { kind: "team", teamName: opponent, colours: sides[1].kind === "team" ? sides[1].colours : [] } }
+        : {
+            kind: "scored",
+            team: sides[0],
+            opponent: sides[1],
+            commentary,
+            pointsDelayed: false,
+            version: null,
+            stats: PREVIEW_STAT_COLUMNS,
+          },
     mode: previewGameMode,
   };
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { pickOwner } from "../../convex/draft/snakeOrder";
 import { Panel, PanelNote } from "../ui/Panel";
@@ -72,7 +72,7 @@ export function DraftBoard({
   return (
     <Panel title={BOARD_TITLE} aside={aside}>
       <div className="overflow-x-auto">
-        <table className="w-full table-fixed border-collapse">
+        <table className={`w-full table-fixed border-collapse ${BOARD_MIN_WIDTH}`} style={{ [BOARD_TEAMS]: teams } as CSSProperties}>
           <thead>
             <tr className="bg-head text-ground">
               <th scope="col" className="w-12 px-2 text-left font-semibold">
@@ -119,6 +119,12 @@ export function DraftBoard({
     </Panel>
   );
 }
+
+/** The board's least width: the round column (`w-12`) and each team's least (`board-column` in
+ *  src/styles.css), the team count set on the table as `BOARD_TEAMS`. Wider screens share the width
+ *  out as before; narrower, the board slides sideways in its box rather than squeezing a name off (#4522). */
+const BOARD_TEAMS = "--board-teams";
+const BOARD_MIN_WIDTH = "min-w-[calc(var(--spacing)*12+var(--board-teams)*var(--spacing-board-column))]";
 
 /** Who holds `team`'s pick when it was traded, or null when `team` still holds it. An owner no
  *  longer in the draft order is logged and the pick shown as `team`'s, rather than breaking the board. */
@@ -182,9 +188,9 @@ function BoardCell({
   const { name, clubShortName, position } = made.player;
   return (
     <td className={className}>
-      <span className="flex items-center gap-1 truncate font-semibold">
+      <span className="flex items-center gap-1 font-semibold">
         {position !== null && <PositionChip label={position} />}
-        {name}
+        <span className="min-w-0 truncate">{name}</span>
       </span>
       <span className="block text-muted">{pickedWords(clubShortName, slot, made.auto)}</span>
       {viaLine}

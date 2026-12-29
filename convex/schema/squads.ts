@@ -35,6 +35,10 @@ export const squadEvents = [
   /** The team drafted him (spec/04, The picks), whoever made the pick: its manager, the draft or
    *  the commissioner. It files no letter. */
   v.object({ kind: v.literal("playerDrafted"), ...playerOnTeam }),
+  /** The team's draft pick was undone (spec/04, The draft room), by its manager in his 10 seconds or
+   *  by the commissioner: he left the squad, free to pick again. It files no letter: the
+   *  commissioner's undo sends its own. Picks undone before 29 Dec 2026 filed `playerReleased`. */
+  v.object({ kind: v.literal("pickUndone"), ...playerOnTeam }),
   v.object({ kind: v.literal("playerMoved"), ...playerOnTeam, fromTeamId: v.id("teams"), fromTeamName: v.string() }),
   /** The commissioner released him (spec/15): onto waivers (S15.21), or to free agency before the
    *  draft is over. Events filed before 24 Dec 2026 hold no `toWaivers`: each went to free agency. */

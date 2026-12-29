@@ -4,7 +4,7 @@
 import { act, render, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
-import { LiveApp, takeLinkCode } from "../../../src/app/liveApp";
+import { convexAuthKey, LiveApp, takeLinkCode } from "../../../src/app/liveApp";
 
 const CONVEX_URL = "https://happy-otter-123.convex.cloud";
 
@@ -38,8 +38,16 @@ beforeEach(() => {
   window.localStorage.clear();
 });
 
+/** The args of each auth:signIn asked over HTTP, as Convex's HTTP client sends them. */
+type SignInArgs = { params?: { code: string }; refreshToken?: string };
+const signInArgsOf = (init: RequestInit | undefined): SignInArgs => (JSON.parse(String(init?.body)) as { args: SignInArgs[] }).args[0]!;
+/** Convex's HTTP answer to an action. */
+const actionAnswer = (value: unknown) => Response.json({ status: "success", value, logLines: [] });
+
 test("opened from a link, with Convex Auth's real provider, the code is redeemed once", async () => {
-  const sent = fakeConvexSocket();
+  fakeConvexSocket();
+  const asked = vi.fn(async (_url: string, init?: RequestInit) => actionAnswer({ tokens: signInArgsOf(init).params ? NEW_SESSION : null }));
+  vi.stubGlobal("fetch", asked);
   window.history.replaceState(null, "", "/?code=link-code");
 
   render(
@@ -47,21 +55,21 @@ test("opened from a link, with Convex Auth's real provider, the code is redeemed
       <LiveApp linkCode={takeLinkCode()} />
     </StrictMode>,
   );
-  await vi.waitFor(() => expect(sent.some((message) => message.type === "Action")).toBe(true));
+  await vi.waitFor(() => expect(asked).toHaveBeenCalled());
   await act(() => new Promise((resolve) => setTimeout(resolve, SECOND_REDEEM_WAIT_MS)));
 
-  const redeems = sent.filter((message) => message.type === "Action" && message.udfPath === "auth:signIn");
-  expect(redeems.map((message) => message.args)).toEqual([[{ params: { code: "link-code" } }]]);
+  const redeems = asked.mock.calls.map(([, init]) => signInArgsOf(init)).filter((args) => args.params !== undefined);
+  expect(redeems).toEqual([{ params: { code: "link-code" } }]);
 });
 
 /** Where Convex Auth keeps a session's `part` for CONVEX_URL. */
-const authKey = (part: "JWT" | "RefreshToken") => `__convexAuth${part}_${CONVEX_URL.replace(/[^a-zA-Z0-9]/g, "")}`;
+const authKey = (part: "JWT" | "RefreshToken") => convexAuthKey(CONVEX_URL, part);
 /** How long the made-up server takes to say an old session has ended. */
 const RENEWAL_MS = 100;
 const NEW_SESSION = { token: "new-token", refreshToken: "new-refresh" };
 
-/** A Convex that holds only NEW_SESSION: its socket refuses any other token and signs a link's code
- *  in, and asked over HTTP to renew an ended session, as the browser does, it answers with none. */
+/** A Convex that holds only NEW_SESSION: its socket refuses any other token, and over HTTP it signs
+ *  a link's code in and, asked to renew an ended session, as the browser does, answers with none. */
 function convexWhereTheOldSessionEnded(): { renewals: () => number } {
   class FakeWebSocket {
     onopen: ((event: unknown) => void) | null = null;
@@ -79,9 +87,6 @@ function convexWhereTheOldSessionEnded(): { renewals: () => number } {
       if (message.type === "Authenticate" && message.value !== undefined && message.value !== NEW_SESSION.token) {
         this.answer({ type: "AuthError", error: "Token expired", baseVersion: message.baseVersion, authUpdateAttempted: true });
       }
-      if (message.type === "Action" && message.udfPath === "auth:signIn") {
-        this.answer({ type: "ActionResponse", requestId: message.requestId, success: true, result: { tokens: NEW_SESSION }, logLines: [] });
-      }
     }
     // The client waits for a close before it renews a session, and a call still in flight is lost.
     close() {
@@ -89,12 +94,13 @@ function convexWhereTheOldSessionEnded(): { renewals: () => number } {
     }
   }
   vi.stubGlobal("WebSocket", FakeWebSocket);
-  const renew = vi.fn(async () => {
+  const asked = vi.fn(async (_url: string, init?: RequestInit) => {
+    if (signInArgsOf(init).params) return actionAnswer({ tokens: NEW_SESSION });
     await new Promise((resolve) => setTimeout(resolve, RENEWAL_MS));
-    return Response.json({ status: "success", value: { tokens: null }, logLines: [] });
+    return actionAnswer({ tokens: null });
   });
-  vi.stubGlobal("fetch", renew);
-  return { renewals: () => renew.mock.calls.length };
+  vi.stubGlobal("fetch", asked);
+  return { renewals: () => asked.mock.calls.filter(([, init]) => signInArgsOf(init).refreshToken !== undefined).length };
 }
 
 test("a link opened over a session that has ended signs in, and the old one ending never takes the new one with it", async () => {
@@ -113,5 +119,95 @@ test("a link opened over a session that has ended signs in, and the old one endi
   // Long enough for a renewal still out to have come back and wiped it.
   await act(() => new Promise((resolve) => setTimeout(resolve, 2 * RENEWAL_MS)));
   expect(kept()).toEqual([NEW_SESSION.token, NEW_SESSION.refreshToken]);
-  expect(renewals()).toBe(1);
+  // The link is redeemed before the old session is read, so it is never renewed (#4628).
+  expect(renewals()).toBe(0);
+});
+
+/** Bob signed in at work, and the session a link sent to his home email signs in. */
+const WORK_SESSION = { token: "work-token", refreshToken: "work-refresh", email: "bob@work.example.com" };
+const HOME_SESSION = { token: "home-token", refreshToken: "home-refresh", email: "bob@home.example.com" };
+/** Long enough after the link is redeemed for the work session's renewal, out as it was, to land. */
+const LATE_RENEWAL_MS = 150;
+
+/** A server version's timestamp as Convex's socket sends it: a u64, little-endian, in base64. */
+function tsOf(n: number): string {
+  const bytes = new Uint8Array(8);
+  new DataView(bytes.buffer).setBigUint64(0, BigInt(n), true);
+  return btoa(String.fromCharCode(...bytes));
+}
+
+type ClientMessage = Sent & { value?: string; baseVersion?: number; newVersion?: number; modifications?: { type: string; queryId: number; udfPath: string }[] };
+
+/** A Convex that holds both of Bob's sessions: its socket takes either token and answers
+ *  signIn/account:signedInAs for whoever it last took, and over HTTP it signs the link's code in as
+ *  HOME_SESSION, and renews WORK_SESSION late, as a renewal already out when the link was redeemed would. */
+function convexWithBothSessions(): { authenticated: string[] } {
+  const authenticated: string[] = [];
+  class FakeWebSocket {
+    onopen: ((event: unknown) => void) | null = null;
+    onmessage: ((event: { data: string }) => void) | null = null;
+    onclose = null;
+    onerror = null;
+    version = { querySet: 0, identity: 0, ts: 0 };
+    signedInAs = new Set<number>();
+    email: string | null = null;
+    constructor() {
+      setTimeout(() => this.onopen?.({ type: "open" }));
+    }
+    /** Moves the server's version on, answering signedInAs for `queryIds`. */
+    move(next: { querySet?: number; identity?: number }, queryIds: Iterable<number>) {
+      const startVersion = { ...this.version, ts: tsOf(this.version.ts) };
+      this.version = { ...this.version, ...next, ts: this.version.ts + 1 };
+      const account = this.email && { email: this.email, displayName: "Bob", emailsOff: [], isAdmin: false, inLeague: false, leagues: [], switchableLeagueIds: [], currentLeagueId: null };
+      const modifications = [...queryIds].map((queryId) => ({ type: "QueryUpdated", queryId, value: account, logLines: [], journal: null }));
+      const message = { type: "Transition", startVersion, endVersion: { ...this.version, ts: tsOf(this.version.ts) }, modifications };
+      setTimeout(() => this.onmessage?.({ data: JSON.stringify(message) }));
+    }
+    send(data: string) {
+      const message = JSON.parse(data) as ClientMessage;
+      if (message.type === "Authenticate" && message.value !== undefined) {
+        authenticated.push(message.value);
+        this.email = [WORK_SESSION, HOME_SESSION].find((session) => session.token === message.value)?.email ?? null;
+        this.move({ identity: message.baseVersion! + 1 }, this.signedInAs);
+      }
+      if (message.type === "ModifyQuerySet") {
+        const added = (message.modifications ?? []).filter((each) => each.type === "Add" && each.udfPath === "signIn/account:signedInAs");
+        for (const each of added) this.signedInAs.add(each.queryId);
+        this.move({ querySet: message.newVersion! }, added.map((each) => each.queryId));
+      }
+    }
+    close() {}
+  }
+  vi.stubGlobal("WebSocket", FakeWebSocket);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      const args = signInArgsOf(init);
+      if (args.params) return actionAnswer({ tokens: HOME_SESSION });
+      const work = args.refreshToken === WORK_SESSION.refreshToken;
+      if (work) await new Promise((resolve) => setTimeout(resolve, LATE_RENEWAL_MS));
+      return actionAnswer({ tokens: work ? WORK_SESSION : HOME_SESSION });
+    }),
+  );
+  return { authenticated };
+}
+
+test("S13.20 #4628: a link sent to another email, opened while signed in, signs the whole tab in as the link's person, and the old session's renewal never takes it back", async () => {
+  const { authenticated } = convexWithBothSessions();
+  window.localStorage.setItem(authKey("JWT"), WORK_SESSION.token);
+  window.localStorage.setItem(authKey("RefreshToken"), WORK_SESSION.refreshToken);
+  window.history.replaceState(null, "", "/?code=link-code");
+
+  render(
+    <StrictMode>
+      <LiveApp linkCode={takeLinkCode()} />
+    </StrictMode>,
+  );
+  await waitFor(() => expect(document.body.textContent).toContain(HOME_SESSION.email));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 2 * LATE_RENEWAL_MS)));
+
+  expect(authenticated.length).toBeGreaterThan(0);
+  expect(new Set(authenticated)).toEqual(new Set([HOME_SESSION.token]));
+  expect(document.body.textContent).not.toContain(WORK_SESSION.email);
+  expect([window.localStorage.getItem(authKey("JWT")), window.localStorage.getItem(authKey("RefreshToken"))]).toEqual([HOME_SESSION.token, HOME_SESSION.refreshToken]);
 });

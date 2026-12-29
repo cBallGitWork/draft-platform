@@ -18,7 +18,7 @@ import { REVIEW_MS } from "../../convex/trades/tradeLimits";
 import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import { noNumberWords, savedFromWords } from "../rules/words";
 import { afterLastMatchWords } from "../shared/when/words";
-import { AREA_WORDS, atMostWords, BID_ORDER_TITLE, commissionerVetoWords, failedWords, inReviewWords, leagueVoteWords, menuWords, notSetWords, pointsAgainstWords, pointsForWords } from "../shared/words";
+import { AREA_WORDS, atMostWords, BID_ORDER_TITLE, commissionerVetoWords, failedWords, inReviewWords, leagueVoteWords, menuWords, notSetWords, pointsAgainstWords, pointsForWords, stateWords } from "../shared/words";
 import { inUnit, type PickClockUnit } from "./pickClock";
 
 export const SETTINGS_TITLE = "League settings";
@@ -287,7 +287,7 @@ export const draftPicksLabel = "Picks";
 export const draftTeamsLabel = "Teams";
 /** The draft's start once it has begun. */
 export const draftBegunWords = "Started";
-export { DRAFT_OVER_WORD as draftOverWords } from "../shared/words";
+export const draftOverWords = stateWords.over;
 export const draftRoomWords = "Draft room ›";
 export const draftOrderLinkWords = "Draft order ›";
 /** The Trades tab's widget (S08.30). */
