@@ -3,6 +3,7 @@
 
 import { expect, type Page } from "@playwright/test";
 import { STARTER_COUNT } from "../../convex/lineup/lineup";
+import { KEEPER_POSITION } from "../../convex/lineup/pitch";
 import { COMMISSIONER_SQUADS_PATH, MY_TEAM_PATH } from "../../src/frame/menu";
 import { releaseWords, TEAMS_TITLE } from "../../src/squads/words";
 import { pitchLabel, selectionTableLabel, whoseRoleWords } from "../../src/myTeam/tactics/words";
@@ -25,6 +26,19 @@ export async function onTactics(page: Page) {
 export async function starterName(page: Page, nth: number): Promise<string> {
   const label = (await squadTable(page).getByRole("button", { name: ROLE_BUTTON }).nth(nth).getAttribute("aria-label"))!;
   return label.replace(/^[^,]+, /, "").slice(0, -whoseRoleWords("").length);
+}
+
+/** The names of the men on the bench in the squad table who aren't keepers, by the chip each row
+ *  shows: released first, they leave no sub for an outfield slot (`S05.92`). */
+export async function benchOutfieldNames(page: Page): Promise<string[]> {
+  // Past the Bench heading's row, each bench row's name is a button in its row header.
+  const rows = squadTable(page).locator("tbody").nth(1).getByRole("row").filter({ has: page.getByRole("rowheader").getByRole("button") });
+  const names: string[] = [];
+  for (const row of await rows.all()) {
+    if ((await row.getByRole("cell").first().textContent())!.includes(KEEPER_POSITION)) continue;
+    names.push((await row.getByRole("rowheader").getByRole("button").first().textContent())!.trim());
+  }
+  return names;
 }
 
 /** The commissioner, signed in on a page of their own, releases `name` from whichever team holds him

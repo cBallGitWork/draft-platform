@@ -15,7 +15,8 @@ import { matchWords, unabandonedSubject } from "../../../../convex/mail/letterWo
 import { LIVE_WINDOW_MS } from "../../../../convex/football/feed/dueMatches";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../../../convex/shared/time";
 import { annsScoredGame, HULL_SCORER, LEAGUE_KICKOFF, slotOf, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
-import { actingAs, ADMIN, COMMISSIONER } from "../../../support/convex/leagues.harness";
+import { actingAs, ADMIN, ANN, COMMISSIONER } from "../../../support/convex/leagues.harness";
+import { matchAs } from "../../../support/convex/matchPage.harness";
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
 import { fullTimeRead, LIVE_NOW, PL_SHIFT, premierLeagueOn, stubSportmonks, sync, syncs, ticks, TOKEN, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { asHullEverton, LEAGUE_LIVE_READ, liveRead, readLeague, statusOfMatch } from "../../../support/convex/sportmonksLeague.harness";
@@ -268,23 +269,25 @@ describe("a match read as it is played", () => {
     expect(await t.run((ctx) => ctx.db.query("matchStatsStatus").unique())).toMatchObject({ state: "complete", fullTimeAt: fullTime });
   });
 
-  test("S05.7: a match to be replayed loses its first game's points lines, commentary, team stats and the figures the admin set by hand in it", async () => {
+  test("S05.7 S10.13: a match to be replayed loses its first game's points lines, commentary, team stats, line-ups and the figures the admin set by hand in it, so its page names nobody", async () => {
     await runAt("tick", LEAGUE_LIVE_READ, liveRead());
     await runAt("tick", next, liveRead(abandoned));
     const HAND_SET_ASSISTS = 5;
-    // The read gives no team stats, so these stand in for one that did.
+    // The read gives no team stats or team sheets, so these stand in for one that did.
     const side = { shots: 9, shotsOnTarget: 4, possession: 50, corners: 3, yellowCards: 1, redCards: 0 };
     await t.run(async (ctx) => {
       await ctx.db.insert("matchTeamStats", { fixtureCode: HULL_EVERTON, home: side, away: side });
+      await ctx.db.insert("matchTeamSheets", { fixtureCode: HULL_EVERTON, men: [{ playerCode: HULL_SCORER, started: true }] });
       await ctx.db.insert("thresholdStepReads", { fixtureCode: HULL_EVERTON, minute: 58, steps: [{ playerCode: HULL_SCORER, stat: "key_passes", from: 2, to: 3, minutes: 58 }] });
       await ctx.db.insert("matchStatEdits", { fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, stat: "assists", value: HAND_SET_ASSISTS, by: ADMIN, at: next });
     });
-    const tables = ["thresholdStepReads", "matchCommentary", "commentaryChunks", "matchTeamStats", "matchStatEdits"] as const;
+    const tables = ["thresholdStepReads", "matchCommentary", "commentaryChunks", "matchTeamStats", "matchStatEdits", "matchTeamSheets"] as const;
     const leftOf = (table: (typeof tables)[number]) => t.run((ctx) => ctx.db.query(table).collect());
     for (const table of tables) expect(await leftOf(table), table).not.toEqual([]);
 
     const replay = await replayedIn(3);
     for (const table of tables) expect(await leftOf(table), table).toEqual([]);
+    expect((await matchAs(league, ANN))?.men).toEqual([]);
     await runAt("tick", replay + HOUR_MS, liveRead());
     expect((await recordsOf(t)).find(({ playerCode }) => playerCode === HULL_SCORER)?.stats.assists).not.toBe(HAND_SET_ASSISTS);
   });

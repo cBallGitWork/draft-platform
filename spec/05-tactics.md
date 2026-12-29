@@ -295,11 +295,11 @@ and how they score from Craig, 4 Nov 2026.
 - Each instruction shows what it can gain you and what it can cost you in points, read from the
   scoring in force: in the toolbar's two menus before it is picked, and in the Instructions panel
   after. Craig, asked whether to show the cost before you pick one: "Yes, build it" (24 Dec 2026,
-  on #3795); the menus' part is replaced by S05.92's names only. `S05.84`
+  on #3795); the menus' part is replaced by S05.93's names only. `S05.84`
 - What the team instructions score shows once on the Tactics tab, in the Instructions panel. The
   toolbar's two menus stay as the pickers, showing names only, and the open player's panel no
   longer says what each instruction scores him; his own role and its points stay there. Craig,
-  asked whether to show them once, in their own panel: "Yes" (29 Dec 2026, on #4291). `S05.92`
+  asked whether to show them once, in their own panel: "Yes" (29 Dec 2026, on #4291). `S05.93`
 - Two at the back replaces the base values for its keeper and defence slots rather than adding a
   line of its own: a clean sheet is 3 and keeps its 60-minute minimum, every goal conceded is −1,
   and both show on his clean sheet and goals conceded lines (Craig, 9 Nov 2026, on #990). `S05.19`
@@ -565,6 +565,12 @@ From Craig, 1 Nov 2026.
   and your first sub who fits is in it before you leave the page. Dropping a man on the bench
   changes nothing in the eleven, and a gameweek already begun keeps the eleven it locked (Craig,
   24 Dec 2026, on #3784: "just get a sub to take his spot"). `S05.79`
+- A starter the commissioner releases, or moves to another team, is handled as a drop: the first
+  sub comes in at once, picked as auto-subs pick; if no sub fits, the slot stays empty. A man on the
+  bench leaving changes nothing in the eleven, and a gameweek already begun keeps the eleven it
+  locked. The same in a classic league, by its own rule for a valid eleven (Craig, 29 Dec 2026, on
+  #4294: "Yes" to "The commissioner releases one of your starters. Does your first sub come in, as
+  he does after a trade?"). `S05.92`
 
 ## Auto-subs
 

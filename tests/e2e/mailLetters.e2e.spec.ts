@@ -10,6 +10,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { STARTER_COUNT } from "../../convex/lineup/lineup";
 import { pickColoursLetter } from "../../convex/mail/letterWords";
+import { LATEST_LETTERS } from "../../convex/mail/mailLimits";
+import { MINUTE_MS } from "../../convex/shared/time";
 import { convex } from "../../scripts/e2e.mjs";
 import { HOME_PATH, MAIL_PATH, MY_TEAM_TRANSACTIONS_PATH, TRADES_PATH } from "../../src/frame/menu";
 import { mailViewLabel } from "../../src/home/words";
@@ -17,7 +19,7 @@ import { letterLinkWords, LETTERS_TITLE, MAIL_TITLE, mailTabsLabel, openOfferWor
 import { needsYouWords } from "../../src/shared/words";
 import { acceptWords, acceptYesWords, reviewerWords } from "../../src/trades/words";
 import { newDrafted, WAIT_MS } from "../support/e2eSignIn";
-import { commissionerReleases, onTactics, starterName } from "../support/e2eSquads";
+import { benchOutfieldNames, commissionerReleases, onTactics, starterName } from "../support/e2eSquads";
 import { offerFirstPlayers } from "../support/e2eTrades";
 import { bidOnFirstReleased, settleBids, signedInPage } from "../support/e2eWaivers";
 
@@ -27,6 +29,8 @@ import { bidOnFirstReleased, settleBids, signedInPage } from "../support/e2eWaiv
 const OFFER_SUBJECT = /offered .* a trade/;
 const REVIEW_SUBJECT = /Stop the trade between /;
 const WON_BID_SUBJECT = /won the bid for /;
+/** The commissioner's release's letter to the team's manager, "Saka was removed from Tigers". */
+const RELEASED_SUBJECT = / was removed from /;
 /** Asked of every seeded manager, as none has saved his team's colours (S12.33). */
 const PICK_COLOURS = pickColoursLetter("", false).subject;
 /** The deadline letter's, "GW5 locks Sat 2 Jan, 11am": in Needs you only while his eleven has an
@@ -87,7 +91,7 @@ test("BG-206 S16.2 S16.10: a won bid's letter, with nothing to do, opens My team
 });
 
 test("BG-207 S16.3 S16.9 S12.15: Needs you holds the offer, the deadline letter and the colours to pick, never the won bid; Unread holds every unread letter; on Mail and on Home's Mail panel", async ({ browser, request, baseURL }) => {
-  test.slow(); // two people sign in, each through a caught email
+  test.setTimeout(5 * MINUTE_MS); // two people sign in, each through a caught email, and four men are released on Squads
   const league = await newDrafted();
   await convex(["run", "e2e/runJobNow:fileDeadlineLetters", JSON.stringify({ leagueId: league.leagueId })]);
   const [offering, offered] = league.managers;
@@ -95,11 +99,13 @@ test("BG-207 S16.3 S16.9 S12.15: Needs you holds the offer, the deadline letter 
   const page = await signedInPage(browser, request, baseURL!, offered);
   await bidOnFirstReleased(page);
   await settleBids(browser, request, baseURL!, league);
-  // The draft left his eleven whole, so one is released, past the keeper the offer holds: a slot
-  // empty, his lineup needs him.
+  // The draft left his eleven whole, so one is released, past the keeper the offer holds. A sub
+  // takes a released starter's slot (S05.92), so the bench's outfielders go first: a slot empty, his
+  // lineup needs him.
   await onTactics(page);
+  const leaving = [...(await benchOutfieldNames(page)), await starterName(page, STARTER_COUNT - 1)];
   const commissioner = await signedInPage(browser, request, baseURL!, league.commissioner);
-  await commissionerReleases(commissioner, await starterName(page, STARTER_COUNT - 1));
+  for (const name of leaving) await commissionerReleases(commissioner, name);
 
   await page.goto(MAIL_PATH);
   await expect(lettersOn(page).getByRole("button", { name: WON_BID_SUBJECT })).toBeVisible({ timeout: WAIT_MS });
@@ -117,6 +123,6 @@ test("BG-207 S16.3 S16.9 S12.15: Needs you holds the offer, the deadline letter 
   await expect(panel.getByRole("link", { name: PICK_COLOURS })).toBeVisible();
   await expect(panel.getByRole("link", { name: DEADLINE_SUBJECT })).toBeVisible();
   await expect(panel.getByRole("link", { name: WON_BID_SUBJECT })).toHaveCount(0);
-  await panel.getByRole("radiogroup", { name: mailViewLabel }).getByText(new RegExp(`^${unreadWords}`)).click(); // his newest unread, the won bid first
-  for (const subject of [WON_BID_SUBJECT, OFFER_SUBJECT]) await expect(panel.getByRole("link", { name: subject })).toBeVisible();
+  await panel.getByRole("radiogroup", { name: mailViewLabel }).getByText(new RegExp(`^${unreadWords}`)).click(); // his newest unread, the letters saying who was released
+  await expect(panel.getByRole("link", { name: RELEASED_SUBJECT })).toHaveCount(Math.min(leaving.length, LATEST_LETTERS));
 });

@@ -17,8 +17,9 @@ import { customWords } from "./words";
  *  instead, as a saved plan's does, and the formation reads custom. */
 export function onClassicFormation(draft: EditedLineup, classicFormation: ClassicFormation, rules: ReshapeRules, ratingsOf: RatingsOf): EditedLineup {
   const { cells } = classicFormation;
-  const { starters, bench } = reshaped(draft, cells, rules, ratingsOf);
+  const { starters, bench, vacated } = reshaped(draft, cells, rules, ratingsOf);
   return {
+    ...(vacated !== undefined && { vacated }),
     starters: onStandingCells(
       starters.map((starter) => onSetRole(starter, cells.find((slot) => sameCell(slot, starter))!.role, cells, ratingsOf, rules.positionsOf)),
       ratingsOf,

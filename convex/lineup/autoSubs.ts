@@ -9,8 +9,8 @@ import { STARTER_COUNT, type ClassicLineup, type Lineup, type LineupMode, type L
 import { isWorse, standingProblems } from "./standing";
 import { ALL_CELLS, AREAS, byPitchOrder, cellKey, GOALKEEPER_AREA, heldCell, LANES, playsCell, type Area, type Cell, type Lane } from "./pitch";
 import { roleIn, takesRole } from "./roles";
-import { droppedStarter } from "../stars/bestRole";
-import type { RoleStars } from "../stars/starsShape";
+import { droppedStarter } from "../shared/bestRole";
+import type { RoleStars } from "../shared/starsShape";
 import type { PlayerCode } from "../football/clubs/players";
 
 
@@ -154,7 +154,7 @@ export function holdsPositionIn(mode: LineupMode, positions: PlayerPositions, pl
 
 /** The first of `available`, in their order, who can come on for the absentee, and the lineup he
  *  leaves, the absentee on the bench where he sat; undefined if none can legally. Auto-subs pick this
- *  way, and so does a man signed for a starter who can't take his slot (signedIn.ts, `S05.76`). */
+ *  way, and so does a man signed for a starter who can't take his slot (shared/signedIn.ts, `S05.76`). */
 export function firstSubFor(
   lineup: Lineup,
   absentee: Placement,

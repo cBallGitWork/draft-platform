@@ -149,7 +149,7 @@ export function TacticsToolbar({
 
 /** One side's team instruction: only what the formation offers (spec/05, Team instructions; Craig,
  *  6 Nov 2026, on #990), each by its name alone: the Instructions panel says the picked one's points
- *  (`S05.92`). The box is held to about a name's width, so the toolbar stays one row. */
+ *  (`S05.93`). The box is held to about a name's width, so the toolbar stays one row. */
 function InstructionPicker({
   side,
   offered,

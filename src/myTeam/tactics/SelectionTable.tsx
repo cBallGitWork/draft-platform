@@ -6,7 +6,7 @@ import { PositionChip } from "../../ui/PositionChip";
 import { StarRating } from "../../ui/StarRating";
 import { GuideTerm, useTermHover } from "../../ui/GuideTerm";
 import { TERM_ENTRIES } from "../../guide/paths";
-import { starsIn } from "../../../convex/stars/bestRole";
+import { starsIn } from "../../../convex/shared/bestRole";
 import { markOf } from "./focusMarks";
 import { PositionMarks, positionMarksOf } from "./positionMarks";
 import { benchBestRole, landingOf, positionsIn, starts, startersInOrder, type EditedLineup, type RatingsOf, type SquadMember, type Starter } from "./lineupEdits";

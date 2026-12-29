@@ -72,7 +72,7 @@ describe("team instructions", () => {
     expect(box.queryByText(/Boot it/)).toBeNull();
   });
 
-  it("S05.92 names each offered instruction in its menu, leaving its points to the Instructions panel", async () => {
+  it("S05.93 names each offered instruction in its menu, leaving its points to the Instructions panel", async () => {
     await openedPitch();
     expect(options("attacking").find(({ value }) => value === "shootOnSight")!.textContent).toBe("Shoot on sight");
   });

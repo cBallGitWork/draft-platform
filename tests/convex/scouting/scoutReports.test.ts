@@ -8,6 +8,9 @@ import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { addManagers, type TestConvex, ANN, freshLeague } from "../../support/convex/leagues.harness";
 import { holdPlayers, holdSquad, NEXT, SQUAD_CLUB, STARTERS } from "../../support/convex/lineupSquad.harness";
+import { HULL_SCORER } from "../../support/convex/gameweekScores.harness";
+import { pointsOnCard, scorerFreeLeague, scorerWithNoPosition } from "../../support/convex/matchPage.harness";
+import { CENTRE_BACK, played } from "../../support/convex/positionStarts.harness";
 
 // The manager's formation a scout's report is written from (spec/19, The report; #1738): the
 // lineup every other screen reads, through lineups.ts, so a slot whose starter has left the squad
@@ -60,6 +63,22 @@ test("a starter who has left the squad still has his slot and role in the format
   });
   // His slot is listed after those still filled, as lineups.ts gives it in `vacated`.
   expect(slotsOf(await formationLine())).toEqual(slotsOf(expected));
+});
+
+// #4306: the brief prices his matches as his card does, where his starts put him most.
+test("S19.6: a scout's brief on a free agent with no position carries his points where his starts put him, as his card does", async () => {
+  vi.useRealTimers();
+  const league = await scorerFreeLeague();
+  await scorerWithNoPosition(league, played(CENTRE_BACK, CENTRE_BACK));
+  const card = await pointsOnCard(league, HULL_SCORER);
+  expect(card.total).toEqual(expect.any(Number));
+  const scout = await league.t.run((ctx) =>
+    ctx.db.insert("scouts", { leagueId: league.leagueId, teamId: league.annsTeam, playerCode: HULL_SCORER, sentAt: Date.now(), dueAt: Date.now(), state: "out" }),
+  );
+  const brief = await league.t.query(internal.scouting.scoutReports.brief, { scoutId: scout, now: Date.now() });
+  if (brief?.kind !== "brief") throw new Error(`No brief: ${JSON.stringify(brief)}`);
+  expect(brief.prompt).toContain(`Positions: none yet.`);
+  expect(brief.prompt).toContain(`minutes, ${card.total} at CB`);
 });
 
 test("once the season is over, the formation is still the newest lineup's", async () => {

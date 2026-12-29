@@ -56,7 +56,7 @@ describe("a saved lineup", () => {
     const [keeper, ...rest] = FOUR_FOUR_TWO.starters;
     const removed: Lineup = { ...FOUR_FOUR_TWO, starters: [{ ...keeper, role: REMOVED_ROLE }, ...rest] };
     await ann.save(removed);
-    // With no stars, the slot's first: saved as no role, as a dropped starter is (stars/bestRole.ts).
+    // With no stars, the slot's first: saved as no role, as a dropped starter is (shared/bestRole.ts).
     const onFirst: Lineup = { ...FOUR_FOUR_TWO, starters: [keeper, ...rest] };
     expect(await ann.mine(NEXT)).toEqual(saved(onFirst, NEXT));
   });

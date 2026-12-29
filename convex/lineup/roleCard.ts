@@ -11,7 +11,7 @@ import { lastPricedSeason } from "../stats/seasonPoints";
 import { playerRecords, seasonRecords } from "../stats/seasonRecords";
 import { cardSet } from "../playerCard/cardPoints";
 import { cardLinesIn } from "../positions/playerLines";
-import { heldPositionsOf } from "./lineupPlayers";
+import { heldPositionsOf } from "../shared/lineupPlayers";
 import { cellShape } from "./pitchShape";
 import { cardRolesOf, pricedMatch, ROLE_CARD_MATCHES, roleCardShape, type MatchToPrice } from "./roleCardShape";
 

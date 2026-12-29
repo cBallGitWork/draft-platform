@@ -8,7 +8,7 @@
 
 import { byPitchOrder, playsCell, playsOwnPosition, type Cell } from "../../../convex/lineup/pitch";
 import { rolesFor } from "../../../convex/lineup/roles";
-import { bestRoleIn, droppedStarter, starsIn } from "../../../convex/stars/bestRole";
+import { bestRoleIn, droppedStarter, starsIn } from "../../../convex/shared/bestRole";
 import { isOut, onStandingCells, standingIn, startersInOrder, type EditedLineup, type SquadMember, type Starter } from "./lineupEdits";
 import { mostValue } from "../../../convex/shared/matching";
 

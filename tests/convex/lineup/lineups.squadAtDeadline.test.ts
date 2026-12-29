@@ -29,7 +29,7 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
     t.run((ctx) => ctx.db.insert("lineups", { leagueId, teamId: bobsTeam, fromGameweek: NEXT, starters: [], bench: [BOBS] }));
   const lineupOf = (teamId: Id<"teams">, gameweek: number) => t.run((ctx) => lineupInGameweek(ctx, leagueId, teamId, gameweek));
 
-  test("a starter released, one moved and a newcomer assigned after it change only the next gameweek", async () => {
+  test("a starter released, one moved and a newcomer assigned after it change only the next gameweek (S05.92)", async () => {
     await (await as(ANN)).save(FOUR_FOUR_TWO);
     await bobsLineup();
     await passNextDeadline(t);
@@ -41,13 +41,15 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
 
     expect(await lineupOf(annsTeam, NEXT)).toEqual(saved(FOUR_FOUR_TWO, NEXT));
     expect(await lineupOf(bobsTeam, NEXT)).toEqual(saved({ starters: [], bench: [BOBS] }, NEXT));
+    // The next gameweek's eleven, written from it (S05.92): no sub fits the released keeper's slot, so
+    // it stays empty, and the first sub, a midfielder, comes on for the man moved.
     expect(await lineupOf(annsTeam, NEXT + 1)).toEqual({
-      fromGameweek: NEXT,
-      starters: FOUR_FOUR_TWO.starters.filter(({ playerCode }) => playerCode !== released && playerCode !== moved),
-      bench: [...FOUR_FOUR_TWO.bench, FREE_AGENT],
-      leftSquad: [released, moved],
+      fromGameweek: NEXT + 1,
+      starters: [{ playerCode: FIRST_SUB, area: "midfield", lane: "centre" }, ...FOUR_FOUR_TWO.starters.filter(({ playerCode }) => playerCode !== released && playerCode !== moved)],
+      bench: [...FOUR_FOUR_TWO.bench.filter((playerCode) => playerCode !== FIRST_SUB), FREE_AGENT],
+      leftSquad: [released],
       joinedBench: [FREE_AGENT],
-      vacated: FOUR_FOUR_TWO.starters.filter(({ playerCode }) => playerCode === released || playerCode === moved),
+      vacated: FOUR_FOUR_TWO.starters.filter(({ playerCode }) => playerCode === released),
     });
     expect(await lineupOf(bobsTeam, NEXT + 1)).toEqual({ ...saved({ starters: [], bench: [BOBS] }, NEXT), bench: [BOBS, moved], joinedBench: [moved] });
   });

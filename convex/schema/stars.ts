@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { roleStarsShape } from "../stars/starsShape";
+import { roleStarsShape } from "../shared/starsShape";
 import { line, position } from "./positions";
 
 export const starsTables = {

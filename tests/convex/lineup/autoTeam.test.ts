@@ -71,6 +71,19 @@ const startersIn = async (gameweek: number) => (await t.run((ctx) => lineupInGam
 const benchIn = async (gameweek: number) => (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek))).bench;
 const switchOf = () => t.run(async (ctx) => (await ctx.db.get("teams", annsTeam))!.autoTeam ?? null);
 const subjectsTo = async (email: string) => (await lettersTo(t, email)).map((letter) => letter.subject);
+/** The commissioner releases Ann's starter and her saved lineup is put back as it stood, still naming
+ *  him: a slot left empty that a sub can fill. A release hands the slot on itself (`S05.92`), so
+ *  only a lineup a squad change never mended is a man short like this. */
+const releasedUnmended = async (playerCode: number) => {
+  const rowsOf = (ctx: Parameters<Parameters<typeof t.run>[0]>[0]) =>
+    ctx.db.query("lineups").withIndex("by_leagueId_and_teamId_and_fromGameweek", (q) => q.eq("leagueId", leagueId).eq("teamId", annsTeam)).collect();
+  const before = await t.run(rowsOf);
+  await (await squadMoves(t, leagueId, COMMISSIONER)).release(playerCode);
+  await t.run(async (ctx) => {
+    for (const { _id } of await rowsOf(ctx)) await ctx.db.delete("lineups", _id);
+    for (const { _id, _creationTime, ...row } of before) await ctx.db.insert("lineups", row);
+  });
+};
 
 describe("switched on by a person", () => {
   test("an out starter is swapped for the first bench player who fits, and a doubtful one is kept", async () => {
@@ -178,7 +191,7 @@ describe("a gameweek the league doesn't play", () => {
 
   test("mends no illegal lineup, and tells nobody it did", async () => {
     await untick(NEXT);
-    await (await squadMoves(t, leagueId, COMMISSIONER)).release(OUT_MIDFIELDER);
+    await releasedUnmended(OUT_MIDFIELDER);
     await passDeadline();
     expect(await startersIn(NEXT)).toHaveLength(10);
     expect(await subjectsTo(ANN)).not.toContain(autoTeamLetters.fixed(await teamNameOf(), NEXT).subject);
@@ -250,8 +263,8 @@ describe("who may switch it", () => {
 
 describe("an illegal lineup", () => {
   test("switches it on for that gameweek alone: the gap filled, a letter filed, and off again after", async () => {
-    // Released before the deadline, a starter leaves his slot empty: ten starters can't stand.
-    await (await squadMoves(t, leagueId, COMMISSIONER)).release(OUT_MIDFIELDER);
+    // A starter gone with his slot left empty: ten starters can't stand.
+    await releasedUnmended(OUT_MIDFIELDER);
     await passDeadline();
 
     const starters = await startersIn(NEXT);
@@ -294,7 +307,7 @@ describe("an illegal lineup", () => {
     try {
       // Bob's holiday ends after NEXT: his step, run after or before Ann's, still switches it off.
       await (await actingAs(t, BOB)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: bobsTeam, on: true, endsAfter: NEXT });
-      await (await squadMoves(t, leagueId, COMMISSIONER)).release(OUT_MIDFIELDER);
+      await releasedUnmended(OUT_MIDFIELDER);
       await passDeadline();
     } finally {
       filed.mockImplementation(real);

@@ -45,7 +45,7 @@ describe("tap to swap (S12.44)", () => {
     expect(panelOf(SALIBA.name)).toBeNull();
   });
 
-  it("S05.92: his panel leaves what the instructions score to the Instructions panel, and the way to his roles opens his role card", async () => {
+  it("S05.93: his panel leaves what the instructions score to the Instructions panel, and the way to his roles opens his role card", async () => {
     await openedPitch();
     await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
     const panel = within(panelOf(SALIBA.name)!);

@@ -2,9 +2,9 @@
 // starter's role on Tactics, and all three are still there once the page reloads (#1025). His
 // league's deadline then passes and locks the gameweek: Tactics moves on to the next, his lineup
 // carried over and the gameweek locked showing as points. A release while his tab is open shows
-// the Reload bar (#2203). Beside it, a lineup that can't stand at the deadline, ten left by the
-// commissioner's release, is filled by the auto team for that gameweek alone (spec/09, The auto team;
-// #3949). Each league is drafted for its test alone (scripts/e2e.mjs `draftedLeague`), as its
+// the Reload bar (#2203). Beside it, a starter the commissioner releases hands his slot to the first
+// sub at once (S05.92), so the deadline finds eleven and the auto team stays off (spec/09, The auto
+// team; #3949). Each league is drafted for its test alone (scripts/e2e.mjs `draftedLeague`), as its
 // deadline passing would lock the run's league for the tests after it.
 
 import { expect, test, type Page } from "@playwright/test";
@@ -103,7 +103,7 @@ test("S05.36 S05.12 S05.45 S05.25 S12.13: Bob's formation, preset and role hold 
   await expect(pitchStarters(page)).toHaveCount(STARTER_COUNT, { timeout: WAIT_MS });
 });
 
-test("S09.3: a starter released after Bob saved leaves ten, and at the deadline the auto team fills the eleven and switches off again", async ({ page, browser, request, baseURL }) => {
+test("S05.92 S09.3: a starter released after Bob saved hands his slot to the first sub at once, so the deadline finds eleven and Away mode stays off", async ({ page, browser, request, baseURL }) => {
   test.setTimeout(5 * MINUTE_MS); // a league drafted, two sign-ins, a save, a release and a deadline's minute
   const league = await draftedLeague();
   const bob = league.managers[1];
@@ -114,7 +114,7 @@ test("S09.3: a starter released after Bob saved leaves ten, and at the deadline 
   await formationKeys(page).getByRole("radio", { checked: false }).first().locator("..").click();
   await expect(page.getByText(SAVED_START)).toBeVisible({ timeout: WAIT_MS });
 
-  // His first starter, the keeper, released: no sub takes a slot a commissioner's release leaves.
+  // His first starter, the keeper, released: the first sub who fits, his second keeper, takes the slot (S05.92).
   const roles = squadTable(page).getByRole("button", { name: ROLE_BUTTON });
   const name = await starterName(page, 0);
   const commissioner = await freshPage(browser, baseURL!);
@@ -122,16 +122,15 @@ test("S09.3: a starter released after Bob saved leaves ten, and at the deadline 
   await commissionerReleases(commissioner, name);
   await page.reload();
   await expect(squadTable(page)).toBeVisible({ timeout: WAIT_MS });
-  await expect(roles).toHaveCount(STARTER_COUNT - 1, { timeout: WAIT_MS });
+  await expect(squadTable(page).getByRole("button", { name: whoseRoleWords(name) })).toHaveCount(0, { timeout: WAIT_MS });
+  await expect(roles).toHaveCount(STARTER_COUNT);
 
-  // Ten can't stand at the deadline: the auto team, on for that gameweek alone, fills the eleven.
+  // Eleven stand at the deadline, so the auto team is never switched on for it.
   const begun = Number(await convex(["run", "e2e/runJobNow:passNextDeadline", JSON.stringify({ leagueId: league.leagueId })]));
   expect(begun).toBe(gameweek);
   await expect(page.getByText(deadlineHead(gameweek + 1), { exact: true })).toBeVisible({ timeout: MINUTE_MS + WAIT_MS });
   await page.reload();
   await onTactics(page);
   await expect(roles).toHaveCount(STARTER_COUNT);
-  await expect(squadTable(page).getByRole("button", { name: whoseRoleWords(name) })).toHaveCount(0);
-  // Off again: Away mode was on for that gameweek alone.
   await expect(page.getByRole("button", { name: autoTeamStateWords({ on: false, endsAfter: null }), exact: true })).toBeVisible();
 });

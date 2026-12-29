@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { roleName } from "../../../convex/lineup/roles";
 import { REPORT_HEADS } from "../../../convex/scouting/reportParts";
 import { scoutRefusals } from "../../../convex/scouting/scoutWords";
-import { UNSURE, type RoleStars } from "../../../convex/stars/starsShape";
+import { UNSURE, type RoleStars } from "../../../convex/shared/starsShape";
 import { rankLabel, rankOfWords, ROLE_FIT_TITLE } from "../../../src/playerCard/words";
 import { gameModeOf } from "../../../convex/rules/gameMode";
 import { suitsHiddenWords } from "../../../src/shared/words";

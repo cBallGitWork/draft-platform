@@ -6,7 +6,7 @@ import { roleStatsWords } from "../../../shared/words";
 import { PANEL_LIST_ROW } from "../../../ui/Panel";
 import { PositionChips } from "../../../ui/PositionChip";
 import { StarRating } from "../../../ui/StarRating";
-import { starsIn } from "../../../../convex/stars/bestRole";
+import { starsIn } from "../../../../convex/shared/bestRole";
 import { benchBestRole, placeOf, type SquadMember } from "../lineupEdits";
 import type { SeasonOf } from "../SelectionRow";
 import { Figure, StatusLine } from "../../SquadCells";
@@ -34,7 +34,7 @@ type PanelPlace = NonNullable<ReturnType<typeof placeOf>>;
  *  press on a starter's giving him it (`S05.45`), More about roles (his role card), his positions,
  *  the two gameweeks after this one, his Last GW block (S12.44), and what can be done to him: Up and
  *  Down on the bench, and his player card. What the team instructions score is the Instructions
- *  panel's alone (`S05.92`). The tap that opened it picked him up, so there is no
+ *  panel's alone (`S05.93`). The tap that opened it picked him up, so there is no
  *  Move (S12.44); the cross puts him down and closes it. Data not held yet is its
  *  placeholder (plate.md, Marks). */
 export function TacticsPlayerPanel({

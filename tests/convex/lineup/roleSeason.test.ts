@@ -5,7 +5,7 @@ import type { StoredScoringSet } from "../../../convex/scoring/scoringSetShape";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { roleStatName } from "../../../convex/lineup/roleStatWords";
-import { LEAST_MATCHES_RATED } from "../../../convex/stars/starsShape";
+import { LEAST_MATCHES_RATED } from "../../../convex/shared/starsShape";
 import { ANN, OUTSIDER, actingAs, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { EXAMPLE_SET, pricedRole } from "../../support/convex/scoring.example";
 import { holdSiteScoring } from "../../support/convex/siteScoring.harness";

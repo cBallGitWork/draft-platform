@@ -19,6 +19,7 @@ import { readOnce } from "../shared/readOnce";
 import { joinAnother, joinSquad } from "./joinSquad";
 import { heldOrNot, ownerOf, placeOf, squadOf, unheldCodes } from "./squadPlace";
 import { pickFirstLineupAgain } from "../lineup/lineups";
+import { lineupAfterDrop } from "../shared/signedIn";
 import { offWaivers, putOnWaivers } from "../waivers/waiverPlayers";
 import { WAIVER_MS } from "../waivers/waiverLimits";
 import { closeOffersHolding } from "../trades/tradeClose";
@@ -30,7 +31,9 @@ import { switchOf } from "../lineup/autoTeam";
 // open (spec/08). Each files a Mail
 // letter (spec/15: nothing changes quietly), and a release also tells each manager whose shortlist
 // holds him (spec/19); a move or release closes each open trade offer holding him (spec/08,
-// ../trades/tradeClose.ts). The league's squad limits warn, never block. All three are refused while the
+// ../trades/tradeClose.ts). A starter moved or released hands his slot to the first sub, as a
+// manager's drop does (spec/05 `S05.92`, ../shared/signedIn.ts `lineupAfterDrop`). The league's
+// squad limits warn, never block. All three are refused while the
 // league's draft is live, when its picks alone change squads (../draft/draftPicks.ts).
 //
 // Each change to a squad files its league event in the same transaction, and nothing but these and
@@ -113,7 +116,7 @@ export const move = mutation({
       fromTeamName: from.name,
     });
     await pickFirstLineupAgain(ctx, leagueId, teamId);
-    await pickFirstLineupAgain(ctx, leagueId, from._id);
+    await lineupAfterDrop(ctx, leagueId, from._id, playerCode);
     await closeOffersHolding(ctx, leagueId, from._id, [playerCode]);
     return null;
   },
@@ -136,7 +139,7 @@ export const release = mutation({
     const went = hasLeft(player) ? ({ toWaivers, gone: true } as const) : { toWaivers };
     await recordEvent(ctx, leagueId, by, { kind: "playerReleased", playerCode, playerName: player.name, teamId: team._id, teamName: team.name, ...went });
     await tellShortlisters(ctx, league, player, team, by, { released: true, ...went });
-    await pickFirstLineupAgain(ctx, leagueId, team._id);
+    await lineupAfterDrop(ctx, leagueId, team._id, playerCode);
     await closeOffersHolding(ctx, leagueId, team._id, [playerCode]);
     return null;
   },

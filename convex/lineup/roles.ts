@@ -147,7 +147,7 @@ export const everyRoleOf = (cell: Cell): readonly Role[] => DEFAULT_ROLES[positi
 export const needsBackThree = (key: string): boolean => BACK_THREE_ROLES.some((each) => each.key === key);
 
 /** The roles this slot offers in this formation, its first the one a player starts on when none
- *  has more stars (spec/05; stars/bestRole.ts). */
+ *  has more stars (spec/05; shared/bestRole.ts). */
 export const rolesOfSlot = (cell: Cell, formation: Formation): readonly Role[] =>
   centreBacksIn(formation) >= BACK_THREE ? everyRoleOf(cell) : everyRoleOf(cell).filter((each) => !needsBackThree(each.key));
 

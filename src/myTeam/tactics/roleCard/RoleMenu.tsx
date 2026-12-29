@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
 import { rolesFor, roleIn, type Formation } from "../../../../convex/lineup/roles";
-import { starsIn } from "../../../../convex/stars/bestRole";
+import { starsIn } from "../../../../convex/shared/bestRole";
 import { POINTER_DOWN, RESIZE, TAB_KEY } from "../../../shared/browserEvents";
 import { NextGlyph } from "../../../ui/MoreLink";
 import { StarRating } from "../../../ui/StarRating";

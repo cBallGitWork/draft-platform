@@ -5,7 +5,7 @@ import { DEFAULT_ROLES } from "../../../convex/lineup/roles";
 import { SCOUT_TRIP_MS } from "../../../convex/scouting/scouts";
 import { JULY, seasonStartYear } from "../../../convex/shared/time";
 import { starsLookup, starsLookupErrors, starsLookupIn } from "../../../convex/stars/playerStars";
-import { NO_DATA, UNSURE, type Stars } from "../../../convex/stars/starsShape";
+import { NO_DATA, UNSURE, type Stars } from "../../../convex/shared/starsShape";
 import { COMMISSIONER, actingAs, freshLeague, type TestConvex, ANN, BOB } from "../../support/convex/leagues.harness";
 import { insertRound } from "../../support/convex/footballRows.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
