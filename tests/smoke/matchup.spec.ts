@@ -53,8 +53,16 @@ test.describe("the matchup, on the dev server's preview", { tag: "@dev" }, () =>
     await breakdown.getByRole("button", { name: closeBreakdownLabel }).click();
     await expect(breakdown).toHaveCount(0);
 
-    await page.getByRole("navigation", { name: gameweekWords(previewGameweek) }).getByRole("link", { name: nextLabel }).click();
-    await expect(page.getByRole("navigation", { name: gameweekWords(previewGameweek + 1) })).toBeVisible();
+    // On a gameweek not yet begun the keys stay together at the top left, as on a scored one
+    // (#4528): the forward arrow keeps its place, give or take "GW10" being a digit wider.
+    const forward = page.getByRole("navigation", { name: gameweekWords(previewGameweek) }).getByRole("link", { name: nextLabel });
+    const before = (await forward.boundingBox())!;
+    await forward.click();
+    const next = page.getByRole("navigation", { name: gameweekWords(previewGameweek + 1) });
+    await expect(next).toBeVisible();
+    const after = (await next.getByRole("link", { name: nextLabel }).boundingBox())!;
+    expect(Math.abs(after.x - before.x)).toBeLessThan(20);
+    expect(Math.abs(after.y - before.y)).toBeLessThan(3);
   });
 
   // Regression catalogue, 15 Nov 2026 (#2303), built on the Stats view's Every stat table (#2334).

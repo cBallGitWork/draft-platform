@@ -85,7 +85,9 @@ function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; s
   }
   return (
     <>
-      {stepper}
+      {/* On the desk the keys sit together at the top left, the size and place a scored head
+          gives them (ScoredHead), rather than stretching across the page (#4528). */}
+      <div className="lg:mt-2 lg:h-18 lg:self-start">{stepper}</div>
       <div className="bg-panel">
         {game.kind === "none" ? (
           <PanelNote>{noGameWords(teamName, gameweek)}</PanelNote>
