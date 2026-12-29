@@ -12,7 +12,7 @@ import { commissionerVetoWords, leagueVoteWords } from "../words";
 export const youGetWords = "You get";
 export const youGiveWords = "You give";
 export const nobodyWords = "Nobody";
-/** Beside a man in an offer who has left the Premier League (S12.4). */
+/** Beside a man on Trades, in a squad or an offer, who has left the Premier League (S12.4). */
 export { noLongerInLeagueWords as goneWords } from "../words";
 export const noteWords = (note: string) => `“${note}”`;
 export const closesWords = "Closes";
