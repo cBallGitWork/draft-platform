@@ -20,7 +20,7 @@ import { previewAtLimits, previewDone, previewGameMode, previewGameweek, preview
 import { teamFixturesOf } from "../table/drawnTable";
 import { previewScored, previewTable } from "../table/preview";
 import { previewIdOf } from "../shared/previewDraw";
-import { PREVIEW_GAMEWEEK, previewFlagOf, previewSquad, previewTactics } from "./tactics/preview";
+import { PREVIEW_GAMEWEEK, previewFlagOf, previewRoleReadsOf, previewSquad, previewTactics } from "./tactics/preview";
 import { previewClaims } from "./claims/preview";
 import { previewLastGameweek } from "../matchup/preview";
 import type { MyAutoTeam, MyTeamSeam, TeamSettings, TeamSquad, TeamTransactions } from "./seam";
@@ -171,8 +171,16 @@ const previewTeamSettings = previewSettingsOf(previewTeam, false);
 const previewNameOf = (teamId: string) => previewTeamNames.find((team) => previewIdOf(team) === teamId) ?? otherTeam;
 const previewTeamSettingsChanges = { rename: previewDone, setColours: previewDone };
 
+/** His card's matches as the role card takes them, so its points are the Squad tab's (#4244). */
+const roleMatchesOf = (code: number) =>
+  previewSeasonOf(code).matches.map(({ gameweek, home, away, stats }) => {
+    const atHome = home.code === previewSquad.find(({ playerCode }) => playerCode === code)!.clubCode;
+    return { gameweek: gameweek!, opponent: { club: atHome ? away : home, home: atHome }, stats: { ...stats } };
+  });
+
 export const previewMyTeam: MyTeamSeam = {
   ...previewTactics,
+  ...previewRoleReadsOf(roleMatchesOf),
   ...previewTable,
   ...previewClaims,
   useTeamFixtures: () => fixtures,
