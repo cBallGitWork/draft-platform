@@ -10,7 +10,9 @@ import { v } from "convex/values";
  *  the managers voting, and those who have voted against so far. */
 export const tradeReviewer = v.union(
   v.object({ kind: v.literal("veto"), by: v.string() }),
-  v.object({ kind: v.literal("vote"), against: v.array(v.string()) }),
+  // `asked`: who has been sent the letter asking for their vote, so one who becomes a voter later is
+  // sent it once (#4449); a vote started before it was kept sends nobody more.
+  v.object({ kind: v.literal("vote"), against: v.array(v.string()), asked: v.optional(v.array(v.string())) }),
 );
 
 /** A draft pick in a trade (#1096): `teamId`'s pick in `round`, whoever holds it now. A traded pick

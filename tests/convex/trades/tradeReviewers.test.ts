@@ -144,7 +144,7 @@ describe("a trade the commissioner is in, reviewed by the co-commissioner,", () 
     await nameCoCommissioner(null, ANN);
 
     expect(await w.offers()).toEqual([
-      expect.objectContaining({ _id: offerId, review: expect.objectContaining({ endsAt, reviewer: { kind: "vote", against: [] } }) }),
+      expect.objectContaining({ _id: offerId, review: expect.objectContaining({ endsAt, reviewer: { kind: "vote", against: [], asked: [] } }) }),
     ]);
     expect(await w.subjectsTo(ANN)).not.toContain(TRADED);
     await w.reviewEnds(offerId);
