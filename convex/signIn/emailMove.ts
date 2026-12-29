@@ -28,13 +28,13 @@ export const EMAIL_PLACES = {
   // Joining and asking to run a league.
   invites: ["email", "invitedBy"],
   joinRequests: ["email", "decidedBy"],
-  commissionerAsks: ["email", "vote.for", "vote.against"],
+  commissionerAsks: ["email", "vote.for", "vote.against", "vote.asked"],
   // The league's history and Mail.
   leagueEvents: ["by", "event.email", "event.replaced", "event.invitedBy"],
   letters: ["to", "from", "people", "sender.runner", "daily.news.email"],
   feedback: ["from"],
   // Who did what: trades, waivers, overrides, abandoned matches and deleted leagues.
-  tradeOffers: ["by", "review.acceptedBy", "review.reviewer.by", "review.reviewer.against"],
+  tradeOffers: ["by", "review.acceptedBy", "review.reviewer.by", "review.reviewer.against", "review.reviewer.asked"],
   closedTradeOffers: ["by"],
   waiverClaims: ["by"],
   pointsOverrides: ["by"],

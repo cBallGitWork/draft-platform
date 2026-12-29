@@ -59,6 +59,7 @@ export const PRICED: PlayedMatch = {
   version: PRICED_VERSION,
   override: null,
   provisional: false,
+  live: false,
 };
 export const NOT_ARRIVED: PlayedMatch = {
   ...PRICED,

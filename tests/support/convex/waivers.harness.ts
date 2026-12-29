@@ -41,9 +41,9 @@ export const pickUpPlayer = async (t: TestConvex, leagueId: Id<"leagues">, email
 export const waiverStateOf = async (t: TestConvex, leagueId: Id<"leagues">, playerCode: number, email = BOB) =>
   (await actingAs(t, email)).query(api.waivers.waivers.stateOf, { leagueId, playerCode });
 
-/** Held to Convex's own limits with `atConvexLimits` (freshConvex). */
-export async function waiverLeague(atConvexLimits = false) {
-  const { t, leagueId, teams: [annsTeam, bobsTeam, catsTeam] } = await freshLeague({ managers: [ANN, BOB, CAT], atConvexLimits });
+/** Held to Convex's own limits with `atConvexLimits` (freshConvex); a classic league (spec/22) with `classic`. */
+export async function waiverLeague(atConvexLimits = false, classic = false) {
+  const { t, leagueId, teams: [annsTeam, bobsTeam, catsTeam] } = await freshLeague({ managers: [ANN, BOB, CAT], atConvexLimits, classic });
   const teams = (await teamsIn(t, leagueId)).map(({ _id }) => _id);
   const others = teams.filter((id) => ![annsTeam, bobsTeam, catsTeam].includes(id));
   await t.run((ctx) => ctx.db.patch("leagues", leagueId, { draftOrder: [annsTeam, bobsTeam, catsTeam, ...others] }));

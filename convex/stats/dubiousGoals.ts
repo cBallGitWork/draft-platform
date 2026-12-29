@@ -23,9 +23,9 @@ import { statsHeld, tellStatEdit } from "../admin/statEditLetters";
 import { dubiousGoalRefusals } from "./dubiousGoalWords";
 import { assistsTaken, goalsClosed, goalsCloseAt, rewriteGoals } from "./dubiousGoalRows";
 import { goalMovesOf, movedGoalsOf, movedTo, moveKeptFeed } from "./handSetStats";
-import { livePrintsOf, recordPrint } from "./livePrints";
+import { recordPrint } from "./livePrints";
 import { asRecord, ASSISTS, type PlayerMatchRecord } from "./matchRecords";
-import { dubiousGoalsOf, matchRecordOf, readMatchOf, statusOf } from "./matchRecordReads";
+import { dubiousGoalsOf, livePrintsOf, matchRecordOf, readMatchOf, statusOf } from "./matchRecordReads";
 import { lockIfDue } from "./matchStats";
 import { writeRecords, writeRows } from "./matchRecordWrites";
 

@@ -126,6 +126,7 @@ import type * as football_matches_commentaryChunks from "../football/matches/com
 import type * as football_matches_fixtures from "../football/matches/fixtures.js";
 import type * as football_matches_football from "../football/matches/football.js";
 import type * as football_matches_footballRows from "../football/matches/footballRows.js";
+import type * as football_matches_heldRows from "../football/matches/heldRows.js";
 import type * as football_matches_matchCommentary from "../football/matches/matchCommentary.js";
 import type * as football_matches_matchScores from "../football/matches/matchScores.js";
 import type * as football_matches_matchTeamSheets from "../football/matches/matchTeamSheets.js";
@@ -284,6 +285,7 @@ import type * as matchup_slotParts from "../matchup/slotParts.js";
 import type * as matchup_thresholdSteps from "../matchup/thresholdSteps.js";
 import type * as matchup_vidiprinter from "../matchup/vidiprinter.js";
 import type * as migrations_deadlineDefaultBackfill from "../migrations/deadlineDefaultBackfill.js";
+import type * as migrations_defaultsUpToDate from "../migrations/defaultsUpToDate.js";
 import type * as migrations_everyTieBreak from "../migrations/everyTieBreak.js";
 import type * as migrations_firstInstructionsVersion from "../migrations/firstInstructionsVersion.js";
 import type * as migrations_firstRolesVersion from "../migrations/firstRolesVersion.js";
@@ -710,6 +712,7 @@ declare const fullApi: ApiFromModules<{
   "football/matches/fixtures": typeof football_matches_fixtures;
   "football/matches/football": typeof football_matches_football;
   "football/matches/footballRows": typeof football_matches_footballRows;
+  "football/matches/heldRows": typeof football_matches_heldRows;
   "football/matches/matchCommentary": typeof football_matches_matchCommentary;
   "football/matches/matchScores": typeof football_matches_matchScores;
   "football/matches/matchTeamSheets": typeof football_matches_matchTeamSheets;
@@ -868,6 +871,7 @@ declare const fullApi: ApiFromModules<{
   "matchup/thresholdSteps": typeof matchup_thresholdSteps;
   "matchup/vidiprinter": typeof matchup_vidiprinter;
   "migrations/deadlineDefaultBackfill": typeof migrations_deadlineDefaultBackfill;
+  "migrations/defaultsUpToDate": typeof migrations_defaultsUpToDate;
   "migrations/everyTieBreak": typeof migrations_everyTieBreak;
   "migrations/firstInstructionsVersion": typeof migrations_firstInstructionsVersion;
   "migrations/firstRolesVersion": typeof migrations_firstRolesVersion;

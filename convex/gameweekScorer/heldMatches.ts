@@ -6,17 +6,19 @@ import { gameweekFixtures, isPostponedFixture, seasonFixtures } from "../footbal
 import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { readOnce } from "../shared/readOnce";
 import type { PlayerCode } from "../football/clubs/players";
-import { MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
+import { isAbandoned, MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 
 // The gameweek's matches as held, for the scorer (teamGameweek.ts) and the screens that read them:
 // each match's state, its records and the league's overrides in it, and the predicates on them.
 // Plain helpers: no Convex function lives here.
 
-/** One of the gameweek's matches as held: its state, if read at full time, its records, and the
- *  league's overrides of men's points in it (#32). */
+/** One of the gameweek's matches as held: its state, if read at full time, whether it is marked
+ *  abandoned, its records, and the league's overrides of men's points in it (#32). */
 export interface HeldMatch {
   fixture: Doc<"fixtures">;
   status: Doc<"matchStatsStatus"> | null;
+  /** Marked abandoned, or called awarded: it counts as never played (spec/05 S05.6, S05.70). */
+  abandoned: boolean;
   records: Map<PlayerCode, Doc<"playerMatchStats">>;
   overrides: Map<PlayerCode, number>;
 }
@@ -47,6 +49,7 @@ export async function heldMatches(ctx: QueryCtx, leagueId: Id<"leagues">, fixtur
       return {
         fixture,
         status: await statusOf(ctx, fixture.code),
+        abandoned: await isAbandoned(ctx, fixture.code),
         records: new Map(rows.map((row) => [row.playerCode, row])),
         overrides: await overridesIn(ctx, leagueId, fixture.code),
       };

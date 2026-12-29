@@ -25,7 +25,8 @@ import { scheduledMatches } from "../gameweeks/leagueDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { pickTimeChanging } from "../draft/draftPickTime";
 import { savedWithoutCommissioner } from "../trades/tradeReviewers";
-import { settingsChanged } from "./leagueSettingsPart";
+import { draftPartsAt, settingsChanged } from "./leagueSettingsPart";
+import { draftStageOf } from "../draft/draftRow";
 
 // A league's rules, held as data (spec/03; #25): a new league copies the admin's default rules, and
 // its commissioner changes them from the next gameweek, so a past gameweek keeps the rules it had.
@@ -219,7 +220,9 @@ async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: str
   // An earlier deadline brings forward the alarm that runs the auto team at it (#4143).
   if (changed.includes("deadline")) await deadlineAlarmBy(ctx, leagueId);
   const told = latestRow === undefined ? {} : settingsChanged(latestRow.rules, rules);
-  await recordEvent(ctx, leagueId, email, { kind: "rulesChanged", fromGameweek, changed, ...told });
+  const draftParts: readonly string[] = draftPartsAt(await draftStageOf(ctx, leagueId));
+  const forDraft = changed.filter((part) => draftParts.includes(part));
+  await recordEvent(ctx, leagueId, email, { kind: "rulesChanged", fromGameweek, changed, ...(forDraft.length > 0 && { forDraft }), ...told });
   return fromGameweek;
 }
 

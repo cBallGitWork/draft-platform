@@ -34,6 +34,22 @@ function shortfall(problem: LineupProblem): number {
   }
 }
 
+/** In a classic league, the line the absentee left and what a sub for him is weighed against. A
+ *  starter with no line counts on none, so the eleven already reads a man short on the line he left:
+ *  read as on each line that is short, one of them his, a sub must fill it where the bench allows
+ *  (`S22.11`, `S22.12`), and only a keeper fills GK's (`S05.5`). With no line short he left an
+ *  outfield line above its minimum, and the eleven is weighed as it stands, as is one a rules change
+ *  left outside the limits. */
+export function linesHeLeft(absentee: Placement, before: LineupProblem[], mode: ClassicLineup): { line: Line | null; before: LineupProblem[] }[] {
+  const line = mode.lines.get(absentee.playerCode) ?? null;
+  const short = line === null ? before.filter((problem) => problem.kind === "lineBelowMinimum") : [];
+  if (short.length === 0) return [{ line, before }];
+  return short.map((gap) => ({
+    line: gap.line,
+    before: before.flatMap((problem) => (problem !== gap ? [problem] : gap.starterCount + 1 < gap.minimum ? [{ ...gap, starterCount: gap.starterCount + 1 }] : [])),
+  }));
+}
+
 /** A sweeper or libero short of a back three: standing for auto-subs, never set aside by a save. */
 const NO_BACK_THREE: LineupProblem["kind"] = "noBackThree";
 

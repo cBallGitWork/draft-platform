@@ -11,7 +11,7 @@ import { instructionLines, instructionLinesOf, namedCategories, namedCategoriesO
 import { scoredUnderName } from "../scoring/scoredUnder";
 import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
-import { siteScoringAt, siteVersionByGameweek } from "../scoring/siteVersions";
+import { leagueVersionByGameweek, siteScoringAt } from "../scoring/siteVersions";
 import { bookingLine, oneBookingAwayOf } from "../shared/bookingLine";
 import { bookingLinesIn } from "../shared/bookings";
 import { premierLeagueOnly } from "../shared/competitions";
@@ -23,6 +23,7 @@ import { ownerOf, placeOf } from "../squads/squadPlace";
 import { FOR_BEING_ON, MINUTES_STAT, statsIfWhole, statValue } from "../stats/matchRecords";
 import { lastPricedSeason, pointsPositionsOf, pricedAtOf, sumAt } from "../stats/seasonPoints";
 import { seasonRowOf } from "../stats/seasonRebuilds";
+import { countedNowhere } from "../stats/matchRecordReads";
 import { playsIn } from "../football/matches/fixtures";
 import { scoredMatches } from "../gameweekScorer/scoredMatches";
 import { NEXT_FIXTURES_SHOWN } from "./cardLimits";
@@ -86,6 +87,9 @@ const playedMatch = v.object({
   override: v.union(v.object({ points: v.number(), reason: v.string() }), v.null()),
   /** His points may still move: the match isn't final, or, from his team's lineup, auto-subs aren't. */
   provisional: v.boolean(),
+  /** The match is before full time: no season total counts it yet, so his card's season figures
+   *  leave it out as Scouting does, while the game log shows it (#2006, #4463). */
+  live: v.boolean(),
 });
 export type PlayedMatch = Infer<typeof playedMatch>;
 
@@ -216,7 +220,7 @@ export async function seasonMatches(ctx: QueryCtx, league: Doc<"leagues">, playe
   const owner = await placeOf(ctx, league._id, player.code);
   const { of } = await scoredMatches(ctx, league, owner?.teamId ?? null);
   // Read beside scoredMatches' own, for the version's name: the same versions, so the same set.
-  const versionIn = await siteVersionByGameweek(ctx);
+  const versionIn = await leagueVersionByGameweek(ctx, league._id);
   const scored = await of({ code: player.code, positions });
   const played = await Promise.all(
     scored.map(async ({ record, fixture, gameweek, points: { role, instructions, total }, counted, leagueInstructions, override, provisional }) => {
@@ -240,6 +244,7 @@ export async function seasonMatches(ctx: QueryCtx, league: Doc<"leagues">, playe
         ...(counted && total !== null && { forTeam: total }),
         override: override === null ? null : { points: override.points, reason: override.reason },
         provisional,
+        live: await countedNowhere(ctx, fixture.code),
       };
     }),
   );

@@ -30,9 +30,11 @@ export const TEAMS_IN_ORDER: TeamInOrder[] = ["Saka Potatoes", "Kroos Control", 
  *  keeps them on their way (undefined). `teamOrder` is the draft order, TEAMS_IN_ORDER by default; `draftStarted` fixes it. */
 export type LeagueSettingsData = {
   /** The settings; the season always has PL_GAMEWEEKS gameweeks, and the presets are the first
-   *  rules' unless `presetNames` says. */
-  view?: Omit<SettingsView, "seasonGameweeks" | "presetNames">;
+   *  rules' unless `presetNames` says; a change counts for the draft at once in no part unless
+   *  `draftParts` says (#4450). */
+  view?: Omit<SettingsView, "seasonGameweeks" | "presetNames" | "draftParts">;
   presetNames?: string[];
+  draftParts?: string[];
   /** Every trade in review in the league: none unless a test says. */
   tradesInReview?: TradeInReview[];
   loading?: boolean;
@@ -74,12 +76,13 @@ export function fakeLeagueSettings({
   draftStart = {},
   gameweeks = [],
   presetNames = FIRST_RULES.presets.map(({ name }) => name),
+  draftParts = [],
   tradesInReview = [],
   runners = RUNNERS,
 }: LeagueSettingsData = {}) {
   const draft = serverStore<DraftStart>({ startsAt: null, started: false, rounds: null, teams: TEAMS_IN_ORDER.length, ...draftStart });
   return {
-    useSettings: vi.fn<LeagueSettingsSeam["useSettings"]>(() => (loading ? undefined : { ...view, seasonGameweeks: PL_GAMEWEEKS, presetNames })),
+    useSettings: vi.fn<LeagueSettingsSeam["useSettings"]>(() => (loading ? undefined : { ...view, seasonGameweeks: PL_GAMEWEEKS, presetNames, draftParts })),
     save: vi.fn<LeagueSettingsSeam["save"]>(async () => CHANGES_FROM),
     useTeamOrder: vi.fn<LeagueSettingsSeam["useTeamOrder"]>(() => ({ teams: teamOrder, started: draftStarted })),
     saveTeamOrder: vi.fn<LeagueSettingsSeam["saveTeamOrder"]>(async () => null),

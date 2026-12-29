@@ -6,8 +6,8 @@
 import type { Position } from "../positions/positionTables";
 import { hasPosition } from "../positions/lines";
 import { STARTER_COUNT, type ClassicLineup, type Lineup, type LineupMode, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
-import { isWorse, standingProblems } from "./standing";
-import { ALL_CELLS, AREAS, byPitchOrder, cellKey, GOALKEEPER_AREA, heldCell, LANES, playsCell, type Area, type Cell, type Lane } from "./pitch";
+import { isWorse, linesHeLeft, standingProblems } from "./standing";
+import { ALL_CELLS, AREAS, byPitchOrder, cellKey, GOALKEEPER_AREA, heldCell, LANES, LINE_OF_AREA, playsCell, type Area, type Cell, type Lane } from "./pitch";
 import { roleIn, takesRole } from "./roles";
 import { droppedStarter } from "../shared/bestRole";
 import type { RoleStars } from "../shared/starsShape";
@@ -163,20 +163,28 @@ export function firstSubFor(
   rules: RulesInMode,
   ratingsOf: DeadlineRatings,
 ): { substitution: AutoSub; lineup: Lineup } | undefined {
-  return rules.mode.classic ? firstValidSub(lineup, absentee, available, positions, rules) : firstLegalSub(lineup, absentee, available, positions, rules, ratingsOf);
+  return rules.mode.classic ? firstValidSub(lineup, absentee, available, positions, rules, rules.mode) : firstLegalSub(lineup, absentee, available, positions, rules, ratingsOf);
 }
 
 /** Classic mode's (spec/22): the first on the bench, in bench order, who keeps the lineup valid
  *  takes the slot (`S22.11`), whatever his line; if none does, it stays empty (`S22.12`). There is
- *  no slot to play, role or own area: only each line's limits. */
-function firstValidSub(lineup: Lineup, absentee: Placement, available: readonly PlayerCode[], positions: PlayerPositions, rules: RulesInMode) {
+ *  no slot to play, role or own area: only each line's limits, and a keeper is replaced only by a
+ *  keeper, whatever GK's limits (`S05.5`). */
+function firstValidSub(lineup: Lineup, absentee: Placement, available: readonly PlayerCode[], positions: PlayerPositions, rules: RulesInMode, mode: ClassicLineup) {
   const slot = heldCell(absentee);
+  const isKeeper = (playerCode: PlayerCode) => mode.lines.get(playerCode) === KEEPERS_LINE;
+  const readings = linesHeLeft(absentee, standingProblems(lineup, positions, rules), mode);
   for (const playerCode of available) {
-    const tried = legalSubstitution(lineup, absentee, { playerCode, ...slot }, "theSlot", positions, rules);
-    if (tried) return tried;
+    for (const { line, before } of readings) {
+      if (isKeeper(playerCode) !== (line === KEEPERS_LINE)) continue;
+      const tried = legalSubstitution(lineup, absentee, { playerCode, ...slot }, "theSlot", positions, rules, before);
+      if (tried) return tried;
+    }
   }
   return undefined;
 }
+
+const KEEPERS_LINE = LINE_OF_AREA[GOALKEEPER_AREA];
 
 /** The first on the bench who can play the slot takes it. If none can, the first who keeps the
  *  area limits legal comes on in his own area. */
@@ -218,9 +226,10 @@ function firstLegalSub(
   return undefined;
 }
 
-/** The substitution of `sub` for the absentee, if it leaves the lineup no less legal than it was.
- *  `sub` is where he comes on and his role: into the absentee's own slot he takes its role too
- *  (spec/05 Auto-subs); elsewhere, his best-star one there at the deadline. */
+/** The substitution of `sub` for the absentee, if it leaves the lineup no less legal than it was
+ *  (`before`, where a classic starter with no line is read on the line he left). `sub` is where he
+ *  comes on and his role: into the absentee's own slot he takes its role too (spec/05 Auto-subs);
+ *  elsewhere, his best-star one there at the deadline. */
 function legalSubstitution(
   lineup: Lineup,
   absentee: Placement,
@@ -228,12 +237,13 @@ function legalSubstitution(
   into: AutoSub["into"],
   positions: PlayerPositions,
   rules: RulesInMode,
+  before: LineupProblem[] = standingProblems(lineup, positions, rules),
 ): { substitution: AutoSub; lineup: Lineup } | undefined {
   const after: Lineup = {
     starters: lineup.starters.map((starter) => (starter === absentee ? sub : starter)),
     bench: lineup.bench.map((benched) => (benched === sub.playerCode ? absentee.playerCode : benched)),
   };
-  if (isWorse(standingProblems(after, positions, rules), standingProblems(lineup, positions, rules))) return undefined;
+  if (isWorse(standingProblems(after, positions, rules), before)) return undefined;
   return { substitution: { off: absentee.playerCode, on: sub.playerCode, area: sub.area, lane: sub.lane, into }, lineup: after };
 }
 

@@ -43,6 +43,20 @@ export function statusOf(ctx: QueryCtx, fixtureCode: number) {
     .unique();
 }
 
+/** The match's live tick's compact row (livePrints.ts), or null while it has none: before its first
+ *  live write, and from full time on. */
+export function livePrintsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"liveMatchPrints"> | null> {
+  return ctx.db
+    .query("liveMatchPrints")
+    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .unique();
+}
+
+/** Whether the match's records are live ones no season row counts yet: full time counts them. */
+export async function countedNowhere(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
+  return (await livePrintsOf(ctx, fixtureCode)) !== null;
+}
+
 /** Whether the match's stats are locked: final, no read changes them. */
 export const isLocked = async (ctx: QueryCtx, fixtureCode: number) => (await statusOf(ctx, fixtureCode))?.state === "locked";
 

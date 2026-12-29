@@ -6,7 +6,8 @@ import { namedPlayers } from "./findPlayers";
 import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
 import { useLastLoaded } from "../shared/useLastLoaded";
-import { useListSort } from "../shared/useListSort";
+import { useKeptView } from "../shared/keptView";
+import { useListSort, type SortAndStat } from "../shared/useListSort";
 import { useMinute } from "../shared/useMinute";
 import { usePages } from "../shared/usePages";
 import { seasonLineWords } from "../shared/when/words";
@@ -45,6 +46,9 @@ const PLAYERS_PAGE = 17;
  *  the manager's own (`yours`) from Compare with your [position]. */
 type Compare = { kind: "none" } | { kind: "pickingSecond" } | { kind: "two"; codes: readonly [number, number]; yours: boolean };
 const NO_COMPARE: Compare = { kind: "none" };
+
+/** The Players tab's list as he left it for a player's card (keptView.tsx). */
+type KeptList = SortAndStat<ListSortColumn> & { filters: PlayersFilters; period: Period; name: string; page: number };
 
 /** The selected player as the server now has him, whatever the filters keep (#1551), so a pickup,
  *  claim or drop that moves him out of the list still shows on his panel, with the list's period
@@ -117,12 +121,14 @@ function PlayersTab({
   linked: number | undefined;
   linkedOpened: () => void;
 }) {
+  // As he left it for a player's card, when he comes Back (#4462).
+  const { kept: left, keep } = useKeptView<KeptList>("scouting");
   const [opening] = useState<PlayersFilters>({ ...OPENING_FILTERS, position: replacing.position ?? null });
-  const [filters, setFilters] = useState(opening);
-  const { sort, sortBy, stat, show } = useListSort<ListSortColumn>(OPENING_SORT, FIRST_DESCENDING);
-  const [name, find] = useState("");
+  const [filters, setFilters] = useState(left?.filters ?? opening);
+  const { sort, sortBy, stat, show } = useListSort<ListSortColumn>(OPENING_SORT, FIRST_DESCENDING, left);
+  const [name, find] = useState(left?.name ?? "");
   // While a changed club, stat or period loads, the last list stays up, so the club filter keeps its clubs.
-  const [period, choosePeriod] = useState<Period>(DEFAULT_PERIOD);
+  const [period, choosePeriod] = useState<Period>(left?.period ?? DEFAULT_PERIOD);
   // The player clicked, as his row read then; his panel draws him live (`shownSelected`).
   const [selected, setSelected] = useState<ListedPlayer | null>(null);
   // The player at the top of the right column, whom the list sends whatever its filters keep.
@@ -148,7 +154,9 @@ function PlayersTab({
   seam.useKeepPer90(league.leagueId, stat?.stat ?? null, period, shownSelected !== null);
   const players = list === undefined ? undefined : namedPlayers(list.players, name);
   // Turned in the browser, over everyone the filters and the name box keep: a page asks nothing of the server.
-  const pages = usePages(players ?? [], PLAYERS_PAGE, JSON.stringify([filters, sort, stat?.stat, period, name]));
+  const pages = usePages(players ?? [], PLAYERS_PAGE, JSON.stringify([filters, sort, stat?.stat, period, name]), left?.page);
+  // Till the list lands its page reads as the first, so the one he came Back to is kept meanwhile.
+  keep({ filters, sort, stat, period, name, page: players === undefined ? (left?.page ?? 0) : pages.page });
   const listTop = useRef<HTMLDivElement>(null);
   // On a phone a page is longer than the screen, so a turn starts at the top of the next.
   const backToTop = () => {

@@ -35,6 +35,10 @@ export function playerRecords(ctx: QueryCtx, playerCode: number, season: number,
 export const isPlayedThisSeason = (fixture: Doc<"fixtures">): fixture is Doc<"fixtures"> & { gameweek: number } =>
   fixture.droppedAt === undefined && fixture.gameweek !== null;
 
+/** Once a league's season is over the feed has dropped all its matches, so each one with a
+ *  gameweek counts (gameweekScorer/heldMatches.ts's `leagueFixtures` reads them so, #4499). */
+export const isPlayedInFinishedSeason = (fixture: Doc<"fixtures">): fixture is Doc<"fixtures"> & { gameweek: number } => fixture.gameweek !== null;
+
 /** His records in `season`, the one the matches held are for (football/matches/fixtures.ts's
  *  `heldFixturesSeason`), for whichever club, each with its match: only a match the feed still sends
  *  counts (isPlayedThisSeason). An unused substitute's match is left out, as one he
@@ -43,12 +47,13 @@ export async function seasonRecords(ctx: QueryCtx, playerCode: number, season: n
   return seasonRecordsOf(ctx, playerCode, await playerRecords(ctx, playerCode, season), fixtureOf);
 }
 
-/** `seasonRecords` from his records already read. */
+/** `seasonRecords` from his records already read, counting the matches `counts` keeps. */
 export async function seasonRecordsOf(
   ctx: QueryCtx,
   playerCode: number,
   records: readonly Doc<"playerMatchStats">[],
   fixtureOf: FixtureReader = (code) => fixtureByCode(ctx, code),
+  counts = isPlayedThisSeason,
 ): Promise<SeasonRecord[]> {
   const withMatches = await Promise.all(
     records
@@ -57,7 +62,7 @@ export async function seasonRecordsOf(
         const fixture = await fixtureOf(record.fixtureCode);
         // A record is filed only for a match the sync holds, so one missing is bad data.
         if (fixture === null) throw new Error(`Player ${playerCode} has a record for match ${record.fixtureCode}, which isn't held`);
-        return isPlayedThisSeason(fixture) ? [{ record, fixture, gameweek: fixture.gameweek }] : [];
+        return counts(fixture) ?[{ record, fixture, gameweek: fixture.gameweek }] : [];
       }),
   );
   return withMatches.flat();

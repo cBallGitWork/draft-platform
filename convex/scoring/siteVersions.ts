@@ -1,8 +1,10 @@
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
+import { seasonFixtures } from "../football/matches/fixtures";
 import { DEFAULT_DEADLINE_RULE, type ScheduledMatch } from "../gameweeks/deadline";
 import { firstKickoffs, gameweekStartsOf, recordedGameweeksOf } from "../gameweeks/gameweekStarts";
 import { scheduledMatches } from "../gameweeks/leagueDeadlines";
+import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { nextGameweek } from "../gameweeks/nextGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { seasonGameweeks } from "../gameweeks/usedGameweeks";
@@ -130,10 +132,11 @@ interface VersionInForce {
   name: string | null;
 }
 
-/** `siteScoringByGameweek`, with the version's name beside each gameweek's set. */
-export async function siteVersionByGameweek(ctx: QueryCtx): Promise<(gameweek: number) => VersionInForce> {
+/** `siteScoringByGameweek`, with the version's name beside each gameweek's set. Each gameweek is
+ *  dated by the season held, or by `season`, by the year it starts, when given. */
+async function siteVersionByGameweek(ctx: QueryCtx, season?: number): Promise<(gameweek: number) => VersionInForce> {
   const history = await siteVersions(ctx);
-  const { moments, recordedStarts, kickoffs } = await gameweekMoments(ctx);
+  const { moments, recordedStarts, kickoffs } = await gameweekMoments(ctx, season);
   const unscheduled = versionInForceUnscheduled(history, recordedStarts, kickoffs);
   return (gameweek) => {
     const moment = moments.get(gameweek);
@@ -163,11 +166,25 @@ export function versionInGameweek<Version extends Kinded>(
   return inForce;
 }
 
+/** The league's `siteVersionByGameweek`: once its season is over, its gameweeks are dated by its
+ *  own season's starts and matches, never a later season's of the same number, so a gameweek
+ *  played keeps the version in force in it (spec/14; #4499). */
+export async function leagueVersionByGameweek(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<(gameweek: number) => VersionInForce> {
+  return siteVersionByGameweek(ctx, (await finishedSeasonOf(ctx, leagueId)) ?? undefined);
+}
+
+/** `leagueVersionByGameweek`'s sets alone. */
+export async function leagueScoringByGameweek(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<(gameweek: number) => StoredScoringSet> {
+  const versionIn = await leagueVersionByGameweek(ctx, leagueId);
+  return (gameweek) => versionIn(gameweek).set;
+}
+
 /** Each gameweek with a kickoff time's moments, read once, and the starts and kickoffs they came
- *  from. A fix stops reaching a gameweek when it first went final (stats/gameweekFinals.ts records it), and
- *  never before. */
-async function gameweekMoments(ctx: QueryCtx) {
-  const matches = await scheduledMatches(ctx);
+ *  from: the held season's, or `season`'s, its matches dropped since included. A fix stops
+ *  reaching a gameweek when it first went final (stats/gameweekFinals.ts records it), and never
+ *  before. */
+async function gameweekMoments(ctx: QueryCtx, season?: number) {
+  const matches = season === undefined ? await scheduledMatches(ctx) : await seasonFixtures(ctx, season, "its gameweeks' scoring versions would be misdated");
   const recorded = await recordedGameweeksOf(ctx, matches);
   const recordedStarts = new Map([...recorded].map(([gameweek, { firstKickoff }]) => [gameweek, firstKickoff]));
   const kickoffs = firstKickoffs(matches);

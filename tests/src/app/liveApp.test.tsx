@@ -27,6 +27,7 @@ const convex = vi.hoisted(() => ({
   signOut: vi.fn(async () => {}),
   ask: vi.fn(),
   recordZone: vi.fn(async () => null),
+  serverNow: vi.fn(async () => Date.now()),
   unreadFails: null as Error | null,
 }));
 
@@ -55,7 +56,7 @@ vi.mock("convex/react", async () => {
       mutations: {
         "signIn/timeZone:recordZone": convex.recordZone,
         // The server's time, asked once as the app opens: this machine's own (S04.24).
-        "release/serverTime:now": async () => Date.now(),
+        "release/serverTime:now": convex.serverNow,
       },
       actions: {
         "signIn/signInLinks:ask": convex.ask,
@@ -85,6 +86,7 @@ beforeEach(() => {
   convex.auth = { isLoading: false, isAuthenticated: false };
   convex.account = undefined;
   convex.unreadFails = null;
+  convex.serverNow.mockImplementation(async () => Date.now());
 });
 /** Opens the app at `address`, as main.tsx does, in React's development checks. */
 function openAt(address: string) {
@@ -111,6 +113,22 @@ test("opened from a link, the app redeems its code once, though React runs a fir
 
   expect(convex.signIn).toHaveBeenCalledOnce();
   expect(convex.signIn).toHaveBeenCalledWith(undefined, { code: "link-code" });
+});
+
+test("S13.20 #4578: a link that signs in is still being checked until a mutation asked after it answers, so the queries show the invite's join", async () => {
+  convex.auth = { isLoading: false, isAuthenticated: true };
+  convex.account = inNoLeague;
+  convex.signIn.mockResolvedValue({ signingIn: true });
+  let caughtUp = () => {};
+  convex.serverNow.mockImplementation(() =>
+    convex.signIn.mock.calls.length === 0 ? Promise.resolve(Date.now()) : new Promise((resolve) => (caughtUp = () => resolve(Date.now()))),
+  );
+
+  await act(async () => openAt("/?code=link-code"));
+
+  expect(screen.getByRole("status").textContent).toBe(waitingWords.checkingLink);
+  await act(async () => caughtUp());
+  expect(screen.queryByText(waitingWords.checkingLink)).toBeNull();
 });
 
 test("opened from a used or expired link, the app shows the sign-in page saying it has expired", async () => {

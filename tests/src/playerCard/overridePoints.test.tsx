@@ -52,6 +52,7 @@ const MATCH: PlayedMatch = {
   version: null,
   override: null,
   provisional: false,
+  live: false,
 };
 const EARLIER: PlayedMatch = { ...MATCH, fixtureCode: 31, gameweek: 3, home: COVENTRY, away: ARSENAL };
 const SAKA: PlayerCard = {

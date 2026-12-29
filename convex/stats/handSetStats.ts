@@ -7,6 +7,8 @@ import { ASSIST_RULE } from "../football/feed/sportmonksAssistRule";
 import { isOwnGoal } from "../football/feed/sportmonksEventStats";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
 import { goalsWithMoves, WINNING_GOAL, winningScorer } from "../football/feed/sportmonksWinningGoal";
+import { scoreOf } from "../football/matches/matchScores";
+import { FULL_TIME, storeThresholdSteps } from "../matchup/thresholdSteps";
 import { ASSISTS, GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
 import { dubiousGoalsOf, MATCH_GOALS_MOST, readMatchOf } from "./matchRecordReads";
 
@@ -191,4 +193,15 @@ export function lockedAsSent(stats: Record<string, number>, figures: readonly Do
     else sent[stat] = feed;
   }
   return sent;
+}
+
+/** The threshold steps a write by hand makes, from his `held` row to his `records`, stored as a read's
+ *  are: at the match clock while it is `playing`, at the end of the match after full time (spec/10
+ *  `S10.24`, #4459). The next read lays his figure over its own, so sees no move of its own. */
+export async function storeHandSetSteps(
+  ctx: MutationCtx,
+  { fixtureCode, playing, records, held }: { fixtureCode: number; playing: boolean; records: readonly PlayerMatchRecord[]; held: ReadonlyMap<number, Doc<"playerMatchStats">> },
+): Promise<void> {
+  const at = playing ? ((await scoreOf(ctx, fixtureCode))?.minutes ?? null) : FULL_TIME;
+  await storeThresholdSteps(ctx, fixtureCode, at, records, held);
 }

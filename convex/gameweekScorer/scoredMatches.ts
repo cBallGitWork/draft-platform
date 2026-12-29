@@ -7,14 +7,14 @@ import type { Position } from "../positions/positionTables";
 import { cardLinesIn } from "../positions/playerLines";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { seasonRules } from "../rules/rulesHistory";
-import { siteScoringByGameweek } from "../scoring/siteVersions";
+import { leagueScoringByGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { heldFixturesSeason } from "../football/matches/fixtures";
 import { readOnce } from "../shared/readOnce";
-import { passedDeadlinesOf } from "../gameweeks/passedDeadlines";
+import { finishedSeasonOf, passedDeadlinesOf } from "../gameweeks/passedDeadlines";
 import { squadMovesFrom } from "../squads/squadPlace";
 import { isWhole, PLAYER_RECORDS_MOST, statsIfWhole } from "../stats/matchRecords";
-import { playerRecords, seasonRecordsOf, type SeasonRecord } from "../stats/seasonRecords";
+import { isPlayedInFinishedSeason, isPlayedThisSeason, playerRecords, seasonRecordsOf, type SeasonRecord } from "../stats/seasonRecords";
 import { statusOf } from "../stats/matchRecordReads";
 import { begunGameweeks, squadGameweek } from "./gameweekScores";
 import type { PlayerRows } from "./squadInputs";
@@ -73,8 +73,11 @@ interface ScoredMatches {
 /** His matches as `teamId` scored them: his team in the league now, or null for a free agent. Each
  *  player's rows and each gameweek's scoring are read once, however many players are asked for. */
 export async function scoredMatches(ctx: QueryCtx, league: Doc<"leagues">, teamId: Id<"teams"> | null): Promise<ScoredMatches> {
-  const setIn = await siteScoringByGameweek(ctx);
-  const season = await heldFixturesSeason(ctx);
+  const setIn = await leagueScoringByGameweek(ctx, league._id);
+  // Once the league's season is over, its own season's records, never a later one's (#4499).
+  const finished = await finishedSeasonOf(ctx, league._id);
+  const season = finished ?? (await heldFixturesSeason(ctx));
+  const counts = finished === null ? isPlayedThisSeason : isPlayedInFinishedSeason;
   const heldRowsOf = readOnce((code: number) => heldRows(ctx, league._id, code, season));
   const teamGameweekOf = teamId === null ? null : await teamGameweeks(ctx, league, teamId, heldRowsOf, setIn);
   const lineOf = await cardLinesIn(ctx, league._id);
@@ -82,7 +85,7 @@ export async function scoredMatches(ctx: QueryCtx, league: Doc<"leagues">, teamI
     const { records, overrides } = await heldRowsOf(code);
     const line = await lineOf(code);
     return Promise.all(
-      (await seasonRecordsOf(ctx, code, records)).map(async (held) => {
+      (await seasonRecordsOf(ctx, code, records, undefined, counts)).map(async (held) => {
         const override = overrides.get(held.fixture.code) ?? null;
         const team = teamGameweekOf === null ? null : await teamGameweekOf(held.gameweek);
         const fromTeam = team === null ? null : asScored(team, code, held.fixture.code);

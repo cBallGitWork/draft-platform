@@ -53,6 +53,8 @@ export const groupWords = {
 /** The review group's head by who reviews it: "With the league" where a league vote does (Craig, 18 Nov 2026). */
 export const inReviewGroupWords = (reviewer: Reviewer | null) => (reviewer === "vote" ? "With the league" : groupWords.inReview);
 export const noOffersWords = "No offers open.";
+/** A Mail letter's link names an offer that is no longer open (#4465). */
+export const offerClosedWords = "That offer has closed.";
 
 /** Who an offer waits on: you, the other team, or whoever reviews it. */
 export const youWords = "You";
@@ -89,9 +91,15 @@ export const finishedColumns = {
 } as const;
 export const noFinishedWords = "No finished trades this season.";
 
-/** Why an offer closed, from the manager's side: `you` when his team is the one that acted. */
-export function closedWhyWords(why: ClosedOffer["why"], you: boolean): string {
-  const who = you ? youWords : "They";
+/** Why an offer closed, naming the team that acted, as "Tigers rejected it": a rejection or a
+ *  counter is the offered team's answer, a withdrawal the offering team's. A team's name stays true
+ *  once it changes hands, where "You" would give its new manager the last one's answers (#4466). */
+export function closedWhyWords({
+  why,
+  fromTeamName,
+  toTeamName,
+}: Pick<ClosedOffer, "why" | "fromTeamName" | "toTeamName">): string {
+  const who = why === "withdrawn" ? fromTeamName : toTeamName;
   switch (why) {
     case "withdrawn":
       return `${who} withdrew it`;

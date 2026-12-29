@@ -9,7 +9,8 @@ import { statChanges, type PlayerMatchRecord } from "./matchRecords";
 // row's being there also says the match's live records are counted in no season totals, points or
 // Scouting row yet: full time counts them (matchStats.ts's upsertMatch) and deletes it. Beside it,
 // a match's live points delay (the livePointsDelays table, spec/10 `S10.12`). Plain helpers: no
-// Convex function lives here.
+// Convex function lives here. Reading the row is matchRecordReads.ts's (`livePrintsOf`,
+// `countedNowhere`), as the card reads it too (#4463).
 
 /** What the feeds sent is what is held; a stat left out and a stat sent as 0 read the same, and a
  *  club or a formation place a feed doesn't send is no change. */
@@ -42,14 +43,6 @@ export function recordPrint(record: Pick<PlayerMatchRecord, "started" | "played"
   return cyrb53(`${record.started}|${record.played}|${record.arrived}|${record.held === true}|${stats}`);
 }
 
-/** The match's compact row, or null while it has none: before its first live write, and from full time on. */
-export function livePrintsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"liveMatchPrints"> | null> {
-  return ctx.db
-    .query("liveMatchPrints")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
-    .unique();
-}
-
 /** The match's live points delay (spec/10 `S10.12`), or null while they keep up. */
 export function livePointsDelayOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"livePointsDelays"> | null> {
   return ctx.db
@@ -78,11 +71,6 @@ export async function delayPoints(ctx: MutationCtx, fixtureCode: number, readAt:
 export async function undelayPoints(ctx: MutationCtx, fixtureCode: number): Promise<void> {
   const delay = await livePointsDelayOf(ctx, fixtureCode);
   if (delay !== null) await ctx.db.delete("livePointsDelays", delay._id);
-}
-
-/** Whether the match's records are live ones no season row counts yet. */
-export async function countedNowhere(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
-  return (await livePrintsOf(ctx, fixtureCode)) !== null;
 }
 
 /** cyrb53 (bryc, public domain): a fast 53-bit hash of a string. */

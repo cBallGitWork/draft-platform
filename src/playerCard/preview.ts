@@ -112,6 +112,8 @@ function playedOf(player: PreviewPlayer, gameweek: number, match: GameweekMatch,
     override: null,
     // One still being played may still move.
     provisional: score?.state !== "fullTime",
+    // The preview's Squad tab adds up every match, its newest too, so its card counts them all.
+    live: false,
   };
 }
 

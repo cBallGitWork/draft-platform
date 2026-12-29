@@ -2,7 +2,7 @@ import { AREAS, type Area } from "../lineup/pitch";
 import { AREA_PLAYER_WORDS } from "../lineup/pitchWords";
 import { LINE_NAMES } from "../shared/lineNames";
 import type { LeagueRules } from "./leagueRulesShape";
-import type { LeagueSettings, SettingsChange } from "./leagueSettingsPart";
+import { forThisDraft, type LeagueSettings, type SettingsChange } from "./leagueSettingsPart";
 import type { LeagueEvent } from "../schema";
 import { andListWords, capitalised, twelveHourWords } from "../shared/moments";
 import { sortedJson } from "../shared/sortedJson";
@@ -127,13 +127,32 @@ const RULES_PART_WORDS: Record<keyof LeagueRules | "scoring" | "oddTeamOut", str
   scoring: "scoring",
 };
 
-const partWords = (part: string) => (Object.hasOwn(RULES_PART_WORDS, part) ? RULES_PART_WORDS[part as keyof typeof RULES_PART_WORDS] : part);
+export const partWords = (part: string) => (Object.hasOwn(RULES_PART_WORDS, part) ? RULES_PART_WORDS[part as keyof typeof RULES_PART_WORDS] : part);
+
+type RulesChanged = Extract<LeagueEvent, { kind: "rulesChanged" }>;
+
+/** A rule change's subject: "The league's rules change from gameweek 9", or for this draft, where
+ *  the change counts for it at once (#4450). */
+export function rulesChangedSubject({ changed, forDraft = [], fromGameweek }: RulesChanged): string {
+  const which = forThisDraft(changed, forDraft);
+  if (which === "none") return `The league's rules change from gameweek ${fromGameweek}`;
+  return which === "all" ? "The league's rules change for this draft" : `The league's rules change for this draft and from gameweek ${fromGameweek}`;
+}
+
+/** Who changed what, and from when: "Ann changed the league's draft settings, for this draft, and
+ *  its format, from gameweek 9.", the parts that count for this draft first (#4450). */
+function changedWords({ changed, forDraft = [], fromGameweek }: RulesChanged, who: string): string {
+  const later = changed.filter((part) => !forDraft.includes(part));
+  const now = forDraft.length === 0 ? [] : [`${andListWords(forDraft.map(partWords))}, for this draft`];
+  const then = later.length === 0 ? [] : [`${andListWords(later.map(partWords))}, from gameweek ${fromGameweek}`];
+  return `${who} changed the league's ${[...now, ...then].join(", and its ")}.`;
+}
 
 /** "Ann changed the league's scoring and deadline, from gameweek 9. The scoring changed for Goals
  *  scored and Assists, and points are now whole numbers only.", then a line for each setting that
  *  changed, from what to what (#3798). */
-export function rulesChangedBody(event: Extract<LeagueEvent, { kind: "rulesChanged" }>, who: string): string {
-  const changed = `${who} changed the league's ${andListWords(event.changed.map(partWords))}, from gameweek ${event.fromGameweek}.`;
+export function rulesChangedBody(event: RulesChanged, who: string): string {
+  const changed = changedWords(event, who);
   const details = [
     ...(event.categories ? [`the scoring changed for ${andListWords(event.categories)}`] : []),
     ...(event.wholePointsOnly === undefined ? [] : [event.wholePointsOnly ? "points are now whole numbers only" : "points can now be fractions"]),

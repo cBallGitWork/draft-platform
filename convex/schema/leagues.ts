@@ -140,11 +140,14 @@ export const leagueEvent = v.union(
    *  before the scoring became the site's (#354) may name "scoring" too, with `categories`, the
    *  scoring categories whose rules changed, by full name, and `wholePointsOnly`, its new value
    *  when it was switched; both absent when they didn't change, and from events before #30.
-   *  `was` and `now` are leagueSettingsPart.ts's `settingsChanged` (#3798), absent before it. */
+   *  `was` and `now` are leagueSettingsPart.ts's `settingsChanged` (#3798), absent before it.
+   *  `forDraft` names those of `changed` that count for the league's draft at once, not from
+   *  `fromGameweek` (leagueSettingsPart.ts's `draftPartsAt`; #4450): absent when none do. */
   v.object({
     kind: v.literal("rulesChanged"),
     fromGameweek: v.number(),
     changed: v.array(v.string()),
+    forDraft: v.optional(v.array(v.string())),
     categories: v.optional(v.array(v.string())),
     wholePointsOnly: v.optional(v.boolean()),
     was: v.optional(settingsChangeShape),

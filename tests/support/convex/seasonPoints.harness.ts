@@ -1,7 +1,7 @@
 import { api, internal } from "../../../convex/_generated/api";
-import { inTenths } from "../../../convex/scoring/values";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { pointsAt } from "../../../convex/playerCard/cardPoints";
+import { seasonFigures } from "../../../src/playerCard/gameLog";
 import type { SlotPosition } from "../../../convex/lineup/pitch";
 import type { PlayersSort } from "../../../convex/scouting/playersList";
 import type { ScoringSet } from "../../../convex/scoring/scoringSet";
@@ -79,11 +79,11 @@ export const list = async ({ t, leagueId }: PointsLeague, sort: PlayersSort = BY
 /** Each listed player's season points, by his code. */
 export const pointsListed = async (league: PointsLeague) => new Map((await list(league)).players.map((player) => [player.code, player.seasonPoints]));
 
-/** His card's matches added up as Scouting adds them: each at the card's first position, or the
- *  league's override. */
+/** His card's season points as its head shows them, at the card's first position: 0 where it shows
+ *  none. */
 export async function cardTotalOf({ t, leagueId }: PointsLeague, playerCode: number) {
   const card = (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerCode, now: KICKOFF }))!;
-  return inTenths(card.matches.reduce((total, match) => total + (match.override?.points ?? match.points[0].total ?? 0), 0));
+  return seasonFigures(card.matches, 0).seasonPoints ?? 0;
 }
 
 /** EXAMPLE_SET with a goal at 9 for everyone: a change to it that moves a scorer's points. */
