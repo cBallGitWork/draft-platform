@@ -6,15 +6,15 @@ import { UP_NEXT_EMAIL_OVER_MS } from "../../../convex/draft/draftLetters";
 import { draftOf } from "../../../convex/draft/draftRow";
 import { draftStartRefusals } from "../../../convex/draft/draftStart";
 import { momentIn } from "../../../convex/shared/moments";
-import { UP_NEXT_SUBJECT as UP_NEXT } from "../../../convex/mail/draftLetterWords";
+import { UP_NEXT_SUBJECT as UP_NEXT, upNextEmailSubject } from "../../../convex/mail/draftLetterWords";
 import { DAY_MS, HOUR_MS, SECOND_MS } from "../../../convex/shared/time";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
 import { changeEveryRules, holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { ADMIN, COMMISSIONER, type TestConvex, ANN, BOB, TEAM_1, TEAM_2, freshLeague, lettersAsRead } from "../../support/convex/leagues.harness";
+import { ADMIN, COMMISSIONER, LEAGUE_NAME, type TestConvex, ANN, BOB, TEAM_1, TEAM_2, freshLeague, lettersAsRead } from "../../support/convex/leagues.harness";
 import { startingName } from "../../../convex/mail/letterWords";
-import { fakeResend, spendTodaysEmails, type SentEmail } from "../../support/convex/signIn.harness";
+import { fakeResend, SITE_URL, spendTodaysEmails, type SentEmail } from "../../support/convex/signIn.harness";
 import { silenceConsoleError, silenceConsoleWarn } from "../../support/convex/test.harness";
 
 // The draft's letters (spec/04, Mail; #1102), Craig's "Up next + draft over" (4 Nov 2026): the
@@ -35,7 +35,9 @@ const letters = () => lettersAsRead(t);
 /** The letters filed since `before` of them were. */
 const lettersSince = async (before: number) => (await letters()).slice(before);
 /** The up-next emails sent, leaving out the harness's sign-in links. */
-const upNextEmails = () => sent.filter(({ subject }) => subject === UP_NEXT);
+const upNextEmails = () => sent.filter(({ subject }) => subject.startsWith(UP_NEXT_EMAIL));
+/** How the up-next email's subject starts, before the time it was sent. */
+const UP_NEXT_EMAIL = upNextEmailSubject(LEAGUE_NAME);
 
 beforeEach(async () => {
   ({ t, leagueId, teams, sent } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5 }));
@@ -132,7 +134,7 @@ describe("the email", () => {
     expect(upNextEmails()).toEqual([]);
   });
 
-  test("goes with the letter's words for a clock over 10 minutes", async () => {
+  test("S25.4, spec/11: for a clock over 10 minutes, has the letter's words, its subject names the league and ends with the time sent, and it ends with the site's address (#4457)", async () => {
     const pickSeconds = UP_NEXT_EMAIL_OVER_MS / SECOND_MS + 1;
     await setPickSeconds(pickSeconds);
     const now = Date.now();
@@ -142,8 +144,8 @@ describe("the email", () => {
     expect(upNextEmails()).toMatchObject([
       {
         to: ANN,
-        subject: UP_NEXT,
-        text: `You're on the clock for ${TEAM_1}: round 1, pick 1. Make your pick by ${momentIn(now + pickSeconds * SECOND_MS, undefined)}, or the draft picks for you.`,
+        subject: `${UP_NEXT_EMAIL}, ${momentIn(now, undefined)}`,
+        text: `You're on the clock for ${TEAM_1}: round 1, pick 1. Make your pick by ${momentIn(now + pickSeconds * SECOND_MS, undefined)}, or the draft picks for you.\n\n${SITE_URL}`,
       },
     ]);
   });
@@ -248,7 +250,7 @@ describe("you're up next while the draft is paused (Craig, 11 Nov 2026, on #1461
     await pass(0);
 
     expect((await lettersSince(before)).filter(({ subject }) => subject === UP_NEXT)).toEqual([{ to: ANN, subject: UP_NEXT, body: PAUSED_ANN, read: false }]);
-    expect(upNextEmails().slice(emailsBefore)).toMatchObject([{ to: ANN, subject: UP_NEXT, text: PAUSED_ANN }]);
+    expect(upNextEmails().slice(emailsBefore)).toMatchObject([{ to: ANN, text: `${PAUSED_ANN}\n\n${SITE_URL}` }]);
 
     const afterUndo = (await letters()).length;
     await resume();

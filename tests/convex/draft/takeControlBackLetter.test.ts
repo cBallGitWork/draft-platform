@@ -3,13 +3,13 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { UP_NEXT_EMAIL_OVER_MS } from "../../../convex/draft/draftLetters";
-import { UP_NEXT_SUBJECT as UP_NEXT } from "../../../convex/mail/draftLetterWords";
+import { UP_NEXT_SUBJECT as UP_NEXT, upNextEmailSubject } from "../../../convex/mail/draftLetterWords";
 import { momentIn } from "../../../convex/shared/moments";
 import { SECOND_MS } from "../../../convex/shared/time";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import type { SentEmail } from "../../support/convex/signIn.harness";
-import { type TestConvex, ANN, BOB, TEAM_2, freshLeague, lettersAsRead } from "../../support/convex/leagues.harness";
+import { LEAGUE_NAME, type TestConvex, ANN, BOB, TEAM_2, freshLeague, lettersAsRead } from "../../support/convex/leagues.harness";
 
 // "You're up next" for a manager on auto-pick who takes control back with his pick next (spec/04,
 // Mail and Auto-pick; #4126): the letter skipped him, as the draft was to pick for him at once, so
@@ -76,7 +76,7 @@ describe("taking control back (S04.29) sends you're up next", () => {
     await takeBack(BOB);
     await pick(ANN, A1);
     await pass(PICK_GAP_MS);
-    const emailsTo = (email: string) => sent.filter(({ to, subject }) => to === email && subject === UP_NEXT);
+    const emailsTo = (email: string) => sent.filter(({ to, subject }) => to === email && subject.startsWith(upNextEmailSubject(LEAGUE_NAME)));
     expect(await upNextTo(BOB)).toHaveLength(1);
     expect(emailsTo(BOB)).toHaveLength(1);
 
