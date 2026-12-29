@@ -55,6 +55,18 @@ test("S08.40 S16.17 a run now with no claims in tells the whole league, from who
   expect(letters.filter(({ readAt }) => readAt !== undefined).map(({ to }) => to)).toEqual([COMMISSIONER]);
 });
 
+test("S08.40 a run now whose only bid is on a player still inside his 24 hours tells the league it ran early, never that no bids were in, and keeps the bid (#4354)", async () => {
+  await w.onWaivers([PALMER], Date.now() + DAY_MS);
+  await w.claim(CAT, PALMER);
+
+  await runNow();
+
+  const letters = await lettersAbout(ranEarlyLetter("").subject);
+  expect(letters.length).toBeGreaterThan(0);
+  expect(letters[0]?.body).not.toMatch(/none in/);
+  expect(await w.pending(CAT)).toHaveLength(1);
+});
+
 test("S08.40 a run now with claims in sends no letter of its own, only the claims'", async () => {
   await w.onWaivers([SAKA]);
   await w.claim(BOB, SAKA);

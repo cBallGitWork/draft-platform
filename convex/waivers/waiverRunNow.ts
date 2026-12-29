@@ -24,8 +24,8 @@ export const runNowRefusals = {
 };
 
 /** Runs the league's waivers now, as a run at this moment: refused before the draft is over and in
- *  the lock, from the deadline until the gameweek's last match. With no claims in, it tells the
- *  whole league so. */
+ *  the lock, from the deadline until the gameweek's last match. With no claim decided (none in, or
+ *  only bids still inside their 24 hours), it tells the whole league it ran early (#4354). */
 export const runNow = mutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
