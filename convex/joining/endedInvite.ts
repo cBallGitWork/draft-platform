@@ -25,7 +25,8 @@ export type EndedInvite = NonNullable<Infer<typeof endedInvite>>;
 /** How it ended, or that a fault kept them from taking it up; null while it can still be taken up
  *  with nothing to say, or once it was. */
 function howEnded(invite: Doc<"invites">, now: number): EndedInvite["ended"] | null {
-  if (invite.joined !== undefined) return null;
+  // Held back before its email went (#4351), it was never theirs to know of.
+  if (invite.joined !== undefined || invite.heldBack !== undefined) return null;
   if (invite.cancelledAt !== undefined) return "cancelled";
   if (invite.couldNotJoin !== undefined) return "couldNotJoin";
   if (now >= invite.expiresAt) return "expired";

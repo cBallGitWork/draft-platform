@@ -40,6 +40,8 @@ export const joinedWords = (teamName: string): StandingWords => ({ short: "Joine
 const thenReason = (reason: string | null) => (reason === null ? "" : ` ${reason}`);
 
 export const couldNotJoinWords = (reason: string | null): StandingWords => ({ short: "Couldn't join", more: `Signed in, but couldn't join.${thenReason(reason)}` });
+/** An invite held for tomorrow that no longer worked by then, so its email never went (#4351). */
+export const heldBackWords = (reason: string): StandingWords => ({ short: notSent, more: `Held for tomorrow, then never sent. ${reason}` });
 
 /** "Your leagues" for someone in none, when their newest invite is live but a sign-in's fault kept
  *  them from joining (Craig, 12 Nov 2026, on #1437). */
