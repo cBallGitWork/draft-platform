@@ -58,14 +58,15 @@ function Box({ label, children }: { label: string; children: ReactNode }) {
 
 /** The first box, saying where the season stands (S12.22): the draft and when it starts until it is
  *  over, then the next deadline with its countdown: this gameweek's until it passes, then the next
- *  one's, as My team's header (Craig, 19 Nov 2026, on #2694), in total points too (Craig, 19 Nov
+ *  one's, and before the league's first gameweek has begun, an earlier one's still to come first
+ *  (#4504), as My team's header (Craig, 19 Nov 2026, on #2694), in total points too (Craig, 19 Nov
  *  2026, on #2716); "Season over" once the last is final. Null with no gameweek in the season, as
  *  with fewer than two teams in head-to-head: no strip. */
 function firstBox({ stage, deadline, nextDeadline }: LeagueHome, now: number): { label: string; value: ReactNode } | null {
   if (stage.kind === "draft") return { label: draftBoxLabel, value: <When at={stage.startsAt} now={now} /> };
   if (stage.kind === "over") return { label: seasonBoxLabel, value: seasonOverWords };
   if (stage.gameweek === null) return null;
-  if (deadline !== null && deadline <= now && nextDeadline !== null) {
+  if (nextDeadline !== null && (nextDeadline.gameweek < stage.gameweek || (deadline !== null && deadline <= now))) {
     return { label: locksLabel(nextDeadline.gameweek), value: <When at={nextDeadline.deadline} now={now} /> };
   }
   return { label: locksLabel(stage.gameweek), value: <When at={deadline} now={now} /> };

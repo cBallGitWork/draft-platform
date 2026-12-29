@@ -19,7 +19,7 @@ import { askStanding, askStandingShape } from "../leagues/commissionerAsks";
 import { deadlineOf, leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
-import { lastPlayedGameweek, scoredGameweeksOf } from "../gameweeks/usedGameweeks";
+import { FIRST_GAMEWEEK, lastPlayedGameweek, scoredGameweeksOf } from "../gameweeks/usedGameweeks";
 import { moveGameweekOf, shownRows, TICKER_MOST } from "./glance";
 import { heldRecap, homeRecap, shownRecap } from "./recaps";
 import { draftToCome } from "./runLeague";
@@ -103,8 +103,9 @@ export const leagueHome = v.object({
   deadline: v.union(v.number(), v.null()),
   /** The next deadline still to come after this gameweek's, ticked or not, up to the next gameweek
    *  the league plays (in total points the next it scores), which the strip shows once this one's
-   *  has passed (Craig, 19 Nov 2026, on #2694; S13.16, #4427): null after the last, or with no
-   *  gameweek. */
+   *  has passed (Craig, 19 Nov 2026, on #2694; S13.16, #4427); before the first it plays has begun,
+   *  an earlier gameweek's still to come, which the strip shows first (#4504): null after the last,
+   *  or with no gameweek. */
   nextDeadline: v.union(gameweekDeadline, v.null()),
   /** While one of the gameweek's matchdays is open, its Vidiprinter: newest first, only the lines
    *  that move a head-to-head, so no full-time line; null while the home is quiet. */
@@ -160,8 +161,8 @@ async function latestSquadMoves(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek
  *  moment it leaves, his next gameweek's lineup beside this one's, and in place of the next
  *  deadline every gameweek's from this one's to the next it plays, ticked or not, in order, as an
  *  unticked gameweek's deadline still shuts free agency and moves the lineup on (S12.22, S13.16,
- *  #4427): empty after the last, or with no gameweek. homeAt.ts puts them together at the screen's
- *  minute. */
+ *  #4427), and while this is the first it plays, every earlier one's too (`gameweeksAhead`, #4504):
+ *  empty after the last, or with no gameweek. homeAt.ts puts them together at the screen's minute. */
 export const heldLeagueHome = leagueHome
   .omit("matchday", "recap", "yours", "nextDeadline")
   .extend({ recap: v.union(v.null(), heldRecap), yours: v.union(v.null(), heldYourGameweek), nextDeadlines: v.array(gameweekDeadline) });
@@ -181,13 +182,14 @@ export const ofLeague = query({
     const thisGameweek = current ? { gameweek: current.gameweek, fixtures: scoredFixtures(current, results, named), byes: current.byes.map(named) } : null;
     const deadlines = await leagueDeadlines(ctx, leagueId);
     const deadlineIn = deadlineOf(deadlines);
-    const following = gameweek === null ? undefined : (await gameweeksOf(ctx, league, schedule, gameModeOf(rules).hasMatchups)).find((each) => each > gameweek);
+    const shown = gameweek === null ? [] : await gameweeksOf(ctx, league, schedule, gameModeOf(rules).hasMatchups);
+    const following = gameweek === null ? undefined : shown.find((each) => each > gameweek);
     return {
       format: rules.format,
       stage: await stageOf(ctx, league, gameweek, results),
       thisGameweek,
       deadline: gameweek === null ? null : deadlineIn(gameweek),
-      nextDeadlines: gameweek === null || following === undefined ? [] : Array.from({ length: following - gameweek }, (_, index) => ({ gameweek: gameweek + 1 + index, deadline: deadlineIn(gameweek + 1 + index) })),
+      nextDeadlines: gameweek === null ? [] : gameweeksAhead(shown, gameweek).map((each) => ({ gameweek: each, deadline: deadlineIn(each) })),
       table: shownRows(table.map(({ team, ...row }) => ({ teamId: team, ...row })), mine).map((row) => ({
         position: row.position,
         teamId: row.teamId,
@@ -245,6 +247,16 @@ async function stageOf(ctx: QueryCtx, league: Doc<"leagues">, gameweek: number |
  *  drawn, or in total points those it scores. */
 async function gameweeksOf(ctx: QueryCtx, league: Doc<"leagues">, schedule: readonly { gameweek: number }[], hasMatchups: boolean) {
   return hasMatchups ? schedule.map((each) => each.gameweek) : scoredGameweeksOf(league, await seasonGameweekCount(ctx));
+}
+
+/** The gameweeks, ticked or not, whose deadlines the strip may count down to with `gameweek` shown:
+ *  those after it up to the next of `shown`, or none after the last; and while `gameweek` is the
+ *  first of `shown`, every one before it too, as one before scoring starts may still be to come
+ *  (S12.22, S13.16, #4504). */
+function gameweeksAhead(shown: readonly number[], gameweek: number): number[] {
+  const from = shown[0] === gameweek ? FIRST_GAMEWEEK : gameweek + 1;
+  const to = shown.find((each) => each > gameweek) ?? gameweek;
+  return Array.from({ length: Math.max(0, to - from + 1) }, (_, index) => from + index).filter((each) => each !== gameweek);
 }
 
 /** The teams `teamId` meets in `drawn`, each once (a league playing two a gameweek can meet one twice). */
