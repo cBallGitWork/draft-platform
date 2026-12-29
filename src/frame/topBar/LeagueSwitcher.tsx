@@ -128,8 +128,9 @@ export function LeagueSwitcher({
 }
 
 /** Takes a page whose address belongs to another league to the one in the top bar, so the two never
- *  name two (S16.1), whenever either changes: a page reached by Back, opened by its address or open
- *  while another tab switches follows too (#4444). The same page there, or League home from another
+ *  name two (S16.1), whenever either changes: a page reached by Back, opened by its address or switched
+ *  in this tab. A tab keeps its own league when another tab switches (`src/leagues/tabLeague.ts`,
+ *  #4456), so only those move it. The same page there, or League home from another
  *  team's page, as that team isn't in it. A matchup's team is in the league just left (`from`), so on
  *  a switch its address drops the team and which of its games, and opens the person's own. Any other
  *  page follows the current league by itself. The address is replaced, so Back doesn't return to the
