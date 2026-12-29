@@ -8,7 +8,7 @@ import { SECOND_MS } from "../../convex/shared/time";
 
 /** An answer slower than this is asked for again: the server read its clock somewhere in the wait,
  *  so the tab could be out by up to half of it (a slow first connection, #4409). */
-export const QUICK_ANSWER_MS = 2 * SECOND_MS;
+const QUICK_ANSWER_MS = 2 * SECOND_MS;
 
 /** How many times one sync asks before it settles for the quickest of slow answers. */
 export const MAX_ASKS = 4;
