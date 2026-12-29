@@ -268,12 +268,12 @@ const NOT_NAMED: Readonly<Record<string, number>> = {};
  *  is over and no sheet named him; with the league's override of his points there, if it holds
  *  one. Final once the match is locked, its corrections window shut. A postponed match waiting for
  *  a date counts as never played (spec/05 S05.4): nothing, and final, so it never makes him
- *  provisional nor holds his gameweek open (S05.54, #4421). */
+ *  provisional nor holds his gameweek open (S05.54, #4421). One abandoned never counts (#4429). */
 function forPoints(match: HeldMatch, code: PlayerCode): PlayerMatch {
   if (isPostponed(match)) return { record: NOT_NAMED, final: true, override: match.overrides.get(code) };
   const record = match.records.get(code);
   const stats = record === undefined ? (isFinished(match) ? NOT_NAMED : null) : statsIfWhole(record);
-  return { record: stats, final: isMatchFinal(match), override: match.overrides.get(code) };
+  return { record: stats, final: isMatchFinal(match), override: match.overrides.get(code), ...(match.abandoned && { neverPlayed: true }) };
 }
 
 /** The minutes counted for a man the sheets say played whose minutes no feed has sent yet: any
