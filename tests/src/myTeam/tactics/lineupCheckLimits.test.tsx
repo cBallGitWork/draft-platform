@@ -94,7 +94,7 @@ describe("what stops an eleven standing", () => {
     expect(standingIssue({ ...lineup, starters: outfielders, bench: [] }, noKeeper, FIRST_RULES.areaLimits)).toBeNull();
   });
 
-  it("S05.94 says no keeper once a keeper is on the bench to fill the slot saved empty", () => {
+  it("S05.94 says no keeper once a benched keeper can fill the slot saved empty", () => {
     expect(standingIssue(benchedBut(outfielders), members, FIRST_RULES.areaLimits)).toBe(SHORT);
   });
 
