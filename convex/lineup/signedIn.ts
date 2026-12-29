@@ -18,7 +18,8 @@ import { heldCell, playsCell } from "./pitch";
 // (../waivers/freeAgents.ts) or a bid won (../waivers/waiverRun.ts) that names a starter to drop.
 // A trade that takes a starter hands his slot on the same way, to the men who came in it (`S05.78`,
 // ../trades/tradeReview.ts). A starter dropped with nobody signed for him hands his slot to the first
-// sub (`S05.79`, ../waivers/waivers.ts `drop`). Every other way into a squad leaves him at the end of the bench
+// sub (`S05.79`, ../waivers/waivers.ts `drop`), as does one the commissioner releases or moves to
+// another team (`S05.92`, ../squads/squads.ts). Every other way into a squad leaves him at the end of the bench
 // (lineup.ts `reconciled`).
 
 /** A signing and the man dropped for him. */

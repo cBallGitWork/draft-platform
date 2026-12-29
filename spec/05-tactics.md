@@ -561,6 +561,12 @@ From Craig, 1 Nov 2026.
   and your first sub who fits is in it before you leave the page. Dropping a man on the bench
   changes nothing in the eleven, and a gameweek already begun keeps the eleven it locked (Craig,
   24 Dec 2026, on #3784: "just get a sub to take his spot"). `S05.79`
+- A starter the commissioner releases, or moves to another team, is handled as a drop: the first
+  sub comes in at once, picked as auto-subs pick; if no sub fits, the slot stays empty. A man on the
+  bench leaving changes nothing in the eleven, and a gameweek already begun keeps the eleven it
+  locked. The same in a classic league, by its own rule for a valid eleven (Craig, 29 Dec 2026, on
+  #4294: "Yes" to "The commissioner releases one of your starters. Does your first sub come in, as
+  he does after a trade?"). `S05.92`
 
 ## Auto-subs
 
