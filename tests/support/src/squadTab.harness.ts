@@ -83,12 +83,13 @@ export const squadOf = (players: Row[], lastGameweek: number | null = 9, unheld:
 });
 
 /** A squad member as the Tactics tab's read holds him. */
-const memberOf = ({ code, name, club, positions, number, notPlaying }: Row): SquadMember => ({
+const memberOf = ({ code, name, club, positions, number, notPlaying, gone }: Row): SquadMember => ({
   playerCode: code,
   name,
   clubShortName: club.shortName,
   clubCode: club.code,
   unheld: false,
+  gone,
   // No test here makes the league a classic one, so they are ours.
   positions: positions as Position[],
   flagged: [],

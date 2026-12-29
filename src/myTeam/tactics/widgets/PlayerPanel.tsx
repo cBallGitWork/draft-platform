@@ -9,7 +9,7 @@ import { StarRating } from "../../../ui/StarRating";
 import { starsIn } from "../../../../convex/shared/bestRole";
 import { benchBestRole, placeOf, type SquadMember } from "../lineupEdits";
 import type { SeasonOf } from "../SelectionRow";
-import { Figure, StatusLine } from "../../SquadCells";
+import { Figure, GoneWords, StatusLine } from "../../SquadCells";
 import { MatchesAhead, PanelFoot, PanelPlate } from "./PanelParts";
 import { LastGameweekBlock } from "../../LastGameweekBlock";
 import type { LastGameweek } from "../../seam";
@@ -76,6 +76,7 @@ export function TacticsPlayerPanel({
     <section aria-labelledby={titleId} className="bg-panel">
       <PanelPlate titleId={titleId} name={player.name} where={where} onClose={onClose} />
       <StatusLine player={player} />
+      <GoneWords player={player} className="block px-3 py-1" />
       {label !== null && slot !== null && (
         <>
           <h3 className="bg-head px-3 font-semibold text-ground">{rolesHead(label)}</h3>

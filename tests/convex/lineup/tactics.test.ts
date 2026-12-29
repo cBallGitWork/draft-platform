@@ -15,7 +15,7 @@ import { HELD_FIRST_RULES, KICKS_OFF_IN, holdGameweeks } from "../../support/con
 import { expectRefused } from "../../support/convex/test.harness";
 import { COMMISSIONER, actingAs, type TestConvex, ANN, freshLeague } from "../../support/convex/leagues.harness";
 import { UNHELD } from "../../support/convex/footballRows.harness";
-import { availabilityIs, BENCH_POSITION, FOUR_FOUR_TWO, holdSquad, nameOf, NEXT, SQUAD, STARTER_POSITIONS } from "../../support/convex/lineupSquad.harness";
+import { availabilityIs, BENCH_POSITION, FOUR_FOUR_TWO, holdSquad, leavesLeague, nameOf, NEXT, SQUAD, STARTER_POSITIONS } from "../../support/convex/lineupSquad.harness";
 import { ratedRoles } from "../../../convex/stars/stars";
 import { NO_DATA } from "../../../convex/shared/starsShape";
 import type { Position } from "../../../convex/positions/positionTables";
@@ -68,7 +68,7 @@ describe("the lineup to set", () => {
     });
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
     expect(tactics.squad).toEqual(
-      SQUAD.map((code) => ({ playerCode: code, name: nameOf(code), clubShortName: CLUB.shortName, clubCode: CLUB.code, unheld: false, positions: STARTER_POSITIONS.get(code) ?? [BENCH_POSITION], flagged: [], number: null, stars: noStarsYet(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION]), availability: "available", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null, notPlaying: false })),
+      SQUAD.map((code) => ({ playerCode: code, name: nameOf(code), clubShortName: CLUB.shortName, clubCode: CLUB.code, unheld: false, gone: false, positions: STARTER_POSITIONS.get(code) ?? [BENCH_POSITION], flagged: [], number: null, stars: noStarsYet(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION]), availability: "available", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null, notPlaying: false })),
     );
   });
 
@@ -94,8 +94,17 @@ describe("the lineup to set", () => {
     await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: UNHELD }));
     const tactics = await tacticsAs(ANN);
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
-    expect(tactics.squad.at(-1)).toEqual({ playerCode: UNHELD, name: unheldPlayerWords(UNHELD), clubShortName: null, clubCode: null, unheld: true, positions: [], flagged: [], number: null, stars: [], availability: null, availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null, notPlaying: false });
+    expect(tactics.squad.at(-1)).toEqual({ playerCode: UNHELD, name: unheldPlayerWords(UNHELD), clubShortName: null, clubCode: null, unheld: true, gone: false, positions: [], flagged: [], number: null, stars: [], availability: null, availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null, notPlaying: false });
     expect(tactics.squad).toHaveLength(SQUAD.length + 1);
+  });
+
+  test("S12.4: sends that a player has left the Premier League, for him to show as left and Best XI to leave out (#4402)", async () => {
+    const [keeper, other] = FOUR_FOUR_TWO.starters;
+    await leavesLeague(t, keeper.playerCode);
+    const tactics = await tacticsAs(ANN);
+    if (tactics.kind !== "open") throw new Error("expected an open gameweek");
+    expect(tactics.squad.find((member) => member.playerCode === keeper.playerCode)).toMatchObject({ gone: true });
+    expect(tactics.squad.find((member) => member.playerCode === other.playerCode)).toMatchObject({ gone: false });
   });
 
   test("sends each player's positions flagged by a run elsewhere, with its length, for the mark after his name (#23)", async () => {

@@ -1,4 +1,4 @@
-import { availabilityIs } from "../../support/convex/lineupSquad.harness";
+import { availabilityIs, leavesLeague } from "../../support/convex/lineupSquad.harness";
 import { beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -213,12 +213,11 @@ describe("the points", () => {
     expect(await rowOf(PALMER.code)).toMatchObject({ seasonPoints: null, lastGameweekPoints: null });
   });
 
-  test("mark a player who has left the Premier League", async () => {
-    await t.run(async (ctx) => {
-      const row = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", NOBODY.code)).unique())!;
-      await ctx.db.patch("players", row._id, { droppedAt: NOW });
-    });
-    expect(await rowOf(NOBODY.code)).toMatchObject({ name: NOBODY.name, gone: true });
+  test("mark a player who has left the Premier League, with none of his old club's matches to come (S12.4)", async () => {
+    // Coventry, his old club, still has a match to come.
+    expect((await rowOf(NOBODY.code)).nextFixtures).not.toEqual([]);
+    await leavesLeague(t, NOBODY.code);
+    expect(await rowOf(NOBODY.code)).toMatchObject({ name: NOBODY.name, gone: true, nextFixtures: [], schedule: [] });
     expect(await rowOf(SAKA.code)).toMatchObject({ gone: false });
   });
 

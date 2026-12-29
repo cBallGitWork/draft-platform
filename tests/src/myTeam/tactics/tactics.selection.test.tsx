@@ -20,7 +20,7 @@ import {
 } from "../../../../src/myTeam/tactics/words";
 import { roleIn, rolesOfSlot } from "../../../../convex/lineup/roles";
 import { UNSURE } from "../../../../convex/shared/starsShape";
-import { noFigureWords } from "../../../../src/shared/words";
+import { leftLeagueWords, noFigureWords } from "../../../../src/shared/words";
 import { noDataLabel, starsLabel, unsureGlyph, unsureLabel } from "../../../../src/ui/StarRating";
 import { nextFixtureShort, notPlayingLabel, notPlayingWords } from "../../../../src/myTeam/words";
 import { gameweekShort } from "../../../../src/shared/when/words";
@@ -68,6 +68,13 @@ describe("the Selection table", () => {
       expect(tag.closest("th")).toBe(within(rowOf(tagged)).getByRole("button", { name: tagged.name }).closest("th"));
     }
     expect(within(rowOf(RAYA)).queryByTitle(notPlayingLabel)).toBeNull();
+  });
+
+  it("S12.4: shows a man who has left the Premier League as left by his name, and nobody else", async () => {
+    const squad = SQUAD.map((each): Member => (each === HAVERTZ ? { ...each, gone: true } : each));
+    await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: TEAM_SQUAD });
+    expect(within(rowOf(HAVERTZ)).getByText(leftLeagueWords).closest("th")).toBe(within(rowOf(HAVERTZ)).getByRole("button", { name: HAVERTZ.name }).closest("th"));
+    expect(within(rowOf(RAYA)).queryByText(leftLeagueWords)).toBeNull();
   });
 
   it("goes chip, player, next match, his points last gameweek and this season, his stars and his role, the player never a middle column", async () => {

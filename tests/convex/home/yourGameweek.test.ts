@@ -26,7 +26,7 @@ import { ARSENAL, CHELSEA, completeRecord, insertClubs, insertPlayers } from "..
 import { MADE_UP_CODES } from "../../support/convex/test.harness";
 import { ADMIN, actingAs, ANN, BOB, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { flaggedStartersOf, leagueHomeOf } from "../../support/convex/screenReads.harness";
-import { availabilityIs, squadMoves } from "../../support/convex/lineupSquad.harness";
+import { availabilityIs, leavesLeague, squadMoves } from "../../support/convex/lineupSquad.harness";
 
 // League home's panels on the reader's own team (#1976; Craig, 13 Nov 2026, on #1976): his squad's
 // news, his lineup's flagged starters in the pitch's order, the waiver runs and his claims, and this
@@ -78,6 +78,13 @@ test("S12.8, S12.9: lists his squad's players out or doubtful, with the feed's r
 test("S06.5: flags a starter the admin sets out by hand, though the feed says nothing of him", async () => {
   const league = await homeLeague();
   await setByHand(league, HULL_SCORER, "out");
+  const yours = (await homeAt(league, BEFORE_KICKOFF))!.yours!;
+  expect(yours.lineup!.flagged).toEqual([{ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER), availability: "out", kickoff: LEAGUE_KICKOFF }]);
+});
+
+test("S12.4 S12.9: flags a starter who has left the Premier League as out, though his last flag says he can play (#4402)", async () => {
+  const league = await homeLeague();
+  await leavesLeague(league.t, HULL_SCORER);
   const yours = (await homeAt(league, BEFORE_KICKOFF))!.yours!;
   expect(yours.lineup!.flagged).toEqual([{ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER), availability: "out", kickoff: LEAGUE_KICKOFF }]);
 });
