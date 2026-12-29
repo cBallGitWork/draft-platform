@@ -154,7 +154,9 @@ let view: TradesView = {
     closedBefore("preview-closed-2", FOURTH, ME, [WELBECK], [PALMER], "rejected", 4),
     closedBefore("preview-closed-3", ME, RIVAL, [ROGERS], [GYOKERES], "withdrawn", 5),
   ],
+  closedMore: false,
   finished: [finishedTrade],
+  finishedMore: false,
 };
 
 /** A trade between two other teams, in review under a commissioner veto: the manager's to block.

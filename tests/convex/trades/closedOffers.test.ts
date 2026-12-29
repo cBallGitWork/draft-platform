@@ -5,7 +5,6 @@ import { actingAs, COMMISSIONER, ANN, BOB, CAT, TEAM_1 } from "../../support/con
 import { holdPlayers, nameOf } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 import { tradesOf } from "../../support/convex/screenReads.harness";
-import { silenceConsoleWarn } from "../../support/convex/test.harness";
 import { ANNS_SECOND_DROP } from "../../support/convex/waivers.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
@@ -104,8 +103,7 @@ describe("closed offers", () => {
     expect((await closedFor(ANN)).map(({ why }) => why)).toEqual(["blocked"]);
   });
 
-  test("shows only this season's, at most the read's most, and logs the ones left out", async () => {
-    const warn = silenceConsoleWarn();
+  test("shows only this season's, at most the read's most, and says older ones were left out (#4352)", async () => {
     await w.t.run(async (ctx) => {
       const kept = { leagueId: w.leagueId, fromTeamId: w.annsTeam, toTeamId: w.bobsTeam, gives: [], gets: [SAKA], by: ANN, madeAt: 0, why: "rejected" as const };
       await ctx.db.insert("closedTradeOffers", { ...kept, closedAt: seasonStartAt(Date.now()) - 1 });
@@ -113,9 +111,10 @@ describe("closed offers", () => {
         await ctx.db.insert("closedTradeOffers", { ...kept, closedAt: Date.now() - each });
       }
     });
-    const closed = await closedFor(ANN);
+    const { closed, closedMore } = await tradesOf(await actingAs(w.t, ANN), w.leagueId);
     expect(closed).toHaveLength(CLOSED_READ_MOST);
     expect(closed.every(({ closedAt }) => closedAt >= seasonStartAt(Date.now()))).toBe(true);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`over ${CLOSED_READ_MOST} closed trade offers`));
+    expect(closedMore).toBe(true);
+    expect((await tradesOf(await actingAs(w.t, CAT), w.leagueId)).closedMore).toBe(false);
   });
 });

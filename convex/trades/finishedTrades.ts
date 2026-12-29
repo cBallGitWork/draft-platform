@@ -11,7 +11,7 @@ import { namedPicks, tradedPlayer, type TradedPlayer } from "./tradedPlayers";
 // through this season, newest first, from the `tradeMade` event each files (tradeReview.ts).
 
 /** The most finished trades the screen shows, to and from the team together, as Closed offers'
- *  `CLOSED_READ_MOST`: Claude's sizing. Past it the oldest are left out, and the read logs so. */
+ *  `CLOSED_READ_MOST`: Claude's sizing. Past it the oldest are left out, and the read says so. */
 export const FINISHED_READ_MOST = 50;
 
 export const finishedTrade = v.object({
@@ -31,13 +31,14 @@ export type FinishedTrade = Infer<typeof finishedTrade>;
 const pickOf = ({ picks: [pick] }: Infer<typeof tradedSide>) => (pick === undefined ? null : pickWords(pick.round, pick.teamName));
 
 /** The team's trades that went through since the season `now` falls in began, newest first, each
- *  team named as it was then. `shown` shows a player as the screen does. */
+ *  team named as it was then, and whether older ones this season were left out. `shown` shows a
+ *  player as the screen does. */
 export async function finishedTradesOf(
   ctx: QueryCtx,
   teamId: Id<"teams">,
   now: number,
   shown: (code: number) => Promise<TradedPlayer>,
-): Promise<FinishedTrade[]> {
+): Promise<{ rows: FinishedTrade[]; more: boolean }> {
   const since = seasonStartAt(now);
   const [from, to] = await Promise.all([
     takeShown(
@@ -60,11 +61,8 @@ export async function finishedTradesOf(
     ),
   ]);
   const all = [...from.rows, ...to.rows].sort((one, other) => other.at - one.at);
-  if (from.more || to.more || all.length > FINISHED_READ_MOST) {
-    console.warn(`Team ${teamId} has made over ${FINISHED_READ_MOST} trades this season: the oldest aren't shown`);
-  }
   const trades = all.slice(0, FINISHED_READ_MOST).flatMap((row) => (row.event.kind === "tradeMade" ? [{ ...row, event: row.event }] : []));
-  return Promise.all(
+  const rows = await Promise.all(
     trades.map(async ({ _id, at, event }) => {
       const gives = pickOf(event.gives);
       const gets = pickOf(event.gets);
@@ -81,4 +79,5 @@ export async function finishedTradesOf(
       };
     }),
   );
+  return { rows, more: from.more || to.more || all.length > FINISHED_READ_MOST };
 }
