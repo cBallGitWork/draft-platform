@@ -2,7 +2,49 @@ import type { ReactNode } from "react";
 import { ConfirmButton, type Asked } from "../ui/ConfirmButton";
 import { Notice, PanelNote, Problem, Status } from "../ui/Panel";
 import type { RulesEdits } from "./rulesEdits";
-import { appliesFromWords, discardWords, gameweekWords, loadLatestWords, notSavedWords, overtakenWords, saveWords, unchangedWords } from "./words";
+import type { DraftShare } from "../../convex/rules/leagueSettingsPart";
+import {
+  appliesFromWords,
+  appliesToWords,
+  discardWords,
+  gameweekWords,
+  loadLatestWords,
+  notSavedWords,
+  overtakenWords,
+  partsApplyToWords,
+  restFromWords,
+  saveWords,
+  thisDraftWords,
+  unchangedWords,
+} from "./words";
+
+const NONE_FOR_DRAFT: DraftShare = { which: "none", parts: [] };
+
+/** When the edits apply: from `gameweek`, or what of them `forDraft` names to this draft at once
+ *  (#4450), a soft label before each bold when. */
+function AppliesWhen({ gameweek, forDraft }: { gameweek: number; forDraft: DraftShare }) {
+  const when = (words: string) => <span className="font-semibold text-derived">{words}</span>;
+  if (forDraft.which === "none") {
+    return (
+      <span>
+        <span className="text-soft">{appliesFromWords}</span> {when(gameweekWords(gameweek))}
+      </span>
+    );
+  }
+  if (forDraft.which === "all") {
+    return (
+      <span>
+        <span className="text-soft">{appliesToWords}</span> {when(thisDraftWords)}
+      </span>
+    );
+  }
+  return (
+    <span>
+      <span className="text-soft">{partsApplyToWords(forDraft.parts)}</span> {when(thisDraftWords)}
+      <span className="text-soft">{restFromWords}</span> {when(gameweekWords(gameweek))}
+    </span>
+  );
+}
 
 /** What the bar reads of a screen's edits: a rules screen's (rulesEdits.ts), or a draft of its own
  *  that saves at once, such as the League tab's. */
@@ -20,7 +62,8 @@ export type SaveBarEdits = Pick<RulesEdits<unknown>, "unchanged" | "overtaken" |
  *  until something changes, with no note, then says "Not saved" before the gameweek the change
  *  applies from.
  *  `asked`, when set, is asked before the save is made (the live scoring, which every league takes
- *  at once). */
+ *  at once). `forDraft`, League settings', names what of the edits counts for the league's draft
+ *  at once rather than from the gameweek (#4450). */
 export function SaveBar({
   draft,
   savedWords,
@@ -29,9 +72,11 @@ export function SaveBar({
   savedNote = null,
   notSaved = false,
   asked,
+  forDraft = NONE_FOR_DRAFT,
   children,
 }: {
   draft: SaveBarEdits;
+  forDraft?: DraftShare;
   savedWords: (gameweek: number) => string | null;
   saveLabel?: string;
   appliesFrom?: boolean;
@@ -47,11 +92,7 @@ export function SaveBar({
     <div className={notSaved ? undefined : "bg-panel"}>
       <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-3 ${notSaved ? "py-3" : "py-2"}`}>
         {notSaved && changed && <span className="text-event">{notSavedWords}</span>}
-        {appliesFrom && (!notSaved || changed) && (
-          <span>
-            <span className="text-soft">{appliesFromWords}</span> <span className="font-semibold text-derived">{gameweekWords(draft.changesFrom)}</span>
-          </span>
-        )}
+        {appliesFrom && (!notSaved || changed) && <AppliesWhen gameweek={draft.changesFrom} forDraft={changed ? forDraft : NONE_FOR_DRAFT} />}
         {children}
         {/* A question takes a line of its own under these, so its buttons sit straight in the bar. */}
         {asked !== undefined && <span className="grow" />}

@@ -12,9 +12,10 @@ import type { Change } from "../shared/refusal";
 import type { ClaimsSeam } from "../myTeam/claims/seam";
 import type { TradeInReview } from "../../convex/trades/reviewScreen";
 
-/** The settings, how many gameweeks the season has, the latest a trade deadline can be, and the
- *  league's formation presets by name, which the screen shows but doesn't edit. */
-export type SettingsView = RulesView<LeagueSettings> & { seasonGameweeks: number; presetNames: string[] };
+/** The settings, how many gameweeks the season has, the latest a trade deadline can be, the
+ *  league's formation presets by name, which the screen shows but doesn't edit, and the parts of
+ *  the rules a change counts for the league's draft at once (`draftPartsAt`; #4450). */
+export type SettingsView = RulesView<LeagueSettings> & { seasonGameweeks: number; presetNames: string[]; draftParts: string[] };
 
 export type LeagueSettingsSeam = {
   /** Live (a hook): undefined while it loads. */
