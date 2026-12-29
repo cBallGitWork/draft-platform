@@ -12,7 +12,7 @@ import { TWO_AT_THE_BACK } from "../../../convex/lineup/presets";
 import type { TeamPointsInput } from "../../../convex/scoring/teamPoints";
 import { EXAMPLE_SET } from "../../support/convex/scoring.example";
 import { SM_REAL, sportmonksRealLiveRead } from "../../support/recorded/sportmonks.payloads";
-import { ATTACK, BELLOUMI, GELHARDT, KEEPER, LEFT_CENTRE_BACK, MIDFIELD, team } from "../../support/convex/teamPoints.harness";
+import { ATTACK, BELLOUMI, finalMatch, GELHARDT, KEEPER, LEFT_CENTRE_BACK, MIDFIELD, team, withMatches } from "../../support/convex/teamPoints.harness";
 
 // A team instruction's scoring (#990, spec/05 Team instructions): each line scored player by player
 // on his own club's match, whole points for each whole `every`, only in the slots it names, as its
@@ -157,6 +157,15 @@ describe("a team's instructions", () => {
     const subbed = scored({ substitutions: [{ off: GELHARDT, on: BELLOUMI, cell: ATTACK }] });
     expect(gungHo(subbed.bench[0])).toEqual([{ instruction: "gungHo", points: 1, lines: [{ points: 1, stats: [{ stat: "goals_scored", actions: 1 }] }] }]);
     expect(gungHo(scored().bench[0])).toBeUndefined();
+  });
+
+  test("S14.2: an override is his whole score for his team, his instruction's points no longer added on top (#4443)", () => {
+    const striker = (each: ReturnType<typeof scored>) => each.starters.find((slot) => slot.playerCode === GELHARDT)!;
+    const asScored = scored();
+    const overridden = scored({ matches: withMatches(GELHARDT, [{ ...finalMatch(GELHARDT), override: 11 }]) });
+    expect(striker(overridden).points).toBe(11);
+    expect(gungHo(striker(overridden))).toBeUndefined();
+    expect(overridden.total).toBe(asScored.total - striker(asScored).points! + 11);
   });
 });
 
