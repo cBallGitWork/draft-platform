@@ -1,12 +1,19 @@
 // A manager's weekly jobs on a phone, 390 wide, on the dev server's preview (#2879): set a lineup,
 // make a waiver claim, read a matchup, read Mail. After every step the page still fits the window
 // sideways and has no tap under the tap size, the checks builtScreens.spec.ts makes only as each
-// screen opens (S12.14: the whole of WCAG 2.1 AA, its reflow among it). Fails on any console or
-// page error (errorsTest.ts).
+// screen opens (S12.14: the whole of WCAG 2.1 AA, its reflow among it). And what a tap opens under
+// the list is scrolled to, its title on screen (#4519). Fails on any console or page error (errorsTest.ts).
 
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { BOARD_TITLE } from "../../src/draft/words";
-import { DRAFT_PATH, MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH } from "../../src/frame/menu";
+import { DRAFT_PATH, MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH, MY_TEAM_SQUAD_PATH, SCOUTING_PATH, TABLE_PATH } from "../../src/frame/menu";
+import { openPanelLabel } from "../../src/myTeam/squad/words";
+import { previewPlayerCard } from "../../src/playerCard/preview";
+import { SEASON_TITLE } from "../../src/playerCard/words";
+import { SCORING_TAB_TITLE } from "../../src/scoring/words";
+import { COMPARE_YOURS_TITLE, compareWithYourWords, scoutingTabsLabel, scoutingTabWords, selectPlayerLabel, STAT_RACE_TITLE } from "../../src/scouting/words";
+import { tableTabLink } from "../../src/table/paths";
+import { SAKA } from "../support/smoke/previewSaka";
 import { closeBreakdownLabel, openBreakdownLabel } from "../../src/matchup/words";
 import { LETTERS_TITLE } from "../../src/mail/words";
 import { savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
@@ -19,7 +26,7 @@ import { claimWords, whoGoesLabel } from "../../src/playerCard/words";
 import { previewPlayers } from "../../src/scouting/preview";
 import { previewSaid, proLeague } from "../../src/shared/preview";
 import { FIXED_NOW } from "../../scripts/fixedClock.mjs";
-import { PHONE } from "../../scripts/viewports.mjs";
+import { DESK, PHONE } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
 import { expectPageSound, expectTapsBigEnough } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
@@ -59,7 +66,10 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
   test("S12.31 S12.14: reads the matchup and a man's breakdown on the phone", async ({ page }) => {
     await page.goto(previewUrl(`${MATCHUP_PATH}?minute=60`, "manager"));
     await expectFitsThePhone(page);
+    // The opponent's man, under the pitches: his breakdown opens back up between them, scrolled to
+    // with its title (#4519).
     await page.getByRole("button", { name: openBreakdownLabel("Mateta") }).click();
+    await expect(page.getByRole("region", { name: /Mateta/ }).getByRole("heading").first()).toBeInViewport();
     await expect(page.getByRole("button", { name: closeBreakdownLabel })).toBeVisible();
     await expectFitsThePhone(page);
   });
@@ -96,7 +106,77 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
     const letters = page.getByRole("region", { name: LETTERS_TITLE });
     const first = letters.getByRole("button").first();
     await first.click();
+    // The letter opens under every other one, scrolled to with its title (#4519).
+    await expect(page.getByRole("article").getByRole("heading")).toBeInViewport();
     await expect(first).toHaveAttribute("aria-current", "true");
     await expectFitsThePhone(page);
+  });
+});
+
+/** The opened panel's title is on the phone's screen straight after the tap (#4519). */
+const expectTitleShown = (panel: Locator) => expect(panel.getByRole("heading").first()).toBeInViewport();
+
+test.describe("on a phone, what a tap opens is scrolled to (#4519)", { tag: "@dev" }, () => {
+  test.use({ viewport: PHONE });
+
+  test("S12.14 S19.3: a player's panel, then Compare, in Scouting", async ({ page }) => {
+    await page.goto(previewUrl(SCOUTING_PATH, "manager"));
+    await page.getByRole("button", { name: selectPlayerLabel("Salah", "W") }).click();
+    await expectTitleShown(page.getByRole("region", { name: /Salah/ }).last());
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.getByRole("button", { name: compareWithYourWords("W", "Saka") }).click();
+    await expectTitleShown(page.getByRole("region", { name: COMPARE_YOURS_TITLE }));
+  });
+
+  test("S12.14 S19.1: the picked team's panel in Scouting's Leaders", async ({ page }) => {
+    await page.goto(previewUrl(SCOUTING_PATH, "manager"));
+    await page.getByRole("group", { name: scoutingTabsLabel }).getByRole("button", { name: scoutingTabWords.statRace, exact: true }).click();
+    // The second team in the table, near the top, the panel under every other team.
+    const second = page.getByRole("region", { name: STAT_RACE_TITLE, exact: true }).getByRole("rowheader").nth(1).getByRole("button");
+    const team = (await second.textContent())!;
+    await second.click();
+    await expectTitleShown(page.getByRole("region", { name: team, exact: true }));
+  });
+
+  test("S10.9 S12.14: a man's panel on a match's Overview", async ({ page }) => {
+    await page.goto(previewUrl(matchPath(previewMatch.fixtureCode), "manager"));
+    await page.getByRole("button", { name: "McAtee", exact: true }).first().click();
+    await expectTitleShown(page.getByRole("region", { name: /McAtee/ }).first());
+  });
+
+  test("S12.14 UI-188: a player's panel on My team's Squad", async ({ page }) => {
+    await page.goto(previewUrl(MY_TEAM_SQUAD_PATH, "manager"));
+    await page.getByRole("button", { name: openPanelLabel(SAKA.name), exact: true }).click();
+    await expectTitleShown(page.getByRole("region", { name: SAKA.name, exact: true }));
+  });
+
+  test("S12.19 S12.14: the picked stat's panel on the Table's Scoring", async ({ page }) => {
+    await page.goto(previewUrl(`${TABLE_PATH}?tab=${tableTabLink("scoring").search.tab}`, "manager"));
+    // The second stat, near the top, the panel under every other stat.
+    const second = page.getByRole("region", { name: SCORING_TAB_TITLE, exact: true }).getByRole("rowheader").nth(1).getByRole("button");
+    const stat = (await second.textContent())!;
+    await second.click();
+    await expectTitleShown(page.getByRole("region", { name: stat, exact: true }));
+  });
+
+  test("S12.14: the picked match's breakdown on a player card", async ({ page }) => {
+    const palmer = previewPlayers.find((player) => player.name === "Palmer")!;
+    await page.goto(previewUrl(playerCardPath(proLeague.leagueId, palmer.code), "manager"));
+    const { gameweek, home, away, score } = previewPlayerCard.usePlayerCard(proLeague.leagueId, palmer.code, Date.now())!.matches[1];
+    const atHome = home.code === palmer.club.code;
+    const against = `${(atHome ? away : home).shortName} (${atHome ? "H" : "A"})`;
+    await page.getByRole("region", { name: SEASON_TITLE }).getByRole("button", { name: against }).first().click();
+    await expectTitleShown(page.getByRole("region", { name: `GW${gameweek}, ${against} ${score!.home}–${score!.away}` }));
+  });
+
+  test("S12.14: at the desk, where the panel opens beside the list, the page stays put", async ({ page }) => {
+    await page.setViewportSize(DESK);
+    await page.goto(previewUrl(`${TABLE_PATH}?tab=${tableTabLink("scoring").search.tab}`, "manager"));
+    const last = page.getByRole("region", { name: SCORING_TAB_TITLE, exact: true }).getByRole("rowheader").last().getByRole("button");
+    await last.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => window.scrollY);
+    await last.click();
+    await expect(page.getByRole("region", { name: (await last.textContent())!, exact: true })).toBeAttached();
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
   });
 });
