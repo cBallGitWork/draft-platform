@@ -4,7 +4,7 @@ import { fileLetter } from "../mail/letters";
 import { askVoteLetter } from "../mail/letterWords";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { openLeagueOrNull, teamsOf } from "../shared/leagueAccess";
-import { votersAmong } from "../trades/tradeReviewers";
+import { askLateTradeVoters, votersAmong } from "../trades/tradeReviewers";
 import { MOST_TEAMS } from "./leagueLimits";
 
 // Who votes on an ask to be commissioner and who has been asked for their vote (spec/01 S01.6,
@@ -35,13 +35,20 @@ export async function votersOnAsk(ctx: QueryCtx, leagueId: Id<"leagues">, email:
   return own === undefined ? [] : votersAmong(teams, { fromTeamId: own._id, toTeamId: own._id });
 }
 
-/** Someone may have become a voter on the running vote, by switching Away mode off or taking a
- *  team, which raises the majority it needs (S01.6): each such voter not yet sent the letter asking
- *  for their vote is sent it, once (S01.8, #4353). A vote started before it kept whom it asked
- *  sends nobody more. */
+/** Someone may have become a voter, by switching Away mode off or taking a team: each vote running,
+ *  on a trade (#4449) or on an ask to be commissioner, asks them for theirs. */
 export async function askLateVoters(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
   const league = await openLeagueOrNull(ctx, leagueId);
-  if (league === null || league.commissionerEmail !== undefined) return;
+  if (league === null) return;
+  await askLateTradeVoters(ctx, league);
+  if (league.commissionerEmail === undefined) await askLateAskVoters(ctx, league);
+}
+
+/** The running vote on an ask to be commissioner needs a bigger majority with each new voter
+ *  (S01.6): each not yet sent the letter asking for their vote is sent it, once (S01.8, #4353). A
+ *  vote started before it kept whom it asked sends nobody more. */
+async function askLateAskVoters(ctx: MutationCtx, league: Doc<"leagues">): Promise<void> {
+  const leagueId = league._id;
   const running = await runningVoteIn(ctx, leagueId);
   const asked = running?.vote.asked;
   if (running === null || asked === undefined) return;
