@@ -138,12 +138,17 @@ async function storedUnseenFrom(ctx: QueryCtx, competition: number): Promise<num
  *  One still being played has no status, as before the mark, so each live tick writes its men's stats
  *  and its full time is the read that sees it (S05.46, #4134). The mark took its records, so its
  *  points steps go too: each man's next step is measured from nothing, and one kept would give the
- *  same movement a second line (#4308). */
-export async function reopenForRead(ctx: MutationCtx, fixtureCode: number): Promise<void> {
+ *  same movement a second line (#4308). One over whose mark went on `beforeFullTime` loses its steps
+ *  too: they are the live reads' up to the mark, and the read after it, finding nobody held, takes
+ *  none of them back (#4406). One marked after full time keeps them: they are the whole match's. */
+export async function reopenForRead(ctx: MutationCtx, fixtureCode: number, beforeFullTime: boolean): Promise<void> {
   const status = await statusOf(ctx, fixtureCode);
   if (status !== null && (await stillPlaying(ctx, fixtureCode))) {
     await ctx.db.delete("matchStatsStatus", status._id);
     await dropThresholdSteps(ctx, fixtureCode);
-  } else if (status !== null) await ctx.db.patch("matchStatsStatus", status._id, { state: "provisional", completeAt: undefined, lockedAt: undefined, lastReadAt: 0 });
+  } else if (status !== null) {
+    await ctx.db.patch("matchStatsStatus", status._id, { state: "provisional", completeAt: undefined, lockedAt: undefined, lastReadAt: 0 });
+    if (beforeFullTime) await dropThresholdSteps(ctx, fixtureCode);
+  }
   await rescoreEveryLive(ctx);
 }
