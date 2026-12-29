@@ -6,8 +6,7 @@ import { ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { Vidiprinter } from "../matchup/Vidiprinter";
 import { OwnerName } from "../ui/OwnerName";
-import { GuideTerm } from "../ui/GuideTerm";
-import { TERM_ENTRIES } from "../guide/paths";
+import { NotFinal } from "../ui/match/NotFinal";
 import { useMinute } from "../shared/useMinute";
 import { PositionChip } from "../ui/PositionChip";
 import type { MatchMan, MatchPageData, CompetitionSeam } from "./seam";
@@ -160,9 +159,9 @@ function BackRow({ gameweek }: { gameweek: number | null }) {
 /** The sheets' points are live until the gameweek's are final (spec/10 S10.10). */
 function ProvTag() {
   return (
-    <GuideTerm entry={TERM_ENTRIES.notFinal} fallback={provisionalWords} className="font-normal text-muted">
+    <NotFinal fallback={provisionalWords} className="font-normal text-muted">
       {provWords}
-    </GuideTerm>
+    </NotFinal>
   );
 }
 

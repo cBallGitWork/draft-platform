@@ -1,13 +1,15 @@
+import type { ReactNode } from "react";
 import { TERM_ENTRIES } from "../../guide/paths";
 import { provisionalWords } from "../../shared/match/words";
 import { GuideTerm } from "../GuideTerm";
 
 /** The "Not final" tag on live points, until the gameweek's are final (spec/10 S10.10): the
- *  matchup's head, and league home's scores (S10.25). Its hover is the Guide's entry on it. */
-export function NotFinal({ className }: { className?: string }) {
+ *  matchup's head, league home's scores (S10.25), the competition's table and a match's sheets.
+ *  Its hover is the Guide's entry on it, else `fallback`; a sheet's tag reads its own `children`. */
+export function NotFinal({ className, fallback, children = provisionalWords }: { className?: string; fallback?: string; children?: ReactNode }) {
   return (
-    <GuideTerm entry={TERM_ENTRIES.notFinal} className={className}>
-      {provisionalWords}
+    <GuideTerm entry={TERM_ENTRIES.notFinal} fallback={fallback} className={className}>
+      {children}
     </GuideTerm>
   );
 }
