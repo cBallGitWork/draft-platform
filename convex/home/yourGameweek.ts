@@ -4,7 +4,8 @@ import type { QueryCtx } from "../_generated/server";
 import { oneBookingAwayOf } from "../shared/bookingLine";
 import { chipReadsNow } from "../shared/bookings";
 import { chipFlagFrom, chipFlagShape, flagOf, playerFlagShape, type ChipReads, type PlayerFlag } from "../shared/playerAvailability";
-import { lineupInGameweek } from "../lineup/lineups";
+import { lineupInGameweek, lineupsInGameweek } from "../lineup/lineups";
+import { namedCodes } from "../lineup/lineup";
 import { namedMan } from "../matchup/matchupShape";
 import { byPitchOrder, heldCell } from "../lineup/pitch";
 import type { LeagueDeadlines } from "../gameweeks/deadline";
@@ -141,7 +142,7 @@ export async function yourGameweekOf(
     deadlines: gameweeks,
     runState: state,
     claims: (await claimsOf(ctx, leagueId, team._id)).length,
-    premierLeague: current === undefined ? [] : await premierLeagueOf(ctx, leagueId, current, squad.map(({ player }) => player)),
+    premierLeague: current === undefined ? [] : await premierLeagueOf(ctx, leagueId, team._id, current, squad.map(({ player }) => player)),
   };
 }
 
@@ -170,8 +171,22 @@ export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: I
   return { set: true, flagged, lastKickoff: starterKickoffs.length === 0 ? null : Math.max(...starterKickoffs) };
 }
 
-async function premierLeagueOf(ctx: QueryCtx, leagueId: Id<"leagues">, current: ThisGameweek, squad: readonly HeldPlayer[]) {
-  const theirs = (await Promise.all(current.opponents.map((opponent) => heldSquad(ctx, opponent)))).flat();
+/** Each team's men in `gameweek`, starters and bench: its squad at the deadline once the gameweek
+ *  has begun, as the match page names them (matchOwners.ts), else its squad now. `squad` is the
+ *  players the caller has already read: a man not among them is read here, and one the football
+ *  sync doesn't hold is left out. */
+async function menInGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, teamIds: readonly Id<"teams">[], gameweek: number, squad: readonly HeldPlayer[]) {
+  const lineups = await lineupsInGameweek(ctx, leagueId, teamIds, gameweek);
+  const byCode = new Map(squad.map((player) => [player.code, player]));
+  const menOf = async (teamId: Id<"teams">) =>
+    (await Promise.all(namedCodes(lineups.get(teamId)!).map(async (code) => byCode.get(code) ?? (await playerByCode(ctx, code))))).filter((player) => player !== null);
+  return Promise.all(teamIds.map(menOf));
+}
+
+/** This gameweek's matches with one of `teamId`'s men or his opponents' in it (S12.12). */
+async function premierLeagueOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, current: ThisGameweek, squadNow: readonly HeldPlayer[]) {
+  const [squad, ...opponents] = await menInGameweek(ctx, leagueId, [teamId, ...current.opponents], current.gameweek, squadNow);
+  const theirs = opponents.flat();
   const clubs = clubsByCode(ctx);
   const playing = (players: readonly HeldPlayer[], fixture: Doc<"fixtures">) =>
     players.filter(({ clubCode }) => clubCode === fixture.homeClubCode || clubCode === fixture.awayClubCode).map(({ code, name }) => ({ playerCode: code, name }));
