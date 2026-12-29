@@ -3,7 +3,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { scoredSinceMade } from "../../../convex/gameweekScorer/gameweekScores";
 import { classicLocked, formatLocked } from "../../../convex/rules/formatLock";
 import { HOUR_MS } from "../../../convex/shared/time";
-import { changeRules, HELD_FIRST_RULES, holdGameweeks, latestRules, REORDERED_TIE_BREAKS, rulesIn, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
+import { changeRules, HELD_FIRST_RULES, holdGameweeks, latestRules, REORDERED_TIE_BREAKS, rulesIn, rulesWith, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { adminCreatesLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
@@ -52,6 +52,39 @@ describe("a format change", () => {
     expect(await rulesIn(t, leagueId, 2)).toEqual(tieBreaks);
   });
 
+  describe("S03.1 with a deadline already gone for gameweek 1, so the save counts from gameweek 2 (#4434)", () => {
+    const TEN_HOURS = 10 * HOUR_MS;
+    const DAY_BEFORE = rulesWith({ deadline: { minutesBeforeFirstKickoff: 24 * 60 } });
+
+    test("S03.1 saved with the format before gameweek 1's deadline goes through, and the season plays the new format", async () => {
+      await holdGameweeks(t, { next: 1, kicksOffIn: TEN_HOURS });
+      const leagueId = await adminCreatesLeague(t);
+
+      expect(await change(leagueId, { ...DAY_BEFORE, format: "totalPoints" })).toBe(2);
+      expect((await latestRules(t, leagueId))?.rules.format).toBe("totalPoints");
+    });
+
+    test("S03.1 saved on its own first, the format saved after it goes through, the deadline put back or not", async () => {
+      await holdGameweeks(t, { next: 1, kicksOffIn: TEN_HOURS });
+      const kept = await adminCreatesLeague(t, undefined, "Kept League");
+      const putBack = await adminCreatesLeague(t, undefined, "Put Back League");
+      await change(kept, DAY_BEFORE);
+      await change(putBack, DAY_BEFORE);
+
+      expect(await change(kept, { ...DAY_BEFORE, format: "totalPoints" })).toBe(2);
+      expect(await change(putBack, TOTAL_POINTS)).toBe(2);
+      expect((await latestRules(t, putBack))?.rules).toEqual(TOTAL_POINTS);
+    });
+
+    test("S03.1 once gameweek 1's deadline has passed, the format with it is refused", async () => {
+      await holdGameweeks(t, { next: 1, kicksOffIn: TEN_HOURS });
+      const leagueId = await adminCreatesLeague(t);
+      vi.setSystemTime(Date.now() + TEN_HOURS + HOUR_MS);
+
+      await expectRefused(change(leagueId, { ...DAY_BEFORE, format: "totalPoints" }), formatLocked("headToHead"));
+    });
+  });
+
   test("in a league made mid-season is saved until its own first gameweek begins", async () => {
     await holdGameweeks(t, { next: 9, kicksOffIn: KICKS_OFF_IN });
     const leagueId = await adminCreatesLeague(t);
@@ -71,11 +104,12 @@ describe("a format change", () => {
 
 describe("S22.2 classic mode", () => {
   test("S22.1 S22.2 is picked when the league is made, and no other league's rules carry it", async () => {
+    // A classic league's carry no area minimums either (S22.10).
     await holdGameweeks(t, { next: 1, kicksOffIn: KICKS_OFF_IN });
     const classic = await adminCreatesLeague(t, undefined, "Classic League", true);
     const other = await adminCreatesLeague(t, undefined, "Other League");
 
-    expect((await latestRules(t, classic))?.rules).toEqual({ ...HELD_FIRST_RULES, classic: true });
+    expect((await latestRules(t, classic))?.rules).toEqual({ ...HELD_FIRST_RULES, classic: true, squad: { ...HELD_FIRST_RULES.squad, minimumByArea: null } });
     expect((await latestRules(t, other))?.rules).toEqual(HELD_FIRST_RULES);
   });
 

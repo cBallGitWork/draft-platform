@@ -275,10 +275,12 @@ describe("switching on a page whose address names a league (S16.1)", () => {
       },
     ],
   ])("starts %s afresh, so nothing typed for the old league is sent in the new one", async (_, pathIn, box) => {
-    const app = openApp(pathIn(league.leagueId), managerIn(commissioned, miniBeta), { playerCard: HELD, joining: { invitesPage: nothingAsked } });
+    const session = managerIn(commissioned, miniBeta);
+    const app = openApp(pathIn(league.leagueId), session, { playerCard: HELD, joining: { invitesPage: nothingAsked } });
     await userEvent.type(await box(), "typed@example.com");
     await userEvent.click(await switcher());
     await userEvent.click(miniBetaChoice());
+    app.becomes({ ...session, currentLeagueId: miniBeta.leagueId });
     await waitFor(() => expect(app.path()).toBe(pathIn(miniBeta.leagueId)));
 
     expect(((await box()) as HTMLInputElement).value).toBe("");

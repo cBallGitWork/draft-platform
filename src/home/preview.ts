@@ -11,7 +11,7 @@ import { gameModeOf } from "../../convex/rules/gameMode";
 import { DAY_MS, HOUR_MS } from "../../convex/shared/time";
 import { namedFixture } from "../../convex/table/roundRobin";
 import { formOf, teamsInGameweek } from "../../convex/table/standings";
-import { gameNumberAt, gameScore, lastGameLive } from "../../convex/table/teamGames";
+import { formLiveOf, gameNumberAt, gameScore } from "../../convex/table/teamGames";
 import { previewMail, usePreviewLatestMail } from "../mail/preview";
 import { previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
 import { previewPendingClaims, previewWaiverRuns } from "../myTeam/claims/preview";
@@ -49,7 +49,7 @@ export const PREVIEW_RECAP_GAMEWEEK = SCORED;
 const schedule = previewSchedule;
 const { scores, provisional, deadlineOf } = previewScored;
 /** A move made `ago`, with the gameweek it was for, by the server's rule. */
-const gameweekAt = moveGameweekOf({}, new Map(schedule.map(({ gameweek }) => [gameweek, deadlineOf(gameweek)])));
+const gameweekAt = moveGameweekOf(new Map(schedule.map(({ gameweek }) => [gameweek, deadlineOf(gameweek)])));
 function madeAgo(ago: number) {
   const at = Date.now() - ago;
   return { at, gameweek: gameweekAt(at) };
@@ -72,8 +72,12 @@ const TRADED = {
 /** The preview league plays head-to-head. */
 const mode = gameModeOf({ format: "headToHead" });
 const form = formOf(mode, previewTeamNames, schedule, scores);
-/** The same scores, as the head-to-heads read them. */
-const sides = new Map([...scores].map(([gameweek, teams]) => [gameweek, new Map([...teams].map(([team, points]) => [team, { points, provisional: provisional.includes(team) }]))]));
+/** The same scores, as the head-to-heads read them: only the latest gameweek's may still move, as
+ *  the table preview's (drawnTable.ts). */
+const latest = Math.max(...scores.keys());
+const sides = new Map(
+  [...scores].map(([gameweek, teams]) => [gameweek, new Map([...teams].map(([team, points]) => [team, { points, provisional: gameweek === latest && provisional.includes(team) }]))]),
+);
 const current = thisGameweekOf(schedule, deadlineOf, Date.now())!;
 const deadline = deadlineOf(current.gameweek);
 const following = schedule.find(({ gameweek }) => gameweek > current.gameweek);
@@ -150,7 +154,7 @@ const home: LeagueHome = {
     lost,
     points,
     form: form.get(teamId)!,
-    formLive: lastGameLive(schedule, sides, teamId),
+    formLive: formLiveOf(schedule, sides, teamId),
     mine: teamId === MINE,
   })),
   teams: previewTeamNames.length,

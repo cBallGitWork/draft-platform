@@ -161,6 +161,13 @@ export const earlierGameweeksFinal = ({ t }: ScoresLeague) =>
     for (let gameweek = 1; gameweek < GAMEWEEK; gameweek += 1) await ctx.db.insert("gameweekStarts", { season, gameweek, firstKickoff: 0, recordedAt: 0, finalAt: 0 });
   });
 
+/** The league with gameweek 6 the one still to play, so every Hull and Everton man has a game. */
+export async function homeLeague(): Promise<ScoresLeague> {
+  const league = await scoresLeague();
+  await earlierGameweeksFinal(league);
+  return league;
+}
+
 /** The league's deadline recording keeps each team's lineup as it stood (deadlineStars.ts). */
 export const keepDeadline = ({ t, leagueId }: ScoresLeague) => t.mutation(internal.stars.deadlineStars.storeLeague, { leagueId, gameweek: GAMEWEEK });
 

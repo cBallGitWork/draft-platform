@@ -1,5 +1,5 @@
 import { LEAGUE_AVERAGE, type Fixture, type GameweekFixtures } from "./roundRobin";
-import { averageOf, fixtureScores, teamsInGameweek } from "./standings";
+import { averageOf, FORM_RESULTS, fixtureScores, teamsInGameweek } from "./standings";
 
 // One team's games in a league's head-to-head schedule (#365; spec/12, My team's tabs: "the team's
 // head-to-head fixtures and results for the season"), and each game's score once its gameweek is
@@ -79,12 +79,14 @@ export function averageScore<Team>(teams: readonly Team[], sides: ReadonlyMap<Te
   return { points: averageOf(teams, points, gameweek), provisional: teams.some((team) => sides.get(team)?.provisional === true) };
 }
 
-/** Whether `team`'s last game scored, the last result of its form (standings.ts's `formOf`), may
- *  still move, as `gameScore` says: false before any. The form chips outline it while it may. */
-export function lastGameLive<Team>(schedule: readonly GameweekFixtures<Team>[], results: ReadonlyMap<number, ReadonlyMap<Team, SideScore>>, team: Team): boolean {
-  const last = gamesOf(schedule, team).findLast((game) => game.against.kind !== BYE && results.has(game.gameweek));
-  if (last === undefined) return false;
-  const drawn = schedule.find((each) => each.gameweek === last.gameweek)!;
-  const opponent = last.against.kind === "team" ? last.against.team : LEAGUE_AVERAGE;
-  return gameScore(teamsInGameweek(drawn), results.get(last.gameweek)!, last.gameweek, team, opponent).provisional;
+/** Whether each result of `team`'s form (standings.ts's `formOf`), oldest first, may still move, as
+ *  `gameScore` says: its last FORM_RESULTS games scored, byes skipped, so two are live where a league
+ *  plays two games in a gameweek still moving. None before any. The form chips outline each one live. */
+export function formLiveOf<Team>(schedule: readonly GameweekFixtures<Team>[], results: ReadonlyMap<number, ReadonlyMap<Team, SideScore>>, team: Team): boolean[] {
+  const played = gamesOf(schedule, team).filter((game) => game.against.kind !== BYE && results.has(game.gameweek));
+  return played.slice(-FORM_RESULTS).map(({ gameweek, against }) => {
+    const drawn = schedule.find((each) => each.gameweek === gameweek)!;
+    const opponent = against.kind === "team" ? against.team : LEAGUE_AVERAGE;
+    return gameScore(teamsInGameweek(drawn), results.get(gameweek)!, gameweek, team, opponent).provisional;
+  });
 }

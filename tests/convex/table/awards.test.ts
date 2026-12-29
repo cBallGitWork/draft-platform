@@ -3,13 +3,14 @@ import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorde
 import { seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { WEEK_MS } from "../../../convex/shared/time";
-import { managerOfTheMonth, monthOf, monthsToAward } from "../../../convex/table/awards";
+import { seasonRules } from "../../../convex/rules/rulesHistory";
+import { giveAwards, managerOfTheMonth, monthOf, monthsToAward } from "../../../convex/table/awards";
 import { managerOfTheMonthLetter } from "../../../convex/table/awardWords";
 import type { GameweekFixtures } from "../../../convex/table/roundRobin";
 import type { GameweekScores } from "../../../convex/table/standings";
-import { GAMEWEEK, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
+import { GAMEWEEK, LEAGUE_KICKOFF, readTable, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, lockMatch, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
-import { setUsed } from "../../support/convex/leagueRules.harness";
+import { changeEveryRules, setUsed } from "../../support/convex/leagueRules.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
 import { holdHullEverton, playedAndLocked } from "../../support/convex/seasonChain.harness";
@@ -173,6 +174,22 @@ describe("the awards a store gives", () => {
     await everyJobRuns(t);
     expect(await monthsOf(league)).toEqual(["2026-10", "2026-11"]);
     expect((await awardsOf(league)).filter((award) => "playerCode" in award)).toHaveLength(1);
+  });
+
+  test("S09.6, S08.18: teams dead level over the month go by the draft order, as the Table has them, not by who joined first", async () => {
+    const league = await leagueUpTo(GAMEWEEK);
+    const { t, leagueId, annsTeam, bobsTeam } = league;
+    await changeEveryRules(t, leagueId, (rules) => ({ ...rules, format: "totalPoints" }));
+    // Bob joined second but drafts first; both score 61.5 in the league's only gameweek.
+    await t.run(async (ctx) => {
+      await ctx.db.patch("leagues", leagueId, { scoringStart: GAMEWEEK, draftOrder: [bobsTeam, annsTeam] });
+      const level = { points: 61.5, provisional: false };
+      const results = new Map([[GAMEWEEK, new Map([[annsTeam, level], [bobsTeam, level]])]]);
+      await giveAwards(ctx, (await ctx.db.get("leagues", leagueId))!, await seasonRules(ctx, leagueId), results, [GAMEWEEK]);
+    });
+    const tableTop = (await readTable(league))!.table[0].teamId;
+    expect(tableTop).toBe(bobsTeam);
+    expect((await awardsOf(league)).filter((award) => "month" in award)).toEqual([expect.objectContaining({ teamId: tableTop, points: 61.5 })]);
   });
 
   test("S09.5, S09.12: a league made mid-season, with no scoring start set, gets its first month's award and its Player of the Season", async () => {

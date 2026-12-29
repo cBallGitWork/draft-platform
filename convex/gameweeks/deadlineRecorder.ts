@@ -107,6 +107,29 @@ export async function keepDroppedDeadlines(ctx: MutationCtx, gameweeks: readonly
   return kept;
 }
 
+/** Lets go of each league's kept deadline for each of `gameweeks`, the gameweeks the feed sends again
+ *  after it stopped: one sent again is no longer one it "stops sending" (S05.21), so its first kickoff
+ *  decides once more (S05.20, #4426). A kept deadline already passed stays where it fell (S05.25).
+ *  Returns how many it let go. */
+export async function releaseKeptDeadlines(ctx: MutationCtx, gameweeks: readonly number[]): Promise<number> {
+  if (gameweeks.length === 0) return 0;
+  const now = Date.now();
+  const leagues = await everyLeague(ctx, "so some would keep the old deadlines of gameweeks the feed sends again");
+  let released = 0;
+  for (const league of leagues) {
+    for (const gameweek of gameweeks) {
+      const kept = await ctx.db
+        .query("keptDeadlines")
+        .withIndex("by_leagueId_and_gameweek", (q) => q.eq("leagueId", league._id).eq("gameweek", gameweek))
+        .unique();
+      if (kept === null || isLocked(kept.deadline, now)) continue;
+      await ctx.db.delete("keptDeadlines", kept._id);
+      released += 1;
+    }
+  }
+  return released;
+}
+
 /** One league's step: its passed deadlines recorded and its begun gameweeks' fixtures stored, with
  *  how many it recorded and its soonest deadline still to come. Its deadlines and rules are read
  *  before its first write, so a league whose rules can't be read is left as it was; one whose rules

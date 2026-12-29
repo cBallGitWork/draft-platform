@@ -20,7 +20,9 @@ import { seasonRules } from "../rules/rulesHistory";
 import { flagOf } from "../shared/playerAvailability";
 import { clubsByCode, hasLeft, playerByCode } from "../football/clubs/players";
 import { starsLookupIn } from "../stars/playerStars";
+import { STARTS_STAT } from "../stats/matchRecords";
 import { pointsPositionsOf } from "../stats/seasonPoints";
+import { clubMatchesMissed } from "./notPlaying";
 import { notFiledLetter, playerLeftLetter, REPORT_MAX_TOKENS, REPORT_SYSTEM, reportInLetter, reportPrompt, type ScoutBrief } from "./scoutWords";
 
 // A scout's report (spec/19, The report; #375), written when his 24 hours are up: a few plain
@@ -60,6 +62,8 @@ export const brief = internalQuery({
       const home = match.home.code === player.clubCode;
       return { opponent: (home ? match.away : match.home).name, home };
     };
+    // With no position, priced where his starts put him most, as his card is (spec/19 `S19.6`).
+    const matches = await seasonMatches(ctx, league, player, await pointsPositionsOf(ctx, player.code, positions), clubs, line);
     const facts: ScoutBrief = {
       playerName: player.fullName,
       clubName: club.name,
@@ -74,12 +78,15 @@ export const brief = internalQuery({
           return { position: (await lineOf(starter.playerCode)) ?? slotLabelOf(starter, played.key), role: played.name };
         }),
       ),
-      // With no position, priced where his starts put him most, as his card is (spec/19 `S19.6`).
-      matches: (await seasonMatches(ctx, league, player, await pointsPositionsOf(ctx, player.code, positions), clubs, line)).map((match) => ({
+      matches: matches.map((match) => ({
+        gameweek: match.gameweek,
         ...opponentOf(match),
+        started: match.stats === null ? null : (match.stats[STARTS_STAT] ?? 0) > 0,
         minutes: match.minutes,
         points: match.points.map(({ position, total }) => ({ position, total })),
       })),
+      // A match whose minutes haven't arrived counts as played: his record says he was on.
+      missedInARow: await clubMatchesMissed(ctx, player.clubCode, new Set(matches.filter(({ minutes }) => minutes !== 0).map(({ fixtureCode }) => fixtureCode))),
       fixtures: (await nextFixtures(ctx, player.clubCode, now, clubs)).map((fixture) => ({ ...opponentOf(fixture), gameweek: fixture.gameweek })),
     };
     return { kind: "brief" as const, prompt: reportPrompt(facts, mode) };

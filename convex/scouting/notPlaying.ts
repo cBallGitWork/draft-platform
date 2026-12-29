@@ -10,6 +10,21 @@ import { NOT_PLAYING_GAMEWEEKS } from "./periods";
 // and Best XI (`S05.82`) both read, over finished gameweeks as Scouting's periods count them
 // (period.ts).
 
+/** How many of his club's finished matches this season in a row, newest first, he had no minutes
+ *  in: those since the newest finished match of the season the feed sends among `playedIn`, the
+ *  matches he had minutes in, for any club. Null while his club has finished none, as at a season's
+ *  start, or the football sync holds no season: nothing to count (a scout's brief, `S19.9`, #4447). */
+export async function clubMatchesMissed(ctx: QueryCtx, clubCode: number, playedIn: ReadonlySet<number>): Promise<number | null> {
+  const season = await heldFixturesSeason(ctx);
+  if (season === null) return null;
+  const finished = await finishedGameweeks(ctx, season, (sofar) => sofar.some(([, fixtures]) => fixtures.some(({ code }) => playedIn.has(code))));
+  // Within a gameweek, newest kickoff first, so the count stops at his last match even in a double.
+  const clubs = finished.flatMap(([, fixtures]) => fixtures.filter((fixture) => playsIn(fixture, clubCode) || playedIn.has(fixture.code)).toSorted((one, other) => other.kickoff! - one.kickoff!));
+  if (clubs.length === 0) return null;
+  const last = clubs.findIndex(({ code }) => playedIn.has(code));
+  return last === -1 ? clubs.length : last;
+}
+
 /** Which of these players aren't playing: no minutes in any of his club's last
  *  NOT_PLAYING_GAMEWEEKS finished gameweeks of the season the feed sends, a gameweek his club didn't
  *  play in not counting. One whose club hasn't played that many yet, as at a season's start, is

@@ -14,7 +14,7 @@ import { memberOf } from "../shared/leagueAccess";
 import { HOUR_MS } from "../shared/time";
 import { statusOf } from "../stats/matchRecordReads";
 import { scheduleOf } from "../table/playedFixtures";
-import { heldClock, NEAR_BEFORE_MS, type HeldClock } from "./homeAt";
+import { heldClock, NEAR_BEFORE_MS, SAME_DAY_AFTER_MS, type HeldClock } from "./homeAt";
 
 // What league home tells the time by (#1550): which gameweek is this, and which matchday is open.
 // A query may not read the clock, and one taking the minute runs again, uncached, every minute for
@@ -47,12 +47,12 @@ export const clockOf = query({
 
 /** The matches `clockAt` may look at in any minute of the hour starting at `hour`, each with its
  *  full-time read: up to `beforeMs` to come, or kicked off within NEAR_BEFORE_MS and `afterMs`
- *  before (homeAt.ts's `clockAt`). */
+ *  before, and those later on a UK day one of them is on (homeAt.ts's `clockAt`). */
 async function nearMatches(ctx: QueryCtx, hour: number, margins: HeldClock["margins"]): Promise<HeldClock["matches"]> {
   const near = await takeAllOrThrow(
     ctx.db
       .query("fixtures")
-      .withIndex("by_kickoff", (q) => q.gt("kickoff", hour - NEAR_BEFORE_MS - margins.afterMs).lte("kickoff", hour + HOUR_MS + margins.beforeMs))
+      .withIndex("by_kickoff", (q) => q.gt("kickoff", hour - NEAR_BEFORE_MS - margins.afterMs).lte("kickoff", hour + HOUR_MS + margins.beforeMs + SAME_DAY_AFTER_MS))
       .filter(premierLeagueOnly),
     NEAR_MATCHES_MOST,
     `More than ${NEAR_MATCHES_MOST} matches kick off near ${hour}, so league home's matchday would be cut short`,

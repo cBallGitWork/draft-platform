@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { draftOrderOf } from "../draft/draftOrder";
 import type { DeadlineOf } from "../gameweeks/deadline";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
@@ -24,7 +25,8 @@ import { headToHeadTable, totalPointsTable, type GameweekScores, type TieBreak }
 // that start in a month (S09.5), table points head-to-head and points scored in total points
 // (S09.11), a gameweek's start its league deadline (deadline.ts) and its month
 // the one that falls in on UK time (S09.10). Teams level are split by the league's table tie-breaks,
-// in its order, counting only that month's gameweeks (S09.6, S09.9). A month in which no gameweek
+// in its order, counting only that month's gameweeks (S09.6, S09.9), any still level in the draft
+// order, as in the Table (S08.18). A month in which no gameweek
 // starts has no award and sends nothing (S09.7). It is awarded once its gameweeks are all final and
 // the month is over: the league's next gameweek starts in a later month, or it has none. A gameweek
 // wholly postponed starts in no month, so neither award waits on it once a later one is final. Stored in
@@ -72,7 +74,7 @@ export function monthsToAward(
 /** The month's Manager of the Month and their points over `gameweeks`, the month's: the top of the
  *  month's table, its table points from the month's matchups head-to-head and points scored in total
  *  points (S09.11; the fewest scored, where the lower score wins), level teams split by `tieBreaks`
- *  over the month's games alone, any still level after the last in the league's order. Null with
+ *  over the month's games alone, any still level after the last in `teams`' order, the draft order. Null with
  *  no gameweek of the month scored, or no team. Pure. */
 export function managerOfTheMonth<Team>(
   format: LeagueRules["format"],
@@ -138,7 +140,7 @@ async function awardMonths(
     const { hasMatchups } = gameModeOf(rules);
     const schedule = hasMatchups ? await scheduleOf(ctx, league, season) : [];
     const { tieBreaks } = season.sinceBegun(inMonth.at(-1)!);
-    const teamIds = teams.map((team) => team._id);
+    const teamIds = draftOrderOf(teams, league.draftOrder).map((team) => team._id);
     const winner = managerOfTheMonth(rules.format, teamIds, schedule, pointsOf(results), tieBreaks, inMonth);
     if (winner === null) continue;
     await ctx.db.insert("awards", { leagueId: league._id, month, teamId: winner.team, points: winner.points, awardedAt: Date.now() });

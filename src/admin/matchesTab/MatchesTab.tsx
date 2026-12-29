@@ -6,6 +6,7 @@ import { useChange } from "../../shared/useChange";
 import { useChoiceAmong } from "../../shared/useChoiceAmong";
 import { dateWords, gameweekShort, gameweekWords, whenWords } from "../../shared/when/words";
 import { ColumnHeads } from "../../ui/ColumnHeads";
+import { Confirm } from "../../ui/Confirm";
 import { Loading, Notice, PAGE_STACK, PANEL_BODY, Panel, PanelNote, Problem } from "../../ui/Panel";
 import { subTabClasses } from "../../ui/SectionTabs";
 import { FieldRow, LIST_AND_PANEL } from "../fields";
@@ -24,6 +25,9 @@ import {
   moveLogColumns,
   moveLogTitle,
   moveLogWords,
+  moveLocksNo,
+  moveLocksQuestion,
+  moveLocksYes,
   moveToLabel,
   moveWords,
   noGameweekMatchesWords,
@@ -150,17 +154,28 @@ function MovePanel({
   const change = useChange();
   const others = seasonGameweeks(last).filter((each) => each !== gameweek);
   const [to, choose] = useChoiceAmong(others, others.find((each) => each > gameweek));
+  /** A move that would lock a gameweek at once, asked about before it is made (#4441). */
+  const [asking, ask] = useState<{ to: number | null; leagues: readonly string[] } | null>(null);
   /** Moves the match, or with null undoes his move, keeping the server's warnings to show. */
   function moveTo(chosen: number | null) {
+    ask(null);
     warn([]);
     void change.run(
       () => seam.moveMatch(match.fixtureCode, chosen),
       (answer) => warn(answer.warnings),
     );
   }
+  /** Asks first where the move would lock a gameweek at once, else moves it. */
+  async function askThenMove(chosen: number | null) {
+    warn([]);
+    let leagues: readonly string[] = [];
+    if (!(await change.run(() => seam.moveLocks(match.fixtureCode, chosen), (answer) => (leagues = answer.leagues)))) return;
+    if (leagues.length === 0) moveTo(chosen);
+    else ask({ to: chosen, leagues });
+  }
   function move(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (to !== undefined) moveTo(to);
+    if (to !== undefined) void askThenMove(to);
   }
   return (
     <Panel title={match.match} aside={<span className="text-soft">{gameweekShort(gameweek)}</span>}>
@@ -174,16 +189,27 @@ function MovePanel({
             ))}
           </select>
         </FieldRow>
-        <span className="flex items-center justify-end gap-2">
-          {match.move !== null && (
-            <button type="button" disabled={change.busy} onClick={() => moveTo(null)} className="secondary-action">
-              {undoMoveWords}
+        {asking === null ? (
+          <span className="flex items-center justify-end gap-2">
+            {match.move !== null && (
+              <button type="button" disabled={change.busy} onClick={() => void askThenMove(null)} className="secondary-action">
+                {undoMoveWords}
+              </button>
+            )}
+            <button type="submit" disabled={change.busy} className="action">
+              {moveWords}
             </button>
-          )}
-          <button type="submit" disabled={change.busy} className="action">
-            {moveWords}
-          </button>
-        </span>
+          </span>
+        ) : (
+          <Confirm
+            question={moveLocksQuestion(asking.to ?? match.move?.unmoved ?? gameweek, asking.leagues)}
+            yes={moveLocksYes}
+            no={moveLocksNo}
+            busy={change.busy}
+            onYes={() => moveTo(asking.to)}
+            onNo={() => ask(null)}
+          />
+        )}
         <Problem problem={change.problem} />
       </form>
     </Panel>

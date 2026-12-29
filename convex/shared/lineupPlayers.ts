@@ -24,8 +24,9 @@ export async function lineupPlayersIn(
   rules: LeagueRules,
   codes: readonly PlayerCode[],
 ): Promise<{ positions: PlayerPositions; mode: LineupMode }> {
-  const { positionsOf, lineOf } = await playerPositionsNow(ctx, leagueId);
-  return { positions: await ofEach(codes, positionsOf), mode: lineupModeOf(rules, await ofEach(codes, lineOf)) };
+  const { positionsOf, lineOf, movedFromOf } = await playerPositionsNow(ctx, leagueId);
+  const movedFrom = new Map([...(await ofEach(codes, movedFromOf))].flatMap(([code, line]) => (line === null ? [] : [[code, line] as const])));
+  return { positions: await ofEach(codes, positionsOf), mode: lineupModeOf(rules, await ofEach(codes, lineOf), movedFrom) };
 }
 
 /** What `read` gives of each player, by his code. */

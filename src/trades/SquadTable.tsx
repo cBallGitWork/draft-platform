@@ -7,7 +7,7 @@ import { PositionChip } from "../ui/PositionChip";
 import { TickBox } from "../ui/TickBox";
 import { HeldChip } from "./HeldChip";
 import type { PlayerFigures, ScreenTeam } from "./seam";
-import { formLabel, noPointsWords, squadColumns, squadTableLabel, tickLabel } from "./words";
+import { formLabel, goneWords, noPointsWords, squadColumns, squadTableLabel, tickLabel } from "./words";
 
 type Column = keyof typeof squadColumns;
 const COLUMNS = Object.keys(squadColumns) as Column[];
@@ -24,7 +24,8 @@ const HELD_TICK = "opacity-50";
 /** A squad on the New offer tab (docs/design/approved/trades/1440-new.png), a tick on each player:
  *  one held in a trade under review is greyed with its review group's words, "With the league"
  *  under a league vote (#2654), and can't be ticked. Beside each man, his season points and his
- *  form (spec/08 `S08.41`), their cells empty while `figures` loads. His name opens his card; the
+ *  form (spec/08 `S08.41`), their cells empty while `figures` loads, and the words saying he has
+ *  left the Premier League once he has (S12.4). His name opens his card; the
  *  box alone ticks him (#4163). */
 export function SquadTable({
   leagueId,
@@ -88,6 +89,7 @@ export function SquadTable({
                 >
                   <PlayerCardLink leagueId={leagueId} playerCode={player.code} className={player.held === null ? undefined : "text-muted"}>{player.name}</PlayerCardLink>
                   <ClubTag club={player.club} className="inline-flex items-center text-soft" />
+                  {player.gone && <span className="text-event">{goneWords}</span>}
                   {player.held !== null && <HeldChip reviewer={player.held} />}
                 </span>
               </th>

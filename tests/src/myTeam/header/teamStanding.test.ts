@@ -78,6 +78,21 @@ describe("where a team stands", () => {
     const ana = standingOf(table, "Ana")!;
     expect(ana.form).toEqual(Array(FORM_RESULTS).fill("won"));
     expect(ana.last?.score?.provisional).toBe(true);
+    expect(ana.formLive).toEqual([false, false, false, false, true]);
+  });
+
+  // Two games a gameweek (#4435): each result still able to move is live, not only the last.
+  it("S12.28 with two games in a live gameweek, marks both results live", () => {
+    const table = leagueTableOf(TEAMS, { gameweeks: GAMEWEEKS, scores, gamesPerGameweek: 2, provisional: ["Ana"] });
+    expect(standingOf(table, "Ana")!.formLive).toEqual([false, false, false, true, true]);
+  });
+
+  it("S12.28 with two games in a gameweek, one locked and one live, marks only the live one", () => {
+    const twice = leagueTableOf(TEAMS, { gameweeks: GAMEWEEKS, scores, gamesPerGameweek: 2 });
+    const [first, second] = gamesIn(twice, "Ana", 6).map(({ against }) => (against.kind === "team" ? against.team : ""));
+    const live = (team: string) => standingOf(leagueTableOf(TEAMS, { gameweeks: GAMEWEEKS, scores, gamesPerGameweek: 2, provisional: [team] }), "Ana")!.formLive.slice(-2);
+    expect(live(first)).toEqual([true, false]);
+    expect(live(second)).toEqual([false, true]);
   });
 
   it("in total points, has its latest gameweek's points and no games", () => {

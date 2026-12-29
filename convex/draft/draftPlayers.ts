@@ -10,7 +10,7 @@ import { lastPricedSeason } from "../stats/seasonPoints";
 import { newestSeasonWithTotals, seasonTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
 import { autoPickOrder } from "./autoPickOrder";
-import { whyNotLegalFor } from "./draftLegal";
+import { startedSquadOf, whyNotLegalFor } from "./draftLegal";
 import { everyPlayerNow } from "../football/clubs/players";
 import { pickableIn, withAPosition } from "./undrafted";
 import { draftRanking } from "./draftRanking";
@@ -67,7 +67,7 @@ async function greyedFor(ctx: QueryCtx, leagueId: Id<"leagues">, teamOf: (turn: 
   const picksLeft = await picksLeftOf(ctx, draft, started, teamId);
   // Only a club maximum or an area minimum greys a player for a team with a pick left, so with
   // neither set no player is read.
-  const { maxPerClub, minimumByArea } = started.squad;
+  const { maxPerClub, minimumByArea } = await startedSquadOf(ctx, leagueId, started);
   if (picksLeft >= 1 && maxPerClub === null && minimumByArea === null) return [];
   const players = await everyPlayerNow(ctx);
   const lookup = await playerPositionsNow(ctx, leagueId);

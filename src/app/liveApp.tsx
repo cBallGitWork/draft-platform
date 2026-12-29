@@ -1,5 +1,5 @@
 import { useAuthActions } from "@convex-dev/auth/react";
-import { ConvexReactClient, useAction, useConvexAuth, useMutation, useQuery } from "convex/react";
+import { ConvexReactClient, useAction, useConvex, useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
 import { browserZone } from "../../convex/shared/moments";
@@ -11,7 +11,7 @@ import { useLivePatches } from "../patches/livePatches";
 import { Loading } from "../ui/Panel";
 import { NewVersionBar, NewVersionWatch } from "../frame/NewVersionBar";
 import { ReadFailed } from "../frame/ReadFailed";
-import { syncServerTime } from "../shared/serverClock";
+import { onReconnect, syncServerTime } from "../shared/serverClock";
 import { SignOut } from "../frame/topBar/SignOut";
 import { useLiveTopBar } from "../frame/topBar/liveTopBar";
 import type { AuthActions, Session } from "../signIn/seam";
@@ -95,12 +95,16 @@ function LiveNewVersionWatch() {
   return <NewVersionWatch serverVersion={useQuery(api.release.version.current, {})} />;
 }
 
-/** Asks the server its time once, as the tab opens, so every countdown goes by it (S04.24, S05.50). */
+/** Asks the server its time as the tab opens and again after each reconnect, so every countdown
+ *  goes by it (S04.24, S05.50). */
 function LiveServerTime() {
+  const client = useConvex();
   const now = useMutation(api.release.serverTime.now);
   useEffect(() => {
-    void syncServerTime(() => now({}));
-  }, [now]);
+    const sync = () => void syncServerTime(() => now({}));
+    sync();
+    return onReconnect(client, sync);
+  }, [client, now]);
   return null;
 }
 

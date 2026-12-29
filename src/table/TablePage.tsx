@@ -136,7 +136,7 @@ function StandingsPanel({ leagueTable, mine }: { leagueTable: LeagueTable; mine:
 }
 
 /** One cell of a team's row: its name heads the row, its points are the table's figure, and its
- *  form is the approved chips, the last outlined while live (My team's header's own). */
+ *  form is the approved chips, each outlined while live (My team's header's own). */
 function TableCell({ column, row, position, mine, leagueTable }: { column: Column; row: Row; position: number; mine: boolean; leagueTable: LeagueTable }) {
   const className = cellClasses(column);
   switch (column) {
@@ -164,7 +164,7 @@ function TableCell({ column, row, position, mine, leagueTable }: { column: Colum
       const standing = standingOf(leagueTable, row.teamName);
       return (
         <td className={className}>
-          <FormChips form={standing?.form ?? []} live={standing?.formLive ?? false} />
+          <FormChips form={standing?.form ?? []} live={standing?.formLive} />
         </td>
       );
     }

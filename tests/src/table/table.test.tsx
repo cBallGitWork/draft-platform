@@ -36,7 +36,7 @@ import {
 } from "../../../src/table/words";
 import { gameweekWords } from "../../../src/shared/when/words";
 import { autoTeamWords, awayModeHoverWords, noFigureWords } from "../../../src/shared/words";
-import { formLabel, liveFormLabel, provisionalWords, scoreWords } from "../../../src/shared/match/words";
+import { formLabel, provisionalWords, scoreWords } from "../../../src/shared/match/words";
 
 const FIVE = ["Ann's", "Bob's", "Cat's", "Dan's", "Eve's"];
 const fixtureLines = (gameweek: number) =>
@@ -171,8 +171,8 @@ describe("the table", () => {
   it("while live, marks each team's last result provisional, and the fixtures say Live", async () => {
     const scores = new Map([[1, new Map([["Ann's", 10], ["Bob's", 30.5]])]]);
     openTable({ leagueTable: leagueTableOf(["Ann's", "Bob's"], { scores, provisional: ["Bob's"], gameweeks: [1] }) });
-    expect(await screen.findByRole("img", { name: liveFormLabel(["won"]) })).toBeTruthy();
-    expect(screen.getByRole("img", { name: liveFormLabel(["lost"]) })).toBeTruthy();
+    expect(await screen.findByRole("img", { name: formLabel(["won"], [true]) })).toBeTruthy();
+    expect(screen.getByRole("img", { name: formLabel(["lost"], [true]) })).toBeTruthy();
     expect(screen.queryByText(afterWords(1))).toBeNull();
     expect(within(screen.getByRole("region", { name: FIXTURES_TITLE })).getByText(liveWords)).toBeTruthy();
   });

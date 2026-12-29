@@ -210,8 +210,17 @@ export const matchStatsTables = {
    *  feeds' reads of it write none, until he takes the mark back, which deletes the row. `by` is his
    *  email, absent on the feed's. `teamSheet` is the codes of the men whose
    *  records the mark deleted, so taking it back writes to the leagues the mark wrote to (S05.56);
-   *  absent on a row marked before it was kept. Written only by convex/match/abandonedMatches.ts. */
-  abandonedMatches: defineTable({ fixtureCode: v.number(), by: v.optional(v.string()), at: v.number(), teamSheet: v.optional(v.array(v.number())) }).index(
+   *  absent on a row marked before it was kept. `beforeFullTime` says it went on before the match
+   *  was read at full time, so its points lines are the live reads' alone and go when it is taken
+   *  back (#4406); absent on one marked later, or before it was kept, whose lines stay. Written only by
+   *  convex/match/abandonedMatches.ts. */
+  abandonedMatches: defineTable({
+    fixtureCode: v.number(),
+    by: v.optional(v.string()),
+    at: v.number(),
+    teamSheet: v.optional(v.array(v.number())),
+    beforeFullTime: v.optional(v.literal(true)),
+  }).index(
     "by_fixtureCode",
     ["fixtureCode"],
   ),

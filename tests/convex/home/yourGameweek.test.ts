@@ -4,10 +4,9 @@ import type { Availability } from "../../../convex/shared/playerAvailability";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { DAY_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import {
-  DEADLINE,
-  earlierGameweeksFinal,
   GAMEWEEK,
   homeAt,
+  homeLeague,
   HULL_BENCH,
   HULL_KEEPER,
   HULL_SCORER,
@@ -15,12 +14,9 @@ import {
   LEAGUE_FULL_TIME_READ,
   LEAGUE_KICKOFF,
   nameOf,
-  scoresLeague,
   type ScoresLeague,
 } from "../../support/convex/gameweekScores.harness";
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../support/convex/matchStats.harness";
-import { scoreRead } from "../../support/convex/gameweekScoresMatch.harness";
-import { changeEveryRules } from "../../support/convex/leagueRules.harness";
 import { ARSENAL, CHELSEA, completeRecord, insertClubs, TESTS_SEASON } from "../../support/convex/footballRows.harness";
 import { holdSeasonTotals } from "../../support/convex/scouting.harness";
 import { MADE_UP_CODES } from "../../support/convex/test.harness";
@@ -31,7 +27,8 @@ import { availabilityIs, leavesLeague, squadMoves } from "../../support/convex/l
 // League home's panels on the reader's own team (#1976; Craig, 13 Nov 2026, on #1976): his squad's
 // news, his lineup's flagged starters in the pitch's order, the waiver runs and his claims, and this
 // gameweek's matches with his players or his opponent's. Ann fields Hull and Bob Everton, playing
-// each other in gameweek 6's one match. `S12.8`, `S12.9`, `S12.12`, `S12.16`, `S12.23`
+// each other in gameweek 6's one match. The matches panel is yourGameweekMatches.test.ts.
+// `S12.8`, `S12.9`, `S12.16`
 
 const HAMSTRING = "Hamstring injury - Expected back 29 Nov";
 const SUSPENDED = "Red Card Suspension";
@@ -39,13 +36,6 @@ const SUSPENDED = "Red Card Suspension";
 const NO_MATCH_CLUB = 999;
 /** A minute before Hull v Everton kicks off, past the deadline: its flagged starters still named. */
 const BEFORE_KICKOFF = LEAGUE_KICKOFF - MINUTE_MS;
-
-/** The league with gameweek 6 the one still to play, so every Hull and Everton man has a game. */
-async function homeLeague(): Promise<ScoresLeague> {
-  const league = await scoresLeague();
-  await earlierGameweeksFinal(league);
-  return league;
-}
 
 /** The admin's availability for the player with `code`, set by hand over the feed's. */
 const setByHand = async ({ t }: ScoresLeague, code: number, availability: Availability) =>
@@ -238,46 +228,4 @@ test("holds the league's waiver runs and his claims waiting", async () => {
   const yours = (await homeAt(league, LEAGUE_FULL_TIME_READ))!.yours!;
   expect(yours.waiverRuns).toEqual(FIRST_RULES.waivers.runs);
   expect(yours.claims).toBe(0);
-});
-
-test("names this gameweek's match with his players and his opponent's", async () => {
-  const league = await homeLeague();
-  const home = (await homeAt(league, LEAGUE_FULL_TIME_READ))!;
-  expect(home.thisGameweek?.gameweek).toBe(GAMEWEEK);
-  expect(home.deadline).toBe(DEADLINE);
-  const [match] = home.yours!.premierLeague;
-  expect(home.yours!.premierLeague).toHaveLength(1);
-  expect({ fixtureCode: match.fixtureCode, home: match.home, away: match.away }).toEqual({ fixtureCode: HULL_EVERTON, home: HULL_CITY, away: EVERTON_CLUB });
-  expect(match.you).toContainEqual({ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) });
-  expect(match.them).toHaveLength(20);
-});
-
-test("S12.39: in total points, with no opponent, Your lineup still names his flagged starter and the panel lists his players' matches", async () => {
-  const league = await homeLeague();
-  await changeEveryRules(league.t, league.leagueId, (rules) => ({ ...rules, format: "totalPoints" }));
-  await setByHand(league, HULL_SCORER, "doubtful");
-  const scorer = { playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) };
-  const home = (await homeAt(league, BEFORE_KICKOFF))!;
-
-  expect(home.thisGameweek).toBeNull();
-  expect(home.yours!.lineup).toEqual({ set: true, flagged: [{ ...scorer, availability: "doubtful", kickoff: LEAGUE_KICKOFF }], lastKickoff: LEAGUE_KICKOFF });
-  const [match, ...others] = home.yours!.premierLeague;
-  expect(others).toEqual([]);
-  expect(match.fixtureCode).toBe(HULL_EVERTON);
-  expect(match.you).toContainEqual(scorer);
-  expect(match.them).toEqual([]);
-});
-
-test("S12.23: gives the match no score before a feed reads one, then its live score and clock, then full time", async () => {
-  const league = await homeLeague();
-  const scoreNow = async () => (await homeAt(league, LEAGUE_FULL_TIME_READ))!.yours!.premierLeague[0].score;
-  expect(await scoreNow()).toBeNull();
-
-  vi.setSystemTime(LEAGUE_KICKOFF + 30 * MINUTE_MS);
-  await scoreRead(league, "live", 30);
-  expect(await scoreNow()).toEqual({ state: "live", homeGoals: 1, awayGoals: 2, minutes: 30 });
-
-  vi.setSystemTime(LEAGUE_FULL_TIME_READ);
-  await scoreRead(league, "fullTime", 90);
-  expect(await scoreNow()).toEqual({ state: "fullTime", homeGoals: 1, awayGoals: 2, minutes: 90 });
 });

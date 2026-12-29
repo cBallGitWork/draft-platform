@@ -23,6 +23,11 @@ export const movedFromWords = (unmoved: number | null) => `Moved from ${gameweek
 export const moveToLabel = "Move to gameweek";
 export const moveWords = "Move it";
 export const undoMoveWords = "Undo move";
+/** Asked before a move that would pass a gameweek's deadline at once in `leagues` (#4441). */
+export const moveLocksQuestion = (gameweek: number, leagues: readonly string[]) =>
+  `This puts the ${gameweekShort(gameweek)} deadline in the past. Every line-up in ${leagues.join(", ")} locks straight away. Go ahead?`;
+export const moveLocksYes = "Move it and lock";
+export const moveLocksNo = "Leave it";
 
 export const moveLogTitle = "Matches you moved";
 export const moveLogColumns = {

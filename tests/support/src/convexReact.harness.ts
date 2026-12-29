@@ -63,13 +63,19 @@ export function fakeConvexReact({ queries = {}, mutations = {}, actions = {} }: 
     };
   };
   const query = pick("query", queries);
+  /** A client whose one-off read is answered by the query's fake, connected once and staying so;
+   *  one for every render, as Convex's is. */
+  const client = {
+    query: async (fn: FunctionReference<"query">, args: unknown) => query(fn)(args),
+    connectionState: () => ({ connectionCount: 1 }),
+    subscribeToConnectionState: () => () => {},
+  };
   return {
     useQuery: (fn: FunctionReference<"query">, ...args: unknown[]) => query(fn)(...args),
     /** Each query asked for answered by its fake, under the same key. */
     useQueries: (asked: Record<string, { query: FunctionReference<"query">; args: unknown }>) =>
       Object.fromEntries(Object.entries(asked).map(([key, { query: fn, args }]) => [key, query(fn)(args)])),
-    /** A client whose one-off read is answered by the query's fake. */
-    useConvex: () => ({ query: async (fn: FunctionReference<"query">, args: unknown) => query(fn)(args) }),
+    useConvex: () => client,
     useMutation: pick("mutation", mutations),
     useAction: pick("action", actions),
   };
