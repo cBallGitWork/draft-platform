@@ -87,9 +87,9 @@ export const scoredAsAnswered = (goal: SportmonksEvent, answers: readonly GoalAn
 });
 
 /** A goal's ruling beside its scorer (`scorer`, as the admin answered it): nobody assists his own goal,
- *  so a ruling giving it him is none, waiting for the admin (#4158). One his own stats carry stands, as
- *  they still count it (`S24.2`). */
+ *  so a ruling giving it him is none, waiting for the admin, one his own stats carry too, as that
+ *  assist then comes off him (`movedTo`; #4158, #4218). */
 export const besideScorer = (ruling: RuledAssist, scorer: number | null): RuledAssist =>
-  scorer === null || ruling.assisterId !== scorer || ruling.rule === ASSIST_RULE.statsAssist
+  scorer === null || ruling.assisterId !== scorer
     ? ruling
     : { eventId: ruling.eventId, assisterId: null, rule: ASSIST_RULE.none, settled: false };

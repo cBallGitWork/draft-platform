@@ -12,7 +12,7 @@ import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { reopenGoal } from "../stats/dubiousGoals";
 import { goalsWithMoves, WINNING_GOAL, winnerOf } from "../football/feed/sportmonksWinningGoal";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
-import { assistTaken, goalMovesOf, handSetFigureOf, handSetOf, movedGoalsOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
+import { assistTaken, goalMovesOf, handSetFigureOf, handSetOf, movedGoalsOf, sentAssisterOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
 import { asRecord, ASSISTS, GOALS, OWN_GOALS } from "../stats/matchRecords";
 import { isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { writeRecords, writeRows } from "../stats/matchRecordWrites";
@@ -111,11 +111,11 @@ export const giveGoalBack = mutation({
   returns: v.null(),
   handler: async (ctx, { fixtureCode, eventId }) => {
     await adminOf(ctx);
-    const { goal, moved } = await editableGoal(ctx, fixtureCode, eventId);
+    const { match, goal, moved } = await editableGoal(ctx, fixtureCode, eventId);
     if (moved === null) return refuse(matchStatEditRefusals.notMoved);
     await ctx.db.delete("movedGoals", moved._id);
     await moveAGoal(ctx, fixtureCode, { playerCode: moved.to, stat: statOf(moved) }, { playerCode: goal.playerId!, stat: GOALS });
-    await moveSentAssist(ctx, fixtureCode, goal, moved, null);
+    await moveSentAssist(ctx, match, goal, moved, null);
     await reopenGoal(ctx, fixtureCode, eventId, Date.now());
     await giveWinningGoal(ctx, fixtureCode);
     return null;
@@ -155,9 +155,10 @@ const statOf = ({ ownGoal }: Pick<Doc<"movedGoals">, "ownGoal">) => (ownGoal ===
  *  goals now give it. Giving it him the same way again changes nothing. */
 async function answerGoal(
   ctx: MutationCtx,
-  { match: { fixtureCode }, goal, moved }: Awaited<ReturnType<typeof editableGoal>>,
+  { match, goal, moved }: Awaited<ReturnType<typeof editableGoal>>,
   { to, ownGoal, by }: { to: number; ownGoal: boolean; by: string },
 ): Promise<void> {
+  const { fixtureCode } = match;
   const eventId = goal.id;
   if (moved?.to === to && (moved.ownGoal === true) === ownGoal) return;
   const at = Date.now();
@@ -166,16 +167,18 @@ async function answerGoal(
   else await ctx.db.patch("movedGoals", moved._id, answer);
   const from = moved === null ? { playerCode: goal.playerId!, stat: GOALS } : { playerCode: moved.to, stat: statOf(moved) };
   await moveAGoal(ctx, fixtureCode, from, { playerCode: to, stat: statOf({ ownGoal }) });
-  await moveSentAssist(ctx, fixtureCode, goal, moved, answer);
+  await moveSentAssist(ctx, match, goal, moved, answer);
   await reopenGoal(ctx, fixtureCode, eventId, at);
   await giveWinningGoal(ctx, fixtureCode);
 }
 
-/** The assist Sportmonks sent with the goal off its assister once the admin gives him the goal, and
- *  back on once he gives it to another or back: nobody has both (#4158). */
-async function moveSentAssist(ctx: MutationCtx, fixtureCode: number, { relatedPlayerId }: SportmonksEvent, was: Answer | null, is: Answer | null): Promise<void> {
-  const [had, has] = [assistTaken(was, relatedPlayerId), assistTaken(is, relatedPlayerId)];
-  if (had !== has) await moveStat(ctx, fixtureCode, { playerCode: relatedPlayerId!, stat: ASSISTS }, has ? -1 : 1);
+/** The assist Sportmonks has for the goal, named on it or in a man's own stats (`sentAssisterOf`), off
+ *  that man once the admin gives him the goal, and back on once he gives it to another or back: nobody
+ *  has both (#4158, #4218). */
+async function moveSentAssist(ctx: MutationCtx, match: Doc<"sportmonksMatches">, goal: SportmonksEvent, was: Answer | null, is: Answer | null): Promise<void> {
+  const assister = sentAssisterOf(match, goal);
+  const [had, has] = [assistTaken(was, assister), assistTaken(is, assister)];
+  if (had !== has) await moveStat(ctx, match.fixtureCode, { playerCode: assister!, stat: ASSISTS }, has ? -1 : 1);
 }
 
 type Answer = Pick<Doc<"movedGoals">, "to" | "ownGoal">;

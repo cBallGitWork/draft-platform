@@ -2,6 +2,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { readOnce } from "../shared/readOnce";
+import { statsAssisterOf } from "../football/feed/sportmonksAssists";
 import { isOwnGoal } from "../football/feed/sportmonksEventStats";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
 import { goalsWithMoves, WINNING_GOAL, winningScorer } from "../football/feed/sportmonksWinningGoal";
@@ -48,8 +49,12 @@ export function goalMovesOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"mo
 export const sportmonksAgrees = (event: SportmonksEvent, { to, ownGoal }: Pick<Doc<"movedGoals">, "to" | "ownGoal">): boolean =>
   event.playerId === to && isOwnGoal(event) ===(ownGoal === true);
 
+/** The man Sportmonks' newest read has setting the goal (`event`) up: its named assister, else the man
+ *  whose own stats carry its assist (`S24.2`), null with neither. */
+export const sentAssisterOf = (match: Doc<"sportmonksMatches">, event: SportmonksEvent): number | null => event.relatedPlayerId ?? statsAssisterOf(match, event.id);
+
 /** A goal the admin gave to `to`, off the man Sportmonks' newest read names (`sent`), null with none,
- *  and the assister that read names (`assister`), null with none. */
+ *  and the man that read has setting it up (`assister`, `sentAssisterOf`), null with none. */
 type MovedGoal = Pick<Doc<"movedGoals">, "eventId" | "to" | "ownGoal"> & { sent: { playerCode: number; ownGoal: boolean } | null; assister: number | null };
 
 /** Every goal the admin gave to another man in the match that still counts (`S07.18`): never one
@@ -57,17 +62,17 @@ type MovedGoal = Pick<Doc<"movedGoals">, "eventId" | "to" | "ownGoal"> & { sent:
 export async function movedGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<MovedGoal[]> {
   const moves = await goalMovesOf(ctx, fixtureCode);
   if (moves.length === 0) return [];
-  const events = (await readMatchOf(ctx, fixtureCode))?.events ?? [];
+  const match = await readMatchOf(ctx, fixtureCode);
   return moves.flatMap((move) => {
-    const event = events.find(({ id }) => id === move.eventId);
+    const event = match?.events.find(({ id }) => id === move.eventId);
     if (event === undefined || sportmonksAgrees(event, move)) return [];
     const { eventId, to, ownGoal } = move;
     const sent = event.playerId === null ? null : { playerCode: event.playerId, ownGoal: isOwnGoal(event) };
-    return [{ eventId, to, ownGoal, sent, assister: event.relatedPlayerId }];
+    return [{ eventId, to, ownGoal, sent, assister: sentAssisterOf(match!, event) }];
   });
 }
 
-/** Whether the admin gave the goal to the man Sportmonks names its assister (`assister`): nobody holds
+/** Whether the admin gave the goal to the man Sportmonks has setting it up (`assister`): nobody holds
  *  both a goal and its assist, so that assist comes off him (#4158). */
 export const assistTaken = (move: Pick<Doc<"movedGoals">, "to" | "ownGoal"> | null, assister: number | null): boolean =>
   move !== null && move.ownGoal !== true && move.to === assister;
