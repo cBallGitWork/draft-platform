@@ -88,6 +88,8 @@ from 18 Nov 2026: "Yes, do both" (Craig, on the spec PR and the build issues).
   points" (Craig, 24 Dec 2026, on #3416). `S22.25`
 - Player of the Season counts classic's points at his line: "Classic points" (Craig, 24 Dec 2026,
   on #3416). `S22.26`
+- In a classic league the Player scoring page shows classic's own set, read only, as the Table
+  page's Scoring tab does (Craig, 29 Dec 2026, on #4184: "yes"). `S22.27`
 
 ## Sportmonks' stats
 
