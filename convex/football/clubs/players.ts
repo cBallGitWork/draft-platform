@@ -4,7 +4,7 @@ import type { QueryCtx } from "../../_generated/server";
 import type { clubRecord } from "../../schema";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { inPremierLeague, premierLeagueOnly } from "../../shared/competitions";
-import { folded } from "../../shared/foldedLetters";
+import { folded, namesHold } from "../../shared/foldedLetters";
 import { readOnce } from "../../shared/readOnce";
 
 // The Premier League's clubs and players as the football sync holds them (#21): the reads that
@@ -125,5 +125,5 @@ export async function everyPlayerNow(ctx: QueryCtx): Promise<Doc<"players">[]> {
  *  letters as Scouting's and the draft room's boxes fold them, so "Odegaard" finds Ødegaard (#4408). */
 export async function playersNamed(ctx: QueryCtx, text: string): Promise<Doc<"players">[]> {
   const typed = folded(text.trim());
-  return (await everyPlayerNow(ctx)).filter(({ name, fullName }) => [name, fullName].some((each) => folded(each).includes(typed))).slice(0, FOUND_MOST);
+  return (await everyPlayerNow(ctx)).filter((player) => namesHold(player, typed)).slice(0, FOUND_MOST);
 }
