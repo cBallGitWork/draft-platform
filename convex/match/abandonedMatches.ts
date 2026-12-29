@@ -16,7 +16,7 @@ import { placeOf } from "../squads/squadPlace";
 import { adminEmail } from "../signIn/allowedEmails";
 import { askToStoreFinal } from "../stats/gameweekFinals";
 import { livePrintsOf } from "../stats/livePrints";
-import { abandonedOf, matchRecordsOf } from "../stats/matchRecordReads";
+import { abandonedOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 import { reopenForRead } from "../stats/matchStatsDue";
 import { queueRefresh } from "../stats/seasonPointsQueue";
 import { countedStats, moveSeasonTotals } from "../stats/seasonStats";
@@ -160,12 +160,14 @@ function takenBackOf(ctx: MutationCtx, fixtureCode: number): Promise<Doc<"abando
 type MarkedBy = { by: string; called?: undefined } | { by?: undefined; called: FeedCalled };
 
 /** Marks the match never played from `at`: its records deleted, it held locked with none, each
- *  league's share asked for, and any earlier undo of the admin's gone, as this mark is newer. */
+ *  league's share asked for, and any earlier undo of the admin's gone, as this mark is newer. One
+ *  with no status row hasn't been read at full time, which the mark says (#4406). */
 async function markUnplayed(ctx: MutationCtx, fixture: MarkedMatch, who: MarkedBy, at: number): Promise<void> {
   const takenBack = await takenBackOf(ctx, fixture.code);
   if (takenBack !== null) await ctx.db.delete("abandonedMarksTakenBack", takenBack._id);
+  const beforeFullTime = (await statusOf(ctx, fixture.code)) === null ? (true as const) : undefined;
   const teamSheet = await dropRecords(ctx, fixture.code);
-  await ctx.db.insert("abandonedMatches", { fixtureCode: fixture.code, by: who.by, at, teamSheet });
+  await ctx.db.insert("abandonedMatches", { fixtureCode: fixture.code, by: who.by, at, teamSheet, beforeFullTime });
   await lockUnplayed(ctx, fixture.code, at);
   await tellLeagues(ctx, fixture, who, true, teamSheet);
   // Its gameweek may now be final, every other match in it locked (matchStats.ts).
@@ -182,7 +184,7 @@ export const unmark = mutation({
     const held = (await abandonedOf(ctx, fixtureCode)) ?? refuse(abandonRefusals.notMarked);
     await ctx.db.delete("abandonedMatches", held._id);
     await ctx.db.insert("abandonedMarksTakenBack", { fixtureCode, at: Date.now() });
-    await reopenForRead(ctx, fixtureCode);
+    await reopenForRead(ctx, fixtureCode, held.beforeFullTime === true);
     await tellLeagues(ctx, fixture, { by }, false, held.teamSheet ?? []);
     return null;
   },

@@ -3248,6 +3248,13 @@
               }
             },
             "optional": true
+          },
+          "beforeFullTime": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
           }
         }
       }
