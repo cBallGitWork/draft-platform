@@ -68,7 +68,8 @@ describe("the Undo button", () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
   afterEach(() => vi.useRealTimers());
 
-  it("takes the Draft button's place on another man's panel, naming the man it takes back, and undoes the reader's own pick", async () => {
+  // On another man's panel, it names the man it takes back (#4521).
+  it("takes the Draft button's place, with the time left, and undoes the reader's own pick", async () => {
     const app = await openDraft({ draft: afterPick(7 * SECOND_MS), board: guehiPicked() });
     const button = screen.getByRole("button", { name: /^Undo Guéhi/ });
     expect(button.textContent).toBe("Undo Guéhi0:07 left");
