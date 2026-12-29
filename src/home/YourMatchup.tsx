@@ -10,9 +10,9 @@ import type { LeagueHome } from "./seam";
 import { gameweekShort, leagueAverageWords, MATCHUP_PANEL_TITLE, openMatchupLink, scoreToComeLabel, scoreWords, setLineupLink, startsWords } from "./words";
 
 /** One side of the head-to-head: its name only, as the table panel shows its place and form
- *  (`spec/12` S12.65). */
+ *  (`spec/12` S12.65), level with the score's box whether or not the Not final tag hangs under it. */
 function Side({ name, end }: { name: string; end: boolean }) {
-  return <span className={`display-face text-lead ${end ? "text-right" : ""}`}>{name}</span>;
+  return <span className={`display-face flex min-h-11 items-center text-lead ${end ? "justify-end text-right" : ""}`}>{name}</span>;
 }
 
 /** Your matchup (docs/design/approved/home/1440.png): the reader's head-to-head this gameweek, his
@@ -43,7 +43,7 @@ export function YourMatchup({ home: { thisGameweek, table, yours } }: { home: Le
         </Link>
       }
     >
-      <div className="grid grid-cols-sides items-center gap-4 border-b border-panel-rule px-4 py-3">
+      <div className="grid grid-cols-sides items-start gap-4 border-b border-panel-rule px-4 py-3">
         <Side name={mine.teamName} end={false} />
         {points === null ? (
           <Placeholder label={scoreToComeLabel} className="h-11 w-30" />
