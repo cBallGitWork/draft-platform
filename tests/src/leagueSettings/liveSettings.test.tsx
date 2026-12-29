@@ -164,7 +164,7 @@ test("setting the scoring start calls gameweeks/scoringStart:setScoringStart, an
   await failsPlainly({ fake: convex.setScoringStart, change: () => seam().setScoringStart(A_LEAGUE_ID, 8), doing: "Setting the scoring start", words: scoringStartFailedWords });
 });
 
-test("the draft's start is read from draft/draftStart:ofLeague: a waiting draft's date, any other as started, and a finished one as over (#4537)", () => {
+test("the draft's start is read from draft/draftStart:ofLeague: a waiting draft's date, and any other as started", () => {
   const startsAt = Date.parse("2026-11-15T19:00:00Z");
   const order = [{ teamId: "team-1", name: "Saka Potatoes" }];
   convex.draft.mockReturnValue({ status: "waiting", startsAt, rounds: null, order });
