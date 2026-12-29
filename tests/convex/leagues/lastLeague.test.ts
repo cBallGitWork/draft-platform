@@ -44,15 +44,37 @@ test("S01.1: whoever sets up a league with no commissioner, with no team, is in 
 async function annInRoversOnly() {
   const rovers = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Rovers League");
   const albion = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Albion League");
-  await addManagers(t, rovers, [ANN]);
+  const [annsRoversTeam] = await addManagers(t, rovers, [ANN]);
   expect(await currentLeagueOf(ANN)).toBe(rovers);
-  return { rovers, albion };
+  return { rovers, albion, annsRoversTeam };
 }
 
 test("#4349 spec/13 Several leagues: a manager added to a second league stays in the one they used, whatever its name", async () => {
   const { rovers, albion } = await annInRoversOnly();
   await addManagers(t, albion, [ANN]);
   expect(await currentLeagueOf(ANN)).toBe(rovers);
+});
+
+test("S13.20: a manager removed from the league they switched to, then added to a third, stays in the one the app moved them to", async () => {
+  const { rovers, albion, annsRoversTeam } = await annInRoversOnly();
+  const wanderers = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Wanderers League");
+  await addManagers(t, wanderers, [ANN]);
+  await switchTo(ANN, rovers);
+  await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId: rovers, teamId: annsRoversTeam });
+  expect(await currentLeagueOf(ANN)).toBe(wanderers);
+
+  await addManagers(t, albion, [ANN]);
+  expect(await currentLeagueOf(ANN)).toBe(wanderers);
+});
+
+test("S13.20: a manager put back in a league they were removed from stays in the one they have played in since", async () => {
+  const { rovers, albion, annsRoversTeam } = await annInRoversOnly();
+  await addManagers(t, albion, [ANN]);
+  await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId: rovers, teamId: annsRoversTeam });
+  expect(await currentLeagueOf(ANN)).toBe(albion);
+
+  await addManagers(t, rovers, [ANN]);
+  expect(await currentLeagueOf(ANN)).toBe(albion);
 });
 
 test("#4349 spec/13 Several leagues: a manager named commissioner of a second league stays in the one they used", async () => {
