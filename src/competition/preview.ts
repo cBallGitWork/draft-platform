@@ -87,7 +87,7 @@ export const previewClubUpcoming = (clubCode: number) =>
     gameweekMatches.filter((match) => match.score?.state === "upcoming" && playsIn(clubCode, match)).map((match) => ({ ...match, gameweek, kickoff: match.kickoff ?? 0 })),
   );
 /** A club's matches postponed and waiting for a new date, each with its gameweek: held with no
- *  kickoff time, as the player card reads them (playerCard.ts, `postponedFixtures`). */
+ *  kickoff time, as the player card reads them (playerCard/clubGaps.ts, `waitingFixtures`). */
 export const previewClubPostponed = (clubCode: number) =>
   [...matches].flatMap(([gameweek, gameweekMatches]) => gameweekMatches.filter((match) => match.kickoff === null && playsIn(clubCode, match)).map((match) => ({ ...match, gameweek })));
 /** A match's goals at full time, home side first: its score once over, the made-up result it is
