@@ -8181,6 +8181,81 @@
                     "kind": {
                       "fieldType": {
                         "type": "literal",
+                        "value": "matchStatsEdited"
+                      },
+                      "optional": false
+                    },
+                    "fixtureCode": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "matchName": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "gameweek": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "edit": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "literal",
+                            "value": "statSet"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "statCleared"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "goalMoved"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "ownGoalMade"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "goalGivenBack"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "winningGoalTicked"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "assistSettled"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    },
+                    "players": {
+                      "fieldType": {
+                        "type": "array",
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "kind": {
+                      "fieldType": {
+                        "type": "literal",
                         "value": "fixturesSwapped"
                       },
                       "optional": false
