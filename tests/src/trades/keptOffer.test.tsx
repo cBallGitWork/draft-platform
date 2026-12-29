@@ -4,10 +4,11 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { TRADES_NEW_PATH } from "../../../src/frame/menu";
+import { TRADES_NEW_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import { menuWords } from "../../../src/shared/words";
 import {
   clearWords,
+  counterWords,
   noteLabel,
   OFFERS_TITLE,
   sendOfferWords,
@@ -16,7 +17,7 @@ import {
   YOUR_OFFER_TITLE,
 } from "../../../src/trades/words";
 import { manager, openApp } from "../../support/src/shell.harness";
-import { PALMER, SAKA } from "../../support/src/trades.harness";
+import { PALMER, quietTrades, SAKA, screenOffer, THEIR_TEAM } from "../../support/src/trades.harness";
 
 const tickOf = async (team: string, name: string) =>
   within(await screen.findByRole("table", { name: squadTableLabel(team) })).getByRole<HTMLInputElement>(
@@ -24,9 +25,12 @@ const tickOf = async (team: string, name: string) =>
     { name: tickLabel(name) },
   );
 const noteBox = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: noteLabel });
-const leaveAndReturn = async () => {
+const leave = async () => {
   await userEvent.click(await screen.findByRole("link", { name: menuWords.offers }));
   await screen.findByRole("region", { name: OFFERS_TITLE });
+};
+const leaveAndReturn = async () => {
+  await leave();
   await userEvent.click(screen.getByRole("link", { name: menuWords.newOffer }));
 };
 
@@ -55,5 +59,35 @@ describe("a half-made offer", () => {
     await userEvent.click(await screen.findByRole("link", { name: menuWords.newOffer }));
     expect((await tickOf("Team 1", SAKA.name)).checked).toBe(false);
     expect(noteBox().value).toBe("");
+  });
+
+  it("from a card's Offer a trade: cleared, it starts with him asked for again; half-made, it comes back (S08.21; Craig, 9 Nov 2026, #4302)", async () => {
+    const asked = `${TRADES_NEW_PATH}?team=${THEIR_TEAM}&player=${PALMER.code}`;
+    const app = openApp(asked, manager, { trades: {} });
+    expect((await tickOf("Team 2", PALMER.name)).checked).toBe(true);
+
+    await userEvent.click(screen.getByRole("button", { name: clearWords }));
+    await leave();
+    app.go(asked);
+    expect((await tickOf("Team 2", PALMER.name)).checked).toBe(true);
+
+    await userEvent.click(await tickOf("Team 1", SAKA.name));
+    await leave();
+    app.go(asked);
+    expect((await tickOf("Team 1", SAKA.name)).checked).toBe(true);
+    expect((await tickOf("Team 2", PALMER.name)).checked).toBe(true);
+  });
+
+  it("from Counter: cleared, it starts filled with the offer again (S08.21; docs/design/approved/trades, Counter, #4302)", async () => {
+    openApp(TRADES_PATH, manager, { trades: { view: { ...quietTrades, offers: [screenOffer()] } } });
+    const counter = async () => {
+      await userEvent.click(await screen.findByRole("link", { name: counterWords }));
+      expect((await tickOf("Team 1", SAKA.name)).checked).toBe(true);
+      expect((await tickOf("Team 2", PALMER.name)).checked).toBe(true);
+    };
+    await counter();
+    await userEvent.click(screen.getByRole("button", { name: clearWords }));
+    await leave();
+    await counter();
   });
 });
