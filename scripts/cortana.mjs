@@ -57,7 +57,7 @@ export function readConfig(text) {
   return { accounts, identity, huntUrl: huntUrl.replace(/\/$/, ""), maxAccounts, maxWrites };
 }
 
-/** How `convex run` names a function from function-spec's identifier: "leagues/teams.js:rename" is "leagues/teamSettings:rename". */
+/** How `convex run` names a function from function-spec's identifier: "leagues/teams.js:rename" is "leagues/teams:rename". */
 export const functionName = (identifier) => identifier.replace(/\.js(?=:|$)/, "").replace(/:default$/, "");
 
 /** function-spec's answer as the deployment's address and each function's type and visibility, by name. */
@@ -92,7 +92,7 @@ export function nameAccounts(made, wanted) {
 export function refusal({ run, spec, writes, account, name, maxWrites }) {
   if (run.finished) return `run ${run.id} is finished`;
   if (account !== SIGNED_OUT && !(account in run.accounts)) return `the run's accounts are ${Object.keys(run.accounts).join(", ")} and ${SIGNED_OUT}, not "${account}"`;
-  if (!FUNCTION_NAME.test(name)) return `"${name}" isn't a function name, such as leagues/teamSettings:rename`;
+  if (!FUNCTION_NAME.test(name)) return `"${name}" isn't a function name, such as leagues/teams:rename`;
   const fn = spec.functions[name];
   if (!fn) return `the deployment has no function "${name}"`;
   if (fn.visibility !== "public") return `"${name}" is internal: hunters go through the doors a user has, and only public functions are those`;
