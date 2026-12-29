@@ -2,6 +2,7 @@ import type { MutationCtx } from "../_generated/server";
 import { dropHandSet } from "../admin/matchStatEdits";
 import { dropCommentary } from "../football/matches/matchCommentary";
 import { resetScore } from "../football/matches/matchScores";
+import { heldTeamSheetsOf } from "../football/matches/matchTeamSheets";
 import { heldTeamStatsOf } from "../football/matches/matchTeamStats";
 import { dropThresholdSteps } from "../matchup/thresholdSteps";
 import { PREMIER_LEAGUE } from "../shared/competitions";
@@ -26,7 +27,8 @@ export async function lockUnplayed(ctx: MutationCtx, fixtureCode: number, at: nu
 }
 
 /** Deletes all the first game left besides its records: its status, so the replay is read live; its
- *  dubious goals and score; its points lines, commentary and team stats, so no page shows them; and
+ *  dubious goals and score; its points lines, commentary, team stats and team sheets, so no page
+ *  shows them and the replay's men are named only once its own sheets are out (S10.13); and
  *  the figures the admin set by hand in it, so none is laid over the replay's. */
 export async function dropFirstGame(ctx: MutationCtx, fixtureCode: number): Promise<void> {
   const status = await statusOf(ctx, fixtureCode);
@@ -37,5 +39,7 @@ export async function dropFirstGame(ctx: MutationCtx, fixtureCode: number): Prom
   await dropCommentary(ctx, fixtureCode);
   const teamStats = await heldTeamStatsOf(ctx, fixtureCode);
   if (teamStats !== null) await ctx.db.delete("matchTeamStats", teamStats._id);
+  const teamSheets = await heldTeamSheetsOf(ctx, fixtureCode);
+  if (teamSheets !== null) await ctx.db.delete("matchTeamSheets", teamSheets._id);
   await dropHandSet(ctx, fixtureCode);
 }
