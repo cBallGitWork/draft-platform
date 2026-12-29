@@ -88,7 +88,8 @@ export async function ruleGoals(ctx: MutationCtx, read: GoalsRead, held: readonl
   });
   const laid = goals.map(({ pick, answer }) => besideScorer(answer === undefined ? pick : answered(pick.eventId, answer.assisterId, pick), scorerOf(pick.eventId)));
   // His own stats never give a man the assist of a goal the admin gave him (#4218).
-  const answeredEvents = events.map((event) => (answers.some(({ eventId, ownGoal }) => eventId === event.id && ownGoal !== true) ? scoredAsAnswered(event, answers) : event));
+  const goalsGiven = answers.filter(({ ownGoal }) => ownGoal !== true);
+  const answeredEvents = events.map((event) => scoredAsAnswered(event, goalsGiven));
   const rulings = settledByStats({ events: answeredEvents, men }, laid, held).map((ruling) => (closed ? { ...ruling, settled: true } : ruling));
 
   for (const [index, { pick, row, answer }] of goals.entries()) {
