@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { AREAS, type Cell } from "../../../../convex/lineup/pitch";
 import { rolesOfSlot } from "../../../../convex/lineup/roles";
 import type { Position } from "../../../../convex/positions/positionTables";
-import { NO_DATA } from "../../../../convex/stars/starsShape";
+import { NO_DATA } from "../../../../convex/shared/starsShape";
 import { landingOf, swapped, withRole, type MoveRules, type RatingsOf } from "../../../../src/myTeam/tactics/lineupEdits";
 import { canSwap, dropOutcome, reachOf } from "../../../../src/myTeam/tactics/swaps";
 import { KEEPER_CELL } from "../../../support/convex/lineup.harness";

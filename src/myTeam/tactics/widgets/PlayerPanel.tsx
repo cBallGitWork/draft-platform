@@ -6,7 +6,7 @@ import { roleStatsWords } from "../../../shared/words";
 import { PANEL_LIST_ROW } from "../../../ui/Panel";
 import { PositionChips } from "../../../ui/PositionChip";
 import { StarRating } from "../../../ui/StarRating";
-import { starsIn } from "../../../../convex/stars/bestRole";
+import { starsIn } from "../../../../convex/shared/bestRole";
 import type { OpenTactics } from "../seam";
 import { benchBestRole, placeOf, type SquadMember } from "../lineupEdits";
 import type { SeasonOf } from "../SelectionRow";

@@ -7,7 +7,7 @@ import { HOUR_MS } from "../../../convex/shared/time";
 import { MATCH_RECORDS_MOST } from "../../../convex/stats/matchRecordReads";
 import { REFRESH_COMMAND } from "../../../convex/stars/starsRefresh";
 import { PLAYERS_PAGE } from "../../../convex/stats/matchRecords";
-import { UNSURE } from "../../../convex/stars/starsShape";
+import { UNSURE } from "../../../convex/shared/starsShape";
 import type { Position } from "../../../convex/positions/positionTables";
 import { pricedRole } from "../../support/convex/scoring.example";
 import { holdSiteScoring } from "../../support/convex/siteScoring.harness";

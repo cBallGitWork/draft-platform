@@ -4,7 +4,7 @@
 
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { MyScouts, ScoutTrip } from "../../../convex/scouting/scouts";
-import type { RoleStars } from "../../../convex/stars/starsShape";
+import type { RoleStars } from "../../../convex/shared/starsShape";
 import type { Change } from "../../shared/refusal";
 
 export type { MyScouts, ScoutTrip };

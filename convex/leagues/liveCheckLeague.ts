@@ -9,7 +9,7 @@ import { afterChoosing } from "../draft/draftTimeouts";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { standingProblems } from "../lineup/standing";
 import { lineupInGameweek } from "../lineup/lineups";
-import { lineupPlayersIn } from "../lineup/lineupPlayers";
+import { lineupPlayersIn } from "../shared/lineupPlayers";
 import { recordEvent } from "../mail/letters";
 import { giveDefaultRules } from "../rules/leagueRules";
 import { PREMIER_LEAGUE } from "../shared/competitions";

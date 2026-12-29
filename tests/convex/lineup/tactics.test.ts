@@ -17,7 +17,7 @@ import { COMMISSIONER, actingAs, type TestConvex, ANN, freshLeague } from "../..
 import { UNHELD } from "../../support/convex/footballRows.harness";
 import { availabilityIs, BENCH_POSITION, FOUR_FOUR_TWO, holdSquad, nameOf, NEXT, SQUAD, STARTER_POSITIONS } from "../../support/convex/lineupSquad.harness";
 import { ratedRoles } from "../../../convex/stars/stars";
-import { NO_DATA } from "../../../convex/stars/starsShape";
+import { NO_DATA } from "../../../convex/shared/starsShape";
 import type { Position } from "../../../convex/positions/positionTables";
 import { movedToFullBack } from "../../support/convex/positionStarts.harness";
 import { holdSiteScoring } from "../../support/convex/siteScoring.harness";

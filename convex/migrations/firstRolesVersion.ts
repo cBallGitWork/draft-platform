@@ -2,12 +2,12 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { leagueOpens } from "../leagues/leagueOpens";
-import { heldPositionsOf } from "../lineup/lineupPlayers";
+import { heldPositionsOf } from "../shared/lineupPlayers";
 import { changedRolesLetter } from "../lineup/lineupWords";
 import { isRole, roleIn } from "../lineup/roles";
 import { fileLetter } from "../mail/letters";
 import { lostPlayerName, playerByCode } from "../football/clubs/players";
-import { onCutRole, withCutRolesDropped } from "../stars/bestRole";
+import { onCutRole, withCutRolesDropped } from "../shared/bestRole";
 import { starsOfPlayers } from "../stars/playerStars";
 import { FIRST_ROLE_OWN_STATS, FIRST_ROLES } from "../scoring/draftedRoleAdjustments";
 import { FIRST_RUNS } from "../scoring/draftedRoleRuns";
@@ -121,7 +121,7 @@ async function addRoles(ctx: MutationCtx, { history, version }: { history: Doc<"
 }
 
 /** Each lineup from `gameweek` on with a starter on a role no slot offers now, that starter moved to
- *  the role he'd get dropped into his slot on (stars/bestRole.ts): a row from `gameweek` or later
+ *  the role he'd get dropped into his slot on (shared/bestRole.ts): a row from `gameweek` or later
  *  changed in place, and the row in force before it copied to start at `gameweek`, so no gameweek
  *  begun changes. Each manager whose starters moved gets a Mail saying which, from what to what
  *  (spec/05 `S05.53`). Returns how many starters moved. Reads every lineup in one mutation: run

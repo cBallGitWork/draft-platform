@@ -85,7 +85,6 @@ convex/lineup/lineupDueAt.ts: LineupDueTimes
 convex/lineup/lineupRows.ts: RowFields
 convex/lineup/lineupWords.ts: RoleChange
 convex/lineup/roleCard.ts: RoleCardInHour
-convex/lineup/signedIn.ts: TradedSides
 convex/mail/letterMoments.ts: toldIn
 convex/mail/letterShape.ts: LETTER_KINDS
 convex/mail/letterShape.ts: RUNNER_PARTS
@@ -135,6 +134,8 @@ convex/shared/matching.ts: TieBreak
 convex/shared/playerAvailability.ts: PlayerMark
 convex/shared/playerAvailability.ts: markFrom
 convex/shared/playerAvailability.ts: playerMarkShape
+convex/shared/signedIn.ts: TradedSides
+convex/shared/starsShape.ts: starsShape
 convex/shared/teamColours.ts: teamColour
 convex/shared/testGameweeks.ts: TestGameweeks
 convex/shared/typedText.ts: TypedTextRefusals
@@ -142,7 +143,6 @@ convex/squads/squadSchedule.ts: ScheduledMatch
 convex/squads/teamSquad.ts: teamSquad
 convex/squads/teamTransactions.ts: teamTransactions
 convex/stars/starsRefresh.ts: PricedRow
-convex/stars/starsShape.ts: starsShape
 convex/stats/dubiousGoals.ts: DUBIOUS_GOALS_SHOWN
 convex/stats/handSetStats.ts: HAND_SET_MOST
 convex/stats/seasonPoints.ts: PricedAt
