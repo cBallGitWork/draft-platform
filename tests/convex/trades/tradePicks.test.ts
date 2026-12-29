@@ -257,9 +257,9 @@ describe("closing pick offers", () => {
     expect(shown.find(({ offerId }) => offerId === open.offerId)?.closes).toEqual({ draftStartsAt: startsAt });
     expect(shown.find(({ offerId }) => offerId === inReview.offerId)?.draft).toEqual({ startsAt });
     const bodies = (await lettersTo(t, ANN)).map(({ body }) => body);
-    expect(bodies).toContainEqual(expect.stringContaining("If nobody answers, it closes when the draft starts, "));
-    expect(bodies).toContainEqual(expect.stringMatching(/If nobody stops it, the picks move then\. But the draft starts .+, before then, and that closes the trade without the picks moving\./));
-    expect(bodies.some((body) => body.includes("the players move"))).toBe(false);
+    expect(bodies).toContainEqual(expect.stringContaining("If nobody answers, it closes when the draft starts on ")); // one-home-ok: pins the exact words a manager reads
+    expect(bodies).toContainEqual(expect.stringMatching(/If nobody stops it, the picks move then\. But the draft starts first, on .+\. That closes the trade without the picks moving\./));
+    expect(bodies.some((body) => body.includes("the players move"))).toBe(false); // one-home-ok: pins the exact words a manager reads
   });
 
   test("with no date set, the review letters say the draft's start closes it if that comes first (S04.4)", async () => {
@@ -267,7 +267,7 @@ describe("closing pick offers", () => {
     const inReview = await offerPicks(ANN, bob, pickOf(ann, 1), pickOf(bob, 1));
     await accept(BOB, inReview.offerId);
     const bodies = (await lettersTo(t, BOB)).map(({ body }) => body);
-    expect(bodies).toContainEqual(expect.stringContaining("If the draft starts first, that closes the trade without the picks moving."));
+    expect(bodies).toContainEqual(expect.stringContaining("If the draft starts first, that closes the trade without the picks moving.")); // one-home-ok: pins the exact words a manager reads
     expect((await tradesOf(await as(BOB), leagueId)).offers[0].draft).toEqual({ startsAt: null });
   });
 });

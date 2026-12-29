@@ -39,7 +39,7 @@ export const closesAfterLastMatchWords = (gameweek: number) => capitalised(after
 const closesAtWords = (gameweek: number, when: string) => `${gameweekShort(gameweek)} deadline, ${when}`;
 
 /** A pick trade closes when the draft starts (S04.4, #4451): at a time, or with no date set. */
-export const draftStartsWords = "When the draft starts";
+const draftStartsWords = "When the draft starts";
 const draftStartsAtWords = (when: string) => `${draftStartsWords}, ${when}`;
 const orDraftStartsWords = (words: string) => `${words}, or when the draft starts`;
 
@@ -51,7 +51,10 @@ export function reviewClosesWords(endsAt: number, draft: DraftCloses): { row: st
     const when = whenWords(endsAt);
     return { row: when, panel: when };
   }
-  if (first === "unset") return { row: orDraftStartsWords(whenWords(endsAt)), panel: orDraftStartsWords(whenWords(endsAt)) };
+  if (first === "unset") {
+    const words = orDraftStartsWords(whenWords(endsAt));
+    return { row: words, panel: words };
+  }
   return { row: whenWords(first), panel: draftStartsAtWords(whenWords(first)) };
 }
 

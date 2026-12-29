@@ -73,7 +73,7 @@ test("an offer made in the trade deadline's gameweek closes after its last match
   expect(offerCloses(new Map([[37, 10]]), 15, 38, null)).toBeNull();
 });
 
-test("a pick trade closes when the draft starts, if its date comes before the next deadline, and as well as it with no date set (S04.4)", () => {
+test("a pick trade closes at the draft's start, if its date comes before the next deadline, and as well as it with no date set (S04.4)", () => {
   const deadlines = new Map([[1, 100]]);
   expect(offerCloses(deadlines, 10, null, { startsAt: 50 })).toEqual({ draftStartsAt: 50 });
   expect(offerCloses(deadlines, 10, null, { startsAt: 150 })).toEqual({ gameweek: 1, at: 100 });

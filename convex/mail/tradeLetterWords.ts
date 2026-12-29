@@ -39,7 +39,7 @@ const noteWords = ({ note }: TradeWords) => (note === null ? "" : ` Note: "${not
  *  that comes first or no date is set (S04.4, #4451). */
 function offerClosesWords(closes: OfferClose, tell: TellMoment): string {
   if (closes !== null && "draftStartsAt" in closes) {
-    return closes.draftStartsAt === null ? "when the draft starts" : `when the draft starts, ${tell(closes.draftStartsAt)}`;
+    return closes.draftStartsAt === null ? "when the draft starts" : `when the draft starts on ${tell(closes.draftStartsAt)}`;
   }
   const at = closes === null || closes.at !== null ? "at the next deadline" : `after gameweek ${closes.gameweek}'s last match`;
   return closes?.orDraftStart === true ? `${at} or when the draft starts, whichever comes first` : at;
@@ -121,7 +121,7 @@ function draftStartWords(draft: DraftCloses, endsAt: number, tell: TellMoment): 
   const first = draftFirst(draft, endsAt);
   if (first === null) return "";
   if (first === "unset") return " If the draft starts first, that closes the trade without the picks moving.";
-  return ` But the draft starts ${tell(first)}, before then, and that closes the trade without the picks moving.`;
+  return ` But the draft starts first, on ${tell(first)}. That closes the trade without the picks moving.`;
 }
 
 /** To both managers when an offer is accepted and goes into review, until `endsAt`; `draft` a pick
