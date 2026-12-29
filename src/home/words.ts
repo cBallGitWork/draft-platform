@@ -150,6 +150,7 @@ export const newsTableLabel = "Every team's moves";
 /** Each kind of move, in the Kind column and filter. */
 export const newsKindWords = {
   playerDrafted: "Drafted",
+  pickUndone: "Pick undone",
   playerAssigned: "Given by commissioner",
   playerMoved: "Moved",
   playerReleased: "Removed by commissioner",
@@ -216,6 +217,8 @@ export function moveWords(move: SquadMove): string {
       return `${playerName} joined ${teamName}`;
     case "playerDrafted":
       return `${teamName} drafted ${playerName}`;
+    case "pickUndone":
+      return `${teamName}'s pick of ${playerName} was undone`;
     case "playerMoved":
       return `${playerName} moved from ${fromTeamName} to ${teamName}`;
     case "playerReleased":

@@ -104,12 +104,13 @@ export const historyShows = ["all", "claims", "freeAgents", "drops", "trades", "
 export type HistoryShow = (typeof historyShows)[number];
 export const historyShowWords: Record<HistoryShow, string> = { all: "All", claims: "Bids", freeAgents: "Free agents", drops: "Drops", trades: "Trades", assigned: "By commissioner" }; // one-home-ok: My team's own filter; a feature never imports another's words
 export const historyShowLabel = "Show";
-/** What a transaction is listed as: a Show key's kind, or a draft pick or a player the football
- *  data has lost (S15.22), which have no key of their own and show under All. */
-type ListedAs = Exclude<HistoryShow, "all"> | "drafted" | "lostFromData";
+/** What a transaction is listed as: a Show key's kind, or a draft pick, an undone one or a player
+ *  the football data has lost (S15.22), which have no key of their own and show under All. */
+type ListedAs = Exclude<HistoryShow, "all"> | "drafted" | "undone" | "lostFromData";
 /** What each kind is listed as. */
 export const showOf: Record<Transaction["kind"], ListedAs> = {
   drafted: "drafted",
+  undone: "undone",
   lostFromData: "lostFromData",
   claimed: "claims",
   pickedUp: "freeAgents",
@@ -123,6 +124,7 @@ export const showOf: Record<Transaction["kind"], ListedAs> = {
 /** A transaction's Kind cell. */
 export const transactionKindWords: Record<ListedAs, string> = {
   drafted: "Drafted",
+  undone: "Pick undone",
   claims: "Bid",
   freeAgents: "Signed",
   drops: "Drop",

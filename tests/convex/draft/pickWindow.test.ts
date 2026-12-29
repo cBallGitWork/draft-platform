@@ -52,7 +52,10 @@ describe("a manager's undo of his own pick", () => {
     expect(await picked()).toEqual([]);
     expect(await squadOf(teams[0])).toEqual([]);
     expect(await read()).toMatchObject({ onTheClock: { pick: 1, teamId: teams[0] }, clock: { startsAt: now, endsAt: now + (FIRST_PICK_MS * 3) / 4 } });
-    expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerReleased")).toMatchObject([{ by: ANN, playerCode: A1, teamId: teams[0] }]);
+    // Filed as his undone pick, never a commissioner's release (S12.5; #4518).
+    const events = await eventsIn(t, leagueId);
+    expect(events.filter(({ kind }) => kind === "pickUndone")).toMatchObject([{ by: ANN, playerCode: A1, teamId: teams[0] }]);
+    expect(events.filter(({ kind }) => kind === "playerReleased")).toEqual([]);
     // He picks again, and the draft runs on.
     await pick(ANN, A2);
     expect(await picked()).toEqual([A2]);

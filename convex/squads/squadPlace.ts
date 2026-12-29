@@ -55,7 +55,7 @@ export async function ownerOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<(
 
 /** The squad moves of one player outside a trade, which both lists below hold: a new one must be
  *  added here, or the screens and the Transactions tab miss it. */
-export const PLAYER_MOVES = ["playerAssigned", "playerDrafted", "playerMoved", "playerReleased", "playerDropped", "playerClaimed", "playerPickedUp"] as const;
+export const PLAYER_MOVES = ["playerAssigned", "playerDrafted", "pickUndone", "playerMoved", "playerReleased", "playerDropped", "playerClaimed", "playerPickedUp"] as const;
 
 /** The league events that change a squad. A commissioner assigns, moves and releases players
  *  (#31), a team drafts them (#1090), a manager drops them (#1197) and picks up free agents (#1199), and a waiver run gives
@@ -74,8 +74,8 @@ export type ListedKind = (typeof LISTED_MOVES)[number];
 /** A listed move of one player: any but a trade, which the screens list with both its sides. */
 export const playerMoveKind = v.union(...LISTED_MOVES.flatMap((kind) => (kind === "tradeMade" ? [] : [v.literal(kind)])));
 
-/** Whether the move took a player off his team for no other: a release or a drop. */
-const isLeaving = (kind: (typeof SQUAD_MOVES)[number]) => kind === "playerReleased" || kind === "playerDropped";
+/** Whether the move took a player off his team for no other: a release, a drop or an undone pick. */
+const isLeaving = (kind: (typeof SQUAD_MOVES)[number]) => kind === "playerReleased" || kind === "playerDropped" || kind === "pickUndone";
 
 /** The most squad moves of each kind `squadAt` reads after a moment: Claude's sizing, well above a
  *  season's moves in one league. Past it this throws rather than return a wrong squad. */

@@ -172,6 +172,19 @@ describe("the transactions", () => {
     expect(screen.getByText(noneShownWords)).toBeTruthy();
   });
 
+  it("S12.5: lists an undone draft pick as Pick undone under All, by whoever undid it, and not under By commissioner (#4518)", async () => {
+    const undone = [{ ...transaction("undone"), yours: true }, transaction("undone")];
+    openTransactions({ transactions: { transactions: undone, players: [], cut: false } });
+    await screen.findByRole("table");
+    expect(rows().map(cells)).toEqual([
+      [dateWords(AT), "Pick undone", "", "Saka", "You"],
+      [dateWords(AT), "Pick undone", "", "Saka", "commish@example.com"],
+    ]);
+
+    await userEvent.click(screen.getByRole("radio", { name: historyShowWords.assigned }));
+    expect(screen.getByText(noneShownWords)).toBeTruthy();
+  });
+
   it("heads each column with its short word, named by its long one", async () => {
     openTransactions({ transactions: { transactions: [transaction("assigned")], players: [], cut: false } });
     expectColumnHeads(await screen.findByRole("table"), Object.values(transactionColumns));
