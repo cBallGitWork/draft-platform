@@ -67,10 +67,14 @@ test("S08.42: one manager counters, the first accepts the counter, the first off
   await selectOnlyOffer(counterer);
   await counterer.getByRole("link", { name: counterWords, exact: true }).click();
   const counter = await counterAskingFor(counterer, { gives: offer.gets, gets: offer.gives }, 1);
-  await expect(counterer.getByRole("table", { name: closedTableLabel }).getByText(closedWhyWords("countered", true))).toBeVisible({ timeout: WAIT_MS });
-
   await selectOnlyOffer(offerer);
-  await expect(offerer.getByRole("table", { name: closedTableLabel }).getByText(closedWhyWords("countered", false))).toBeVisible({ timeout: WAIT_MS });
+  // Both read the countering team's name (#4466): the offerer's row is with it.
+  const offerersClosed = offerer.getByRole("table", { name: closedTableLabel });
+  const countering = (await offerersClosed.getByRole("rowheader").first().textContent({ timeout: WAIT_MS }))!;
+  const countered = closedWhyWords({ why: "countered", fromTeamName: "", toTeamName: countering });
+  for (const side of [offerer, counterer]) {
+    await expect(side.getByRole("table", { name: closedTableLabel }).getByText(countered)).toBeVisible({ timeout: WAIT_MS });
+  }
   await acceptSelected(offerer, { gives: counter.gets, gets: counter.gives });
   await endTradeReviews(league);
 
@@ -127,5 +131,5 @@ test("S08.2: under a veto, the commissioner stops an accepted trade from To revi
   await squadIs(offerer, swap.gives, swap.gets);
   await squadIs(answerer, swap.gets, swap.gives);
   await offerer.goto(TRADES_PATH);
-  await expect(offerer.getByRole("table", { name: closedTableLabel }).getByText(closedWhyWords("blocked", false))).toBeVisible({ timeout: WAIT_MS });
+  await expect(offerer.getByRole("table", { name: closedTableLabel }).getByText(closedWhyWords({ why: "blocked", fromTeamName: "", toTeamName: "" }))).toBeVisible({ timeout: WAIT_MS });
 });
