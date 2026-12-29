@@ -68,8 +68,8 @@ export const yourGameweek = v.object({
   /** His squad's players out or doubtful, in the order they joined it, then those with no game, in
    *  the same order (S12.61). */
   squadNews: v.array(newsLine),
-  /** His lineup in this gameweek: null with no gameweek; `set` false while he has none saved, else
-   *  its flagged starters in the pitch's order. */
+  /** His lineup in this gameweek, or the next once this one is played (homeAt.ts, #4347): null with
+   *  no gameweek. */
   lineup: v.union(v.null(), gameweekLineup),
   /** The league's waiver run times in force, those a change brings in later, the deadlines that
    *  bring them in, and what else the screen judges the next run by at its minute (runsAhead.ts's
