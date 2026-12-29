@@ -15,8 +15,8 @@ const NONE_OPENED: Id<"letters">[] = [];
 /** Mail's letters a page at a time: the newest page, and under it each page Older opened, each read
  *  under the last letter of the page above as that page stands now, so a new letter pushing the
  *  pages down leaves none out and none twice. A page holds LETTERS_SHOWN; past them the newest may
- *  carry a letter from further down, which no page is read under. A page whose letter to read under has moved waits,
- *  unshown, until it is read under the new one. The newest page failing fails Mail; an older one
+ *  carry a letter from further down, which no page is read under. A page whose letter to read
+ *  under has moved waits, unshown, until it is read under the new one. The newest page failing fails Mail; an older one
  *  failing keeps the letters above it and offers `tryAgain`, which drops that page and, once its
  *  query is let go, asks for it afresh (Convex keeps a failed read's error while it is watched). */
 const useLetters: MailSeam["useLetters"] = (leagueId) => {
