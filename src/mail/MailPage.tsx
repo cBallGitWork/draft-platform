@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LetterSummary } from "../../convex/mail/mail";
@@ -21,7 +21,8 @@ import { AskVote } from "./AskVote";
 import { LettersFoot } from "./LettersFoot";
 import { useNowEachMinute } from "../shared/useMinute";
 import type { StarterNeedingYou } from "../shared/words";
-import { MY_TEAM_PATH } from "../frame/menu";
+import { MAIL_PATH, MY_TEAM_PATH } from "../frame/menu";
+import { letterLink } from "./paths";
 import {
   LETTERS_TITLE,
   MAIL_TABS,
@@ -110,15 +111,22 @@ export function MailPage({
     needsYou: (letter) => letter.needsYou,
     unread: (letter) => !letter.read || letter.letterId === openId,
   };
+  // A letter opened here, or Write, puts itself in the address too, so Continue naming the letter the
+  // address named before still changes it and opens that one again (#4304). The address marks it read.
+  const navigate = useNavigate();
   const open = (letter: LetterSummary) => {
     read({ letter: letter.letterId });
-    if (!letter.read) void mail.open(letter.letterId);
+    void navigate({ ...letterLink(letter.letterId), replace: true, resetScroll: false });
+  };
+  const write = () => {
+    read("writing");
+    void navigate({ to: MAIL_PATH, search: {}, replace: true, resetScroll: false });
   };
   const plate = (
     <>
       <PlateTabs label={mailTabsLabel} tabs={MAIL_TABS} words={mailTabWords(unread, waiting)} chosen={tab} choose={choose} />
       {writableLeagues.length > 0 && (
-        <button type="button" aria-pressed={reading === "writing"} onClick={() => read("writing")} className="secondary-action self-center aria-pressed:bg-stepper lg:min-h-bar-control">
+        <button type="button" aria-pressed={reading === "writing"} onClick={write} className="secondary-action self-center aria-pressed:bg-stepper lg:min-h-bar-control">
           {WRITE_TITLE}
         </button>
       )}

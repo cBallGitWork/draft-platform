@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
@@ -9,6 +10,7 @@ import { OfferPanel } from "./OfferPanel";
 import { OFFER_GROUPS, sidesOf } from "./offerSides";
 import { myTeamOf } from "./offerStart";
 import { OffersTable } from "./OffersTable";
+import { offerLink } from "./paths";
 import { ReviewPanel } from "./ReviewPanel";
 import type {
   TradeChanges,
@@ -112,6 +114,13 @@ function OffersBody({
     follow(asked);
     if (asked !== undefined) choose(asked);
   }
+  // A row picked here puts its offer in the address too, so Continue naming the offer the address
+  // named before still changes it and selects that one again (#4304).
+  const navigate = useNavigate();
+  const pick = (offerId: Id<"tradeOffers">) => {
+    choose(offerId);
+    void navigate({ ...offerLink(offerId), replace: true, resetScroll: false });
+  };
   const rows =
     view === null
       ? []
@@ -148,7 +157,7 @@ function OffersBody({
                 reviews={reviews}
                 rows={ordered}
                 selected={review?.offerId ?? selected?.offer.offerId ?? null}
-                select={choose}
+                select={pick}
               />
             )}
           </Panel>
