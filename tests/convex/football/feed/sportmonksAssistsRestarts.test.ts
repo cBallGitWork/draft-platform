@@ -46,6 +46,19 @@ describe("S24.4 smallest: a saved shot is no rebound's once play stops and resta
     }
   });
 
+  test("a second line for the same goal is no other goal: the shooter keeps the rebound (Havertz for Gyökeres, #4501)", () => {
+    const men: Man[] = [[SCORER_ID, "Viktor Gyökeres", HOME], [SHOOTER, "Kai Havertz", HOME], [20, "Jan Paul van Hecke", AWAY]];
+    const goalOn = (unnamedAt: number) =>
+      only(assistMatch(men, ["Arsenal", "Brighton and Hove Albion"], { minute: 61, playerId: SCORER_ID }, [
+        [60, HAVERTZ_SAVED],
+        [unnamedAt, "Goal! Arsenal 1, Brighton and Hove Albion 0.", true],
+        [61, "Viktor Gyökeres scores for Arsenal!", true],
+      ]));
+    for (const unnamedAt of [61, 60]) {
+      expect(goalOn(unnamedAt), `${unnamedAt}'`).toEqual({ eventId: GOAL_ID, assisterId: SHOOTER, rule: ASSIST_RULE.rebound, settled: false });
+    }
+  });
+
   test("a line that stops nothing, such as his own side's miss, keeps the shooter's assist", () => {
     expect(reboundAfter("Attempt missed. Kai Havertz (Arsenal) left footed shot from the left side of the box is close, but misses to the left.")).toEqual({
       eventId: GOAL_ID,
