@@ -96,7 +96,7 @@ export const missedWords = (missed: number) =>
   missed === 0 ? "He played in his club's last finished match." : missed === 1 ? "He didn't play in his club's last finished match." : `He hasn't played in his club's last ${missed} finished matches.`;
 /** What a brief's `missedInARow` holds for a man with no Premier League minutes this season: his
  *  club's matches aren't counted, as he may have joined after them (#4584). */
-export const NO_MINUTES = "no minutes";
+export const NO_MINUTES = "noMinutesThisSeason";
 /** The brief's line on him, in place of `missedWords`. */
 export const NO_MINUTES_WORDS = "He hasn't played a Premier League minute this season.";
 
