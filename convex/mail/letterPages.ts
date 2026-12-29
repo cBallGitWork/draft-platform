@@ -56,10 +56,33 @@ const lettersFrom = (ctx: QueryCtx, email: string, leagueId: Id<"leagues"> | und
     start,
   );
 
+/** A page of the letters telling someone they were taken out of a league, any league's, from `start`. */
+const takenOutLetters = (ctx: QueryCtx, email: string, start: PageStart) =>
+  pageFrom(
+    (under) =>
+      ctx.db
+        .query("letters")
+        .withIndex("by_to_and_takenOut_and_at", (q) => {
+          const theirs = q.eq("to", email).eq("takenOut", true);
+          if (under === undefined) return theirs;
+          return under.made === undefined ? theirs.lt("at", under.at) : theirs.eq("at", under.at).lt("_creationTime", under.made);
+        })
+        .order("desc")
+        .take(LETTERS_SHOWN),
+    start,
+  );
+
 /** The letters Mail lists for someone in `leagueId`, the league picked in the top bar (S16.1): the
- *  league's and the site's to everyone, such as a scoring patch, merged newest first, a page of
- *  LETTERS_SHOWN from `start` (the newest with none). */
+ *  league's, the site's to everyone, such as a scoring patch, and those telling them they were taken
+ *  out of a league, from whichever (S16.21), merged newest first, a page of LETTERS_SHOWN from
+ *  `start` (the newest with none). */
 export async function leagueLetters(ctx: QueryCtx, email: string, leagueId: Id<"leagues">, start: PageStart = null) {
-  const [league, site] = await Promise.all([lettersFrom(ctx, email, leagueId, start), lettersFrom(ctx, email, undefined, start)]);
-  return [...league, ...site].sort((a, b) => b.at - a.at || b._creationTime - a._creationTime).slice(0, LETTERS_SHOWN);
+  const [league, site, out] = await Promise.all([
+    lettersFrom(ctx, email, leagueId, start),
+    lettersFrom(ctx, email, undefined, start),
+    takenOutLetters(ctx, email, start),
+  ]);
+  // One taken out of this league and back in it is among its own letters already.
+  const elsewhere = out.filter((letter) => letter.leagueId !== leagueId);
+  return [...league, ...site, ...elsewhere].sort((a, b) => b.at - a.at || b._creationTime - a._creationTime).slice(0, LETTERS_SHOWN);
 }

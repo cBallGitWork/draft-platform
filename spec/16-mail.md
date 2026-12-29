@@ -41,6 +41,9 @@ letters, newest first. It reports; it never advises.
 - Mail is the league's: it shows the letters of the league picked in the top bar, as every screen
   does, never one inbox across leagues (Craig, 9 Nov 2026: "you select your team at the top menu
   bar, that then loads everything for that league and team"). `S16.1`
+- The letter telling a manager he was taken out of a league shows in the Mail of whichever league
+  he has picked, unread until he opens it; his other letters from the lost league stay out, and
+  nobody else sees it there (Craig, 29 Dec 2026, on #4389: "Yes, build them all"). `S16.21`
 - A letter ends with one link to where you act on it, such as a trade offer's to Trades (Craig,
   9 Nov 2026). `S16.2`
 - Needs you: the letters waiting on you are a lineup to set, a trade offer to you and, for the
