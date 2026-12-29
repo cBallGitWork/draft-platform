@@ -6,7 +6,7 @@ import type { PositionedNow } from "../positions/playerLines";
 import { orTell } from "../shared/errors";
 import { LEAGUE_JOB_FAILED } from "../football/feed/feedSchedule";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
-import { currentClubs, currentPlayersAt } from "../football/clubs/players";
+import { everyPlayerNow } from "../football/clubs/players";
 import { heldCodesIn } from "../squads/squadPlace";
 import { waiverRowsIn } from "../waivers/waiverPlayers";
 import { undraftedDone } from "./draftRow";
@@ -14,11 +14,6 @@ import { undraftedDone } from "./draftRow";
 // The players a league's draft leaves: what each pick chooses from (draftPicks.ts), those with a
 // position (`S04.34`), what the draft room greys out against (draftPlayers.ts), and, once the draft
 // is over, those who go on waivers when its setting says so (#1197).
-
-/** Every Premier League player now. */
-export async function everyPlayerNow(ctx: QueryCtx): Promise<Doc<"players">[]> {
-  return (await Promise.all((await currentClubs(ctx)).map(({ code }) => currentPlayersAt(ctx, code)))).flat();
-}
 
 /** The players still undrafted in the league: in the Premier League now and held by no team. The
  *  league's squads are read once, never a read per player (#1532). A caller that has already read

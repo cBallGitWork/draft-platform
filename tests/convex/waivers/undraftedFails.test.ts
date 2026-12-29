@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { LEAGUE_JOB_FAILED } from "../../../convex/football/feed/feedSchedule";
-import { currentPlayersAt } from "../../../convex/football/clubs/players";
+import { everyPlayerNow } from "../../../convex/football/clubs/players";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { draftStarted, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
@@ -15,7 +15,7 @@ import { everyJobRuns, silenceConsoleError } from "../../support/convex/test.har
 
 vi.mock("../../../convex/football/clubs/players", async (actual) => {
   const players = await actual<typeof import("../../../convex/football/clubs/players")>();
-  return { ...players, currentPlayersAt: vi.fn(players.currentPlayersAt) };
+  return { ...players, everyPlayerNow: vi.fn(players.everyPlayerNow) };
 });
 const FAULT = "the players couldn't be read";
 const [A1, A2] = [101, 102];
@@ -46,7 +46,7 @@ beforeEach(async () => {
 
 test("S15.15: emails the admin why, and what to run", async () => {
   silenceConsoleError();
-  vi.mocked(currentPlayersAt).mockRejectedValueOnce(new Error(FAULT));
+  vi.mocked(everyPlayerNow).mockRejectedValueOnce(new Error(FAULT));
   await putOnWaivers();
   expect(await onWaivers()).toEqual([]);
   expect(adminEmails()).toMatchObject([{ text: expect.stringContaining(FAULT) }]);

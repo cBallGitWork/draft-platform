@@ -107,6 +107,22 @@ describe("the transactions", () => {
     ]);
   });
 
+  test("S15.21: carry whether a release put him out for bids, an event filed before 24 Dec 2026 counting as free agency", async () => {
+    await t.run(async (ctx) => {
+      const onTeam = { teamId: annTeam, teamName: teamNumbered(1) };
+      const filed = (at: number, event: Doc<"leagueEvents">["event"]) => ctx.db.insert("leagueEvents", { leagueId, at, by: COMMISSIONER, event });
+      const at = Date.now();
+      await filed(at, { kind: "playerReleased", playerCode: SAKA, playerName: "Saka", ...onTeam });
+      await filed(at + MINUTE_MS, { kind: "playerReleased", playerCode: RICE, playerName: "Rice", ...onTeam, toWaivers: false });
+      await filed(at + 2 * MINUTE_MS, { kind: "playerReleased", playerCode: SAKA, playerName: "Saka", ...onTeam, toWaivers: true });
+    });
+    expect((await read()).transactions.map((move) => move.kind !== "traded" && [move.playerName, move.toWaivers])).toEqual([
+      ["Saka", true],
+      ["Rice", false],
+      ["Saka", false],
+    ]);
+  });
+
   test("name each player once, with his main position and club now, whoever went for whom, leaving out one the data has lost", async () => {
     const LOST = 987_654;
     await t.run(async (ctx) => {

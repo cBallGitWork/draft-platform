@@ -6,7 +6,7 @@ import { classicFormationsOf, instructionsOf, lineLimitsOf } from "../rules/firs
 import { gameModeOf, gameModeShape, isClassic } from "../rules/gameMode";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
-import { clubByCode, playerByCode, playerNameOf, unheldPlayerWords } from "../football/clubs/players";
+import { clubByCode, hasLeft, playerByCode, playerNameOf, unheldPlayerWords } from "../football/clubs/players";
 import { playerPositionsNow, workedOutNow } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
 import { line, position } from "../schema";
@@ -46,6 +46,9 @@ const squadMember = v.object({
   clubCode: v.union(v.number(), v.null()),
   /** The football sync doesn't hold him: data gone wrong, kept so it shows (#323). */
   unheld: v.boolean(),
+  /** He has left the Premier League (spec/12 `S12.4`): shown as left, and out to Best XI (#4402);
+   *  false for one the football sync doesn't hold. */
+  gone: v.boolean(),
   positions: v.array(position),
   /** In a classic league, his line, the one position he plays there (spec/22 S22.4), null while he
    *  has none (S22.21); absent in any other. */
@@ -169,6 +172,7 @@ async function openTactics(
         clubShortName: player === null ? null : (await clubByCode(ctx, player.clubCode)).shortName,
         clubCode: player?.clubCode ?? null,
         unheld: player === null,
+        gone: player !== null && hasLeft(player),
         positions: positions.map(({ position }) => position),
         ...(classic && { line: await lineOf(playerCode) }),
         flagged: positions.flatMap(({ position, flaggedElsewhere }) => (flaggedElsewhere === null ? [] : [{ position, startsElsewhere: flaggedElsewhere }])),

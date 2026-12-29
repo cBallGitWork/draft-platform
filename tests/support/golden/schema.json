@@ -816,15 +816,7 @@
         }
       ],
       "stagedDbIndexes": [],
-      "searchIndexes": [
-        {
-          "indexDescriptor": "search_fullName",
-          "searchField": "fullName",
-          "filterFields": [
-            "droppedAt"
-          ]
-        }
-      ],
+      "searchIndexes": [],
       "stagedSearchIndexes": [],
       "vectorIndexes": [],
       "stagedVectorIndexes": [],

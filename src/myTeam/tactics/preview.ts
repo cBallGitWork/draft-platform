@@ -127,6 +127,7 @@ const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) 
   clubShortName,
   clubCode: clubCodeOf(clubShortName),
   unheld: false,
+  gone: false,
   positions,
   ...(previewGameMode.classic && { line: lineOfPosition(positions[0]) }),
   flagged: [],

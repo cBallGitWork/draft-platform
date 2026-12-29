@@ -11,7 +11,7 @@ import { termsShown, tradedPlayer } from "./tradedPlayers";
 import { managersAmong, namedReviewer, reviewUnder, screenReviewer } from "./tradeReviewers";
 import { passedDeadlinesOf } from "../gameweeks/passedDeadlines";
 import { deadlinePassedAsRecorded } from "./tradeClose";
-import { offerCloses, tradeRulesOnceBegun } from "./tradeShut";
+import { draftClosesFor, offerClose, offerCloses, tradeRulesOnceBegun } from "./tradeShut";
 
 // A trade offer letter's offer, laid out as Mail's approved picture has it (docs/design/approved/mail,
 // The open letter; #2970): both sides from the reader's, the note, when it closes and how it is
@@ -25,7 +25,7 @@ const letterOffer = v.object({
   pickYouGive: v.union(v.string(), v.null()),
   note: v.union(v.string(), v.null()),
   /** When it closes unanswered, as Trades has it (tradeScreen.ts's `closes`). */
-  closes: v.union(v.object({ gameweek: v.number(), at: v.union(v.number(), v.null()) }), v.null()),
+  closes: offerClose,
   /** Who would review it once accepted; null when the league doesn't review trades. */
   reviewer: v.union(screenReviewer, v.null()),
   /** The offer is to the reader's team, so they are the one to accept it. */
@@ -66,7 +66,7 @@ export const offer = query({
       pickYouGet: picks === null ? null : toYou ? picks.gives : picks.gets,
       pickYouGive: picks === null ? null : toYou ? picks.gets : picks.gives,
       note: offer.note ?? null,
-      closes: offerCloses(deadlines, offer.madeAt, deadline),
+      closes: offerCloses(deadlines, offer.madeAt, deadline, await draftClosesFor(ctx, offer)),
       reviewer: reviewWords === null ? null : namedReviewer(league, reviewWords),
       toYou,
       leagueId: offer.leagueId,

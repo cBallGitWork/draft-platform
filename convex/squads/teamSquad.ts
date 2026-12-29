@@ -180,7 +180,8 @@ export const ofMyTeam = query({
         return { player, number: shirtNumber(row.number, player), positions: leaguePositions(positions, line), club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints, flag: await chipFlagOf(ctx, player, chipReads) };
       }),
     );
-    const clubCodes = new Set(players.map(({ player }) => player.clubCode));
+    // One who has left the Premier League has no match of his old club's to come (S12.4), as otherSquad.ts has it.
+    const clubCodes = new Set(players.filter(({ player }) => !hasLeft(player)).map(({ player }) => player.clubCode));
     const next = await nextFixturesOf(ctx, clubCodes, hour, clubs);
     const saves = await saveGameweeksInHour(ctx, leagueId, hour);
     const schedule = await squadSchedule(ctx, leagueId, saves, clubCodes, clubs);
@@ -192,8 +193,8 @@ export const ofMyTeam = query({
       club,
       gone: hasLeft(player),
       number,
-      nextFixtures: next.get(player.clubCode) ?? [],
-      schedule: schedule.byClub.get(player.clubCode) ?? [],
+      nextFixtures: hasLeft(player) ? [] : (next.get(player.clubCode) ?? []),
+      schedule: hasLeft(player) ? [] : (schedule.byClub.get(player.clubCode) ?? []),
       seasonPoints,
       lastGameweekPoints: gameweekPoints(matches, lastGameweek),
       form: squadForm(matches, begun),

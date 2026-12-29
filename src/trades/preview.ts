@@ -93,6 +93,7 @@ const offer = (
   closes: CLOSES,
   reviewer: "commissioner",
   reviewEndsAt: null,
+  draft: null,
   warnings: [],
   ...rest,
 });
