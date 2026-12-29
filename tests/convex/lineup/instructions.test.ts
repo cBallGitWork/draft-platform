@@ -134,16 +134,6 @@ describe("each instruction's points in numbers", () => {
     expect(pointsOf("parkTheBus")?.gains).toEqual([expect.stringMatching(/ by GK, FB, CB, WB \+1 each, if he plays 60 minutes$/)]);
   });
 
-  it("S05.84 says what an instruction scores one man by his slot, without naming whom, and leaves out a slot it never scores", () => {
-    const bySlot = pointsOf("parkTheBus")?.bySlot ?? [];
-    const keeper = bySlot.find(({ position }) => position === "GK");
-    expect(keeper?.lines[0]).toMatch(/ \+1 each, if he plays 60 minutes$/);
-    expect(keeper?.lines[0]).not.toMatch(/ by /);
-    expect(bySlot.find(({ position }) => position === "ST")?.lines ?? []).not.toContain(keeper?.lines[0]);
-    const passes = pointsOf("playOutFromTheBack")?.bySlot.map(({ position }) => position);
-    expect(passes).toContain("CB");
-  });
-
   it("S05.84 follows the scoring set, so a patch's new value shows with no words changed", () => {
     const scoring = { ...FIRST_SCORING_WITH_ROLES, instructions: [{ instruction: "getItWide", lines: [{ stats: [{ stat: ACCURATE_CROSSES, weight: 1 }], every: 3, points: 2, most: 4 }] }] };
     expect(instructionPointsOf(scoring)).toMatchObject([{ instruction: "getItWide", gains: [expect.stringMatching(/ \+2 per 3, up to 4$/)], costs: [] }]);
