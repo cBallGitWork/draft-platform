@@ -21,7 +21,7 @@ import { clubsByCode, lostPlayerName, playerNameOf, type Clubs } from "../footba
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { dubiousGoalRefusals } from "./dubiousGoalWords";
 import { assistsTaken, goalsClosed, goalsCloseAt, rewriteGoals } from "./dubiousGoalRows";
-import { goalMovesOf, movedGoalsOf, movedTo } from "./handSetStats";
+import { goalMovesOf, handSetFigureOf, movedGoalsOf, movedTo, withGoalsMoved } from "./handSetStats";
 import { livePrintsOf, recordPrint } from "./livePrints";
 import { asRecord, ASSISTS, type PlayerMatchRecord } from "./matchRecords";
 import { dubiousGoalsOf, matchRecordOf, readMatchOf, statusOf } from "./matchRecordReads";
@@ -128,6 +128,10 @@ async function moveAssists(
     // One whose record isn't written yet has it from the match's next read, which has the answer.
     if (row === null) continue;
     held.set(man.playerId, row);
+    // His hand-set assists stand, so only the feed's figure kept beside them moves, as moving a goal
+    // moves it (admin/matchStatEdits.ts): a read after the lock then lists nothing of his answer (#4307).
+    const figure = await handSetFigureOf(ctx, fixtureCode, man.playerId, ASSISTS);
+    if (figure !== null) await ctx.db.patch("matchStatEdits", figure._id, { feed: withGoalsMoved({ [ASSISTS]: figure.feed ?? 0 }, { [ASSISTS]: adds - added })[ASSISTS] });
     // One whose stats this read left out keeps his last (`S07.13`), so only the difference moves. A
     // sent assist of a goal the admin gave him stays off (#4158).
     const sent = Math.max(0, assistsSent(man) + (movedTo(moves, man.playerId)[ASSISTS] ?? 0));
