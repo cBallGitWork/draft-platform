@@ -5,6 +5,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { scheduleHeartbeat, timedJobsOn } from "../heartbeats/heartbeat";
+import { hasLeft, playerByCode } from "../football/clubs/players";
 import { fileLetter } from "../mail/letters";
 import { offerClosedLetter, type OfferClosed } from "../mail/tradeLetterWords";
 import { takeAllOrThrow } from "../shared/cappedRead";
@@ -118,6 +119,18 @@ export async function cancelOffersHoldingLeavers(ctx: MutationCtx, leagueId: Id<
     if (offer.review !== undefined) await ctx.scheduler.cancel(offer.review.scheduledId);
     await closeOffer(ctx, offer, { why: "leftPremierLeague", playerName: await tradedName(ctx, gone) });
   }
+}
+
+/** After an undo, cancels each offer in the league, open or in review, holding a player who left
+ *  the Premier League while it was frozen: the sync marks him gone once and leaves a frozen league
+ *  alone, so it is done here, before any review's clock restarts (S08.25, #4350). */
+export async function cancelOffersHoldingGone(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
+  const left = new Set<number>();
+  for (const code of new Set((await leagueOffers(ctx, leagueId)).flatMap(playersIn))) {
+    const player = await playerByCode(ctx, code);
+    if (player !== null && hasLeft(player)) left.add(code);
+  }
+  if (left.size > 0) await cancelOffersHoldingLeavers(ctx, leagueId, left);
 }
 
 /** Closes each open offer to or from the team, which just went on the auto team. */
