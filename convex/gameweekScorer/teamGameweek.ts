@@ -266,8 +266,11 @@ const NOT_NAMED: Readonly<Record<string, number>> = {};
 
 /** His match for scoreTeam: his record once whole, null ("—") until then, and nothing if the match
  *  is over and no sheet named him; with the league's override of his points there, if it holds
- *  one. Final once the match is locked, its corrections window shut. */
+ *  one. Final once the match is locked, its corrections window shut. A postponed match waiting for
+ *  a date counts as never played (spec/05 S05.4): nothing, and final, so it never makes him
+ *  provisional nor holds his gameweek open (S05.54, #4421). */
 function forPoints(match: HeldMatch, code: PlayerCode): PlayerMatch {
+  if (isPostponed(match)) return { record: NOT_NAMED, final: true, override: match.overrides.get(code) };
   const record = match.records.get(code);
   const stats = record === undefined ? (isFinished(match) ? NOT_NAMED : null) : statsIfWhole(record);
   return { record: stats, final: isMatchFinal(match), override: match.overrides.get(code) };

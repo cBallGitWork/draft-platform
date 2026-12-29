@@ -9,7 +9,7 @@ import type { PlayerMatchRecord } from "../../../convex/stats/matchRecords";
 import type { matchState } from "../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { HOUR_MS } from "../../../convex/shared/time";
-import { GAMEWEEK, holdHullAndEverton, LEAGUE_FULL_TIME_READ, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "./gameweekScores.harness";
+import { GAMEWEEK, holdHullAndEverton, LEAGUE_FULL_TIME_READ, LEAGUE_KICKOFF, readTable, scoresLeague, type ScoresLeague } from "./gameweekScores.harness";
 import { insertLockedStatus } from "./footballRows.harness";
 import { HULL_EVERTON, mergedHullEverton } from "./matchStats.harness";
 import { elapse } from "./test.harness";
@@ -57,6 +57,16 @@ export async function storedLeague(): Promise<ScoresLeague> {
   return league;
 }
 
+/** The league's stored final rows. */
+export const finalRows = ({ t }: ScoresLeague) => t.run((ctx) => ctx.db.query("finalScores").collect());
+/** Each stored row's team and points, in team order. */
+export const stored = async (league: ScoresLeague) => (await finalRows(league)).map(({ gameweek, teamId, points }) => ({ gameweek, teamId, points }));
+/** Each stored row's match codes, sorted. */
+export const storedCodes = async (league: ScoresLeague) => (await finalRows(league)).map((row) => row.fixtureCodes.toSorted());
+/** Ann's points in gameweek 6 as the table reads them. */
+export const annsPoints = async (league: ScoresLeague) =>
+  (await readTable(league))!.results.find((each) => each.gameweek === GAMEWEEK)!.teams.find((team) => team.teamId === league.annsTeam);
+
 /** Ann's stored row says WRITTEN_OVER. */
 export const writeOverAnns = (league: ScoresLeague) =>
   league.t.run(async (ctx) => {
@@ -67,11 +77,13 @@ export const writeOverAnns = (league: ScoresLeague) =>
 /** A match the football sync moves into gameweek 6 after it was stored, between two clubs no squad
  *  here holds: the table's stored scores and the stat race's shares both reopen for it. */
 export const MOVED_IN = 999_001;
-const MOVED_IN_CLUBS = [901, 902] as const;
+/** The moved-in match's clubs: two no squad here holds. */
+export const MOVED_IN_CLUBS: readonly [number, number] = [901, 902];
 /** The moved-in match held in gameweek 6, as the football sync would put it there: with no
- *  `kickoff`, postponed there and waiting for a new date (#2040). */
-export const holdMovedIn = ({ t }: ScoresLeague, kickoff: number | null = Date.now()) =>
-  t.run((ctx) => ctx.db.insert("fixtures", { code: MOVED_IN, gameweek: GAMEWEEK, homeClubCode: MOVED_IN_CLUBS[0], awayClubCode: MOVED_IN_CLUBS[1], kickoff }));
+ *  `kickoff`, postponed there and waiting for a new date (#2040); between `clubs`, one of them
+ *  Hull's, say (#4421). */
+export const holdMovedIn = ({ t }: ScoresLeague, kickoff: number | null = Date.now(), clubs: readonly [number, number] = MOVED_IN_CLUBS) =>
+  t.run((ctx) => ctx.db.insert("fixtures", { code: MOVED_IN, gameweek: GAMEWEEK, homeClubCode: clubs[0], awayClubCode: clubs[1], kickoff }));
 /** The postponed match given a new date inside gameweek 6, as the football sync would. */
 export const rearrangeMovedIn = ({ t }: ScoresLeague) =>
   t.run(async (ctx) => {
