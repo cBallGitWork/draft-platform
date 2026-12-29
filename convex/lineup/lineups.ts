@@ -11,6 +11,7 @@ import { lostPlayerName, playerNameOf } from "../football/clubs/players";
 import { placementShape } from "../schema";
 import { namedCodes, reconciled, withUnmovedSetAside, type PlayerPositions } from "./lineup";
 import { gapsKept, saveProblems } from "./emptySlots";
+import { withMovedLinesSetAside } from "./standing";
 import { firstLineup, keptOnBenchOf, withDroppedRoles } from "./firstLineup";
 import { lineupPlayersIn } from "../shared/lineupPlayers";
 import { gameModeOf } from "../rules/gameMode";
@@ -168,11 +169,14 @@ async function checkedPositions(
   fromGameweek: number,
   nameOf: NameOf,
 ): Promise<{ kept: number[]; positions: PlayerPositions }> {
-  const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, namedCodes(lineup));
+  // The lineup in force's starters too, whose lines say how far out it is now (`S22.6`).
+  const codes = [...new Set([...namedCodes(lineup), ...(existing?.starters ?? []).map(({ playerCode }) => playerCode)])];
+  const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, codes);
   // A slot nobody on the bench can fill stays empty and saves (spec/05 `S05.49`; #4114).
-  const { problems, kept } = withUnmovedSetAside(saveProblems(lineup, positions, { ...rules, mode }), lineup.starters, existing, fromGameweek);
+  const unmoved = withUnmovedSetAside(saveProblems(lineup, positions, { ...rules, mode }), lineup.starters, existing, fromGameweek);
+  const { problems, kept } = withMovedLinesSetAside(unmoved.problems, lineup.starters, mode, existing, fromGameweek);
   if (problems.length > 0) refuse(problems.map((problem) => problemWords(problem, nameOf)).join(" "));
-  return { kept, positions };
+  return { kept: [...new Set([...unmoved.kept, ...kept])], positions };
 }
 
 /** Refused if the team instructions sent can't be picked in the starters' cells. None sent is

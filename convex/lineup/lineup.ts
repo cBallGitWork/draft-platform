@@ -55,6 +55,9 @@ export type LineupMode = { classic: false } | ({ classic: true } & ClassicLineup
 export interface ClassicLineup {
   lines: ReadonlyMap<PlayerCode, Line | null>;
   lineLimits: Record<Line, AreaLimit>;
+  /** The line a run of starts last moved each player from (spec/22 `S22.6`; lines.ts `movedFrom`):
+   *  none for one never moved, or a caller that never read it. */
+  movedFrom?: ReadonlyMap<PlayerCode, Line>;
 }
 
 /** What a lineup is judged by: the league's limits and the game mode it plays, held together so no
@@ -66,9 +69,13 @@ export const NOT_CLASSIC: LineupMode = { classic: false };
 
 /** The mode a league with these rules judges lineups in, each player's line as `lines` gives it,
  *  null for one with none, whom the check names (`lineUnknown`). */
-export function lineupModeOf(rules: Pick<LeagueRules, "format" | "classic" | "lineLimits">, lines: ReadonlyMap<PlayerCode, Line | null>): LineupMode {
+export function lineupModeOf(
+  rules: Pick<LeagueRules, "format" | "classic" | "lineLimits">,
+  lines: ReadonlyMap<PlayerCode, Line | null>,
+  movedFrom?: ReadonlyMap<PlayerCode, Line>,
+): LineupMode {
   if (!gameModeOf(rules).classic) return NOT_CLASSIC;
-  return { classic: true, lines, lineLimits: lineLimitsOf(rules) };
+  return { classic: true, lines, lineLimits: lineLimitsOf(rules), ...(movedFrom !== undefined && { movedFrom }) };
 }
 
 /** Each starter's positions. An unconfirmed position is passed like any other: it counts
@@ -167,7 +174,7 @@ export function lineupProblems(lineup: Lineup, positions: PlayerPositions, { are
 
 /** Classic mode's (spec/22): any eleven whose lines are each inside the league's limits stand
  *  (`S22.8`, `S22.9`), wherever they are placed and on whatever role. */
-function lineProblems(starters: readonly Placement[], { lines, lineLimits }: ClassicLineup): LineupProblem[] {
+export function lineProblems(starters: readonly Placement[], { lines, lineLimits }: ClassicLineup): LineupProblem[] {
   throwOnInvalidLimits(lineLimits);
   const problems: LineupProblem[] = [];
   const counts = new Map<Line, number>();
@@ -191,7 +198,7 @@ export const OUT_OF_POSITION: readonly LineupProblem["kind"][] = ["outsideHisAre
 
 /** The lineup in force before a save: its gameweek, its starters, and who it was saved with out of
  *  position. */
-interface LineupInForce {
+export interface LineupInForce {
   fromGameweek: number;
   starters: readonly Placement[];
   keptOutOfPosition?: readonly PlayerCode[];
