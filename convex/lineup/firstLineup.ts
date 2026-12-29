@@ -2,7 +2,8 @@
 // don't save to create, you save to edit". Pure functions; lineups.ts stores what they pick.
 
 import { FIRST_PRESETS, type Preset } from "./presets";
-import { byPitchOrder, cellKey, playsCell, playsOwnPosition, sameCell, type Cell } from "./pitch";
+import { ALL_CELLS, byPitchOrder, cellKey, playsCell, playsOwnPosition, sameCell, withinShape, type Cell } from "./pitch";
+import type { Position } from "../positions/positionTables";
 import { lineupProblems, type PlayerPositions, type RulesInMode } from "./lineup";
 import { isRole, offersRole } from "./roles";
 import { droppedStarter } from "../shared/bestRole";
@@ -99,6 +100,18 @@ export function keptOnBenchOf(held: FirstLineup, pickOrder: readonly number[], p
       });
     }),
   );
+}
+
+/** The slot a draft pick takes in a lineup its manager has saved (spec/05 `S05.49`; #4401): the
+ *  deepest open one of his own position, else the deepest he plays (`S05.89`), of any of `shapes`
+ *  the `starters` still stand in, so nobody the manager placed moves; null for none, when he goes
+ *  on the bench. */
+export function openSlotFor(positions: readonly Position[], starters: readonly Cell[], shapes: readonly (readonly Cell[])[]): Cell | null {
+  const standing = shapes.filter((shape) => withinShape(starters, shape));
+  const open = ALL_CELLS.filter(
+    (cell) => !starters.some((starter) => sameCell(starter, cell)) && standing.some((shape) => shape.some((each) => sameCell(each, cell))),
+  );
+  return open.find((cell) => playsOwnPosition(positions, cell)) ?? open.find((cell) => playsCell(positions, cell)) ?? null;
 }
 
 /** The picks placed in turn, each into the deepest open cell that still lets the later picks fill
