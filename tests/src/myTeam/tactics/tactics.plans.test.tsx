@@ -140,6 +140,20 @@ describe("loading a plan", () => {
     expect(teamNow()).toEqual(before);
   });
 
+  // The plan's 4-1-4-1 has each slot on an Attacking 8 where it offers one, and 4-3-3's slot for Player 7 offers both (#4297).
+  it("S05.85 S05.90 going back to the formation he loaded it over brings back his roles for the next formation too", async () => {
+    const eights = planOn("Eights", "4-1-4-1", (cell) => (rolesOfSlot(cell, presetCells("4-1-4-1")).some(({ key }) => key === "attackingEight") ? "attackingEight" : undefined));
+    const app = await openedPitch({ ...IN_A_442, plans: [eights] });
+    const roleOf7 = () => app.myTeam.lineupChanges.save.mock.lastCall![1].starters.find(({ playerCode }) => playerCode === 7)?.role;
+    await pickRole("Player 7", "Ball-winner");
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: presetsWords })).getByRole("radio", { name: "Eights" }));
+    expect(roleOf7()).toBe("attackingEight");
+    const formations = within(screen.getByRole("radiogroup", { name: presetLabel }));
+    await userEvent.click(formations.getByRole("radio", { name: "4-4-2" }));
+    await userEvent.click(formations.getByRole("radio", { name: "4-3-3" }));
+    expect(roleOf7()).toBe("ballWinner");
+  });
+
   it("sets both of the plan's instructions (#990)", async () => {
     // A 4-3-3 has wide players on both flanks and three in midfield.
     const app = await openedPitch({ ...IN_A_442, plans: [{ ...PRESS, instructions: WIDE_PRESS }] });
