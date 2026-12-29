@@ -9,7 +9,7 @@ import type { LeagueRules, TradeRules } from "../rules/leagueRulesShape";
 import type { tradeReviewer } from "../schema/trades";
 import { isAdmin, teamsOf } from "../shared/leagueAccess";
 import { leagueOffers } from "./tradeClose";
-import { tradeRulesOnceBegun } from "./tradeShut";
+import { draftClosesFor, tradeRulesOnceBegun } from "./tradeShut";
 import { isInTrade, leagueOf, managersOf, tradeWordsOf, type TradeTeams } from "./tradeWords";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 
@@ -121,7 +121,8 @@ export async function passReviews(ctx: MutationCtx, leagueId: Id<"leagues">): Pr
     const now = reviewOf(by);
     await ctx.db.patch("tradeOffers", offer._id, { review: { ...review, reviewer: storedReviewer(now) } });
     const words = await tradeWordsOf(ctx, offer);
-    await fileLetter(ctx, league, "trade", await reviewersOf(ctx, offer, now), (tell) => reviewLetter(words, now, review.endsAt, tell), {
+    const draft = await draftClosesFor(ctx, offer);
+    await fileLetter(ctx, league, "trade", await reviewersOf(ctx, offer, now), (tell) => reviewLetter(words, now, review.endsAt, draft, tell), {
       link: { offer: offer._id },
     });
   }
