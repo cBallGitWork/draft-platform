@@ -101,7 +101,7 @@ test("any other failure is logged and said plainly", async () => {
 });
 
 test("the commissioner's draft order is read from draft/draftOrder:teamOrder", () => {
-  const order = { teams: [{ teamId: "team-1", name: "Saka Potatoes" }], started: false };
+  const order = { teams: [{ teamId: "team-1", name: "Saka Potatoes" }], started: false, over: false };
   convex.teamOrder.mockReturnValue(order);
 
   expect(renderHook(() => useLiveLeagueSettings().useTeamOrder(A_LEAGUE_ID)).result.current).toBe(order);
@@ -164,15 +164,18 @@ test("setting the scoring start calls gameweeks/scoringStart:setScoringStart, an
   await failsPlainly({ fake: convex.setScoringStart, change: () => seam().setScoringStart(A_LEAGUE_ID, 8), doing: "Setting the scoring start", words: scoringStartFailedWords });
 });
 
-test("the draft's start is read from draft/draftStart:ofLeague: a waiting draft's date, and any other as started", () => {
+test("the draft's start is read from draft/draftStart:ofLeague: a waiting draft's date, any other as started, and a finished one as over (#4537)", () => {
   const startsAt = Date.parse("2026-11-15T19:00:00Z");
   const order = [{ teamId: "team-1", name: "Saka Potatoes" }];
   convex.draft.mockReturnValue({ status: "waiting", startsAt, rounds: null, order });
-  expect(renderHook(() => useLiveLeagueSettings().useDraftStart(A_LEAGUE_ID)).result.current).toEqual({ startsAt, started: false, rounds: null, teams: 1 });
+  expect(renderHook(() => useLiveLeagueSettings().useDraftStart(A_LEAGUE_ID)).result.current).toEqual({ startsAt, started: false, over: false, rounds: null, teams: 1 });
   expect(convex.draft).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID });
 
+  convex.draft.mockReturnValue({ status: "ending", startedAt: startsAt, rounds: 15, order, picksMade: 15, endsAt: startsAt });
+  expect(renderHook(() => useLiveLeagueSettings().useDraftStart(A_LEAGUE_ID)).result.current).toEqual({ startsAt: null, started: true, over: false, rounds: 15, teams: 1 });
+
   convex.draft.mockReturnValue({ status: "over", startedAt: startsAt, rounds: 15, order, picksMade: 15 });
-  expect(renderHook(() => useLiveLeagueSettings().useDraftStart(A_LEAGUE_ID)).result.current).toEqual({ startsAt: null, started: true, rounds: 15, teams: 1 });
+  expect(renderHook(() => useLiveLeagueSettings().useDraftStart(A_LEAGUE_ID)).result.current).toEqual({ startsAt: null, started: true, over: true, rounds: 15, teams: 1 });
 
   convex.draft.mockReturnValue(undefined);
   expect(renderHook(() => useLiveLeagueSettings().useDraftStart(A_LEAGUE_ID)).result.current).toBeUndefined();

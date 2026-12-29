@@ -281,6 +281,8 @@ export const MAIL_TITLE = menuWords.mail;
 /** The way to a gameweek's recap, from League home's recap and a recap letter in Mail (S16.2). */
 export const readRecapLink = "Read the recap";
 export const DRAFT_TITLE = menuWords.draft;
+/** A draft whose every pick is made, as the draft room's state and League settings' draft box say it. */
+export const DRAFT_OVER_WORD = "Over";
 
 /** The menu's and the plate's unread count: past UNREAD_COUNTED, that number and a "+" (S16.6). */
 export const unreadFigure = (unread: number) => (unread > UNREAD_COUNTED ? `${UNREAD_COUNTED}+` : `${unread}`);

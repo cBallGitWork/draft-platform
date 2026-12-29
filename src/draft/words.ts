@@ -3,13 +3,13 @@
 
 import { shownPosition } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
-import { failedWords, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
+import { DRAFT_OVER_WORD, failedWords, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
 import { timeOfDayWords, whenWords } from "../shared/when/words";
 import type { DraftList } from "./seam";
 
 /** The page's title, its menu tab's too, and the state beside it. */
 export { DRAFT_TITLE } from "../shared/words";
-export const stateWords = { waiting: "Not started", live: "Live", paused: "Paused", ending: "Ending", over: "Over" } as const;
+export const stateWords = { waiting: "Not started", live: "Live", paused: "Paused", ending: "Ending", over: DRAFT_OVER_WORD } as const;
 export const loadingWords = "Loading the draft…";
 /** Beside the state while the pick on the clock is back on its full clock after the site was down
  *  (Craig, 14 Nov 2026, on #2204; S04.22). */

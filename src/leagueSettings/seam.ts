@@ -85,10 +85,12 @@ export type Runners = FunctionReturnType<typeof api.leagues.leagueRunners.runner
  *  or null for a team with a manager, which he can't mark. */
 export type TeamInOrder = { teamId: Id<"teams">; name: string; commissionerPicks: boolean | null };
 
-/** The draft order, first pick first, and whether the draft has started, which fixes it. */
-type TeamOrder = { teams: TeamInOrder[]; started: boolean };
+/** The draft order, first pick first, whether the draft has started, which fixes it, and whether
+ *  it is over. */
+type TeamOrder = { teams: TeamInOrder[]; started: boolean; over: boolean };
 
-/** The draft's start date (null: none, so it waits for the commissioner to press start), and
- *  whether it has started, which ends the date's use (convex/draft/draftStart.ts); its rounds (null:
- *  the league has no squad size limit) and how many teams it has. */
-export type DraftStart = { startsAt: number | null; started: boolean; rounds: number | null; teams: number };
+/** The draft's start date (null: none, so it waits for the commissioner to press start),
+ *  whether it has started, which ends the date's use, and whether it is over
+ *  (convex/draft/draftStart.ts); its rounds (null: the league has no squad size limit) and how
+ *  many teams it has. */
+export type DraftStart = { startsAt: number | null; started: boolean; over: boolean; rounds: number | null; teams: number };

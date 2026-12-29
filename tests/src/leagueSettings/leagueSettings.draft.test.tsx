@@ -14,6 +14,8 @@ import {
   blankPickClockWords,
   clearDraftStartWords,
   draftStartChangedWords,
+  draftOverFixedWords,
+  draftOverOrderWords,
   draftStartedFixedWords,
   draftStartLabel,
   draftStartSavedWords,
@@ -306,6 +308,14 @@ describe("the draft's start date (#1476)", () => {
     expect(screen.getByText(draftStartedFixedWords)).toBeTruthy();
     expect(screen.queryByLabelText(draftStartLabel)).toBeNull();
   });
+
+  it("once the draft is over, says so, with no box (#4537)", async () => {
+    await openedOn("draft", { draftStart: { startsAt: null, started: true, over: true } });
+
+    expect(screen.getByText(draftOverFixedWords)).toBeTruthy();
+    expect(screen.queryByText(draftStartedFixedWords)).toBeNull();
+    expect(screen.queryByLabelText(draftStartLabel)).toBeNull();
+  });
 });
 
 describe("the commissioner's draft order (#1087)", () => {
@@ -377,6 +387,14 @@ describe("the commissioner's draft order (#1087)", () => {
     expect(within(orderPanel()!).getByText(draftStartedWords)).toBeTruthy();
     expect(within(orderPanel()!).queryByRole("button")).toBeNull();
     expect((screen.getByRole("checkbox", { name: iPickLabel(pique.name) }) as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("once the draft is over, says so, with the order still fixed (#4537)", async () => {
+    await openedOn("draftOrder", { draftOver: true });
+
+    expect(within(orderPanel()!).getByText(draftOverOrderWords)).toBeTruthy();
+    expect(within(orderPanel()!).queryByText(draftStartedWords)).toBeNull();
+    expect(within(orderPanel()!).queryByRole("button")).toBeNull();
   });
 
   it("offers no draw with one team or none", async () => {
