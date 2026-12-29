@@ -25,10 +25,10 @@ describe("the gameweek a move was for", () => {
   const deadlines = new Map([[1, 100], [2, 200], [3, 300]]);
 
   test("the next deadline to come when it was made, null once the last has gone", () => {
-    expect([50, 100, 250, 300].map(moveGameweekOf({}, deadlines))).toEqual([1, 2, 3, null]);
+    expect([50, 100, 250, 300].map(moveGameweekOf(deadlines))).toEqual([1, 2, 3, null]);
   });
 
-  test("never one the league doesn't play", () => {
-    expect(moveGameweekOf({ unusedGameweeks: [2] }, deadlines)(150)).toBe(3);
+  test("S12.51 S13.16 an unticked gameweek's too, as its deadline still shuts free agency", () => {
+    expect(moveGameweekOf(deadlines)(150)).toBe(2);
   });
 });
