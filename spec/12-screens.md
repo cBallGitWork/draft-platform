@@ -30,9 +30,9 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
   Continue takes him to his Tactics tab, whether or not anything is wrong with his lineup, until
   he opens Tactics that gameweek. A manager with no team in the league has no lineup step (Craig,
   1 Nov 2026).
-- After a pick on the clock (`S12.67`, 29 Dec 2026), Continue walks the same list as Mail's Needs
-  you (`spec/16`), then unread letters, then "nothing to do": one to-do list (Craig, 18 Nov 2026:
-  "Yes, all four"). `S12.21`
+- Continue walks the same list as Mail's Needs you (`spec/16`), then unread letters, then "nothing
+  to do": one to-do list (Craig, 18 Nov 2026: "Yes, all four"). While he is on the clock in a draft,
+  his pick goes ahead of all of it (`S12.67`). `S12.21`
 - While a manager is on the clock in the draft, the top bar's button says "Make your pick" on every
   page, ahead of anything else, and opens the draft room (Craig, 29 Dec 2026: "Yes, build them", to
   "When you're on the clock, should the top button on every page say 'Make your pick'?"). `S12.67`
