@@ -28,24 +28,28 @@ export const SAKA: TradedPlayer = {
   name: "Saka",
   position: "W",
   club: ARSENAL,
+  gone: false,
 };
 export const RICE: TradedPlayer = {
   code: 1002,
   name: "Rice",
   position: "CDM",
   club: ARSENAL,
+  gone: false,
 };
 export const PALMER: TradedPlayer = {
   code: 1003,
   name: "Palmer",
   position: "CAM",
   club: CHELSEA,
+  gone: false,
 };
 export const JAMES: TradedPlayer = {
   code: 1004,
   name: "James",
   position: "FB",
   club: CHELSEA,
+  gone: false,
 };
 
 export const MY_TEAM = "team-1" as Id<"teams">;

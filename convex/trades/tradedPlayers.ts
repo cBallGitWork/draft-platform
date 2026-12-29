@@ -3,11 +3,11 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { LeaguePositionsNow } from "../positions/playerLines";
 import { clubRecord, leaguePosition } from "../schema";
-import { playerByCode, type Clubs } from "../football/clubs/players";
+import { hasLeft, playerByCode, type Clubs } from "../football/clubs/players";
 import { pickName, unheldTradedWords } from "./tradeWords";
 
 // A player in a trade as the Trades screen shows him (#383; docs/design/approved/trades): name,
-// main position and club only. Split from tradeScreen.ts, so its open offers and closedOffers.ts's
+// main position and club only, and whether he has left (S12.4). Split from tradeScreen.ts, so its open offers and closedOffers.ts's
 // closed ones show him alike; My team's History shows its players so too (squads/teamTransactions.ts).
 
 export const tradedPlayer = v.object({
@@ -16,6 +16,8 @@ export const tradedPlayer = v.object({
   /** His main position now; null while no feed has named one. */
   position: v.union(leaguePosition, v.null()),
   club: clubRecord,
+  /** He has left the Premier League, so is shown as "left" (S12.4, S04.6). */
+  gone: v.boolean(),
 });
 export type TradedPlayer = Infer<typeof tradedPlayer>;
 
@@ -44,6 +46,7 @@ export async function shownPlayer(
     name: player.name,
     position: (await positionsOf(code))[0] ?? null,
     club: await clubOf(player.clubCode),
+    gone: hasLeft(player),
   };
 }
 
