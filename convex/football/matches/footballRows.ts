@@ -25,6 +25,7 @@ import { seasonStartYear } from "../../shared/time";
 import { inKickoffOrder, placeInWindows } from "../../gameweeks/roundStarts";
 import {
   afterGameweeksSent,
+  afterGameweeksSentAgain,
   afterKickoffsChanged,
   afterMatchesDropped,
   afterMatchesSent,
@@ -150,8 +151,15 @@ export const upsertRounds = internalMutation({
   handler: async (ctx, { competition, rows: sent }): Promise<Upserted> => {
     const rows = sent.map((row) => ({ ...row, competition }));
     // Each season's are their own rows, never last season's overwritten (#66).
-    const upserted = await upsertEach(ctx, "rounds", rows, competition, (row) => heldRound(ctx, row));
-    if (competition === PREMIER_LEAGUE) await afterGameweeksSent(ctx);
+    const sentAgain: Doc<"rounds">[] = [];
+    const upserted = await upsertEach(ctx, "rounds", rows, competition, (row) => heldRound(ctx, row), (held) => {
+      if (held.droppedAt !== undefined) sentAgain.push(held);
+    });
+    if (competition !== PREMIER_LEAGUE) return upserted;
+    // A gameweek of this season sent again after a read left it out lets go of the deadline it kept (#4426).
+    const heldSeason = await heldGameweeksSeason(ctx);
+    await afterGameweeksSentAgain(ctx, sentAgain.filter((held) => held.season === heldSeason).map(({ number }) => number));
+    await afterGameweeksSent(ctx);
     return upserted;
   },
 });
