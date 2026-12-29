@@ -1,5 +1,5 @@
 {
-  "studio": "cf06c25fc51eb684a67bea2a1570ed7e27bd60c9",
+  "studio": "39471f7c6d3a390c4c662112ef2c7c51e0f848de",
   "hash": "sha256",
   "files": {
     ".claude/agents/arbiter.md": "f3e250b6cf364bf7b90203661b2eaf784de2ecd947e3db8d2631746f316d840f",
@@ -42,7 +42,7 @@
     ".claude/skills/wait-what/SKILL.md": "6f70dba769a110a12bb40fb3db6dd8d953c2d4b587bfc6f56ac9ac63a5de8e52",
     ".github/claude-build/prompt.md": "dfae9d8b8e4b62471d1c68e112d85d653cce17c1a180dbc3c1d960f1b78ac25b",
     ".github/claude-build/settings.mjs": "4e27d083dd3b9875963295924191c5a51b1fd00d57b2e9c3966ddbf02e0e4b07",
-    ".github/workflows/claude-build.yml": "a96543ecc7285717676803119f96f5d3b5933d93969ab544d213c896646f9fc2",
+    ".github/workflows/claude-build.yml": "14071c7af8b7d7b2de37b9f7d8bf9a7fb1c78d90bd99dd4e32b04260c327eb6a",
     ".studio/deny.json": "f87c05e6297bb2c9038dd1907c61363af447ce2f267c759a789076904a2e2a14",
     ".studio/spark.example.json": "30f7d75c3952147f1ad192ac57960c4d9d2dbaccdec3c52609c6141bd9d92a39",
     "scripts/cortana.mjs": "dd72a77c1c1148e5262a2f0e0afda9e21345ddabeb4ba03d6123eda66c68fe91",
