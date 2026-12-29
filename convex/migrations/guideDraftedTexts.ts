@@ -4,7 +4,7 @@ import { heldText, holdText } from "../guide/entryTexts";
 import { FIRST_GUIDE } from "../guide/firstEntries";
 import { entriesOf, sectionsOf } from "../guide/guide";
 
-// The one-off for #4052, #4258 and #4262 (spec/23 S23.12): an entry whose drafted words changed in
+// The one-off for #4052, #4258, #4262 and #4467 (spec/23 S23.12): an entry whose drafted words changed in
 // guide/firstEntries.ts after a deployment loaded the Guide gets today's words, as
 // migrations/guideFirstEntries leaves an entry already held alone. It changes one only while its
 // text is still, word for word, one Claude drafted before, so the admin's edits win and running it
@@ -30,6 +30,25 @@ export const DRAFTED_BEFORE: readonly { title: string; was: readonly string[] }[
     title: "Stat points",
     was: [
       "Stat points are what a player earns under the site's scoring for what he does: so many for a goal, an assist or a clean sheet, as in Fantasy Premier League. Add his role points for his total in the match.\n\nWhich stats count in your league, and for how many, is on [Rules].",
+    ],
+  },
+  // #4467: a trade is one pick for one pick before the draft, players after it (S04.2, S08.7).
+  {
+    title: "Trades and trade review",
+    was: [
+      "Offer any mix of players and picks to another team. They can accept, turn it down or send a counter-offer.\n\nYour league can let the commissioner stop a trade, or let the other managers vote to stop it. See [League settings]. An accepted trade sits In review until the review period ends, then goes through.",
+    ],
+  },
+  // #4467: Leaders ranks the league's teams by season total; a period is the Players tab's (spec/19).
+  {
+    title: "Leaders",
+    was: ["Leaders shows who leads a stat over the period you pick, such as the whole season or each player's last five matches."],
+  },
+  // #4467: a fix to a mistake applies at once to the gameweek under way (S14.39).
+  {
+    title: "Scoring changes",
+    was: [
+      "Any change to the site's scoring is announced seven days before it starts, saying what changes and why.\n\nThe Rule balance lab, in each change's notes, tests every role on real past matches. It shows whether any role scores too much or too little.",
     ],
   },
 ];
