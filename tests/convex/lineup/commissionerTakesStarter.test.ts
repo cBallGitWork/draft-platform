@@ -13,9 +13,9 @@ import { ANNS_FIRST_DROP, NEXT, waiverLeague, type WaiverLeague } from "../../su
 // `lineupAfterDrop`). Ann's bench all play centre midfield (lineupSquad.harness `holdPlayers`).
 
 const slotIn = (area: string, lane?: string) => FOUR_FOUR_TWO.starters.find((starter) => starter.area === area && (lane === undefined || starter.lane.endsWith(lane)))!;
-const MIDFIELDER = slotIn("midfield", "entre").playerCode;
-const KEEPER = slotIn("goalkeeper").playerCode;
-const STRIKER = slotIn("attack").playerCode;
+const IN_MIDFIELD = slotIn("midfield", "entre").playerCode;
+const IN_GOAL = slotIn("goalkeeper").playerCode;
+const UP_FRONT = slotIn("attack").playerCode;
 const [FIRST_SUB] = FOUR_FOUR_TWO.bench;
 const cellsOf = (starters: Lineup["starters"]) => starters.map(({ playerCode, area, lane }) => ({ playerCode, area, lane }));
 /** The 4-4-2's cells with the first sub where `gone` stood. */
@@ -36,20 +36,20 @@ const ways = [
 
 describe.each(ways)("S05.92 a man the commissioner %s", (_, takeAway) => {
   test("S05.92 from the eleven hands his slot to the first sub at once", async () => {
-    await takeAway(MIDFIELDER);
+    await takeAway(IN_MIDFIELD);
 
     const lineup = await lineupOfAnn();
-    expect(cellsOf(lineup.starters)).toEqual(firstSubFor(MIDFIELDER));
+    expect(cellsOf(lineup.starters)).toEqual(firstSubFor(IN_MIDFIELD));
     expect(lineup).toMatchObject({ bench: FOUR_FOUR_TWO.bench.slice(1), vacated: [] });
   });
 
   test("S05.92 from the eleven leaves his slot empty when no sub can come in legally", async () => {
     // Nobody on Ann's bench keeps goal.
-    await takeAway(KEEPER);
+    await takeAway(IN_GOAL);
 
     const lineup = await lineupOfAnn();
     expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench);
-    expect(lineup.vacated.map(({ playerCode }) => playerCode)).toEqual([KEEPER]);
+    expect(lineup.vacated.map(({ playerCode }) => playerCode)).toEqual([IN_GOAL]);
   });
 
   test("S05.92 from the bench changes nothing in the eleven", async () => {
@@ -63,20 +63,20 @@ describe.each(ways)("S05.92 a man the commissioner %s", (_, takeAway) => {
   test("S05.92 once a gameweek has begun leaves its locked eleven alone and hands his slot on from the next", async () => {
     await w.gameweekEnds(NEXT);
     const locked = await lineupOfAnn();
-    await takeAway(MIDFIELDER);
+    await takeAway(IN_MIDFIELD);
 
     expect(await lineupOfAnn()).toEqual(locked);
-    expect(cellsOf((await lineupOfAnn(NEXT + 1)).starters)).toEqual(firstSubFor(MIDFIELDER));
+    expect(cellsOf((await lineupOfAnn(NEXT + 1)).starters)).toEqual(firstSubFor(IN_MIDFIELD));
   });
 
   test("S05.92 in a classic league hands his slot to the first sub while the eleven stays valid", async () => {
     await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, classic: true }));
     await w.t.run((ctx) => setLines(ctx));
     // A striker out and a centre mid on: 4-4-2 becomes 4-5-1.
-    await takeAway(STRIKER);
+    await takeAway(UP_FRONT);
 
     const lineup = await lineupOfAnn();
-    expect(cellsOf(lineup.starters)).toEqual(firstSubFor(STRIKER));
+    expect(cellsOf(lineup.starters)).toEqual(firstSubFor(UP_FRONT));
     expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench.slice(1));
   });
 });
