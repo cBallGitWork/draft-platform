@@ -86,7 +86,7 @@ export const brief = internalQuery({
         points: match.points.map(({ position, total }) => ({ position, total })),
       })),
       // A match whose minutes haven't arrived counts as played: his record says he was on.
-      missedInARow: await clubMatchesMissed(ctx, player.clubCode, new Set(matches.filter(({ minutes }) => minutes !== 0).map(({ fixtureCode }) => fixtureCode))),
+      missedInARow: await clubMatchesMissed(ctx, player.clubCode, new Set(matches.filter(({ minutes }) => minutes !== 0).map(({ fixtureCode }) => fixtureCode)), now),
       fixtures: (await nextFixtures(ctx, player.clubCode, now, clubs)).map((fixture) => ({ ...opponentOf(fixture), gameweek: fixture.gameweek })),
     };
     return { kind: "brief" as const, prompt: reportPrompt(facts, mode) };
