@@ -1,20 +1,45 @@
 // The site's own settings on the dashboard's Settings tab (#1555, #2271; spec/15, The admin): the stat-correction
 // window (spec/07), each team's scouts (spec/19) and matchday mode's hours (spec/12), saved together.
 
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { FIRST_PLATFORM_SETTINGS, settingRefusals } from "../../../convex/admin/platformSettingDefaults";
 import { FEED_SCHEDULES, FEEDS, lateAfterMs, lateAfterSetting, type Feed } from "../../../convex/football/feed/feedSchedule";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN_SETTINGS_PATH } from "../../../src/admin/paths";
-import { feedRunsWords, lateAfterLabel, lateFeedsTitle, lengthWords, saveWords, settingsSavedWords, showPlayerPhotosLabel, siteSettingLabels, siteSettingsTitle } from "../../../src/admin/settingsTab/words";
+import { SettingsTab } from "../../../src/admin/settingsTab/SettingsTab";
+import {
+  feedRunsWords,
+  flagAfterLabel,
+  lateAfterLabel,
+  lateFeedsTitle,
+  lengthWords,
+  removeAfterLabel,
+  saveWords,
+  settingsSavedWords,
+  showPlayerPhotosLabel,
+  siteSettingLabels,
+  siteSettingsTitle,
+  thresholdsTitle,
+} from "../../../src/admin/settingsTab/words";
 import { loadingWords } from "../../../src/admin/words";
-import type { AdminData } from "../../support/src/admin.harness";
+import { EMPTY_QUEUE, fakeAdmin, type AdminData } from "../../support/src/admin.harness";
 import { descriptionOf } from "../../support/src/describedBy";
 import { admin, openApp } from "../../support/src/shell.harness";
 
 const openDashboard = (data: AdminData = {}) => openApp(ADMIN_SETTINGS_PATH, admin, { admin: data });
+
+/** The tab on its own, and `becomes`, which has it read its live data again after `change`. */
+function openSettingsTab(data: AdminData) {
+  const seam = fakeAdmin(data);
+  const tab = render(<SettingsTab seam={seam} />);
+  const becomes = (change: () => void) => {
+    change();
+    tab.rerender(<SettingsTab seam={seam} />);
+  };
+  return { seam, becomes };
+}
 
 async function settingsPanel() {
   const panel = await screen.findByRole("region", { name: siteSettingsTitle });
@@ -121,6 +146,32 @@ describe("the site's settings", () => {
     await userEvent.click(within(panel).getByRole("button", { name: saveWords }));
 
     expect(app.admin.savePlatformSettings).toHaveBeenCalledExactlyOnceWith({ ...FIRST_PLATFORM_SETTINGS, showPlayerPhotos: false });
+  });
+
+  it("#4356: a box left alone follows a setting changed underneath it, and is saved as it now is", async () => {
+    const { seam, becomes } = openSettingsTab({ platformSettings: { ...FIRST_PLATFORM_SETTINGS, statCorrectionWindowMinutes: 60 } });
+    const { panel, input } = await settingsPanel();
+    const changed = { ...FIRST_PLATFORM_SETTINGS, statCorrectionWindowMinutes: 360, showPlayerPhotos: false };
+    becomes(() => seam.usePlatformSettings.mockReturnValue(changed));
+    expect(input("statCorrectionWindowMinutes").value).toBe("6");
+    await userEvent.clear(input("scoutsPerTeam"));
+    await userEvent.type(input("scoutsPerTeam"), "2");
+    await userEvent.click(within(panel).getByRole("button", { name: saveWords }));
+
+    expect(seam.savePlatformSettings).toHaveBeenCalledExactlyOnceWith({ ...changed, scoutsPerTeam: 2 });
+  });
+
+  it("#4356: a threshold left alone follows one changed underneath it, and is saved as it now is", async () => {
+    const { seam, becomes } = openSettingsTab({ queue: { ...EMPTY_QUEUE, thresholds: { flagAfter: 3, removeAfter: 6 } } });
+    const panel = within(await screen.findByRole("region", { name: thresholdsTitle }));
+    becomes(() => seam.useQueue.mockReturnValue({ ...EMPTY_QUEUE, thresholds: { flagAfter: 4, removeAfter: 6 } }));
+    const removeAfter = panel.getByRole("spinbutton", { name: removeAfterLabel });
+    expect((panel.getByRole("spinbutton", { name: flagAfterLabel }) as HTMLInputElement).value).toBe("4");
+    await userEvent.clear(removeAfter);
+    await userEvent.type(removeAfter, "8");
+    await userEvent.click(panel.getByRole("button", { name: saveWords }));
+
+    expect(seam.setChangeThresholds).toHaveBeenCalledExactlyOnceWith({ flagAfter: 4, removeAfter: 8 });
   });
 
   it("says so while they load", async () => {

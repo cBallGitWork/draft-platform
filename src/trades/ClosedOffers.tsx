@@ -16,6 +16,7 @@ import {
   finishedTableLabel,
   noClosedWords,
   noFinishedWords,
+  olderLeftOutWords,
   olderWords,
   thisSeasonWords,
 } from "./words";
@@ -36,13 +37,15 @@ const youActed = (offer: ClosedOffer, myTeamId: Id<"teams">) =>
 type PastTrade = Pick<ClosedOffer, "fromTeamId" | "fromTeamName" | "toTeamId" | "toTeamName" | "gives" | "gets" | "picks">;
 
 /** A panel of trades this season, newest first, from the manager's side: who with, what he got
- *  and gave, then `cellsOf`'s cells; Older shows those past the first few. */
+ *  and gave, then `cellsOf`'s cells; Older shows those past the first few, then says so when the
+ *  read left older ones out (`more`). */
 function PastTrades<Trade extends PastTrade>({
   title,
   tableLabel,
   columns,
   none,
   trades,
+  more,
   keyOf,
   cellsOf,
   leagueId,
@@ -53,6 +56,7 @@ function PastTrades<Trade extends PastTrade>({
   columns: Readonly<Record<string, ColumnWords>>;
   none: string;
   trades: readonly Trade[];
+  more: boolean;
   keyOf: (trade: Trade) => string;
   cellsOf: (trade: Trade) => readonly string[];
   leagueId: Id<"leagues">;
@@ -103,17 +107,20 @@ function PastTrades<Trade extends PastTrade>({
           {olderWords}
         </button>
       )}
+      {older && more && <PanelNote>{olderLeftOutWords}</PanelNote>}
     </Panel>
   );
 }
 
 export function ClosedOffers({
   closed,
+  more,
   leagueId,
   myTeamId,
 }: {
   leagueId: Id<"leagues">;
   closed: readonly ClosedOffer[];
+  more: boolean;
   myTeamId: Id<"teams">;
 }) {
   return (
@@ -123,6 +130,7 @@ export function ClosedOffers({
       columns={closedColumns}
       none={noClosedWords}
       trades={closed}
+      more={more}
       keyOf={(offer) => offer.closedId}
       cellsOf={(offer) => [closedWhyWords(offer.why, youActed(offer, myTeamId)), dateWords(offer.closedAt)]}
       leagueId={leagueId}
@@ -134,11 +142,13 @@ export function ClosedOffers({
 /** The trades that went through this season, newest first (`S08.43`). */
 export function FinishedTrades({
   finished,
+  more,
   leagueId,
   myTeamId,
 }: {
   leagueId: Id<"leagues">;
   finished: readonly FinishedTrade[];
+  more: boolean;
   myTeamId: Id<"teams">;
 }) {
   return (
@@ -148,6 +158,7 @@ export function FinishedTrades({
       columns={finishedColumns}
       none={noFinishedWords}
       trades={finished}
+      more={more}
       keyOf={(trade) => trade.eventId}
       cellsOf={(trade) => [dateWords(trade.at)]}
       leagueId={leagueId}

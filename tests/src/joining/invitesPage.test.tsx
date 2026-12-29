@@ -38,7 +38,7 @@ import { dateWords, whenWords } from "../../../src/shared/when/words";
 const TEAM_2 = "team-2" as Id<"teams">;
 const TEAM_3 = "team-3" as Id<"teams">;
 const inviteRow = (inviteId: string, email: string) =>
-  ({ inviteId: inviteId as Id<"invites">, email, teamName: null, delivery: "sent", sentAt: Date.now(), expiresAt: Date.now() + DAY_MS, joinedTeamName: null, couldNotJoin: null }) as const;
+  ({ inviteId: inviteId as Id<"invites">, email, teamName: null, delivery: "sent", sentAt: Date.now(), expiresAt: Date.now() + DAY_MS, joinedTeamName: null, couldNotJoin: null, heldBack: null }) as const;
 
 const page: InvitesPageData = {
   leagueId: league.leagueId,

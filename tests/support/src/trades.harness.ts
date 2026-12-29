@@ -97,7 +97,9 @@ export const quietTrades: TradesView = {
   ],
   offers: [],
   closed: [],
+  closedMore: false,
   finished: [],
+  finishedMore: false,
 };
 
 /** `view` as the server's hour read sends it (convex/trades/tradesAt.ts), before any gameweek has

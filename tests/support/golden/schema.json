@@ -1228,6 +1228,12 @@
                     "type": "number"
                   },
                   "optional": false
+                },
+                "points": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": true
                 }
               }
             },
@@ -8560,6 +8566,15 @@
                     }
                   },
                   "optional": false
+                },
+                "asked": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": true
                 }
               }
             },
@@ -8688,6 +8703,12 @@
             "optional": true
           },
           "couldNotJoin": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "heldBack": {
             "fieldType": {
               "type": "string"
             },

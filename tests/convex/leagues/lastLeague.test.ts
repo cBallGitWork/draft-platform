@@ -38,9 +38,39 @@ test("S01.1: whoever sets up a league with no commissioner, with no team, is in 
   expect(account.leagues.find((league) => league.leagueId === leagueId)?.roles).toEqual(["setting-up"]);
 });
 
-test("a manager in two leagues is in the first by name until they switch", async () => {
-  const { first } = await annInTwoLeagues();
-  expect(await currentLeagueOf(ANN)).toBe(first);
+/** Ann in "Rovers League" alone, never having switched, and "Albion League", which sorts first, without her. */
+async function annInRoversOnly() {
+  const rovers = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Rovers League");
+  const albion = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Albion League");
+  await addManagers(t, rovers, [ANN]);
+  expect(await currentLeagueOf(ANN)).toBe(rovers);
+  return { rovers, albion };
+}
+
+test("#4349 spec/13 Several leagues: a manager added to a second league stays in the one they used, whatever its name", async () => {
+  const { rovers, albion } = await annInRoversOnly();
+  await addManagers(t, albion, [ANN]);
+  expect(await currentLeagueOf(ANN)).toBe(rovers);
+});
+
+test("#4349 spec/13 Several leagues: a manager named commissioner of a second league stays in the one they used", async () => {
+  const { rovers, albion } = await annInRoversOnly();
+  await (await actingAs(t, ADMIN)).mutation(api.leagues.leagues.nameCommissioner, { leagueId: albion, email: ANN });
+  expect(await currentLeagueOf(ANN)).toBe(rovers);
+});
+
+test("#4349 spec/13 Several leagues: a manager named co-commissioner of a second league stays in the one they used", async () => {
+  const { rovers, albion } = await annInRoversOnly();
+  await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCoCommissioner, { leagueId: albion, email: ANN });
+  expect(await currentLeagueOf(ANN)).toBe(rovers);
+});
+
+test("#4349 S01.11 spec/13 Several leagues: a manager handed the running of a second league with no commissioner stays in the one they used", async () => {
+  const { rovers } = await annInRoversOnly();
+  const sunday = await (await actingAs(t, ADMIN)).mutation(api.leagues.leagues.create, { name: "Albion Sunday League", maxTeams: 4, commissionerEmail: BOB, noCommissioner: true });
+  await (await actingAs(t, BOB)).mutation(api.leagues.leagues.handOnSetUp, { leagueId: sunday, email: ANN });
+  expect((await accountOf(t, ANN)).leagues.find((league) => league.leagueId === sunday)?.roles).toEqual(["setting-up"]);
+  expect(await currentLeagueOf(ANN)).toBe(rovers);
 });
 
 test("#76 Done: a manager who switches leagues opens the one they switched to on their next sign-in, on another device", async () => {
@@ -71,20 +101,20 @@ test("switching back and forth keeps the last one, and each person keeps their o
 
 test("a commissioner with no team switches between the leagues they run", async () => {
   const { first, second } = await annInTwoLeagues();
-  expect(await currentLeagueOf(COMMISSIONER)).toBe(first);
-
-  await switchTo(COMMISSIONER, second);
   expect(await currentLeagueOf(COMMISSIONER)).toBe(second);
+
+  await switchTo(COMMISSIONER, first);
+  expect(await currentLeagueOf(COMMISSIONER)).toBe(first);
 });
 
 test("a co-commissioner with no team in a league they help run switches into it", async () => {
   const { first, second } = await annInTwoLeagues();
   await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCoCommissioner, { leagueId: second, email: CO_COMMISSIONER });
   await addManagers(t, first, [CO_COMMISSIONER]);
-  expect(await currentLeagueOf(CO_COMMISSIONER)).toBe(first);
-
-  await switchTo(CO_COMMISSIONER, second);
   expect(await currentLeagueOf(CO_COMMISSIONER)).toBe(second);
+
+  await switchTo(CO_COMMISSIONER, first);
+  expect(await currentLeagueOf(CO_COMMISSIONER)).toBe(first);
 });
 
 test("switching to a league they have no part in is refused, and they stay where they were", async () => {

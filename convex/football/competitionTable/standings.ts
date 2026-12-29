@@ -128,8 +128,8 @@ export const clubPoints = query({
 });
 
 /** `competition`'s table as last held, for the latest season held: empty before its first read.
- *  While `live`'s gameweek is live, each club's places moved since it began, the feed's places then
- *  and now; provisional only while a match is on. A held club missing from `clubs`, or more clubs
+ *  While `live`'s gameweek is live, each club's places moved since it began, the table's places
+ *  then and now; provisional only while a match is on. A held club missing from `clubs`, or more clubs
  *  than any competition has, throws. */
 export async function standingsOf(ctx: QueryCtx, competition: number, live: TableLive): Promise<Standings> {
   const liveGameweek = live.gameweek;
@@ -138,24 +138,40 @@ export async function standingsOf(ctx: QueryCtx, competition: number, live: Tabl
   const { season, held } = latest;
   const overrides = competition === PREMIER_LEAGUE ? await seasonPointsOverrides(ctx, season) : new Map<number, number>();
   const clubOf = clubsByCode(ctx);
-  // A club with no start for the live gameweek has moved 0: its start is stamped from its held
-  // place by the gameweek's first live rewrite (sportmonksStandings.ts), so until that rewrite the
-  // held place still is the place the gameweek began with.
+  // A club with no start for the live gameweek starts where it is held: its start is stamped from
+  // its held place and points by the gameweek's first live rewrite (sportmonksStandings.ts), so
+  // until that rewrite they still are the ones the gameweek began with. A total the admin set
+  // stands at both ends (`S18.12`: it "stays until he changes it, whatever the club's results").
   const rows = await Promise.all(
-    held.map(async ({ clubId, position, played, won, drawn, lost, goalsFor, goalsAgainst, goalDifference, points, gameweekStart }) => ({
-      club: await clubOf(clubId),
-      feedPosition: position,
-      row: { played, won, drawn, lost, goalsFor, goalsAgainst, goalDifference, points: overrides.get(clubId) ?? points },
-      moved: liveGameweek === null ? null : gameweekStart?.gameweek === liveGameweek ? gameweekStart.position - position : 0,
-    })),
+    held.map(async ({ clubId, position, played, won, drawn, lost, goalsFor, goalsAgainst, goalDifference, points, gameweekStart }) => {
+      const setTo = overrides.get(clubId);
+      const start = gameweekStart?.gameweek === liveGameweek ? gameweekStart : { position, points };
+      return {
+        club: await clubOf(clubId),
+        now: { feedPosition: position, points: setTo ?? points },
+        start: { feedPosition: start.position, points: setTo ?? start.points ?? points },
+        row: { played, won, drawn, lost, goalsFor, goalsAgainst, goalDifference, points: setTo ?? points },
+      };
+    }),
   );
+  type Row = (typeof rows)[number];
   // The feed's order and places, unless a club's total is set: then by points, the feed's order
-  // between clubs level on them.
-  const inFeedOrder = rows.toSorted((one, other) => one.feedPosition - other.feedPosition);
+  // between clubs level on them, so places moved compare our table then and now (#4357).
   const resorted = held.some(({ clubId }) => overrides.has(clubId));
-  const sorted = resorted ? inFeedOrder.toSorted((one, other) => other.row.points - one.row.points) : inFeedOrder;
+  const placesAt = (at: (row: Row) => { feedPosition: number; points: number }) => {
+    const inFeedOrder = rows.toSorted((one, other) => at(one).feedPosition - at(other).feedPosition);
+    const sorted = resorted ? inFeedOrder.toSorted((one, other) => at(other).points - at(one).points) : inFeedOrder;
+    return new Map(sorted.map((row, index) => [row, resorted ? index + 1 : at(row).feedPosition]));
+  };
+  const placesNow = placesAt(({ now }) => now);
+  const placesThen = placesAt(({ start }) => start);
   return {
-    rows: sorted.map(({ club, feedPosition, row, moved }, index) => ({ club, position: resorted ? index + 1 : feedPosition, ...row, moved })),
+    rows: [...placesNow].map(([entry, position]) => ({
+      club: entry.club,
+      position,
+      ...entry.row,
+      moved: liveGameweek === null ? null : placesThen.get(entry)! - position,
+    })),
     provisional: live.playing && held.some(({ provisional }) => provisional === true),
     liveGameweek,
   };

@@ -2,13 +2,14 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
-import { overridesIn } from "../gameweekScorer/heldMatches";
+import { leagueFixtures, overridesIn } from "../gameweekScorer/heldMatches";
+import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { fileLetter, wholeLeague } from "../mail/letters";
 import { cardLinesIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
 import { siteScoringByGameweek } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
-import { gameweekFixtures, heldFixturesSeason } from "../football/matches/fixtures";
+import { heldFixturesSeason } from "../football/matches/fixtures";
 import { playerNameOf } from "../football/clubs/players";
 import { matchRecordsOf } from "../stats/matchRecordReads";
 import { matchPointsAt, pointsPositionsOf, pricedAtOf } from "../stats/seasonPoints";
@@ -45,7 +46,7 @@ export function playersOfTheSeason(tallies: readonly SeasonTally[]): SeasonTally
 /** Starts counting the season's Player of the Season over `gameweeks`, the league's, unless the
  *  season has one already. */
 export async function startPlayerOfTheSeason(ctx: MutationCtx, leagueId: Id<"leagues">, gameweeks: number[]): Promise<void> {
-  const season = await heldFixturesSeason(ctx);
+  const season = (await finishedSeasonOf(ctx, leagueId)) ?? (await heldFixturesSeason(ctx));
   if (season === null) {
     console.log(`League ${leagueId} gets no Player of the Season: no season of fixtures is held`);
     return;
@@ -67,7 +68,7 @@ async function tallyGameweek(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek
   const lookup = await playerPositionsNow(ctx, leagueId);
   const lineOf = await cardLinesIn(ctx, leagueId, lookup);
   const why = "Player of the Season would be cut short";
-  for (const fixture of await gameweekFixtures(ctx, gameweek, why)) {
+  for (const fixture of await (await leagueFixtures(ctx, leagueId))(gameweek)) {
     const overrides = await overridesIn(ctx, leagueId, fixture.code);
     for (const record of await matchRecordsOf(ctx, fixture.code, why)) {
       if (record.played === false) continue;

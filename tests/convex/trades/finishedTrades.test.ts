@@ -5,7 +5,6 @@ import { FINISHED_READ_MOST } from "../../../convex/trades/finishedTrades";
 import { actingAs, ANN, BOB, CAT } from "../../support/convex/leagues.harness";
 import { ANNS_FIRST_DROP, PALMER, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 import { tradesOf } from "../../support/convex/screenReads.harness";
-import { silenceConsoleWarn } from "../../support/convex/test.harness";
 import { NEXT } from "../../support/convex/waivers.harness";
 
 // The Trades screen's finished trades (`S08.43`; #3796): each trade that went through this season,
@@ -56,8 +55,7 @@ describe("finished trades", () => {
     expect((await tradesFor(ANN)).finished).toEqual([]);
   });
 
-  test("shows only this season's, at most the read's most, and logs the ones left out (S08.43)", async () => {
-    const warn = silenceConsoleWarn();
+  test("shows only this season's, at most the read's most, and says older ones were left out (S08.43)", async () => {
     await w.t.run(async (ctx) => {
       const side = { players: [], picks: [] };
       const event = { kind: "tradeMade" as const, fromTeamId: w.annsTeam, fromTeamName: "Ann's", toTeamId: w.bobsTeam, toTeamName: "Bob's", gives: side, gets: side };
@@ -66,10 +64,11 @@ describe("finished trades", () => {
         await ctx.db.insert("leagueEvents", { leagueId: w.leagueId, at: Date.now() - each, by: ANN, event });
       }
     });
-    const finished = (await tradesFor(ANN)).finished;
+    const { finished, finishedMore } = await tradesFor(ANN);
     expect(finished).toHaveLength(FINISHED_READ_MOST);
     expect(finished.every(({ at }) => at >= seasonStartAt(Date.now()))).toBe(true);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`over ${FINISHED_READ_MOST} trades`));
+    expect(finishedMore).toBe(true);
+    expect((await tradesFor(CAT)).finishedMore).toBe(false);
   });
 });
 

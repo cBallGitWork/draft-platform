@@ -4,7 +4,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { matchdayMargins } from "../admin/platformSettings";
 import { tableGameweek, type TeamGameweekTotal } from "../gameweekScorer/gameweekScores";
-import { heldFixtures } from "../gameweekScorer/heldMatches";
+import { leagueFixtures, type LeagueFixtures } from "../gameweekScorer/heldMatches";
 import { storedScoresIn } from "../gameweekScorer/storedScores";
 import { leagueReads } from "../gameweekScorer/teamGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
@@ -17,7 +17,6 @@ import { seasonRules } from "../rules/rulesHistory";
 import type { SlotPoints } from "../scoring/teamPoints";
 import { inTenths } from "../scoring/values";
 import { recapTeamPoints } from "../schema";
-import { gameweekFixtures } from "../football/matches/fixtures";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { playerNameOf } from "../football/clubs/players";
 import { isTestGameweek } from "../shared/testGameweeks";
@@ -228,17 +227,17 @@ export async function homeRecap(
 ): Promise<Infer<typeof heldRecap> | null> {
   const latest = await latestWritten(ctx, leagueId);
   if (latest === null) return null;
-  const until = await nextMatchdayStart(ctx, latest.gameweek);
+  const until = await nextMatchdayStart(ctx, await leagueFixtures(ctx, leagueId), latest.gameweek);
   const recap = shown(latest, await changedTeam(latest, async (teamId) => results.get(latest.gameweek)?.get(teamId)), hasMatchups);
   return { ...recap, until: until === Infinity ? null : until };
 }
 
 /** When the first matchday mode of the next gameweek after `gameweek` with a match on begins:
  *  `beforeMs` before its first kickoff (matchday.ts). Never, with none. */
-async function nextMatchdayStart(ctx: QueryCtx, gameweek: number): Promise<number> {
+async function nextMatchdayStart(ctx: QueryCtx, fixturesIn: LeagueFixtures, gameweek: number): Promise<number> {
   const count = await seasonGameweekCount(ctx);
   for (let next = gameweek + 1; next <= count; next++) {
-    const fixtures = await gameweekFixtures(ctx, next, "its first kickoff may be missed");
+    const fixtures = await fixturesIn(next);
     const kickoffs = fixtures.flatMap(({ kickoff }) => (kickoff === null ? [] : [kickoff]));
     if (kickoffs.length > 0) return Math.min(...kickoffs) - (await matchdayMargins(ctx)).beforeMs;
   }
@@ -283,7 +282,7 @@ async function pointsInGameweek(
   gameweek: number,
   teamIds: readonly TeamId[],
 ): Promise<(teamId: TeamId) => Promise<TeamGameweekTotal | undefined>> {
-  const saved = await storedScoresIn(ctx, league._id, gameweek, await heldFixtures(ctx, gameweek));
+  const saved = await storedScoresIn(ctx, league._id, gameweek, await (await leagueFixtures(ctx, league._id))(gameweek));
   if (teamIds.every((teamId) => saved.has(teamId))) return async (teamId) => saved.get(teamId);
   const season = await seasonRules(ctx, league._id);
   return (await tableGameweek(ctx, await leagueReads(ctx, league, season), gameweek, teamIds)).pointsOf;

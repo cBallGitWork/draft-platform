@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
-import { heldFixtures } from "../gameweekScorer/heldMatches";
+import { leagueFixtures } from "../gameweekScorer/heldMatches";
 import { gameweekInputs, leagueReads, teamInGameweek, type LeagueReads } from "../gameweekScorer/teamGameweek";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { seasonRules } from "../rules/rulesHistory";
@@ -87,8 +87,9 @@ async function storeNext(ctx: MutationCtx, league: Doc<"leagues">): Promise<numb
   if (teamIds.length === 0) return [];
   const moved: number[] = [];
   let reads: LeagueReads | null = null;
+  const fixturesIn = await leagueFixtures(ctx, league._id);
   for (const gameweek of await begunGameweeks(ctx, league)) {
-    const fixtures = await heldFixtures(ctx, gameweek);
+    const fixtures = await fixturesIn(gameweek);
     const fixtureCodes = datedCodes(fixtures);
     const shares = await sharesIn(ctx, league._id, gameweek);
     const stale = teamIds.filter((teamId) => {

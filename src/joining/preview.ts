@@ -27,6 +27,7 @@ const invite = (key: string, email: string, daysAgo: number, more: Partial<Invit
   expiresAt: now - daysAgo * DAY_MS + INVITE_LIFETIME_MS,
   joinedTeamName: null,
   couldNotJoin: null,
+  heldBack: null,
   ...more,
 });
 

@@ -4,7 +4,7 @@ import type { Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, mutation, query, type QueryCtx } from "../_generated/server";
 import { sendEmail } from "../outbound/email";
 import { logFailure } from "../shared/errors";
-import { takeTodaysEmail, waitForTomorrow } from "../outbound/emailLimit";
+import { addressNow, heldEmail, holdEmail, takeTodaysEmail, waitForTomorrow } from "../outbound/emailLimit";
 import { linkWithToken } from "./inviteLink";
 import { joiningRefusals } from "./joining";
 import { waitingRequestOf } from "./liveInvites";
@@ -133,7 +133,9 @@ export const refuseRequest = mutation({
   },
 });
 
-const approvedEmailArgs = { requestId: v.id("joinRequests"), teamName: v.string() };
+/** `to`, once held for tomorrow, goes where the account is then (`holdEmail`, #4351); absent, the
+ *  request's own address, as jobs held from before still have. */
+const approvedEmailArgs = { requestId: v.id("joinRequests"), teamName: v.string(), to: v.optional(heldEmail) };
 
 /** Emails the approved person, unless the day's emails are all gone: then it waits for tomorrow. */
 export const sendApprovedEmail = internalAction({
@@ -158,7 +160,10 @@ export const sendApprovedEmail = internalAction({
 });
 
 /** Takes one of today's emails for the approved person, or, with none left or while the league is
- *  being deleted (spec/13: nobody is emailed), sets it waiting for tomorrow; whom it goes to, or null when it waits or went with its deleted league. */
+ *  being deleted (spec/13: nobody is emailed), sets it waiting for tomorrow, held to his account;
+ *  whom it goes to, or null when it waits or went with its deleted league. Once held, it goes to
+ *  his account's address then, and not at all once the account is deleted or he no longer runs a
+ *  team in the league, so its approvedEmail is cleared (#4351). */
 export const takeEmailFor = internalMutation({
   args: approvedEmailArgs,
   returns: v.union(v.null(), v.object({ email: v.string(), leagueName: v.string() })),
@@ -166,9 +171,17 @@ export const takeEmailFor = internalMutation({
     const request = await ctx.db.get("joinRequests", args.requestId);
     const league = request && (await ctx.db.get("leagues", request.leagueId));
     if (!request || !league) return null;
-    if (leagueOpens(league) && (await takeTodaysEmail(ctx))) return { email: request.email, leagueName: league.name };
+    const email = args.to === undefined ? request.email : await addressNow(ctx, args.to);
+    // Under the address held too, as a move rewrites teams a page at a time after the account.
+    const runsATeam = email !== null && ((await teamOf(ctx, league._id, email)) || (args.to && (await teamOf(ctx, league._id, args.to.to))));
+    if (!runsATeam) {
+      await ctx.db.patch("joinRequests", args.requestId, { approvedEmail: undefined });
+      return null;
+    }
+    if (leagueOpens(league) && (await takeTodaysEmail(ctx))) return { email, leagueName: league.name };
     await ctx.db.patch("joinRequests", args.requestId, { approvedEmail: "waiting" });
-    await waitForTomorrow(ctx.scheduler, internal.joining.joinRequests.sendApprovedEmail, args);
+    const to = await holdEmail(ctx, args.to ?? { to: request.email });
+    await waitForTomorrow(ctx.scheduler, internal.joining.joinRequests.sendApprovedEmail, { ...args, to });
     return null;
   },
 });

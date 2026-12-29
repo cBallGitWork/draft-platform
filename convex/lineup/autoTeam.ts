@@ -30,6 +30,7 @@ import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { heldCell } from "./pitch";
 import { autoTeamLetters, autoTeamRefusals } from "./autoTeamWords";
 import { onAutoTeam } from "./autoTeamSwitch";
+import { askLateVoters } from "../leagues/askVoters";
 
 // The auto team (spec/09, The auto team; #1207), for a manager who stops playing: it sets the
 // lineup only, never dropping or adding a player. At each league deadline (deadlineRecorder.ts
@@ -208,7 +209,10 @@ async function runTeam(
     await storeAutoTeamLineup(ctx, league._id, team._id, gameweek, { starters: [...lineup.starters, ...lineup.vacated], bench: lineup.bench });
   }
   if (fixedLetter) await fileLetter(ctx, league, "lineup", readers, autoTeamLetters.fixed(team.name, gameweek));
-  if (ends) await ctx.db.patch("teams", team._id, { autoTeam: undefined });
+  if (ends) {
+    await ctx.db.patch("teams", team._id, { autoTeam: undefined });
+    await askLateVoters(ctx, league._id);
+  }
   if (endedLetter) {
     const news = { what: "back", teamId: team._id, teamName: team.name, email: team.managerEmail ?? null } as const;
     await fileDaily(ctx, league, "lineup", readers, autoTeamLetters.ended(team.name, endsAfter), news);
@@ -234,6 +238,8 @@ export const set = mutation({
     if (!on) {
       if (team.autoTeam === undefined) refuse(autoTeamRefusals.alreadyOff);
       await ctx.db.patch("teams", teamId, { autoTeam: undefined });
+      // Back from Away mode, he counts on a commissioner vote running, so he is asked for his (S01.8, #4353).
+      await askLateVoters(ctx, leagueId);
       await recordEvent(ctx, leagueId, email, { kind: "autoTeamSwitched", teamId, teamName: team.name, on, endsAfter: null });
     } else {
       if (team.autoTeam !== undefined) refuse(autoTeamRefusals.alreadyOn);

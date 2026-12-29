@@ -12,7 +12,8 @@ import type { SeasonRules } from "../rules/rulesHistory";
 import { scoreOf, scoreOnly } from "../football/matches/matchScores";
 import { clubRecord, scoreRead } from "../schema";
 import { inNewsOrder } from "./squadNewsOrder";
-import { byKickoff, clubsKickoffs, gameweekFixtures } from "../football/matches/fixtures";
+import { byKickoff, clubsKickoffs } from "../football/matches/fixtures";
+import { leagueFixtures } from "../gameweekScorer/heldMatches";
 import { clubsByCode, playerByCode } from "../football/clubs/players";
 import { heldOrNot, squadOf } from "../squads/squadPlace";
 import { claimsOf } from "../waivers/claimRows";
@@ -140,7 +141,7 @@ export async function yourGameweekOf(
     deadlines: gameweeks,
     runState: state,
     claims: (await claimsOf(ctx, leagueId, team._id)).length,
-    premierLeague: current === undefined ? [] : await premierLeagueOf(ctx, current, squad.map(({ player }) => player)),
+    premierLeague: current === undefined ? [] : await premierLeagueOf(ctx, leagueId, current, squad.map(({ player }) => player)),
   };
 }
 
@@ -161,7 +162,7 @@ export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: I
       return gone === null ? [] : [await withFlag(ctx, gone)];
     }),
   );
-  const kickoffs = clubsKickoffs(await gameweekFixtures(ctx, gameweek, "league home's Your lineup would be cut short"));
+  const kickoffs = clubsKickoffs(await (await leagueFixtures(ctx, leagueId))(gameweek));
   const flagged = men
     .flat()
     .flatMap((man) => flaggedOf(man).map(({ playerCode, name, availability }): FlaggedStarter => ({ playerCode, name, availability, kickoff: kickoffs.get(man.player.clubCode) ?? null })));
@@ -169,12 +170,12 @@ export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: I
   return { set: true, flagged, lastKickoff: starterKickoffs.length === 0 ? null : Math.max(...starterKickoffs) };
 }
 
-async function premierLeagueOf(ctx: QueryCtx, current: ThisGameweek, squad: readonly HeldPlayer[]) {
+async function premierLeagueOf(ctx: QueryCtx, leagueId: Id<"leagues">, current: ThisGameweek, squad: readonly HeldPlayer[]) {
   const theirs = (await Promise.all(current.opponents.map((opponent) => heldSquad(ctx, opponent)))).flat();
   const clubs = clubsByCode(ctx);
   const playing = (players: readonly HeldPlayer[], fixture: Doc<"fixtures">) =>
     players.filter(({ clubCode }) => clubCode === fixture.homeClubCode || clubCode === fixture.awayClubCode).map(({ code, name }) => ({ playerCode: code, name }));
-  const matches = byKickoff(await gameweekFixtures(ctx, current.gameweek, "league home's Premier League panel would be cut short"));
+  const matches = byKickoff(await (await leagueFixtures(ctx, leagueId))(current.gameweek));
   const shown = matches.map((fixture) => ({ fixture, you: playing(squad, fixture), them: playing(theirs, fixture) })).filter(({ you, them }) => you.length > 0 || them.length > 0);
   return Promise.all(
     shown.map(async ({ fixture, you, them }) => {

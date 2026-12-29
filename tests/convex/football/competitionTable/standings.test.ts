@@ -125,6 +125,38 @@ test("while a gameweek is live, each club shows its places moved since it began;
   expect(over.rows.every(({ moved }) => moved === null)).toBe(true);
 });
 
+test("S18.4: with a total set, places moved compare our table as the gameweek began with it now, not Sportmonks' (#4357)", async () => {
+  const t = freshConvex();
+  // Gameweek 3 being played. As it began Sportmonks had Burnley 1st on 9, Chelsea 2nd on 8, Derby
+  // 3rd on 7 and Arsenal 4th on 6; now Derby 1st on 10, Arsenal 2nd on 9, Burnley 3rd on 9 and
+  // Chelsea 4th on 8. The admin has set Arsenal's total to 0, so our table has them last throughout.
+  await t.run(async (ctx) => {
+    for (const club of [...CLUBS, { code: 4, name: "Derby County", shortName: "DER" }]) await ctx.db.insert("clubs", club);
+    await ctx.db.insert("fixtures", { code: 3, gameweek: 3, homeClubCode: 1, awayClubCode: 2, kickoff: 3 * HOUR_MS });
+    const standing = { competition: PREMIER_LEAGUE, season: 1969, played: 3, won: 1, drawn: 0, lost: 2, goalsFor: 3, goalsAgainst: 3, goalDifference: 0 };
+    const held = [
+      // [club, place now, points now, place as it began, points as it began]
+      [4, 1, 10, 3, 7],
+      [1, 2, 9, 4, 6],
+      [2, 3, 9, 1, 9],
+      [3, 4, 8, 2, 8],
+    ];
+    for (const [clubId, position, points, startPosition, startPoints] of held) {
+      await ctx.db.insert("clubStandings", { ...standing, clubId, position, points, provisional: true, gameweekStart: { gameweek: 3, position: startPosition, points: startPoints } });
+    }
+    await ctx.db.insert("clubPointsOverrides", { season: 1969, clubCode: 1, points: 0 });
+  });
+  await read(t, 0, { state: "live", homeGoals: 1, awayGoals: 0, minutes: 60 }, 3);
+
+  // Arsenal, up two on Sportmonks, stay 4th; Derby pass Burnley and Chelsea, who drop one each.
+  expect((await shownTable(t)).rows.map(({ club, position, points, moved }) => [club.code, position, points, moved])).toEqual([
+    [4, 1, 10, 2],
+    [2, 2, 9, -1],
+    [3, 3, 8, -1],
+    [1, 4, 0, 0],
+  ]);
+});
+
 // A club's points deduction: the admin sets its total (spec/18, The table: "you hard override the
 // total points"; #898), and the table re-sorts by points, clubs level on them in the feed's order
 // (Craig, 12 Nov 2026, on #1428: "Re-sort by points").

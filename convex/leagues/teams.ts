@@ -12,6 +12,8 @@ import { passReviews } from "../trades/tradeReviewers";
 import { seasonRules } from "../rules/rulesHistory";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { storeBegunFixtures } from "../table/playedFixtures";
+import { askLateVoters } from "./askVoters";
+import { keepCurrentLeague } from "./lastLeague";
 import { startingColours } from "../shared/teamColours";
 import { waitingRequestOf } from "../joining/liveInvites";
 import { draftHasStarted, draftOf } from "../draft/draftRow";
@@ -78,6 +80,7 @@ export async function putOnTeam(
 ): Promise<{ teamId: Id<"teams">; teamName: string }> {
   const teams = await teamsOf(ctx, league._id);
   const vacated = checkCanJoin(teams, league, email, vacatedTeamId, await draftHasStarted(ctx, league._id));
+  await keepCurrentLeague(ctx, email);
 
   let teamId: Id<"teams">;
   let teamName: string;
@@ -114,6 +117,8 @@ export async function putOnTeam(
   await admitEmail(ctx, email);
   await nameOnJoining(ctx, league, email);
   await fileLetter(ctx, league, "colours", [email], pickColoursLetter(teamName, vacated !== null));
+  // A commissioner vote running counts him now, so he is asked for his vote (S01.8, #4353).
+  await askLateVoters(ctx, league._id);
   await fileToNewManager(ctx, league, teamId, email);
   const request = await waitingRequestOf(ctx, league._id, email);
   if (request !== null) await ctx.db.patch("joinRequests", request._id, { decision: "approved" });
