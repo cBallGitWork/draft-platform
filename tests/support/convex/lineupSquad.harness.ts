@@ -117,6 +117,14 @@ export const availabilityIs = (t: TestConvex, code: number, availability: Availa
     await ctx.db.patch("players", player._id, { availability, availabilityReason, sidelineKind });
   });
 
+/** The player has left the Premier League: the football sync stopped sending him, so his row is
+ *  only marked dropped, his club and last flag kept (spec/12 `S12.4`). */
+export const leavesLeague = (t: TestConvex, code: number) =>
+  t.run(async (ctx) => {
+    const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+    await ctx.db.patch("players", player._id, { droppedAt: Date.now() });
+  });
+
 /** The team's squad history broken: a move onto it filed now, of a player who isn't in its squad, so
  *  its squad before the move can't be read. Returns the move, to mend it by. */
 export const breakHistory = (t: TestConvex, leagueId: Id<"leagues">, teamId: Id<"teams">) =>

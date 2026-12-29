@@ -133,9 +133,10 @@ export interface MoveRules extends LineupRules {
 export type ReshapeRules = Pick<MoveRules, "positionsOf" | "isOut">;
 
 /** Out, so the site picks him only where no fit player can stand: one the football sync doesn't
- *  hold is too, as nothing says he can play, and one with no recent minutes (spec/05 `S05.82`). */
-export const isOut = ({ availability, unheld, notPlaying }: Pick<SquadMember, "availability" | "unheld" | "notPlaying">): boolean =>
-  unheld || notPlaying || availability === "out";
+ *  hold is too, as nothing says he can play, one with no recent minutes (spec/05 `S05.82`), and one
+ *  who has left the Premier League, who scores nothing (spec/12 `S12.4`, #4402). */
+export const isOut = ({ availability, unheld, gone, notPlaying }: Pick<SquadMember, "availability" | "unheld" | "gone" | "notPlaying">): boolean =>
+  unheld || gone || notPlaying || availability === "out";
 
 /** Who comes onto the pitch in a swap, the role he lands on there and his stars for it. */
 export interface Landing {

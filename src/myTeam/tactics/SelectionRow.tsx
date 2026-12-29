@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { SquadRow } from "../../../convex/squads/teamSquad";
 import { cellClassOf } from "../../ui/ColumnHeads";
 import { StatusChip } from "../../ui/StatusChip";
-import { Figure, NextMatches, NotPlayingTag } from "../SquadCells";
+import { Figure, GoneWords, NextMatches, NotPlayingTag } from "../SquadCells";
 import { markOf } from "./focusMarks";
 import type { SquadMember } from "./lineupEdits";
 import { dropTarget, startDrag, type Moving } from "./pitch/moving";
@@ -124,6 +124,7 @@ export function SelectionRow({
         {player.clubShortName !== null && <span className="ml-1 text-muted max-sm:hidden">{player.clubShortName}</span>}
         <StatusChip flag={player} className="ml-1 size-3 align-middle" />
         <NotPlayingTag player={player} />
+        <GoneWords player={player} className="ml-1" />
         {marks}
       </th>
       <td className={`${cellClasses("next")} lg:p-0 lg:pr-px`}>

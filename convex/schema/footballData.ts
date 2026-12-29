@@ -180,8 +180,7 @@ export const footballTables = {
     .index("by_droppedAt", ["droppedAt"])
     // Only the men out or doubtful, for the marks on Scouting's list (scouting/besideList.ts).
     .index("by_droppedAt_and_availability", ["droppedAt", "availability"])
-    .index("by_competition", ["competition"])
-    .searchIndex("search_fullName", { searchField: "fullName", filterFields: ["droppedAt"] }),
+    .index("by_competition", ["competition"]),
   fixtures: defineTable(
     fixtureRecord.extend({
       droppedAt,
