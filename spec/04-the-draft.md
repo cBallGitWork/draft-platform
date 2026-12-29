@@ -145,8 +145,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - Auto-pick is a pick made for a manager by the draft, not by him (Craig, 2 Nov 2026).
 - It takes the best player left in his queue; when the queue is out, the best in the admin's
   ranking. It skips anyone greyed out or on his do-not-draft list.
-- It also skips an injured man, unless he is in the queue (Craig, 29 Dec 2026: "Yes, build them",
-  to "Should auto-pick skip injured men unless they're in your queue?"). `S04.46`
+- It also skips an injured man, one with the red cross (`S05.59`), unless he is in the queue (Craig,
+  29 Dec 2026: "Yes, build them", to "Should auto-pick skip injured men unless they're in your
+  queue?"). A doubtful or suspended man is picked as before. `S04.46`
 - The draft room calls a timeout, a pick whose clock ran out, a missed pick: its Auto-pick panel
   reads "Missed picks 1 of 2", never "Timeouts" (Craig, 24 Dec 2026, on #3344: "Missed picks").
   `S04.37`

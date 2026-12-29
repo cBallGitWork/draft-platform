@@ -580,8 +580,8 @@ From Craig, 1 Nov 2026.
   locked. The same in a classic league, by its own rule for a valid eleven (Craig, 29 Dec 2026, on
   #4294: "Yes" to "The commissioner releases one of your starters. Does your first sub come in, as
   he does after a trade?"). `S05.92`
-- When a starter leaves a team and a sub comes in for him, an injured sub is passed over for a fit
-  one who can play the slot. The injured one comes in only if no fit sub can play it (Craig, 29 Dec
+- When a starter leaves a team and a sub comes in for him, an injured sub, one with the red cross
+  (`S05.59`), is passed over for a fit one who can play the slot. The injured one comes in only if no fit sub can play it (Craig, 29 Dec
   2026: "Yes, build them", to "When a starter leaves your team, should an injured sub be passed over
   for a fit one?"). `S05.95`
 
