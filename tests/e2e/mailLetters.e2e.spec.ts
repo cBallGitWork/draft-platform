@@ -24,9 +24,9 @@ import { offerFirstPlayers } from "../support/e2eTrades";
 import { bidOnFirstReleased, settleBids, signedInPage } from "../support/e2eWaivers";
 
 /** In a letter's row, after its kind and sender and before its time: the offer letter's subject,
- *  "Lions offered Tigers a trade"; the commissioner's review letter's, "Stop the trade between…?";
+ *  "Trade offer: Rice for Palmer"; the commissioner's review letter's, "Stop the trade between…?";
  *  a won bid's, "Lions won the bid for Saka". */
-const OFFER_SUBJECT = /offered .* a trade/;
+const OFFER_SUBJECT = /Trade offer: /;
 const REVIEW_SUBJECT = /Stop the trade between /;
 const WON_BID_SUBJECT = /won the bid for /;
 /** The commissioner's release's letter to the team's manager, "Saka was removed from Tigers". */

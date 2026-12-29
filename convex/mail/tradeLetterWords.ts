@@ -32,6 +32,13 @@ function sides({ fromTeamName, toTeamName, gives, gets }: TradeWords): string {
   return `${fromTeamName} give ${nobody(gives)}; ${toTeamName} give ${nobody(gets)}.`;
 }
 
+/** "Rice for Mbeumo": what goes each way, the offering team's side first, so two offers between the
+ *  same teams can be told apart in Mail (#3798, #4517); a side giving nobody gives "nothing". */
+function swapWords({ gives, gets }: TradeWords): string {
+  const of = (players: readonly string[]) => (players.length === 0 ? "nothing" : andListWords(players));
+  return `${of(gives)} for ${of(gets)}`;
+}
+
 const noteWords = ({ note }: TradeWords) => (note === null ? "" : ` Note: "${note}"`);
 
 /** When an offer closes unanswered, as its letter says it: at the next deadline, or once the trade
@@ -52,7 +59,7 @@ export function offerLetter(trade: TradeWords, who: string, countered: boolean, 
     ? `${who} countered ${trade.toTeamName}'s offer for ${trade.fromTeamName}, which closes the old one. ${sides(trade)}`
     : `${who} offered ${trade.toTeamName} a trade for ${trade.fromTeamName}. ${sides(trade)}`;
   return {
-    subject: `${trade.fromTeamName} offered ${trade.toTeamName} a trade`,
+    subject: `Trade offer: ${swapWords(trade)}`,
     body: `${made}${noteWords(trade)} ${trade.toTeamName} can accept, reject or counter. If nobody answers, it closes ${offerClosesWords(closes, tell)}.`,
   };
 }
@@ -65,14 +72,8 @@ export type OfferClosed =
   | { why: "playerLeft"; playerName: string; teamName: string }
   | { why: "leftPremierLeague"; playerName: string };
 
-/** "Spurs FC's offer of Rice for Mbeumo is closed": its players name the offer, so two between the
- *  same teams can be told apart (#3798). */
-function closedSubject({ fromTeamName, gives, gets }: TradeWords): string {
-  const of = (players: readonly string[]) => (players.length === 0 ? "nothing" : andListWords(players));
-  return `${fromTeamName}'s offer of ${of(gives)} for ${of(gets)} is closed`;
-}
-
-/** To both managers when an offer closes unaccepted, saying why, its headline naming its players. */
+/** To both managers when an offer closes unaccepted, its headline saying so first, then naming its
+ *  players ("Offer closed: Rice for Mbeumo"); its text says whose it was and why. */
 export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words {
   const because = (() => {
     switch (closed.why) {
@@ -96,7 +97,7 @@ export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words
         return `Another trade took ${closed.pickName}.`;
     }
   })();
-  return { subject: closedSubject(trade), body: `${because} The offer was: ${sides(trade)}` };
+  return { subject: `Offer closed: ${swapWords(trade)}`, body: `${because} The offer was: ${sides(trade)}` };
 }
 
 /** To both managers when the draft starts and undoes their pick trade (#1457): `pickName`, one of

@@ -48,10 +48,10 @@ describe("an offer", () => {
     }
     expect(await w.mine(CAT)).toEqual([]);
     expect(await w.lettersTo(BOB)).toContainEqual({
-      subject: `${TEAM_1} offered ${TEAM_2} a trade`,
+      subject: `Trade offer: ${nameOf(ANNS_FIRST_DROP)} for ${nameOf(SAKA)} and ${nameOf(PALMER)}`,
       body: `${displayNameOf(ANN)} offered ${TEAM_2} a trade for ${TEAM_1}. ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)} and ${nameOf(PALMER)}. Note: "Fancy a swap?" ${TEAM_2} can accept, reject or counter. If nobody answers, it closes at the next deadline.`, // one-home-ok: pins the exact words a manager reads
     });
-    expect(await w.subjectsTo(ANN)).toContain(`${TEAM_1} offered ${TEAM_2} a trade`);
+    expect(await w.subjectsTo(ANN)).toContain(`Trade offer: ${nameOf(ANNS_FIRST_DROP)} for ${nameOf(SAKA)} and ${nameOf(PALMER)}`);
   });
 
   test("can give or get nobody on one side", async () => {
@@ -164,7 +164,7 @@ describe("answering an offer", () => {
     expect(await w.offers()).toEqual([]);
     for (const email of [ANN, BOB]) {
       expect(await w.lettersTo(email)).toContainEqual({
-        subject: `${TEAM_1}'s offer of ${nameOf(ANNS_FIRST_DROP)} for ${nameOf(SAKA)} is closed`,
+        subject: `Offer closed: ${nameOf(ANNS_FIRST_DROP)} for ${nameOf(SAKA)}`,
         body: `${TEAM_2} rejected it. The offer was: ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)}.`,
       });
     }
@@ -183,7 +183,7 @@ describe("answering an offer", () => {
 
     expect(await w.offers()).toEqual([expect.objectContaining({ _id: countered.offerId, fromTeamId: w.bobsTeam, toTeamId: w.annsTeam, gives: [SAKA], gets: [ANNS_FIRST_DROP] })]);
     expect(await w.lettersTo(ANN)).toContainEqual({
-      subject: `${TEAM_2} offered ${TEAM_1} a trade`,
+      subject: `Trade offer: ${nameOf(SAKA)} for ${nameOf(ANNS_FIRST_DROP)}`,
       body: `${displayNameOf(BOB)} countered ${TEAM_1}'s offer for ${TEAM_2}, which closes the old one. ${TEAM_2} give ${nameOf(SAKA)}; ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}. ${TEAM_1} can accept, reject or counter. If nobody answers, it closes at the next deadline.`, // one-home-ok: pins the whole letter a manager reads
     });
     await expectRefused(w.accept(BOB, offerId), offerRefusals.closed);
