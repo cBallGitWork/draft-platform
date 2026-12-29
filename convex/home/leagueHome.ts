@@ -101,8 +101,10 @@ export const leagueHome = v.object({
   /** The deadline of the gameweek `clockAt` says, when its lineups lock, in total points too: null
    *  with no gameweek, or while none of its matches has a kickoff time. */
   deadline: v.union(v.number(), v.null()),
-  /** The next gameweek's deadline, in total points the next it scores, which the strip shows once
-   *  this one's has passed (Craig, 19 Nov 2026, on #2694): null after the last, or with no gameweek. */
+  /** The next deadline still to come after this gameweek's, ticked or not, up to the next gameweek
+   *  the league plays (in total points the next it scores), which the strip shows once this one's
+   *  has passed (Craig, 19 Nov 2026, on #2694; S13.16, #4427): null after the last, or with no
+   *  gameweek. */
   nextDeadline: v.union(gameweekDeadline, v.null()),
   /** While one of the gameweek's matchdays is open, its Vidiprinter: newest first, only the lines
    *  that move a head-to-head, so no full-time line; null while the home is quiet. */
@@ -155,9 +157,14 @@ async function latestSquadMoves(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek
 }
 
 /** League home as `ofLeague` sends it: no matchday, which `matchdayOf` reads, the recap with the
- *  moment it leaves, and his next gameweek's lineup beside this one's (homeAt.ts puts them together
- *  at the screen's minute). */
-export const heldLeagueHome = leagueHome.omit("matchday", "recap", "yours").extend({ recap: v.union(v.null(), heldRecap), yours: v.union(v.null(), heldYourGameweek) });
+ *  moment it leaves, his next gameweek's lineup beside this one's, and in place of the next
+ *  deadline every gameweek's from this one's to the next it plays, ticked or not, in order, as an
+ *  unticked gameweek's deadline still shuts free agency and moves the lineup on (S12.22, S13.16,
+ *  #4427): empty after the last, or with no gameweek. homeAt.ts puts them together at the screen's
+ *  minute. */
+export const heldLeagueHome = leagueHome
+  .omit("matchday", "recap", "yours", "nextDeadline")
+  .extend({ recap: v.union(v.null(), heldRecap), yours: v.union(v.null(), heldYourGameweek), nextDeadlines: v.array(gameweekDeadline) });
 export type HeldLeagueHome = Infer<typeof heldLeagueHome>;
 
 /** League home's first slice, its head-to-heads `gameweek`'s: homeAt.ts's `clockAt` says which. */
@@ -180,7 +187,7 @@ export const ofLeague = query({
       stage: await stageOf(ctx, league, gameweek, results),
       thisGameweek,
       deadline: gameweek === null ? null : deadlineIn(gameweek),
-      nextDeadline: following === undefined ? null : { gameweek: following, deadline: deadlineIn(following) },
+      nextDeadlines: gameweek === null || following === undefined ? [] : Array.from({ length: following - gameweek }, (_, index) => ({ gameweek: gameweek + 1 + index, deadline: deadlineIn(gameweek + 1 + index) })),
       table: shownRows(table.map(({ team, ...row }) => ({ teamId: team, ...row })), mine).map((row) => ({
         position: row.position,
         teamId: row.teamId,
@@ -195,7 +202,7 @@ export const ofLeague = query({
         mine: row.teamId === mine,
       })),
       teams: teamIds.length,
-      squadMoves: await latestSquadMoves(ctx, leagueId, moveGameweekOf(league, deadlines)),
+      squadMoves: await latestSquadMoves(ctx, leagueId, moveGameweekOf(deadlines)),
       pinnedLetter: league.pinnedLetter ?? null,
       recap: await homeRecap(ctx, leagueId, results, gameModeOf(rules).hasMatchups),
       // Total points draws no head-to-heads, so his team meets no one in its gameweek (S12.39).

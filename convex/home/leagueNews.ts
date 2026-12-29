@@ -189,7 +189,7 @@ async function joiningAt(ctx: QueryCtx, leagueId: Id<"leagues">, before: NewsCur
 /** A page's moves as the News tab lists them: each with its gameweek, and each player with his
  *  position and club. */
 async function listed(ctx: QueryCtx, league: Doc<"leagues">, moves: readonly FiledMove[]): Promise<NewsMove[]> {
-  const gameweekOf = moveGameweekOf(league, await leagueDeadlines(ctx, league._id));
+  const gameweekOf = moveGameweekOf(await leagueDeadlines(ctx, league._id));
   const positionsOf = await leaguePositionsNow(ctx, league._id);
   const clubOf = clubsByCode(ctx);
   const heldNow = readOnce((code: number) => shownPlayer(ctx, code, positionsOf, clubOf));

@@ -78,9 +78,11 @@ export type HeldMatchday = { gameweek: number; commentary: HeldHomeCommentary } 
 /** League home at `now`, from `ofLeague`'s read and the open matchday's, its lineup's flagged
  *  starters those not yet kicked off (`flaggedStartersAt`). */
 export function leagueHomeAt(held: HeldLeagueHome, matchday: HeldMatchday, now: number): LeagueHome {
-  const { recap, yours, ...home } = held;
+  const { recap, yours, nextDeadlines, ...home } = held;
   return {
     ...home,
+    // The first still to come, ticked or not (S12.22, S13.16, #4427); the next played once all have passed.
+    nextDeadline: nextByDeadlines(nextDeadlines, ({ deadline }) => deadline, now) ?? nextDeadlines.at(-1) ?? null,
     yours: yours === null ? null : yoursAt(yours, held.deadline, now),
     matchday: matchday === null ? null : { gameweek: matchday.gameweek, commentary: commentaryAt(matchday.commentary, now) },
     recap: recap === null ? null : recapAt(recap, now),
