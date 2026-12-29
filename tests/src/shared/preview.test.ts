@@ -182,10 +182,10 @@ it("plays Football's gameweek matches on League home's Premier League panel and 
   expect(kinds).toContain("playing");
 });
 
-it("reads League home's matchday Vidiprinter from the matchup's lines as Football's gameweek stands (#2466), those that move a head-to-head (#4245)", () => {
+it("reads League home's matchday Vidiprinter from the matchup's lines as Football's gameweek stands (#2466)", () => {
   const home = previewHome.useLeagueHome(leagueId, now)!.matchday!.commentary;
   if (home.kind !== "read") throw new Error("League home reads its commentary");
-  const moving = openedHeadToHead().lines.filter(({ columns }) => columns.some((column) => column !== null)).map(({ key, text }) => ({ key, text }));
+  const moving = openedHeadToHead().lines.filter(({ columns }) => columns.some((column) => column !== null)).map(({ key, text }) => ({ key, text })); // as the server's (#4245)
   expect(home.lines.map(({ key, text }) => ({ key, text }))).toEqual(moving);
 });
 

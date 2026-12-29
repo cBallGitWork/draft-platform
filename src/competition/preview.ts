@@ -8,7 +8,6 @@ import { previewClubs, previewDone, previewGameweek, previewSeasonGameweeks, pro
 import { previewFirstKickoffOf, previewIdOf } from "../shared/previewDraw";
 import { HOUR_MS } from "../../convex/shared/time";
 import { previewMatch, previewMatchBeforeKickoff } from "./matchPreview";
-import { previewFinishedMatch, type CardSeasonOf } from "./finishedMatchPreview";
 import type { FirstKickoff } from "../shared/openingGameweek";
 import type { ClubPageData, ClubSquad, GameweekMatch, MatchPageData, CompetitionSeam, SquadPlayer } from "./seam";
 import { previewPlayers } from "../scouting/preview";
@@ -137,8 +136,7 @@ const standings = {
   liveGameweek: CURRENT,
 };
 
-/** Football's preview; the app adds the club's Squad tab (previewClubSquadOf) and the current
- *  gameweek's finished match in full (previewMatchOf). */
+/** Football's preview; the app adds the club's Squad tab (previewClubSquadOf). */
 export const previewCompetition: Omit<CompetitionSeam, "useClubSquad"> = {
   useGameweeks: () => ({ seasonGameweeks: previewSeasonGameweeks, firstKickoffs }),
   useGameweekMatches: (gameweek) => matches.get(gameweek) ?? [],
@@ -149,14 +147,6 @@ export const previewCompetition: Omit<CompetitionSeam, "useClubSquad"> = {
   // The preview changes nothing: the mark goes through as if saved.
   useAbandonedMark: () => previewDone,
 };
-
-/** Each match's page, the current gameweek's at full time told in full from the men's cards
- *  (finishedMatchPreview.ts; #4245). */
-export function previewMatchOf(seasonOf: CardSeasonOf): CompetitionSeam["useMatch"] {
-  const finished = matches.get(CURRENT)!.find(({ score }) => score?.state === "fullTime")!;
-  const page = previewFinishedMatch({ ...finished, gameweek: CURRENT }, seasonOf);
-  return (leagueId, now, fixtureCode) => (fixtureCode === page.fixtureCode ? page : previewCompetition.useMatch(leagueId, now, fixtureCode));
-}
 
 /** A preview player's season as his card adds it up (../playerCard/preview.ts, which reads this
  *  file, so the app hands it in: src/app/previewScoutingBeside.ts). */

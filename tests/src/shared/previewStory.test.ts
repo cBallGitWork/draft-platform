@@ -6,7 +6,8 @@ import { previewMyTeam } from "../../../src/myTeam/preview";
 import { previewFirstLineup, previewFlagOf, previewStarterCodes, previewTactics } from "../../../src/myTeam/tactics/preview";
 import { firstRunsAt } from "../../../convex/waivers/runsAhead";
 import { DAY_MS } from "../../../convex/shared/time";
-import { previewBeside, previewClubSquad, previewMatchPage } from "../../../src/app/previewScoutingBeside";
+import { previewBeside, previewClubSquad } from "../../../src/app/previewScoutingBeside";
+import { previewMatchPage } from "../../../src/app/previewFinishedMatch";
 import { previewPatches } from "../../../src/patches/preview";
 import { previewClubMatch, previewCompetition } from "../../../src/competition/preview";
 import { previewSeasonOf } from "../../../src/playerCard/preview";
@@ -215,12 +216,12 @@ it("S18.2: plays the Premier League table to the preview's results: each club's 
 });
 
 // One finished match in full, and only what a manager sees (#4245).
-const finished = previewCompetition.useGameweekMatches(previewGameweek)!.find(({ score }) => score?.state === "fullTime")!;
-const finishedPage = () => previewMatchPage(leagueId, now, finished.fixtureCode)!;
+const atFullTime = previewCompetition.useGameweekMatches(previewGameweek)!.find(({ score }) => score?.state === "fullTime")!;
+const finishedPage = () => previewMatchPage(leagueId, now, atFullTime.fixtureCode)!;
 
 it("S10.6, S10.7, S10.9: tells the gameweek's finished match in full, both sheets, its scorers and marks its men's cards' goals, its team stats its men's", () => {
   const page = finishedPage();
-  const sides = [["home", finished.home, finished.score!.homeGoals!], ["away", finished.away, finished.score!.awayGoals!]] as const;
+  const sides = [["home", atFullTime.home,atFullTime.score!.homeGoals!], ["away", atFullTime.away,atFullTime.score!.awayGoals!]] as const;
   for (const [side, club, goals] of sides) {
     const men = page.men.filter((man) => man.side === side);
     expect(men.filter(({ started }) => started).length, club.name).toBe(11);
@@ -233,7 +234,7 @@ it("S10.6, S10.7, S10.9: tells the gameweek's finished match in full, both sheet
     expect(stats.shotsOnTarget!).toBeGreaterThanOrEqual(goals);
   }
   // Each of Scouting's men at the two clubs who played is on its sheet as his card has him.
-  const carded = previewPlayers.filter(({ club }) => [finished.home.code, finished.away.code].includes(club.code));
+  const carded = previewPlayers.filter(({ club }) => [atFullTime.home.code, atFullTime.away.code].includes(club.code));
   expect(carded.some(({ code }) => previewSeasonOf(code).pointsIn(previewGameweek) !== null)).toBe(true);
   for (const { code, name } of carded) {
     const card = previewSeasonOf(code).matches.find(({ gameweek }) => gameweek === previewGameweek);
@@ -248,7 +249,7 @@ it("S10.6, S10.7, S10.9: tells the gameweek's finished match in full, both sheet
   }
   // Its commentary tells each goal, half-time and full time.
   const texts = page.commentary.kind === "read" ? page.commentary.lines.map(({ text }) => text) : [];
-  expect(texts.filter((text) => text.includes(" GOAL ")).length).toBe(finished.score!.homeGoals! + finished.score!.awayGoals!);
+  expect(texts.filter((text) => text.includes(" GOAL ")).length).toBe(atFullTime.score!.homeGoals! + atFullTime.score!.awayGoals!);
   expect(texts[0]).toMatch(/^FT /);
   expect(texts.some((text) => text.includes(" HT "))).toBe(true);
 });
@@ -267,7 +268,7 @@ it("S14.32: gives the manager's Scoring changes no lab report, which only the ad
   for (const { name, lab } of previewPatches.useNotes()!) expect(lab, name).toBeUndefined();
 });
 
-it("S04.32: has the draft over in mid-season, so the shortlist shows no Add to queue", () => {
+it("S04.32: has the draft over in mid-season, so the shortlist puts no one in the draft queue", () => {
   expect(previewScouting.useDraftNotOver(leagueId)).toBe(false);
 });
 

@@ -1,14 +1,14 @@
 // What Scouting's preview takes from the previews that read its players: each one's points and
 // totals from his card, his flag from My team, his club's next matches from Football, and the
-// stat race from the cards of the men two teams start; and Football's club Squad tab and finished
-// match, from the same cards. Here, not in src/scouting/preview.ts or src/competition/preview.ts, which the card's
+// stat race from the cards of the men two teams start; and Football's club Squad tab, from the
+// same cards. Here, not in src/scouting/preview.ts or src/competition/preview.ts, which the card's
 // preview imports, and added to them by the app (src/app/previewApp.tsx).
 
 import { NEXT_MATCHES_SHOWN } from "../../convex/squads/squadLimits";
 import { sumStats, type Stats } from "../../convex/stats/statTotals";
 import { previewFlagOf, previewStarterCodes } from "../myTeam/tactics/preview";
 import { previewSeasonOf } from "../playerCard/preview";
-import { previewClubSquadOf, previewClubUpcoming, previewMatchOf } from "../competition/preview";
+import { previewClubSquadOf, previewClubUpcoming } from "../competition/preview";
 import { previewClubs, previewGameweek, proLeague } from "../shared/preview";
 import { previewOpponent } from "../shared/previewDraw";
 import { PREVIEW_PERIOD_GAMEWEEKS, previewFiguresOf, previewPlayers, previewPlayersListOf, previewStatRaceOf, type PreviewTotalsOf } from "../scouting/preview";
@@ -59,8 +59,6 @@ const BESIDE: BesideList = {
 
 /** A club's Squad tab on Football's preview, each man's season his card's, as Scouting's is. */
 export const previewClubSquad = previewClubSquadOf(previewSeasonOf);
-/** Football's match pages, the current gameweek's finished match from its men's cards (#4245). */
-export const previewMatchPage = previewMatchOf(previewSeasonOf);
 
 const figures = previewFiguresOf(totalsOf);
 export const previewBeside: Pick<ScoutingSeam, "useBesideList" | "usePlayersList" | "useComparison" | "usePer90" | "useStatRace"> = {

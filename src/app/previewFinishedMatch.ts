@@ -1,9 +1,11 @@
-// The current gameweek's match at full time in the preview, Arsenal 3–2 Wolves (preview.ts; #4245),
-// told in full: both sheets, every man's record and points, his player card's where he has one, so
-// its scorers and figures are his card's; its goals at the matchup's minutes
-// (../matchup/previewMatches.ts); its scorers and substitutions read from its lines by the server's
-// own rules (matchScorers.ts, matchSubs.ts); its team stats its men's. The rest of each sheet is made
-// up and in no team, as no other preview names those men.
+// Football's match pages in the preview (src/competition/preview.ts), with the current gameweek's
+// match at full time, Arsenal 3–2 Wolves, told in full (#4245): both sheets, every man's record and
+// points, his player card's where he has one, so its scorers and figures are his card's; its goals
+// at the matchup's minutes (src/matchup/previewMatches.ts); its scorers and substitutions read from
+// its lines by the server's own rules (matchScorers.ts, matchSubs.ts); its team stats its men's.
+// The rest of each sheet is made up and in no team, as no other preview names those men. Here, not
+// in src/competition/, as it reads the card's preview, which reads Football's (as
+// previewScoutingBeside.ts does), and added to Football's by the app (previewApp.tsx).
 
 import { eventLineText, GOAL_WORDS } from "../../convex/football/feed/sportmonksCommentary";
 import { FEED_TYPE, fullTimeWords, halfTimeWords, kickOffWords, minuteOf } from "../../convex/football/matches/commentary";
@@ -16,7 +18,6 @@ import { NO_SUB, subsOf } from "../../convex/match/matchSubs";
 import { otherPointsOf } from "../../convex/match/otherPoints";
 import { bySheetOrder } from "../../convex/match/sheetOrder";
 import { basePoints, cardSet } from "../../convex/playerCard/cardPoints";
-import type { PlayedMatch } from "../../convex/playerCard/playerCard";
 import type { Position } from "../../convex/positions/positionTables";
 import type { CategoryPoints } from "../../convex/scoring/scoring";
 import { FIRST_SCORING } from "../../convex/scoring/firstScoring";
@@ -25,16 +26,14 @@ import type { MatchStats } from "../../convex/scoring/values";
 import { signedWords } from "../../convex/shared/numberWords";
 import { HALF_MINUTES } from "../../convex/shared/time";
 import { ASSISTS, GOALS, GOALS_CONCEDED, MINUTES_STAT, SAVES, YELLOW_CARDS } from "../../convex/stats/matchRecords";
+import { FORMATION, previewMatch } from "../competition/matchPreview";
+import { previewCompetition } from "../competition/preview";
+import type { CompetitionSeam, GameweekMatch, MatchMan, MatchPageData } from "../competition/seam";
 import type { Man } from "../matchup/previewMen";
 import { goalsOf } from "../matchup/previewMatches";
+import { previewSeasonOf } from "../playerCard/preview";
 import { previewPlayers } from "../scouting/preview";
-import { previewGameMode, previewLineOf, proLeague } from "../shared/preview";
-import { FORMATION, previewMatch } from "./matchPreview";
-import type { GameweekMatch, MatchMan, MatchPageData } from "./seam";
-
-/** A preview man's season on his card (../playerCard/preview.ts, which reads Football's preview, so
- *  the app hands it in: src/app/previewScoutingBeside.ts). */
-export type CardSeasonOf = (playerCode: number) => { matches: readonly PlayedMatch[]; pointsIn(gameweek: number): number | null };
+import { previewGameMode, previewGameweek, previewLineOf, proLeague } from "../shared/preview";
 
 type Side = "home" | "away";
 const SIDES = ["home", "away"] as const;
@@ -91,14 +90,14 @@ function madeUpRecord(position: Position, minutes: number, events: { goals: numb
 /** A man's match as the page prices it: his record, points and categories, and whether overridden. */
 type Priced = { record: MatchStats; points: number | null; categories: readonly CategoryPoints[]; overridden: boolean };
 
-export function previewFinishedMatch(match: GameweekMatch & { gameweek: number }, seasonOf: CardSeasonOf): MatchPageData {
-  const { fixtureCode, gameweek, home, away, score } = match;
+function finishedMatch(match: GameweekMatch, gameweek: number): MatchPageData {
+  const { fixtureCode, home, away, score } = match;
   const [homeGoals, awayGoals] = [score?.homeGoals ?? 0, score?.awayGoals ?? 0];
   const clubs = { home, away };
   const listed = SIDES.flatMap((side) => SHEETS[side].map(([name, position, line, place]) => ({ name, position, line, place, side })));
   const carded = listed.flatMap(({ name, side }) => {
     const player = previewPlayers.find((each) => each.name === name && each.club.code === clubs[side].code);
-    return player === undefined ? [] : [{ name, side, player, card: seasonOf(player.code).matches.find((each) => each.gameweek === gameweek) ?? null }];
+    return player === undefined ? [] : [{ name, side, player, card: previewSeasonOf(player.code).matches.find((each) => each.gameweek === gameweek) ?? null }];
   });
   const cardOf = (name: string) => carded.find((each) => each.name === name);
   const codeOf = (name: string) => cardOf(name)?.player.code ?? FIRST_MADE_UP_CODE + listed.findIndex((man) => man.name === name);
@@ -127,7 +126,7 @@ export function previewFinishedMatch(match: GameweekMatch & { gameweek: number }
     const withCard = cardOf(man.name);
     if (withCard !== undefined) {
       const { card, player } = withCard;
-      return card === null ? null : { record: card.stats ?? {}, points: seasonOf(player.code).pointsIn(gameweek), categories: card.points[0]!.categories, overridden: card.override !== null };
+      return card === null ? null : { record: card.stats ?? {}, points: previewSeasonOf(player.code).pointsIn(gameweek), categories: card.points[0]!.categories, overridden: card.override !== null };
     }
     const minutes = minutesOf(man);
     if (minutes === 0) return null;
@@ -225,3 +224,11 @@ export function previewFinishedMatch(match: GameweekMatch & { gameweek: number }
     commentary: { kind: "read", lines: lines.map((line) => ({ key: `${fixtureCode}:${line.sourceId}`, text: line.text, points: pointsOfLine(line) })), delayed: false },
   };
 }
+
+const FULL_TIME = previewCompetition.useGameweekMatches(previewGameweek)!.find(({ score }) => score?.state === "fullTime")!;
+const FINISHED = finishedMatch(FULL_TIME, previewGameweek);
+/** Football's match pages, the current gameweek's finished match in full. */
+export const previewMatchPage: CompetitionSeam["useMatch"] = (leagueId, now, fixtureCode) => {
+  const page = previewCompetition.useMatch(leagueId, now, fixtureCode);
+  return fixtureCode === FINISHED.fixtureCode ? FINISHED : page;
+};
