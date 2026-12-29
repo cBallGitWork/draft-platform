@@ -19,6 +19,7 @@ import { isLikelierToMiss } from "../../shared/playerAvailability";
 import { BATCH_SIZE, inBatches } from "../../shared/syncRuns";
 import { seedColours } from "../clubs/clubKits";
 import { heldGameweeksSeason, heldRound } from "../../gameweeks/seasonGameweeks";
+import { latestKickedOff } from "../../gameweeks/leagueDeadlines";
 import { isCurrent } from "../clubs/players";
 import { logFailure } from "../../shared/errors";
 import { seasonStartYear } from "../../shared/time";
@@ -91,12 +92,20 @@ export const upsertPlayers = internalMutation({
   handler: async (ctx, { competition, rows: sent }): Promise<Upserted> => {
     // A photo or club number set to undefined where none came, so one taken back, or left behind at
     // his old club, is cleared, as a club's details are; so is the mark of a man only a line-up had named.
-    const rows = sent.map((row) => ({ photo: undefined, clubNumber: undefined, lineupSeason: undefined, ...row }));
+    const heldRows = new Map(await Promise.all(sent.map(async ({ code }) => [code, await heldByCode(ctx, "players", code)] as const)));
+    const since = await clubSinceOf(ctx, competition, Date.now());
+    const rows = sent.map((row) => ({
+      photo: undefined,
+      clubNumber: undefined,
+      lineupSeason: undefined,
+      ...row,
+      ...since(heldRows.get(row.code) ?? null, row.clubCode),
+    }));
     const newcomers: number[] = [];
     const written: number[] = [];
     const sidelined: number[] = [];
     const upserted = await upsertEach(ctx, "players", rows, competition, async (row) => {
-      const held = await heldByCode(ctx, "players", row.code);
+      const held = heldRows.get(row.code) ?? null;
       if (held === null || held.droppedAt !== undefined || !inPremierLeague(held)) newcomers.push(row.code);
       if (held === null) written.push(row.code);
       return held;
@@ -109,6 +118,13 @@ export const upsertPlayers = internalMutation({
     return upserted;
   },
 });
+
+/** A Premier League man's `clubSince` (#4503): `now` where the season has begun and the feed sends
+ *  him at a club he wasn't held at, nothing else. */
+async function clubSinceOf(ctx: MutationCtx, competition: number, now: number) {
+  const begun = competition === PREMIER_LEAGUE && (await latestKickedOff(ctx)) !== null;
+  return (held: Doc<"players"> | null, clubCode: number) => (begun && held?.clubCode !== clubCode ? { clubSince: now } : {});
+}
 
 export const upsertFixtures = internalMutation({
   args: { competition, rows: v.array(fixtureRecord) },
