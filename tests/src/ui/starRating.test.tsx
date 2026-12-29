@@ -3,7 +3,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { NO_DATA, UNSURE } from "../../../convex/stars/starsShape";
+import { NO_DATA, UNSURE } from "../../../convex/shared/starsShape";
 import { noFigureWords } from "../../../src/shared/words";
 import { noDataLabel, StarRating, starsLabel, unsureGlyph, unsureLabel } from "../../../src/ui/StarRating";
 

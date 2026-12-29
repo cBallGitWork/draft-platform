@@ -14,7 +14,7 @@ import {
   starsFor,
   type RatedRecord,
 } from "../../../convex/stars/stars";
-import { LEAST_MATCHES_RATED, NO_DATA, UNSURE } from "../../../convex/stars/starsShape";
+import { LEAST_MATCHES_RATED, NO_DATA, UNSURE } from "../../../convex/shared/starsShape";
 
 // Stars (#11; spec/05 Roles; Craig, 1 Nov 2026): a rating ranks a player's points per match under a
 // role against everyone rated who plays its area.

@@ -156,6 +156,10 @@ Each shows in its place and size until its data comes.
 "Last 5 in role" is hidden in the built panel until it is built, with no gap where it was (spec/12
 S12.64; Craig, 27 Dec 2026). The picture still draws its boxes: that difference is approved.
 
+What the team instructions score shows once, in the Instructions panel: the open player's panel has
+no line for what each instruction scores him (`spec/05` S05.93; Craig, 29 Dec 2026, on #4291). His
+yes covers this change to the picture.
+
 The issues that build the rest of the screen: #845 (the pitch's chips), #847 (the squad list),
 #848 (the role card), #849 (Quick Pick and the next opponent), #857 (position labels).
 

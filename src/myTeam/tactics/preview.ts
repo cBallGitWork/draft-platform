@@ -17,7 +17,7 @@ import { PLANS_KEPT, planRefusals, problemWords } from "../../../convex/lineup/l
 import { CLUB_COLOURS } from "../../../convex/football/clubs/clubColours";
 import { areasOf, cellsOf, LANES, type Cell } from "../../../convex/lineup/pitch";
 import { everyRoleOf } from "../../../convex/lineup/roles";
-import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/stars/starsShape";
+import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/shared/starsShape";
 import type { ChipFlag } from "../../../convex/shared/playerAvailability";
 import { reasonHeld } from "../../../convex/shared/sidelineReason";
 import { LOCALE, LONDON_ZONE } from "../../../convex/shared/moments";

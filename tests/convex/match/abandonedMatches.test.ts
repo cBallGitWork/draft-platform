@@ -3,7 +3,7 @@ import { api, internal } from "../../../convex/_generated/api";
 import { abandonRefusals } from "../../../convex/match/abandonedMatches";
 import { adminByline, matchWords, overridesWentWords, tookBackWords, unabandonedSubject } from "../../../convex/mail/letterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { UNSURE } from "../../../convex/stars/starsShape";
+import { UNSURE } from "../../../convex/shared/starsShape";
 import { GAMEWEEK, HULL_POINTS, HULL_SCORER, nameOf, readTable, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, lockMatch, storedLeague, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
 import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";

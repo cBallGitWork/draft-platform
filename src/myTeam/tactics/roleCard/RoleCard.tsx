@@ -4,8 +4,8 @@ import type { RoleCard as RoleCardData } from "../../../../convex/lineup/roleCar
 import { roleIn, starterLabelOf, type Formation } from "../../../../convex/lineup/roles";
 import type { RoleSeason } from "../../../../convex/lineup/roleSeasonFigures";
 import type { RoleRun } from "../../../../convex/scoring/scoringSet";
-import { starsIn } from "../../../../convex/stars/bestRole";
-import { NO_DATA, UNSURE } from "../../../../convex/stars/starsShape";
+import { starsIn } from "../../../../convex/shared/bestRole";
+import { NO_DATA, UNSURE } from "../../../../convex/shared/starsShape";
 import { TERM_ENTRIES } from "../../../guide/paths";
 import { POSITION_NAMES } from "../../../shared/words";
 import { GuideTerm } from "../../../ui/GuideTerm";

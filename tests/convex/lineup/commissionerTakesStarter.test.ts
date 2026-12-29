@@ -9,7 +9,7 @@ import { FOUR_FOUR_TWO, sent } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, NEXT, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 
 // S05.92: a starter the commissioner releases, or moves to another team, hands his slot to the first
-// sub at once, as a manager's own drop does (S05.79, ../../../convex/lineup/signedIn.ts
+// sub at once, as a manager's own drop does (S05.79, ../../../convex/shared/signedIn.ts
 // `lineupAfterDrop`). Ann's bench all play centre midfield (lineupSquad.harness `holdPlayers`).
 
 const slotIn = (area: string, lane?: string) => FOUR_FOUR_TWO.starters.find((starter) => starter.area === area && (lane === undefined || starter.lane.endsWith(lane)))!;

@@ -29,7 +29,7 @@ import { areaShape } from "../lineup/pitchShape";
 import { EVERY_LEAGUE } from "../positions/positionSettings";
 import { siteScoringAt } from "../scoring/siteVersions";
 import { PLAYERS_PAGE } from "../stats/matchRecords";
-import type { RoleStars } from "./starsShape";
+import type { RoleStars } from "../shared/starsShape";
 
 // Stars at the deadline (spec/05 Auto-subs; Craig, 1 Nov 2026): an auto-sub who comes on in his
 // own area plays the role he had the most stars for when the lineup locked, so scoring the gameweek

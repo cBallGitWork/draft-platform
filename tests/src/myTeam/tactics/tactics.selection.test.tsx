@@ -19,7 +19,7 @@ import {
   selectionTableLabel,
 } from "../../../../src/myTeam/tactics/words";
 import { roleIn, rolesOfSlot } from "../../../../convex/lineup/roles";
-import { UNSURE } from "../../../../convex/stars/starsShape";
+import { UNSURE } from "../../../../convex/shared/starsShape";
 import { noFigureWords } from "../../../../src/shared/words";
 import { noDataLabel, starsLabel, unsureGlyph, unsureLabel } from "../../../../src/ui/StarRating";
 import { nextFixtureShort, notPlayingLabel, notPlayingWords } from "../../../../src/myTeam/words";

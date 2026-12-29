@@ -20,8 +20,9 @@ import { countedStats, moveSeasonTotals, seasonOfMatch, type RecordChange } from
 type HeldRows = ReadonlyMap<number, Doc<"playerMatchStats">>;
 /** A match's records to write over its `held` ones, in the match's state, the admin's hand-set
  *  figures laid over them (`S07.17`). `byHand` says they are an admin's change, not a read's, so no
- *  figure takes them as the feed's. */
-type RowWrite = { competition: number; records: readonly PlayerMatchRecord[]; held: HeldRows; state: Infer<typeof matchStatsState>; byHand?: boolean };
+ *  figure takes them as the feed's; `laid` that `withHandSet` has laid them already, so a read's
+ *  threshold steps are worked out from the records as written (#4309). */
+type RowWrite = { competition: number; records: readonly PlayerMatchRecord[]; held: HeldRows; state: Infer<typeof matchStatsState>; byHand?: boolean; laid?: boolean };
 
 /** Each record as sent, in the match's state: a new man inserted, a changed one replaced whole, a
  *  `gone` one deleted, and, for a Premier League match, season totals and season points moved with
@@ -35,7 +36,7 @@ export async function writeRecords(
   write: RowWrite & { counted?: HeldRows; gone?: readonly Doc<"playerMatchStats">[]; loading?: boolean },
 ): Promise<{ inserted: number; updated: number; changed: number[] }> {
   const { competition, held, counted = held, gone = [], loading = false } = write;
-  const records = await withHandSet(ctx, write.records, write.byHand !== true);
+  const records = await laidOver(ctx, write);
   const written = await writeLaidRows(ctx, { ...write, records });
   for (const row of gone) await ctx.db.delete("playerMatchStats", row._id);
   if (!inPremierLeague({ competition })) return written;
@@ -65,8 +66,11 @@ export async function writeRecords(
 /** Each record as sent, in the match's state, and nothing else: a new man inserted, under the season
  *  the match's kickoff falls in, a changed one replaced whole. The live tick's write (#2006); `writeRecords` moves the season rows with it. */
 export async function writeRows(ctx: MutationCtx, write: RowWrite): Promise<{ inserted: number; updated: number; changed: number[] }> {
-  return writeLaidRows(ctx, { ...write, records: await withHandSet(ctx, write.records, write.byHand !== true) });
+  return writeLaidRows(ctx, { ...write, records: await laidOver(ctx, write) });
 }
+
+/** The write's records with the admin's answers laid over them, unless they are already. */
+const laidOver = (ctx: MutationCtx, { records, byHand, laid }: RowWrite) => (laid === true ? records : withHandSet(ctx, records, byHand !== true));
 
 /** `writeRows` with the hand-set figures already laid over the records. */
 async function writeLaidRows(

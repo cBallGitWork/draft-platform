@@ -15,7 +15,6 @@ import {
   savePresetWords,
   SIDE_WORDS,
   instructionLabel,
-  instructionOption,
   toolbarLabel,
   undoWords,
 } from "./words";
@@ -92,7 +91,6 @@ export function TacticsToolbar({
   cells,
   instructions,
   picked,
-  points,
   onInstruction,
 }: {
   presets: OpenTactics["presets"];
@@ -102,9 +100,6 @@ export function TacticsToolbar({
   cells: readonly Cell[];
   instructions: readonly Instruction[];
   picked: InstructionPair;
-  /** Each instruction's points in numbers, so a menu shows them before one is picked (spec/05
-   *  `S05.84`). */
-  points: OpenTactics["instructionPoints"];
   onInstruction: (side: Side, key: string) => void;
   windowOpen: boolean;
   onAllFormations: () => void;
@@ -132,7 +127,7 @@ export function TacticsToolbar({
           <NextGlyph arrow />
         </button>
         {SIDES.map((side) => (
-          <InstructionPicker key={side} side={side} offered={offeredOn(side, cells, instructions)} picked={picked[side]} points={points} onPick={onInstruction} />
+          <InstructionPicker key={side} side={side} offered={offeredOn(side, cells, instructions)} picked={picked[side]} onPick={onInstruction} />
         ))}
         <span className="flex max-w-full flex-wrap items-center gap-3">
           {plans.length > 0 && <Choice inToolbar label={presetsWords} name={PLAN_KEYS_NAME} options={plans} words={(name) => name} chosen={null} onChoose={onPlan} />}
@@ -153,20 +148,17 @@ export function TacticsToolbar({
 }
 
 /** One side's team instruction: only what the formation offers (spec/05, Team instructions; Craig,
- *  6 Nov 2026, on #990), each with its points in numbers before it is picked (`S05.84`). The picked
- *  one is its name alone, as its picture draws it: the Instructions panel says its points. The box is
- *  held to about a name's width, so the toolbar stays one row. */
+ *  6 Nov 2026, on #990), each by its name alone: the Instructions panel says the picked one's points
+ *  (`S05.93`). The box is held to about a name's width, so the toolbar stays one row. */
 function InstructionPicker({
   side,
   offered,
   picked,
-  points,
   onPick,
 }: {
   side: Side;
   offered: readonly Instruction[];
   picked: string;
-  points: OpenTactics["instructionPoints"];
   onPick(side: Side, key: string): void;
 }) {
   return (
@@ -175,12 +167,7 @@ function InstructionPicker({
       <select aria-label={instructionLabel(side)} value={picked} onChange={(event) => onPick(side, event.target.value)} className="text-box max-w-52 lg:text-data">
         {offered.map(({ key, name }) => (
           <option key={key} value={key}>
-            {key === picked
-              ? name
-              : instructionOption(
-                  name,
-                  points.find((each) => each.instruction === key),
-                )}
+            {name}
           </option>
         ))}
       </select>

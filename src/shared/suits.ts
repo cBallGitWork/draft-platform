@@ -3,7 +3,7 @@
 
 import { cellsOf, LANES, positionOfSlot, type SlotPosition } from "../../convex/lineup/pitch";
 import { everyRoleOf } from "../../convex/lineup/roles";
-import type { RoleStars } from "../../convex/stars/starsShape";
+import type { RoleStars } from "../../convex/shared/starsShape";
 
 /** Below any star: a role he has too few matches to be rated in. */
 const UNRATED = 0;

@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { LEAST_MATCHES_RATED, MOST_STARS, NO_DATA, UNSURE, type Stars } from "../../convex/stars/starsShape";
+import { LEAST_MATCHES_RATED, MOST_STARS, NO_DATA, UNSURE, type Stars } from "../../convex/shared/starsShape";
 import { noFigureWords } from "../shared/words";
 
 // A player's stars for a role (plate.md, Marks: Stars; spec/05 Roles): drawn in SVG, filled in the

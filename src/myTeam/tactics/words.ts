@@ -67,10 +67,6 @@ export const instructionLines = (description: string) => description.replace(/\.
 /** An instruction's points in numbers, as the scoring in force holds them (spec/05 `S05.84`): the
  *  panel's line of what it can gain, and the one of what it can cost. */
 export const pointsLine = (lines: readonly string[]) => lines.join("; ");
-/** A menu's option: its name, then its gains and costs ("Get it wide (Accurate crosses +1 each;
- *  Failed crosses −1 per 2)"); just the name where the scoring doesn't score it. */
-export const instructionOption = (name: string, points: { gains: readonly string[]; costs: readonly string[] } | undefined) =>
-  points === undefined ? name : `${name} (${pointsLine([...points.gains, ...points.costs])})`;
 export const presetsWords = "Presets";
 /** The toolbar's button and the formation window's tile that both save a preset. */
 export const savePresetWords = "Save preset…";
@@ -166,9 +162,6 @@ export const benchWhereWords = (club: string | null, index: number) => {
 export const closeSelectedLabel = (name: string) => `Close ${name}'s panel`;
 export const rolesHead = (slot: string) => `Role, ${shownPosition(slot)} position`;
 export const nowWords = "now";
-/** The two instructions' points for him, each with its name: "Play out from the back: Accurate
- *  passes +1 per 30". */
-export const instructionForHimWords = (name: string, lines: readonly string[]) => `${name}: ${pointsLine(lines)}`;
 export const moreAboutRolesWords = "More about roles";
 /** Names a starter's role menu, dropped from his role. */
 export const roleMenuLabel = (name: string) => `Roles for ${name}`;

@@ -96,16 +96,17 @@ describe("a preset (spec/05; Craig, 26 Oct 2026)", () => {
     expect(squadRows()[squadRows().indexOf(BENCH_TITLE) + 1]).not.toContain(RICE.name);
   });
 
-  it("S05.49 saves itself as it stands, its empty slots still marked, and Undo puts the shape away too", async () => {
+  it("S05.49 saves itself as it stands, its empty slots still marked, and Undo back to it marks them again", async () => {
     const app = await openedPitch();
     await pickFormation("4-4-2");
     expect(app.myTeam.lineupChanges.save).toHaveBeenCalledWith(league.leagueId, expect.objectContaining({ bench: [ARRIZABALAGA.playerCode] }));
     await screen.findByText(SAVED_LINE);
-    // A slot saved empty stays in the shape, as the server keeps it (#4203).
-    expect(within(pitch()).queryAllByRole("img", { name: /^Empty position/ })).toHaveLength(11 - STARTERS.length - 1);
+    // A slot saved empty stays in the shape, as the server keeps it (#4203), and through an Undo (#4299).
+    const emptySlots = () => within(pitch()).queryAllByRole("img", { name: /^Empty position/ });
+    expect(emptySlots()).toHaveLength(11 - STARTERS.length - 1);
     await pickFormation("5-4-1");
     await userEvent.click(undo());
-    expect(within(pitch()).queryAllByRole("img", { name: /^Empty position/ })).toEqual([]);
+    expect(emptySlots()).toHaveLength(11 - STARTERS.length - 1);
   });
 });
 
