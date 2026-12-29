@@ -30,22 +30,22 @@ function seam(): LeaguesSeam & { switchLeague: ReturnType<typeof vi.fn<LeaguesSe
 }
 
 /** A tab, opened with the server's answer `account`, its answer changed by `rerender`. */
-function openTab(account: Account | undefined, leagues = seam()) {
+function tabOpenedOn(account: Account | undefined, leagues = seam()) {
   return renderHook(({ account }) => useTabLeague(account, leagues), { initialProps: { account } });
 }
 
 test("S16.1 #4456: a page open in league A stays in A when the saved league moves to B elsewhere, and a fresh open lands on B", () => {
-  const tab = openTab(savedOn(leagueA));
+  const tab = tabOpenedOn(savedOn(leagueA));
   expect(tab.result.current.account?.currentLeagueId).toBe(leagueA);
 
   tab.rerender({ account: savedOn(leagueB) });
 
   expect(tab.result.current.account?.currentLeagueId).toBe(leagueA);
-  expect(openTab(savedOn(leagueB)).result.current.account?.currentLeagueId).toBe(leagueB);
+  expect(tabOpenedOn(savedOn(leagueB)).result.current.account?.currentLeagueId).toBe(leagueB);
 });
 
 test("S16.1 #4456: a tab still loading takes the saved league once the answer lands", () => {
-  const tab = openTab(undefined);
+  const tab = tabOpenedOn(undefined);
   expect(tab.result.current.account).toBeUndefined();
 
   tab.rerender({ account: savedOn(leagueB) });
@@ -55,7 +55,7 @@ test("S16.1 #4456: a tab still loading takes the saved league once the answer la
 
 test("S13.10 #4456: switching in this tab moves this tab, once the switch is made", async () => {
   const leagues = seam();
-  const tab = openTab(savedOn(leagueA), leagues);
+  const tab = tabOpenedOn(savedOn(leagueA), leagues);
 
   await act(async () => {
     expect(await tab.result.current.leagues.switchLeague(leagueB)).toBeNull();
@@ -68,7 +68,7 @@ test("S13.10 #4456: switching in this tab moves this tab, once the switch is mad
 test("S13.10 #4456: a refused switch leaves the tab where it was, with the refusal", async () => {
   const leagues = seam();
   leagues.switchLeague.mockResolvedValue("You're not in this league.");
-  const tab = openTab(savedOn(leagueA), leagues);
+  const tab = tabOpenedOn(savedOn(leagueA), leagues);
 
   await act(async () => {
     expect(await tab.result.current.leagues.switchLeague(leagueB)).toBe("You're not in this league.");
@@ -78,7 +78,7 @@ test("S13.10 #4456: a refused switch leaves the tab where it was, with the refus
 });
 
 test("S16.1 #4456: a tab whose league is no longer one they can be in (left, taken out) moves to the saved one", () => {
-  const tab = openTab(savedOn(leagueA));
+  const tab = tabOpenedOn(savedOn(leagueA));
 
   tab.rerender({ account: savedOn(leagueB, [leagueB]) });
 
@@ -86,7 +86,7 @@ test("S16.1 #4456: a tab whose league is no longer one they can be in (left, tak
 });
 
 test("S16.1 #4456: signed in as someone else, the tab takes their saved league, not the last person's", () => {
-  const tab = openTab(savedOn(leagueA));
+  const tab = tabOpenedOn(savedOn(leagueA));
 
   tab.rerender({ account: savedOn(leagueB, [leagueA, leagueB], "gareth@example.com") });
 
