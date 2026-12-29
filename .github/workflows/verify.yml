@@ -138,7 +138,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15  # npm test's own 7-minute deadline, and a slow GitHub: a checkout once took 7 minutes (#4338)
     strategy:
       fail-fast: false
       matrix:
