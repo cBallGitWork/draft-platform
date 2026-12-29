@@ -22,6 +22,7 @@ import { liveCompetition } from "../competition/liveCompetition";
 import { useLiveJoining } from "../joining/liveJoining";
 import { joinTokenAt } from "../joining/paths";
 import { useLiveLeagues } from "../leagues/liveLeagues";
+import { useTabLeague } from "../leagues/tabLeague";
 import { useLiveMail } from "../mail/liveMail";
 import { liveMatchup } from "../matchup/liveMatchup";
 import { liveMyTeam } from "../myTeam/liveMyTeam";
@@ -149,7 +150,6 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const { signIn, signOut } = useAuthActions();
   const ask = useAction(api.signIn.signInLinks.ask);
-  const leagues = useLiveLeagues();
   const joining = useLiveJoining();
   const admin = useLiveAdmin();
   const squads = useLiveSquads();
@@ -157,7 +157,8 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   const leagueSettings = useLiveLeagueSettings();
   const feedback = useLiveFeedback();
   const patches = useLivePatches();
-  const account = useQuery(api.signIn.account.signedInAs, isAuthenticated ? {} : "skip");
+  // The tab's own league, never moved by a switch on another device or tab (#4456).
+  const { account, leagues } = useTabLeague(useQuery(api.signIn.account.signedInAs, isAuthenticated ? {} : "skip"), useLiveLeagues());
   // The top menu's Mail count follows the picked league, as its Mail widget does (#2843).
   const { mail, unreadMail } = useLiveMail(account?.currentLeagueId ?? null);
   const clubColours = useQuery(api.football.clubs.clubKits.all, isAuthenticated ? {} : "skip");

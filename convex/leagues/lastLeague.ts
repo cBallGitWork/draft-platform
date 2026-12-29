@@ -6,7 +6,8 @@ import { leagueOpens } from "./leagueOpens";
 import { leaguesOf, type LeagueSummary } from "./myLeagues";
 
 // The league switcher (#76, spec/13, Several leagues): the app opens the league a person used
-// last. It is kept on the server, by email, so it follows them to every device.
+// last. It is kept on the server, by email, so it follows them to every device the next time the
+// app opens there; a tab already open keeps its own (src/leagues/tabLeague.ts, #4456).
 
 /** Having a part in a league is a role in it (`leaguesOf`), which the admin's override alone isn't. */
 const hasPart = (league: LeagueSummary) => league.roles.length > 0;
