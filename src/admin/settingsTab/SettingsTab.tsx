@@ -16,7 +16,7 @@ import type { AdminSeam, PlatformSettings, PositionsQueue } from "../seam";
 import { loadingWords } from "../words";
 import { BookingLimits } from "./BookingLimits";
 import { DraftRankingPanel } from "./DraftRankingPanel";
-import { NumberBox, SaveLine, useSave } from "./controls";
+import { NumberBox, SaveLine, useEdits, useSave } from "./controls";
 import {
   countAtOnceAsked,
   feedRunsWords,
@@ -108,16 +108,16 @@ function ApproveModePanel({ queue, seam }: { queue: PositionsQueue; seam: AdminS
  *  refused. */
 function Thresholds({ queue, seam }: { queue: PositionsQueue; seam: AdminSeam }) {
   const saving = useSave();
-  const [flagAfter, setFlagAfter] = useState(String(queue.thresholds.flagAfter));
-  const [removeAfter, setRemoveAfter] = useState(String(queue.thresholds.removeAfter));
+  const { values, edit, forget } = useEdits({ flagAfter: String(queue.thresholds.flagAfter), removeAfter: String(queue.thresholds.removeAfter) });
+  const send = () => seam.setChangeThresholds({ flagAfter: Number(values.flagAfter), removeAfter: Number(values.removeAfter) });
   return (
     <Panel title={thresholdsTitle}>
-      <form onSubmit={(event) => saving.save(event, () => seam.setChangeThresholds({ flagAfter: Number(flagAfter), removeAfter: Number(removeAfter) }))} className={PANEL_BODY}>
+      <form onSubmit={(event) => saving.save(event, send, forget)} className={PANEL_BODY}>
         <FieldRow label={flagAfterLabel} htmlFor="flag-after">
-          <NumberBox id="flag-after" value={flagAfter} onChange={setFlagAfter} />
+          <NumberBox id="flag-after" value={values.flagAfter} onChange={(typed) => edit("flagAfter", typed)} />
         </FieldRow>
         <FieldRow label={removeAfterLabel} htmlFor="remove-after">
-          <NumberBox id="remove-after" value={removeAfter} onChange={setRemoveAfter} />
+          <NumberBox id="remove-after" value={values.removeAfter} onChange={(typed) => edit("removeAfter", typed)} />
         </FieldRow>
         <SaveLine saving={saving} />
       </form>
@@ -130,20 +130,21 @@ const IN_HOURS: readonly SettingName[] = ["statCorrectionWindowMinutes"];
 const shownOf = (name: SettingName, held: number) => String(IN_HOURS.includes(name) ? held / MINUTES_PER_HOUR : held);
 const heldOf = (name: SettingName, typed: string) => (IN_HOURS.includes(name) ? Math.round(Number(typed) * MINUTES_PER_HOUR) : Number(typed));
 
-/** Some of the site's numbers as typed, and which of them the last save was refused for: that one
- *  says why beside its box while it still holds the refused value (S15.14). */
+/** Some of the site's numbers as typed over the live ones, and which of them the last save was
+ *  refused for: that one says why beside its box while it still holds the refused value (S15.14). */
 function useNumbers<Name extends SettingName>(names: readonly Name[], settings: PlatformSettings, problem: string | null) {
-  const [typed, setTyped] = useState(() => Object.fromEntries(names.map((name) => [name, shownOf(name, settings[name])])) as Record<Name, string>);
+  const { values: typed, edit, forget } = useEdits(Object.fromEntries(names.map((name) => [name, shownOf(name, settings[name])])) as Record<Name, string>);
   const refused = names.find((name) => problem === settingRefusals[name](heldOf(name, typed[name])));
   return {
     typed,
     refused,
+    forget,
     numbers: () => Object.fromEntries(names.map((name) => [name, heldOf(name, typed[name])])) as Record<Name, number>,
     boxOf: (name: Name) => ({
       id: name,
       value: typed[name],
       parts: IN_HOURS.includes(name),
-      onChange: (value: string) => setTyped((now) => ({ ...now, [name]: value })),
+      onChange: (value: string) => edit(name, value),
       refusal: name === refused ? problem : null,
     }),
   };
@@ -153,18 +154,23 @@ function useNumbers<Name extends SettingName>(names: readonly Name[], settings: 
  *  (spec/12) and whether cards show photos (S12.46), saved together. */
 function SiteSettings({ settings, seam }: { settings: PlatformSettings; seam: AdminSeam }) {
   const saving = useSave();
-  const { numbers, refused, boxOf } = useNumbers(SITE_SETTINGS, settings, saving.problem);
-  const [showPlayerPhotos, setShowPhotos] = useState(settings.showPlayerPhotos);
+  const { numbers, refused, boxOf, forget } = useNumbers(SITE_SETTINGS, settings, saving.problem);
+  const photos = useEdits({ showPlayerPhotos: settings.showPlayerPhotos });
+  const { showPlayerPhotos } = photos.values;
+  const saved = () => {
+    forget();
+    photos.forget();
+  };
   return (
     <Panel title={siteSettingsTitle}>
-      <form onSubmit={(event) => saving.save(event, () => seam.savePlatformSettings({ ...settings, ...numbers(), showPlayerPhotos }))} className={PANEL_BODY}>
+      <form onSubmit={(event) => saving.save(event, () => seam.savePlatformSettings({ ...settings, ...numbers(), showPlayerPhotos }), saved)} className={PANEL_BODY}>
         {SITE_SETTINGS.map((name) => (
           <FieldRow key={name} label={siteSettingLabels[name]} htmlFor={name} refusal={boxOf(name).refusal}>
             <NumberBox {...boxOf(name)} />
           </FieldRow>
         ))}
         <FieldRow label={showPlayerPhotosLabel}>
-          <TickBox checked={showPlayerPhotos} onChange={setShowPhotos} labelHidden inTableRow>
+          <TickBox checked={showPlayerPhotos} onChange={(ticked) => photos.edit("showPlayerPhotos", ticked)} labelHidden inTableRow>
             {showPlayerPhotosLabel}
           </TickBox>
         </FieldRow>
@@ -181,10 +187,10 @@ const lateFeedClass = (column: keyof typeof lateFeedColumns) => `px-3 ${column =
  *  (S15.10), a row a feed. */
 function LateFeeds({ settings, seam }: { settings: PlatformSettings; seam: AdminSeam }) {
   const saving = useSave();
-  const { typed, numbers, refused, boxOf } = useNumbers(LATE_AFTER, settings, saving.problem);
+  const { typed, numbers, refused, boxOf, forget } = useNumbers(LATE_AFTER, settings, saving.problem);
   return (
     <Panel title={lateFeedsTitle} aside={<span className="text-soft">{lateFeedsHint}</span>}>
-      <form onSubmit={(event) => saving.save(event, () => seam.savePlatformSettings({ ...settings, ...numbers() }))}>
+      <form onSubmit={(event) => saving.save(event, () => seam.savePlatformSettings({ ...settings, ...numbers() }), forget)}>
         <table aria-label={lateFeedsTitle} className="w-full border-collapse">
           <ColumnHeads columns={lateFeedColumns} classOf={lateFeedClass} />
           <tbody>

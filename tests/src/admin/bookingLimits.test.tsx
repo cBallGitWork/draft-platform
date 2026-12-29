@@ -1,15 +1,17 @@
 // Each competition's booking limits on the dashboard's Settings tab (spec/05 S05.60): the admin
 // edits, adds and takes off limits, each competition saving its own.
 
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { firstBookingLimits } from "../../../convex/admin/bookingLimitDefaults";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { ADMIN_SETTINGS_PATH } from "../../../src/admin/paths";
-import { addBookingLimitWords, bookingLimitLabel, bookingLimitsTitle, noBookingLimitsWords, removeBookingLimitLabel, saveWords } from "../../../src/admin/settingsTab/words";
+import { addBookingLimitWords, bookingLimitLabel, bookingLimitsOvertakenWords, bookingLimitsTitle, noBookingLimitsWords, removeBookingLimitLabel, saveWords } from "../../../src/admin/settingsTab/words";
 import { PREMIER_LEAGUE_TITLE } from "../../../src/competition/words";
+import { BookingLimits } from "../../../src/admin/settingsTab/BookingLimits";
 import { SCOTTISH } from "../../support/convex/sportmonks.harness";
+import { fakeAdmin } from "../../support/src/admin.harness";
 import { admin, openApp } from "../../support/src/shell.harness";
 
 const PREMIER = { competition: PREMIER_LEAGUE, name: PREMIER_LEAGUE_TITLE, limits: [...firstBookingLimits(PREMIER_LEAGUE)] };
@@ -63,5 +65,24 @@ describe("booking limits", () => {
       { bookings: 10, banMatches: 2, byClubMatch: 32 },
       { bookings: 12, banMatches: 3 },
     ]);
+  });
+
+  it("#4356: untouched limits follow a change made elsewhere, and edits made over the older set aren't saved", async () => {
+    const seam = fakeAdmin({ bookingLimits: [PREMIER, SCOTTISH_LIMITS] });
+    const panel = render(<BookingLimits seam={seam} />);
+    /** Elsewhere, the Premier League's first limit becomes `bookings`, and the live limits arrive. */
+    const moved = (bookings: number) => {
+      seam.useBookingLimits.mockReturnValue([{ ...PREMIER, limits: [{ ...PREMIER.limits[0], bookings }, ...PREMIER.limits.slice(1)] }, SCOTTISH_LIMITS]);
+      panel.rerender(<BookingLimits seam={seam} />);
+    };
+    const { form, box } = await competitionTable(PREMIER_LEAGUE_TITLE);
+    moved(6);
+    expect(box(0, "bookings").value).toBe("6");
+    await userEvent.type(box(2, "byClubMatch"), "38");
+    moved(7);
+    await userEvent.click(form.getByRole("button", { name: saveWords }));
+
+    expect((await form.findByRole("alert")).textContent).toBe(bookingLimitsOvertakenWords);
+    expect(seam.saveBookingLimits).not.toHaveBeenCalled();
   });
 });
