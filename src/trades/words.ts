@@ -53,6 +53,8 @@ export const groupWords = {
 /** The review group's head by who reviews it: "With the league" where a league vote does (Craig, 18 Nov 2026). */
 export const inReviewGroupWords = (reviewer: Reviewer | null) => (reviewer === "vote" ? "With the league" : groupWords.inReview);
 export const noOffersWords = "No offers open.";
+/** A Mail letter's link names an offer that is no longer open (#4465). */
+export const offerClosedWords = "That offer has closed.";
 
 /** Who an offer waits on: you, the other team, or whoever reviews it. */
 export const youWords = "You";

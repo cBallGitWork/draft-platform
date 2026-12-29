@@ -11,6 +11,7 @@ import {
   acceptQuestion,
   acceptWords,
   acceptYesWords,
+  offerClosedWords,
   offerToYouTitle,
   tradeWithTitle,
   yourOfferToTitle,
@@ -84,5 +85,20 @@ describe("Continue to an offer, pressed on Trades", () => {
     expect(app.search()).toBe(`?offer=${mine.offerId}`);
     await userEvent.click(within(screen.getByRole("banner")).getByRole("link", { name: /Team 2's offer/ }));
     expect(await panel(offerToYouTitle("Team 2"))).toBeTruthy();
+  });
+});
+
+describe("a letter's link to an offer that has closed (#4465)", () => {
+  it("S16.2: says the offer has closed and opens no other offer's panel until a row is picked", async () => {
+    const open = screenOffer({ offerId: "offer-2" as Id<"tradeOffers"> });
+    openApp(`${TRADES_PATH}?offer=offer-gone`, manager, {
+      trades: { view: { ...quietTrades, offers: [open] } },
+    });
+    expect(await screen.findByText(offerClosedWords)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: acceptWords })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Team 2" }));
+    expect(await panel(offerToYouTitle("Team 2"))).toBeTruthy();
+    expect(screen.getByRole("button", { name: acceptWords })).toBeTruthy();
+    expect(screen.queryByText(offerClosedWords)).toBeNull();
   });
 });

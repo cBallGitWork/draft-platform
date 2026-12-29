@@ -20,6 +20,7 @@ import type {
 } from "./seam";
 import {
   noOffersWords,
+  offerClosedWords,
   OFFERS_TITLE,
   openCountWords,
   shutWords,
@@ -107,18 +108,26 @@ function OffersBody({
   changes: TradeChanges;
   asked?: Id<"tradeOffers">;
 }) {
+  const isOpen = (offerId: Id<"tradeOffers"> | undefined) =>
+    reviews.some((trade) => trade.offerId === offerId) ||
+    (view?.offers.some((offer) => offer.offerId === offerId) ?? false);
   const [chosen, choose] = useState<Id<"tradeOffers"> | null>(asked ?? null);
+  // An address naming an offer already closed (an old Mail letter's link) says so and opens no
+  // other offer in its place until a row is picked (#4465); one that closes while selected moves on.
+  const [closedAsk, markClosedAsk] = useState(asked !== undefined && !isOpen(asked));
   // The page stays up as the address names another offer (Continue), so each newly named one is selected.
   const [followed, follow] = useState(asked);
   if (followed !== asked) {
     follow(asked);
     if (asked !== undefined) choose(asked);
+    markClosedAsk(asked !== undefined && !isOpen(asked));
   }
   // A row picked here puts its offer in the address too, so Continue naming the offer the address
   // named before still changes it and selects that one again (#4304).
   const navigate = useNavigate();
   const pick = (offerId: Id<"tradeOffers">) => {
     choose(offerId);
+    markClosedAsk(false);
     void navigate({ ...offerLink(offerId), replace: true, resetScroll: false });
   };
   const rows =
@@ -134,13 +143,15 @@ function OffersBody({
   const chosenReview = reviews.find((trade) => trade.offerId === chosen);
   const chosenRow = ordered.find((row) => row.offer.offerId === chosen);
   // Nothing chosen, or the chosen one has gone: the first in the table, To review first.
-  const review =
-    chosenReview ?? (chosenRow === undefined ? reviews[0] : undefined);
+  const review = closedAsk
+    ? undefined
+    : (chosenReview ?? (chosenRow === undefined ? reviews[0] : undefined));
   const selected =
-    review === undefined ? (chosenRow ?? ordered[0] ?? null) : null;
+    closedAsk || review !== undefined ? null : (chosenRow ?? ordered[0] ?? null);
   return (
     <PageSection title={TRADES_TITLE} className={PAGE_STACK}>
       {view?.shut != null && <Notice>{shutWords[view.shut]}</Notice>}
+      {closedAsk && <Notice>{offerClosedWords}</Notice>}
       <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-news">
         <div className="flex flex-col gap-2">
           <Panel
