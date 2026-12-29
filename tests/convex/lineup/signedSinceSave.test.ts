@@ -12,15 +12,15 @@ import { ANNS_FIRST_DROP, NEXT, SAKA, waiverLeague } from "../../support/convex/
 // all the same: drop a starter he can stand in for, or sign one for him who can't, and he comes in
 // at once (S05.79, S05.76), in a normal league and a classic one.
 
-/** A free agent who keeps goal. */
-const KEEPER = 996;
+/** A free agent who keeps goal, whom Ann signs. */
+const NEW_KEEPER = 996;
 const keeperSlot = FOUR_FOUR_TWO.starters.find(({ area }) => area === "goalkeeper")!;
 
 /** Ann's lineup saved, a free agent keeper held, and her keeper read in the next gameweek. */
 async function annSavesWithAKeeperFree(classic: boolean) {
   const w = await waiverLeague(false, classic);
   await w.t.run(async (ctx) => {
-    await insertPlayers(ctx, [{ code: KEEPER, name: nameOf(KEEPER), fullName: nameOf(KEEPER), clubCode: SQUAD_CLUB.code, positions: ["GK"] }]);
+    await insertPlayers(ctx, [{ code: NEW_KEEPER, name: nameOf(NEW_KEEPER), fullName: nameOf(NEW_KEEPER), clubCode: SQUAD_CLUB.code, positions: ["GK"] }]);
     if (classic) await setLines(ctx);
   });
   await (await actingAs(w.t, ANN)).mutation(api.lineup.lineups.save, { leagueId: w.leagueId, lineup: sent(FOUR_FOUR_TWO) });
@@ -35,22 +35,22 @@ describe.each([false, true])("classic %s", (classic) => {
   test("S05.79 a keeper signed for a sub since the save goes in goal at once when the starting keeper is dropped", async () => {
     const { w, inGoal } = await annSavesWithAKeeperFree(classic);
     await w.runWaivers();
-    await w.pickUp(ANN, KEEPER, ANNS_FIRST_DROP);
+    await w.pickUp(ANN, NEW_KEEPER, ANNS_FIRST_DROP);
     await w.drop(ANN, keeperSlot.playerCode);
 
-    expect(await inGoal()).toEqual({ inGoal: KEEPER, vacated: [] });
+    expect(await inGoal()).toEqual({ inGoal: NEW_KEEPER, vacated: [] });
   });
 
   test("S05.76 two bids won in one run: a keeper for a sub, then a midfielder for the keeper, and the new keeper is in goal", async () => {
     const { w, inGoal } = await annSavesWithAKeeperFree(classic);
     // Without area minimums, so the second bid can't fail on Ann's squad limits.
     await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null } }));
-    await w.onWaivers([KEEPER, SAKA]);
-    await w.claim(ANN, KEEPER, ANNS_FIRST_DROP);
+    await w.onWaivers([NEW_KEEPER, SAKA]);
+    await w.claim(ANN, NEW_KEEPER, ANNS_FIRST_DROP);
     await w.claim(ANN, SAKA, keeperSlot.playerCode);
     await w.runWaivers();
 
-    expect(await w.squadCodes(w.annsTeam)).toEqual(expect.arrayContaining([KEEPER, SAKA]));
-    expect(await inGoal()).toEqual({ inGoal: KEEPER, vacated: [] });
+    expect(await w.squadCodes(w.annsTeam)).toEqual(expect.arrayContaining([NEW_KEEPER, SAKA]));
+    expect(await inGoal()).toEqual({ inGoal: NEW_KEEPER, vacated: [] });
   });
 });
