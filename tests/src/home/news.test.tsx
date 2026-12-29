@@ -89,7 +89,6 @@ describe("the moves", () => {
     const app = openNews({ news: () => ({ ...quietNews, moves: [undone] }) });
     const [row] = await rows();
     expect(within(row).getAllByRole("cell").map((cell) => cell.textContent).slice(1)).toEqual([chipWords(newsKindWords.pickUndone), "", "Ajayi", ""]);
-    expect(newsKindWords.pickUndone).toBe("Pick undone");
     await userEvent.selectOptions(await screen.findByRole("combobox", { name: kindFilterLabel }), newsKindWords.pickUndone);
     expect(app.home.useLeagueNews.mock.lastCall?.[1]).toEqual({ before: null, teamId: null, kind: "pickUndone" });
   });

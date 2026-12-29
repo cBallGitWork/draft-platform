@@ -177,8 +177,8 @@ describe("the transactions", () => {
     openTransactions({ transactions: { transactions: undone, players: [], cut: false } });
     await screen.findByRole("table");
     expect(rows().map(cells)).toEqual([
-      [dateWords(AT), "Pick undone", "", "Saka", "You"],
-      [dateWords(AT), "Pick undone", "", "Saka", "commish@example.com"],
+      [dateWords(AT), transactionKindWords.undone, "", "Saka", "You"],
+      [dateWords(AT), transactionKindWords.undone, "", "Saka", "commish@example.com"],
     ]);
 
     await userEvent.click(screen.getByRole("radio", { name: historyShowWords.assigned }));

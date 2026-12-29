@@ -6,7 +6,7 @@ import { monthStart, monthWords } from "../../convex/table/awardWords";
 import { NEXT_MATCHES_SHOWN } from "../../convex/squads/squadLimits";
 import { NOT_PLAYING_GAMEWEEKS } from "../../convex/scouting/periods";
 import { lineupRefusals } from "../../convex/lineup/lineupWords";
-import { fewestTeamsWords, leftLeagueWords, lostKindWords, menuWords, stillOnTeamWords, withTeamWords } from "../shared/words";
+import { fewestTeamsWords, leftLeagueWords, lostKindWords, menuWords, pickUndoneWords, stillOnTeamWords, withTeamWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
 import { gameweekColumn, gameweekShort } from "../shared/when/words";
 import type { TeamTransactions } from "./seam";
@@ -124,7 +124,7 @@ export const showOf: Record<Transaction["kind"], ListedAs> = {
 /** A transaction's Kind cell. */
 export const transactionKindWords: Record<ListedAs, string> = {
   drafted: "Drafted",
-  undone: "Pick undone",
+  undone: pickUndoneWords,
   claims: "Bid",
   freeAgents: "Signed",
   drops: "Drop",
