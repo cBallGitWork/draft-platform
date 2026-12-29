@@ -281,6 +281,7 @@ import type * as migrations_everyTieBreak from "../migrations/everyTieBreak.js";
 import type * as migrations_firstInstructionsVersion from "../migrations/firstInstructionsVersion.js";
 import type * as migrations_firstRolesVersion from "../migrations/firstRolesVersion.js";
 import type * as migrations_gameweekFinalsBackfill from "../migrations/gameweekFinalsBackfill.js";
+import type * as migrations_guideDraftedTexts from "../migrations/guideDraftedTexts.js";
 import type * as migrations_guideEntryTexts from "../migrations/guideEntryTexts.js";
 import type * as migrations_guideFirstEntries from "../migrations/guideFirstEntries.js";
 import type * as migrations_guideTactics from "../migrations/guideTactics.js";
@@ -856,6 +857,7 @@ declare const fullApi: ApiFromModules<{
   "migrations/firstInstructionsVersion": typeof migrations_firstInstructionsVersion;
   "migrations/firstRolesVersion": typeof migrations_firstRolesVersion;
   "migrations/gameweekFinalsBackfill": typeof migrations_gameweekFinalsBackfill;
+  "migrations/guideDraftedTexts": typeof migrations_guideDraftedTexts;
   "migrations/guideEntryTexts": typeof migrations_guideEntryTexts;
   "migrations/guideFirstEntries": typeof migrations_guideFirstEntries;
   "migrations/guideTactics": typeof migrations_guideTactics;
