@@ -51,7 +51,7 @@ describe("each letter ends with one link (S16.2)", () => {
   // (src/trades/paths.ts, `offerLink`).
   test("BG-205 S16.2 S08.2: the offer letter links to Trades, the review letter to the trade's panel", async () => {
     const offerId = await annOffersForSaka();
-    expect((await letterAbout(BOB, /offered .* a trade$/)).link).toEqual({ offer: offerId });
+    expect((await letterAbout(BOB, /^Trade offer: /)).link).toEqual({ offer: offerId });
 
     await w.accept(BOB, offerId);
     expect((await letterAbout(COMMISSIONER, /^Stop the trade/)).link).toEqual({ offer: offerId });
@@ -80,14 +80,14 @@ describe("Needs you and Unread (S16.3)", () => {
     const needs = await needsYouOf(BOB);
     expect(needs).toHaveLength(3);
     expect(needs).toContain(PICK_COLOURS);
-    expect(needs).toContain((await letterAbout(BOB, /offered .* a trade$/)).subject);
+    expect(needs).toContain((await letterAbout(BOB, /^Trade offer: /)).subject);
     expect(needs).toContain((await deadlineLetterOf(BOB)).subject);
     expect(await unreadOf(BOB)).toContain((await letterAbout(BOB, /won the bid for Player 9100$/)).subject);
   });
 
   test("BG-208 S16.3: the offer letter leaves Needs you once it is answered, and stays in All (#1030)", async () => {
     const offerId = await annOffersForSaka();
-    const offer = await letterAbout(BOB, /offered .* a trade$/);
+    const offer = await letterAbout(BOB, /^Trade offer: /);
     expect(await needsYouOf(BOB)).toContain(offer.subject);
 
     await w.accept(BOB, offerId);
@@ -98,7 +98,7 @@ describe("Needs you and Unread (S16.3)", () => {
   test("S16.3 S16.8: an offer left unanswered leaves Needs you once the deadline passes, before the timed job clears it, and a trade in review stays (#4197)", async () => {
     await w.accept(BOB, await annOffersForSaka());
     const { offerId } = await w.offer(ANN, w.catsTeam, [], [RICE]);
-    const offer = await letterAbout(CAT, /offered .* a trade$/);
+    const offer = await letterAbout(CAT, /^Trade offer: /);
     const review = await letterAbout(COMMISSIONER, /^Stop the trade/);
     expect(await needsYouOf(CAT)).toContain(offer.subject);
 
@@ -111,7 +111,7 @@ describe("Needs you and Unread (S16.3)", () => {
 
   test(`S16.3 S12.15: a Mail widget holds the letters in Needs you, past its newest ${LATEST_LETTERS}`, async () => {
     await annOffersForSaka();
-    const offer = await letterAbout(BOB, /offered .* a trade$/);
+    const offer = await letterAbout(BOB, /^Trade offer: /);
     const commissioner = await actingAs(w.t, COMMISSIONER);
     for (let letter = 0; letter < LATEST_LETTERS; letter += 1) {
       vi.advanceTimersByTime(MINUTE_MS);

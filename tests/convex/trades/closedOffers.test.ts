@@ -83,7 +83,7 @@ describe("closed offers", () => {
     for (const [index, dropCode] of both.entries()) await w.claim(ANN, FREE[index], dropCode);
     await w.runWaivers();
 
-    const closed = (await w.lettersTo(BOB)).filter(({ subject }) => subject.endsWith("is closed")).map(({ body }) => body);
+    const closed = (await w.lettersTo(BOB)).filter(({ subject }) => subject.startsWith("Offer closed: ")).map(({ body }) => body);
     expect(closed).toHaveLength(both.length);
     for (const code of both) expect(closed).toContainEqual(expect.stringContaining(`${nameOf(code)} left ${TEAM_1}'s squad.`)); // one-home-ok: pins the exact words a manager reads
     expect((await closedFor(ANN)).map(({ why }) => why)).toEqual(["playerLeft", "playerLeft"]);
