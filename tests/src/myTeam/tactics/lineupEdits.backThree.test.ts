@@ -62,7 +62,7 @@ describe("a libero when the squad can't fill the back three", () => {
   });
 
   it("is given none by Quick Pick", () => {
-    const squad = [1, 2, 3].map((playerCode) => ({ playerCode, positions: [...PLAYS.positionsOf(playerCode)], stars: [...LIBERO_BEST(playerCode)], availability: null, unheld: false, notPlaying: false }));
+    const squad = [1, 2, 3].map((playerCode) => ({ playerCode, positions: [...PLAYS.positionsOf(playerCode)], stars: [...LIBERO_BEST(playerCode)], availability: null, unheld: false, gone: false, notPlaying: false }));
     const bench = { starters: [], bench: [1, 2, 3] };
     expect(onLibero(quickPick(bench, presetCells("3-5-2"), squad).starters)).toEqual([]);
   });

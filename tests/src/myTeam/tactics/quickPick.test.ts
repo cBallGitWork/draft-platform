@@ -22,6 +22,7 @@ function player(playerCode: number, positions: Position[], stars: Partial<Record
     positions,
     availability,
     unheld: false,
+    gone: false,
     notPlaying: false,
     stars: Object.entries(stars).map(([position, value]) => {
       const [area, role] = rated[position as keyof typeof rated];
@@ -152,6 +153,7 @@ describe("S05.89 Best XI puts a man's own position before his stars", () => {
     positions,
     availability,
     unheld: false,
+    gone: false,
     notPlaying: false,
     stars: ["overlappingFullBack", "stopper"].map((role) => ({ area: "defence", role, stars })),
   });
