@@ -108,16 +108,43 @@ const PART_OF_SETTING:Record<keyof LeagueSettings, keyof LeagueRules> = {
  *  counts from its gameweek alone. */
 type ForThisDraft ="all" | "some" | "none";
 
-/** A change's parts that count for this draft, and how much of it they are. */
-export type DraftShare = { which: ForThisDraft; parts: readonly string[] };
+/** A change's parts that count for this draft, and how much of it they are. `signingsWait`, when
+ *  set, says its squad rules count for this draft but for signings only from its gameweek
+ *  (`signingsWaitFor`; #4646). */
+export type DraftShare = { which: ForThisDraft; parts: readonly string[]; signingsWait?: true };
+
+/** Whether a change from `fromGameweek` whose parts for this draft are `forDraft` leaves signings
+ *  on the old squad rules until then: bids, pickups and the waiver run read the rules in force since
+ *  the latest gameweek begun (rulesHistory.ts's `rulesSince`), which take the change at once only
+ *  when it is from the gameweek the league's first rules are from, `firstFrom` (#4646). */
+export const signingsWaitFor = (forDraft: readonly string[], fromGameweek: number, firstFrom: number): boolean =>
+  forDraft.includes("squad") && fromGameweek !== firstFrom;
+
+/** A rule change's letter's fields for this draft (schema/leagues.ts's `rulesChanged`): those of
+ *  `changed` that are among `draftParts`, and whether signings wait (`signingsWaitFor`), each
+ *  absent when none or not. */
+export function forDraftOf(changed: readonly string[], draftParts: readonly string[], fromGameweek: number, firstFrom: number): { forDraft?: string[]; signingsWait?: true } {
+  const forDraft = changed.filter((part) => draftParts.includes(part));
+  if (forDraft.length === 0) return {};
+  return signingsWaitFor(forDraft, fromGameweek, firstFrom) ? { forDraft, signingsWait: true } : { forDraft };
+}
 
 /** What of League settings' edits, from `before` to `after`, counts for this draft. Its start date
- *  is kept apart from the rules, but `startChanged` counts as one of the draft's settings. */
-export function draftShareOf(before: LeagueSettings, after: LeagueSettings, startChanged: boolean, draftParts: readonly string[]): DraftShare {
+ *  is kept apart from the rules, but `startChanged` counts as one of the draft's settings. The
+ *  edits would count from `fromGameweek`, and the league's first rules are from `firstFrom`. */
+export function draftShareOf(
+  before: LeagueSettings,
+  after: LeagueSettings,
+  startChanged: boolean,
+  draftParts: readonly string[],
+  { fromGameweek, firstFrom }: { fromGameweek: number; firstFrom: number },
+): DraftShare {
   const settings = changedSettings(before, after);
   if (startChanged) settings.push("draft");
   const changed = [...new Set(settings.map((setting) => PART_OF_SETTING[setting]))];
-  return { which: forThisDraft(changed, draftParts), parts: changed.filter((part) => draftParts.includes(part)) };
+  const parts = changed.filter((part) => draftParts.includes(part));
+  const which = forThisDraft(changed, draftParts);
+  return signingsWaitFor(parts, fromGameweek, firstFrom) ? { which, parts, signingsWait: true } : { which, parts };
 }
 
 export function forThisDraft(changed: readonly string[], draftParts: readonly string[]): ForThisDraft {

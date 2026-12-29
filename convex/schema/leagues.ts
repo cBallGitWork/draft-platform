@@ -142,12 +142,15 @@ export const leagueEvent = v.union(
    *  when it was switched; both absent when they didn't change, and from events before #30.
    *  `was` and `now` are leagueSettingsPart.ts's `settingsChanged` (#3798), absent before it.
    *  `forDraft` names those of `changed` that count for the league's draft at once, not from
-   *  `fromGameweek` (leagueSettingsPart.ts's `draftPartsAt`; #4450): absent when none do. */
+   *  `fromGameweek` (leagueSettingsPart.ts's `draftPartsAt`; #4450): absent when none do.
+   *  `signingsWait` says its squad rules, though this draft's at once, reach signings only from
+   *  `fromGameweek` (`signingsWaitFor`; #4646): absent when they reach them at once. */
   v.object({
     kind: v.literal("rulesChanged"),
     fromGameweek: v.number(),
     changed: v.array(v.string()),
     forDraft: v.optional(v.array(v.string())),
+    signingsWait: v.optional(v.literal(true)),
     categories: v.optional(v.array(v.string())),
     wholePointsOnly: v.optional(v.boolean()),
     was: v.optional(settingsChangeShape),

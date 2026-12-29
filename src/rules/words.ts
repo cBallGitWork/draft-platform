@@ -22,6 +22,14 @@ export const appliesToWords = "Changes apply to";
 export const thisDraftWords = "this draft";
 export const partsApplyToWords = (parts: readonly string[]) => `${capitalised(andListWords(parts.map(partWords)))} apply to`;
 export const restFromWords = ", the rest from";
+/** Where signings take a squad change only from its gameweek (#4646): "Changes apply to this
+ *  draft, signings from Gameweek 22", or with others that wait, "Draft settings and squad limits
+ *  apply to this draft, the rest and signings from Gameweek 22". */
+export const signingsFromWords = ", signings from";
+export const restAndSigningsFromWords = ", the rest and signings from";
+/** What comes before the gameweek after "this draft", for a change that counts for it in part. */
+export const laterFromWords = ({ which, signingsWait }: DraftShare) =>
+  which === "all" ? signingsFromWords : signingsWait ? restAndSigningsFromWords : restFromWords;
 export const saveWords = "Save";
 export const discardWords = "Discard";
 export const unchangedWords = "No changes yet.";
@@ -30,11 +38,14 @@ export const notSavedWords = "Not saved";
 /** A save went through: "Saved. The new settings apply from Gameweek 9", then anything else the
  *  save did (Craig, 1 Nov 2026, on #351: "Word them alike"). What of it `forDraft` names counts for
  *  this draft (#4450): "Saved. The new settings apply to this draft", or "Saved. The draft settings
- *  apply to this draft, the rest from Gameweek 9". */
+ *  apply to this draft, the rest from Gameweek 9". Where signings wait for a squad change, they
+ *  are named with the gameweek (#4646): "Saved. The new settings apply to this draft, signings
+ *  from Gameweek 9". */
 export function savedFromWords(applies: string, gameweek: number, also = "", forDraft?: DraftShare): string {
   if (forDraft === undefined || forDraft.which === "none") return `Saved. ${applies} from ${gameweekWords(gameweek)}${also}.`;
-  if (forDraft.which === "all") return `Saved. ${applies} to ${thisDraftWords}${also}.`;
-  return `Saved. The ${andListWords(forDraft.parts.map(partWords))} apply to ${thisDraftWords}${restFromWords} ${gameweekWords(gameweek)}${also}.`;
+  const later = `${laterFromWords(forDraft)} ${gameweekWords(gameweek)}`;
+  if (forDraft.which === "all") return `Saved. ${applies} to ${thisDraftWords}${forDraft.signingsWait ? later : ""}${also}.`;
+  return `Saved. The ${andListWords(forDraft.parts.map(partWords))} apply to ${thisDraftWords}${later}${also}.`;
 }
 /** A box left empty stops the save: "Squad has no number. Fill it in, or put 0, then save." */
 export const noNumberWords = (box: string, orElse?: string) => `${box} has no number. Fill it in${orElse === undefined ? "" : `, or ${orElse}`}, then save.`;

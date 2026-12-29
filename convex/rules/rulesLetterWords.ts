@@ -132,20 +132,24 @@ export const partWords = (part: string) => (Object.hasOwn(RULES_PART_WORDS, part
 type RulesChanged = Extract<LeagueEvent, { kind: "rulesChanged" }>;
 
 /** A rule change's subject: "The league's rules change from gameweek 9", or for this draft, where
- *  the change counts for it at once (#4450). */
-export function rulesChangedSubject({ changed, forDraft = [], fromGameweek }: RulesChanged): string {
+ *  the change counts for it at once (#4450), and from the gameweek too where signings wait for a
+ *  squad change (#4646). */
+export function rulesChangedSubject({ changed, forDraft = [], signingsWait, fromGameweek }: RulesChanged): string {
   const which = forThisDraft(changed, forDraft);
   if (which === "none") return `The league's rules change from gameweek ${fromGameweek}`;
-  return which === "all" ? "The league's rules change for this draft" : `The league's rules change for this draft and from gameweek ${fromGameweek}`;
+  return which === "all" && !signingsWait ? "The league's rules change for this draft" : `The league's rules change for this draft and from gameweek ${fromGameweek}`;
 }
 
 /** Who changed what, and from when: "Ann changed the league's draft settings, for this draft, and
- *  its format, from gameweek 9.", the parts that count for this draft first (#4450). */
-function changedWords({ changed, forDraft = [], fromGameweek }: RulesChanged, who: string): string {
+ *  its format, from gameweek 9.", the parts that count for this draft first (#4450). Then, where
+ *  signings wait for a squad change, when they take it: "The new squad limits count for signings
+ *  from gameweek 9." (#4646). */
+function changedWords({ changed, forDraft = [], signingsWait, fromGameweek }: RulesChanged, who: string): string {
   const later = changed.filter((part) => !forDraft.includes(part));
   const now = forDraft.length === 0 ? [] : [`${andListWords(forDraft.map(partWords))}, for this draft`];
   const then = later.length === 0 ? [] : [`${andListWords(later.map(partWords))}, from gameweek ${fromGameweek}`];
-  return `${who} changed the league's ${[...now, ...then].join(", and its ")}.`;
+  const signings = signingsWait ? ` The new ${partWords("squad")} count for signings from gameweek ${fromGameweek}.` : "";
+  return `${who} changed the league's ${[...now, ...then].join(", and its ")}.${signings}`;
 }
 
 /** "Ann changed the league's scoring and deadline, from gameweek 9. The scoring changed for Goals

@@ -30,6 +30,7 @@ const view = {
   presetNames: FIRST_RULES.presets.map(({ name }) => name),
   // As the picture draws it: a change applies from its gameweek alone (#4450).
   draftParts: [],
+  firstRulesFrom: PREVIEW_CHANGES_FROM,
 };
 /** The teams have no manager yet, and the commissioner picks for one, as the picture draws it. */
 const PREVIEW_PICKED_FOR = 6;

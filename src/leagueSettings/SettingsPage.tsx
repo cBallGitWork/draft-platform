@@ -161,7 +161,7 @@ function Editor({
   const start = useDraftStartEdit(league.leagueId, seam);
   // What of the edits, the start date's among them, counts for the league's draft at once, and of
   // the last save (#4450).
-  const forDraft = draftShareOf(view.part, draft, !start.unchanged, view.draftParts);
+  const forDraft = draftShareOf(view.part, draft, !start.unchanged, view.draftParts, { fromGameweek: rulesEdits.changesFrom, firstFrom: view.firstRulesFrom });
   const [savedForDraft, setSavedForDraft] = useState(forDraft);
   const edits = withDraftStart(rulesEdits, start, () => setSavedForDraft(forDraft));
   const leagueDraft = useLeagueDraft();
