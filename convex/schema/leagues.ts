@@ -294,9 +294,10 @@ export const leagueTables = {
     /** Absent while it waits for its vote. */
     decision: v.optional(v.union(v.literal("approved"), v.literal("refused"))),
     /** Its league vote, on an ask made since the vote: when it ends, its scheduled end, and who
-     *  voted each way, which nobody else reads before the result (S01.8). */
+     *  voted each way, which nobody else reads before the result (S01.8), and whom its letter went
+     *  to, so a later voter gets it once (#4353; absent on a vote started before it was kept). */
     vote: v.optional(
-      v.object({ endsAt: v.number(), scheduledId: v.id("_scheduled_functions"), for: v.array(v.string()), against: v.array(v.string()) }),
+      v.object({ endsAt: v.number(), scheduledId: v.id("_scheduled_functions"), for: v.array(v.string()), against: v.array(v.string()), asked: v.optional(v.array(v.string())) }),
     ),
   })
     .index("by_leagueId_and_decision", ["leagueId", "decision"])

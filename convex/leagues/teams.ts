@@ -26,6 +26,7 @@ import { withdrawClaimsOfTeam } from "../waivers/waiverClaims";
 import { seasonRules } from "../rules/rulesHistory";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { storeBegunFixtures } from "../table/playedFixtures";
+import { askLateVoters } from "./askVoters";
 import { endAskOf } from "./commissionerAsks";
 import { passSetUpRoleOn } from "./leagues";
 import { keepCurrentLeague } from "./lastLeague";
@@ -133,6 +134,8 @@ export async function putOnTeam(
   await admitEmail(ctx, email);
   await nameOnJoining(ctx, league, email);
   await fileLetter(ctx, league, "colours", [email], pickColoursLetter(teamName, vacated !== null));
+  // A commissioner vote running counts him now, so he is asked for his vote (S01.8, #4353).
+  await askLateVoters(ctx, league._id);
   await fileToNewManager(ctx, league, teamId, email);
   const request = await waitingRequestOf(ctx, league._id, email);
   if (request !== null) await ctx.db.patch("joinRequests", request._id, { decision: "approved" });
