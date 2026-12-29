@@ -134,7 +134,7 @@ interface VersionInForce {
 
 /** `siteScoringByGameweek`, with the version's name beside each gameweek's set. Each gameweek is
  *  dated by the season held, or by `season`, by the year it starts, when given. */
-export async function siteVersionByGameweek(ctx: QueryCtx, season?: number): Promise<(gameweek: number) => VersionInForce> {
+async function siteVersionByGameweek(ctx: QueryCtx, season?: number): Promise<(gameweek: number) => VersionInForce> {
   const history = await siteVersions(ctx);
   const { moments, recordedStarts, kickoffs } = await gameweekMoments(ctx, season);
   const unscheduled = versionInForceUnscheduled(history, recordedStarts, kickoffs);
