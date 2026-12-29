@@ -157,12 +157,14 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   const leagueSettings = useLiveLeagueSettings();
   const feedback = useLiveFeedback();
   const patches = useLivePatches();
-  // The tab's own league, never moved by a switch on another device or tab (#4456).
-  const { account, leagues } = useTabLeague(useQuery(api.signIn.account.signedInAs, isAuthenticated ? {} : "skip"), useLiveLeagues());
+  const [checkingLink, setCheckingLink] = useState(linkCode !== null);
+  // The tab's own league, never moved by a switch on another device or tab (#4456), and taken only
+  // once a link is checked, so an invite opens on its league (S13.20, #4578).
+  const { account, leagues } = useTabLeague(useQuery(api.signIn.account.signedInAs, isAuthenticated ? {} : "skip"), useLiveLeagues(), checkingLink);
   // The top menu's Mail count follows the picked league, as its Mail widget does (#2843).
   const { mail, unreadMail } = useLiveMail(account?.currentLeagueId ?? null);
   const clubColours = useQuery(api.football.clubs.clubKits.all, isAuthenticated ? {} : "skip");
-  const [checkingLink, setCheckingLink] = useState(linkCode !== null);
+  const caughtUp = useMutation(api.release.serverTime.now);
   const redeemed = useRef(false);
   const recordZone = useMutation(api.signIn.timeZone.recordZone);
   const changeDisplayName = useMutation(api.signIn.displayName.change);
@@ -184,11 +186,15 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
     // Then once, though React runs a first effect twice in development: a code works only once.
     if (linkCode === null || isLoading || redeemed.current) return;
     redeemed.current = true;
-    void redeemLink(signIn, linkCode).then((problem) => {
+    void redeemLink(signIn, linkCode).then(async (problem) => {
       if (problem) window.history.replaceState(null, "", signInAddressAfter(problem));
+      // The join is saved by a mutation inside the sign-in action, whose answer can land before the
+      // queries show it. A mutation's answer lands only once they are past it, so one asked after
+      // the join leaves signedInAs naming the invite's league before the tab takes it (#4578).
+      else await caughtUp({}).catch((error: unknown) => console.error(LINK_CHECK_FAILED_LOG, error));
       setCheckingLink(false);
     });
-  }, [linkCode, isLoading, signIn]);
+  }, [linkCode, isLoading, signIn, caughtUp]);
 
   const auth = useMemo<AuthActions>(
     () => ({
