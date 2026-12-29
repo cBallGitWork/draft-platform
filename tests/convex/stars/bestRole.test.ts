@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { DEFAULT_ROLES } from "../../../convex/lineup/roles";
-import { bestRoleIn, droppedRole } from "../../../convex/stars/bestRole";
-import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/stars/starsShape";
+import { bestRoleIn, droppedRole } from "../../../convex/shared/bestRole";
+import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/shared/starsShape";
 import { presetCells } from "../../support/convex/lineup.harness";
 import { ATTACK } from "../../support/convex/teamPoints.harness";
 

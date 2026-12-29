@@ -3,7 +3,7 @@ import type { Words } from "../mail/letterShape";
 import type { GameMode } from "../rules/gameMode";
 import { shownPosition, shownPositions } from "../positions/positionTables";
 import { REPORT_HEADS } from "./reportParts";
-import { NO_DATA, UNSURE, type Stars } from "../stars/starsShape";
+import { NO_DATA, UNSURE, type Stars } from "../shared/starsShape";
 
 // What scouts say (spec/19, Scouts and The report; #375), in one place for Craig to change: the
 // refusals, the Mail letters (a report is in, and nothing more; or the player left first), and the

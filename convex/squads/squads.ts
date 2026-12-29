@@ -19,7 +19,7 @@ import { readOnce } from "../shared/readOnce";
 import { joinAnother, joinSquad } from "./joinSquad";
 import { heldOrNot, ownerOf, placeOf, squadOf, unheldCodes } from "./squadPlace";
 import { pickFirstLineupAgain } from "../lineup/lineups";
-import { lineupAfterDrop } from "../lineup/signedIn";
+import { lineupAfterDrop } from "../shared/signedIn";
 import { offWaivers, putOnWaivers } from "../waivers/waiverPlayers";
 import { WAIVER_MS } from "../waivers/waiverLimits";
 import { closeOffersHolding } from "../trades/tradeClose";
@@ -32,7 +32,7 @@ import { switchOf } from "../lineup/autoTeam";
 // letter (spec/15: nothing changes quietly), and a release also tells each manager whose shortlist
 // holds him (spec/19); a move or release closes each open trade offer holding him (spec/08,
 // ../trades/tradeClose.ts). A starter moved or released hands his slot to the first sub, as a
-// manager's drop does (spec/05 `S05.92`, ../lineup/signedIn.ts `lineupAfterDrop`). The league's
+// manager's drop does (spec/05 `S05.92`, ../shared/signedIn.ts `lineupAfterDrop`). The league's
 // squad limits warn, never block. All three are refused while the
 // league's draft is live, when its picks alone change squads (../draft/draftPicks.ts).
 //

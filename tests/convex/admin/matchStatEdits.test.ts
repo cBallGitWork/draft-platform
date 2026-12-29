@@ -191,3 +191,43 @@ test("S07.19: once the match has locked nobody can set or clear a stat by hand, 
   await expectRefused(admin.mutation(clearStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored" }), matchStatEditRefusals.locked);
   expect(await gameweek1Of(SAKA.code)).toEqual(before);
 });
+
+/** Every step stored for Saka's saves, from every read. */
+const sakaSavesSteps = () =>
+  t.run(async (ctx) =>
+    (await ctx.db.query("thresholdStepReads").collect()).flatMap(({ steps }) => steps).filter(({ playerCode, stat }) => playerCode === SAKA.code && stat === "saves"),
+  );
+
+test("S07.17: after the admin sets his saves from 2 to 3, the same full-time read again stores no step back to 2, and his 3 stand", async () => {
+  const sent = { minutes: 90, goals_scored: 1, winning_goal: 1, saves: 2 };
+  await sakaRead(sent);
+  await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "saves", value: 3 });
+  const before = await sakaSavesSteps();
+
+  await sakaRead(sent);
+
+  // Under EXAMPLE_SET a keeper's 3 saves are a point: a step back to 2 would read as one lost.
+  expect(await sakaSavesSteps()).toEqual(before);
+  expect((await gameweek1Of(SAKA.code)).stats).toMatchObject({ saves: 3 });
+});
+
+test("S07.17: a figure the admin sets during the match stores no step back to Sportmonks' at the next live read", async () => {
+  await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "saves", value: 3 });
+
+  await t.mutation(internal.stats.liveStats.upsertLive, {
+    fixtureCode: GW1.code,
+    competition: PREMIER_LEAGUE,
+    readAt: Date.now(),
+    minute: 70,
+    records: [{ playerCode: SAKA.code, fixtureCode: GW1.code, started: true, played: true, arrived: true, stats: { minutes: 70, goals_scored: 1, winning_goal: 1, saves: 2 } }],
+  });
+
+  expect(await sakaSavesSteps()).toEqual([]);
+  const saka = await t.run((ctx) =>
+    ctx.db
+      .query("playerMatchStats")
+      .withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", GW1.code).eq("playerCode", SAKA.code))
+      .unique(),
+  );
+  expect(saka?.stats.saves).toBe(3);
+});

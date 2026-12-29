@@ -5,7 +5,7 @@ import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { overMostInSquad } from "../leagues/leagueLimits";
 import { logFailure } from "../shared/errors";
-import { lineupAfterTrade } from "../lineup/signedIn";
+import { lineupAfterTrade } from "../shared/signedIn";
 import { bylineOf, fileEvent, fileLetter, runnerSender, wholeLeague } from "../mail/letters";
 import {
   acceptedLetter,

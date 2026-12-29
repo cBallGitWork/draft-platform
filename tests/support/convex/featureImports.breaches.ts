@@ -104,10 +104,6 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/lineup/pitchShape",
   "convex/lineup/presets",
   "convex/lineup/roles",
-  // The commissioner's release and move hand a starter's slot on as a drop does (spec/05 S05.92,
-  // #4294), making squads its third user beside waivers and trades; moved to shared/, it would make
-  // shared/ a new user of lineupPlayers, bestRole and starsShape, so it moves with them.
-  "convex/lineup/signedIn",
   "convex/mail/letterShape",
   "convex/mail/letterWords",
   "convex/mail/letters",

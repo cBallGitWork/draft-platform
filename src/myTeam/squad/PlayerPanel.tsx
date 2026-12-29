@@ -11,7 +11,7 @@ import { Placeholder } from "../../ui/Placeholder";
 import type { LastGameweek, SquadNumberChanges } from "../seam";
 import { LastGameweekBlock } from "../LastGameweekBlock";
 import { StarRating } from "../../ui/StarRating";
-import { starsIn } from "../../../convex/stars/bestRole";
+import { starsIn } from "../../../convex/shared/bestRole";
 import { benchBestRole, placeOf } from "../tactics/lineupEdits";
 import { ROLE_FIT_SUBJECT } from "../tactics/words";
 import { tacticsLink } from "../tactics/paths";
