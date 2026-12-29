@@ -18,9 +18,10 @@ export function warnIfFull(invites: readonly Doc<"invites">[], email: string): v
   }
 }
 
-/** Whether the invite was cancelled, or the person signed in and it was taken up or couldn't be. */
+/** Whether the invite was cancelled, its held email was refused (#4351), or the person signed in
+ *  and it was taken up or couldn't be. */
 export const hasEnded = (invite: Doc<"invites">) =>
-  invite.cancelledAt !== undefined || invite.joined !== undefined || invite.couldNotJoin !== undefined;
+  invite.cancelledAt !== undefined || invite.joined !== undefined || invite.couldNotJoin !== undefined || invite.heldBack !== undefined;
 
 /** The invites to this email that can still be taken up at `now`. */
 export async function liveInvitesTo(ctx: QueryCtx, email: string, now: number) {
