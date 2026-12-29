@@ -74,6 +74,9 @@ const playerTransaction = v.object({
   /** Who went for him, for a claim or a free agent pickup: that drop has no row of its own, as on
    *  the News tab (the team-transactions picture: a Claim row with In and Out). */
   dropped: v.union(v.object({ playerCode: v.number(), playerName: v.string() }), v.null()),
+  /** A release only: whether it put him out for bids, as one does once the draft is over (S15.21);
+   *  one before it, or filed before 24 Dec 2026, sent him to free agency. */
+  toWaivers: v.optional(v.boolean()),
   by,
   yours,
 });
@@ -123,6 +126,7 @@ function transactionOf({ at, by, event }: Doc<"leagueEvents">, teamId: Id<"teams
     const { dropped } = event;
     return { ...player, kind: kindOf[event.kind], otherTeamName: null, dropped: dropped && { playerCode: dropped.playerCode, playerName: dropped.playerName } };
   }
+  if (event.kind === "playerReleased") return { ...player, kind: "released", otherTeamName: null, toWaivers: event.toWaivers ?? false };
   return { ...player, kind: kindOf[event.kind], otherTeamName: null };
 }
 
