@@ -65,6 +65,14 @@ test("#4349 spec/13 Several leagues: a manager named co-commissioner of a second
   expect(await currentLeagueOf(ANN)).toBe(rovers);
 });
 
+test("#4349 S01.11 spec/13 Several leagues: a manager handed the running of a second league with no commissioner stays in the one they used", async () => {
+  const { rovers } = await annInRoversOnly();
+  const sunday = await (await actingAs(t, ADMIN)).mutation(api.leagues.leagues.create, { name: "Albion Sunday League", maxTeams: 4, commissionerEmail: BOB, noCommissioner: true });
+  await (await actingAs(t, BOB)).mutation(api.leagues.leagues.handOnSetUp, { leagueId: sunday, email: ANN });
+  expect((await accountOf(t, ANN)).leagues.find((league) => league.leagueId === sunday)?.roles).toEqual(["setting-up"]);
+  expect(await currentLeagueOf(ANN)).toBe(rovers);
+});
+
 test("#76 Done: a manager who switches leagues opens the one they switched to on their next sign-in, on another device", async () => {
   const { second } = await annInTwoLeagues();
   await switchTo(ANN, second);
