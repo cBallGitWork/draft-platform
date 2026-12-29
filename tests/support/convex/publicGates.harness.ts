@@ -137,6 +137,7 @@ export const gates: Record<string, Gate> = {
   "gameweeks/matchMoves:gameweekMatches": "admin",
   "gameweeks/matchMoves:log": "admin",
   "gameweeks/matchMoves:move": "admin",
+  "gameweeks/matchMoves:moveLocks": "admin",
   "gameweeks/scoringStart:ofLeague": "member",
   "guide/entryTexts:entryText": "signedIn",
   "guide/guide:addEntry": "admin",
