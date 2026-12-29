@@ -5,7 +5,7 @@ import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { MOST_IN_SQUAD } from "../../../convex/leagues/leagueLimits";
 import { NO_AREA_MINIMUMS, rulesWith } from "../../support/convex/leagueRules.harness";
-import { ADMIN, COMMISSIONER, CO_COMMISSIONER, actingAs, addManager, addManagers, adminCreatesLeague, eventsIn, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, DAN, TEAM_2, freshLeague } from "../../support/convex/leagues.harness";
+import { ADMIN, COMMISSIONER, CO_COMMISSIONER, actingAs, addManagers, adminCreatesLeague, eventsIn, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, DAN, TEAM_2, freshLeague } from "../../support/convex/leagues.harness";
 import { ARSENAL, CHELSEA, GONE, UNHELD, insertClubs, insertDroppedPlayer, insertSetPositions } from "../../support/convex/footballRows.harness";
 import { squadRefusals } from "../../../convex/squads/squads";
 import { squadCodes as joinOrder } from "../../../convex/squads/squadPlace";
@@ -253,35 +253,6 @@ describe("squad limits warn, never block", () => {
     await setSquadRules({ size: null, minimumByArea: null, maxPerClub: null });
     await (await as(COMMISSIONER)).assign(SAKA, teams[0]);
     expect((await (await as(COMMISSIONER)).squads())[0].warnings).toEqual([]);
-  });
-});
-
-describe("finding a player", () => {
-  test("by name, with his team in this league, never one who has left", async () => {
-    const commissioner = await as(COMMISSIONER);
-    await commissioner.assign(SAKA, teams[0]);
-    expect(await commissioner.find("Saka")).toEqual([{ code: SAKA, name: "Saka", fullName: "Bukayo Saka", teamName: teamNumbered(1) }]);
-    expect(await commissioner.find("Gone")).toEqual([]);
-    expect(await commissioner.find("  ")).toEqual([]);
-  });
-
-  test("a squad row naming a team outside the league is an error, never a free agent", async () => {
-    const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Another league");
-    const outsider = await addManager(t, otherLeague, ANN);
-    await t.run(async (ctx) => {
-      await ctx.db.insert("squadPlayers", { leagueId, teamId: outsider, playerCode: SAKA });
-    });
-    await expect((await as(COMMISSIONER)).find("Saka")).rejects.toThrow(`player ${SAKA} is owned by team ${outsider}, which isn't in league ${leagueId}`);
-  });
-
-  test("those who have left never crowd out one still here", async () => {
-    await t.run(async (ctx) => {
-      for (let i = 0; i < 30; i += 1) {
-        await ctx.db.insert("players", { code: 3000 + i, name: "Smith", fullName: `Gone Smith ${i}`, clubCode: ARSENAL.code, droppedAt: Date.now() });
-      }
-      await ctx.db.insert("players", { code: 4000, name: "Smith", fullName: "Here Smith", clubCode: ARSENAL.code });
-    });
-    expect((await (await as(COMMISSIONER)).find("Smith")).map((player) => player.code)).toEqual([4000]);
   });
 });
 

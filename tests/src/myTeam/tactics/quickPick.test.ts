@@ -22,6 +22,7 @@ function player(playerCode: number, positions: Position[], stars: Partial<Record
     positions,
     availability,
     unheld: false,
+    gone: false,
     notPlaying: false,
     stars: Object.entries(stars).map(([position, value]) => {
       const [area, role] = rated[position as keyof typeof rated];
@@ -94,6 +95,14 @@ describe("Quick Pick", () => {
     expect(standing(quickPick(draft, SHAPE, [KEEPER, isak, thiago, back]))).toEqual({ [cellKey(GOAL)]: 1, [cellKey(BACK)]: 4, [cellKey(UP_FRONT)]: 3 });
   });
 
+  it("S12.4 S05.82: starts a fit bench man over a starter with more stars who has left the Premier League", () => {
+    // Kudus has gone to Spain, still with his four stars; Doku, on the bench, has three and can play.
+    const kudus = { ...player(2, ["ST"], { ST: 4 }), gone: true };
+    const doku = player(3, ["ST"], { ST: 3 });
+    const draft = lineupOf([[KEEPER, GOAL], [kudus, UP_FRONT]], [doku]);
+    expect(standing(quickPick(draft, [GOAL, UP_FRONT], [KEEPER, kudus, doku]))).toEqual({ [cellKey(GOAL)]: 1, [cellKey(UP_FRONT)]: 3 });
+  });
+
   it('ranks "?" and "—" below any starred player', () => {
     const unsure = player(2, ["CB"], { CB: UNSURE });
     const newSigning = player(3, ["CB"], { CB: NO_DATA });
@@ -152,6 +161,7 @@ describe("S05.89 Best XI puts a man's own position before his stars", () => {
     positions,
     availability,
     unheld: false,
+    gone: false,
     notPlaying: false,
     stars: ["overlappingFullBack", "stopper"].map((role) => ({ area: "defence", role, stars })),
   });

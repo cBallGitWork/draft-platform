@@ -14,7 +14,7 @@ import { clubRecord, scoreRead } from "../schema";
 import { inNewsOrder } from "./squadNewsOrder";
 import { byKickoff, clubsKickoffs } from "../football/matches/fixtures";
 import { leagueFixtures } from "../gameweekScorer/heldMatches";
-import { clubsByCode, playerByCode } from "../football/clubs/players";
+import { clubsByCode, hasLeft, playerByCode } from "../football/clubs/players";
 import { heldOrNot, squadOf } from "../squads/squadPlace";
 import { claimsOf } from "../waivers/claimRows";
 import { homeRunTimesOf, runState, runTimes } from "../waivers/waiverClock";
@@ -101,6 +101,9 @@ export type ThisGameweek = { gameweek: number; opponents: readonly Id<"teams">[]
 /** The man as a list of the flagged holds him: none for one who is available. */
 const flaggedOf = ({ player, flag: { availability, availabilityReason } }: SquadMan): FlaggedPlayer[] =>
   availability === "available" ? [] : [{ playerCode: player.code, name: player.name, availability, availabilityReason }];
+/** A starter as his lineup's flags hold him: one who has left the Premier League is out (S12.4, #4402). */
+const starterFlaggedOf = (man: SquadMan): FlaggedPlayer[] =>
+  hasLeft(man.player) ? [{ playerCode: man.player.code, name: man.player.name, availability: "out", availabilityReason: null }] : flaggedOf(man);
 /** His squad's news, in its order, each with his yellow card chip where he is one booking away
  *  (S05.60); `clubsPlaying` and `bookingLinesOf` come from `chipReadsNow`. */
 async function squadNewsOf(squad: readonly SquadMan[], { clubsPlaying, bookingLinesOf }: ChipReads): Promise<NewsLine[]> {
@@ -165,7 +168,7 @@ export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: I
   const kickoffs = clubsKickoffs(await (await leagueFixtures(ctx, leagueId))(gameweek));
   const flagged = men
     .flat()
-    .flatMap((man) => flaggedOf(man).map(({ playerCode, name, availability }): FlaggedStarter => ({ playerCode, name, availability, kickoff: kickoffs.get(man.player.clubCode) ?? null })));
+    .flatMap((man) => starterFlaggedOf(man).map(({ playerCode, name, availability }): FlaggedStarter => ({ playerCode, name, availability, kickoff: kickoffs.get(man.player.clubCode) ?? null })));
   const starterKickoffs = men.flat().flatMap(({ player }) => kickoffs.get(player.clubCode) ?? []);
   return { set: true, flagged, lastKickoff: starterKickoffs.length === 0 ? null : Math.max(...starterKickoffs) };
 }

@@ -9,7 +9,7 @@ import { cancelOffersHoldingLeavers } from "../../trades/tradeClose";
 import { tellOfDoubts } from "../../availability/doubtLetters";
 import { settingOf } from "../../shared/playerAvailability";
 import { withdrawClaimsForLeavers } from "../../waivers/waiverClaims";
-import { keepDroppedDeadlines, recordPassedDeadlines } from "../../gameweeks/deadlineRecorder";
+import { keepDroppedDeadlines, recordPassedDeadlines, releaseKeptDeadlines } from "../../gameweeks/deadlineRecorder";
 import { keepGameweekKickoffs } from "../../gameweeks/gameweekKickoffs";
 import { heldFixturesSeason } from "./fixtures";
 import { askToStoreFinalGameweeks } from "../../stats/gameweekFinals";
@@ -144,4 +144,10 @@ export async function afterGameweeksSent(ctx: MutationCtx): Promise<void> {
  *  deadline (#202). */
 export function beforeGameweeksDropped(ctx: MutationCtx, gameweeks: readonly number[]): Promise<number> {
   return keepDroppedDeadlines(ctx, gameweeks);
+}
+
+/** This season's gameweeks the feed sends again after it stopped: each lets go of the deadline it
+ *  kept, unless passed, so its first kickoff decides again (#4426). */
+export function afterGameweeksSentAgain(ctx: MutationCtx, gameweeks: readonly number[]): Promise<number> {
+  return releaseKeptDeadlines(ctx, gameweeks);
 }

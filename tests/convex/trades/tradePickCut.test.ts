@@ -50,7 +50,7 @@ beforeEach(async () => {
 });
 
 describe("a squad-size cut below a traded pick's round", () => {
-  test("undoes the trade when the draft starts: each team makes its own pick, and both managers are told", async () => {
+  test("undoes the trade when the draft starts: each team makes its own pick, and both managers are told", async () => { // one-home-ok: a test's name, not the words a manager reads
     await tradePicks(ANN, BOB, bob, pickOf(ann, 1), pickOf(bob, 2));
     await cutToOne();
     await start();

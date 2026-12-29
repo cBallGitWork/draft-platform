@@ -131,7 +131,8 @@ export const transactionKindWords: Record<ListedAs, string> = {
   lostFromData: lostKindWords,
 };
 /** Who made a transaction, as By says it: "You", or whoever did, with where a commissioner's move
- *  took him ("Gareth, to Hull Hearts"). A trade's By names the other team. */
+ *  took him ("Gareth, to Hull Hearts"; "Gareth, out for bids" for a release once the draft is
+ *  over, S15.21). A trade's By names the other team. */
 export function transactionByWords(transaction: Transaction): string {
   if (transaction.kind === "traded") return withTeamWords(transaction.otherTeamName);
   // Nobody did it: the football data lost him, and he stays on the team (S15.22).
@@ -143,7 +144,7 @@ export function transactionByWords(transaction: Transaction): string {
     case "movedOut":
       return `${by}, to ${transaction.otherTeamName}`;
     case "released":
-      return `${by}, to free agency`;
+      return transaction.toWaivers === true ? `${by}, out for bids` : `${by}, to free agency`;
     default:
       return by;
   }

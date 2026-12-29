@@ -4,6 +4,7 @@ import type { QueryCtx } from "../../_generated/server";
 import type { clubRecord } from "../../schema";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { inPremierLeague, premierLeagueOnly } from "../../shared/competitions";
+import { folded, nameWords, namesHold } from "../../shared/foldedLetters";
 import { readOnce } from "../../shared/readOnce";
 
 // The Premier League's clubs and players as the football sync holds them (#21): the reads that
@@ -115,11 +116,29 @@ export function currentPlayersAt(ctx: QueryCtx, clubCode: number): Promise<Doc<"
   );
 }
 
-/** Players still in the Premier League whose full name matches `text`, best first. */
-export function playersNamed(ctx: QueryCtx, text: string): Promise<Doc<"players">[]> {
-  return ctx.db
-    .query("players")
-    .withSearchIndex("search_fullName", (q) => q.search("fullName", text).eq("droppedAt", undefined))
-    .filter(premierLeagueOnly)
-    .take(FOUND_MOST);
+/** Every Premier League player now. */
+export async function everyPlayerNow(ctx: QueryCtx): Promise<Doc<"players">[]> {
+  return (await Promise.all((await currentClubs(ctx)).map(({ code }) => currentPlayersAt(ctx, code)))).flat();
+}
+
+/** How well a player's names match `typed`, folded already, best lowest: a whole name ("son" is
+ *  Son), then a name word starting with it ("mar" is Martin), then anywhere in a name. */
+function nameMatch({ name, fullName }: Doc<"players">, typed: string): number {
+  if ([name, fullName].some((each) => folded(each) === typed)) return 0;
+  return [name, fullName].some((each) => nameWords(each).some((word) => word.startsWith(typed))) ? 1 : 2;
+}
+
+/** Players still in the Premier League whose short or full name holds `text`, both folded to plain
+ *  letters as Scouting's and the draft room's boxes fold them, so "Odegaard" finds Ødegaard (#4408).
+ *  Best match first and at most FOUND_MOST: a man past them is found by typing more of his name, as
+ *  the whole name always comes first. It reads every Premier League player (about 600 rows) per
+ *  search, which only the commissioner's and the admin's boxes run. */
+export async function playersNamed(ctx: QueryCtx, text: string): Promise<Doc<"players">[]> {
+  const typed = folded(text.trim());
+  return (await everyPlayerNow(ctx))
+    .filter((player) => namesHold(player, typed))
+    .map((player) => ({ player, match: nameMatch(player, typed) }))
+    .sort((a, b) => a.match - b.match)
+    .slice(0, FOUND_MOST)
+    .map(({ player }) => player);
 }

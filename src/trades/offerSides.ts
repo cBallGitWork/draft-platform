@@ -1,7 +1,6 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type { ScreenOffer, TradedPlayer } from "./seam";
-import { offerClosesWords } from "../shared/trade/words";
-import { whenWords } from "./words";
+import { offerClosesWords, reviewClosesWords } from "../shared/trade/words";
 
 // An offer as the manager reads it (#383): what he gets and gives, which team it is with, and which
 // of the Offers tab's groups it sits in. Pure: no I/O.
@@ -78,11 +77,8 @@ export function tradeSidesOf(
 export type OfferCloses = { row: string; panel: string } | null;
 
 export function closesOf(
-  offer: Pick<ScreenOffer, "reviewEndsAt" | "closes">,
+  offer: Pick<ScreenOffer, "reviewEndsAt" | "closes" | "draft">,
 ): OfferCloses {
-  if (offer.reviewEndsAt !== null) {
-    const when = whenWords(offer.reviewEndsAt);
-    return { row: when, panel: when };
-  }
+  if (offer.reviewEndsAt !== null) return reviewClosesWords(offer.reviewEndsAt, offer.draft);
   return offerClosesWords(offer.closes);
 }

@@ -32,7 +32,7 @@ test("every minute of the hours around a deadline shows why trades are shut, eac
       const league = (await ctx.db.get("leagues", w.leagueId))!;
       const offer = (await ctx.db.get("tradeOffers", offerId))!;
       const deadlines = await leagueDeadlines(ctx, w.leagueId);
-      const closes = offerCloses(deadlines, offer.madeAt, await tradeDeadlineInForce(ctx, w.leagueId, deadlines, now));
+      const closes = offerCloses(deadlines, offer.madeAt, await tradeDeadlineInForce(ctx, w.leagueId, deadlines, now), null);
       return { shut: await tradesShut(ctx, league, deadlines, now), closes };
     });
   const seen = { shut: new Set<string | null>(), reviewer: new Set<string | null>() };
@@ -66,9 +66,17 @@ test("every minute of the hours around a deadline shows why trades are shut, eac
 
 test("an offer made in the trade deadline's gameweek closes after its last match, though it is the season's last and no deadline is left (S08.9)", () => {
   const deadlines = new Map([[37, 10], [38, 20]]);
-  expect(offerCloses(deadlines, 25, 38)).toEqual({ gameweek: 38, at: null });
-  expect(offerCloses(deadlines, 15, 38)).toEqual({ gameweek: 38, at: 20 });
+  expect(offerCloses(deadlines, 25, 38, null)).toEqual({ gameweek: 38, at: null });
+  expect(offerCloses(deadlines, 15, 38, null)).toEqual({ gameweek: 38, at: 20 });
   // No trade deadline, or its gameweek not begun with no deadline known yet: no closing time.
-  expect(offerCloses(deadlines, 25, null)).toBeNull();
-  expect(offerCloses(new Map([[37, 10]]), 15, 38)).toBeNull();
+  expect(offerCloses(deadlines, 25, null, null)).toBeNull();
+  expect(offerCloses(new Map([[37, 10]]), 15, 38, null)).toBeNull();
+});
+
+test("a pick trade closes at the draft's start, if its date comes before the next deadline, and as well as it with no date set (S04.4)", () => {
+  const deadlines = new Map([[1, 100]]);
+  expect(offerCloses(deadlines, 10, null, { startsAt: 50 })).toEqual({ draftStartsAt: 50 });
+  expect(offerCloses(deadlines, 10, null, { startsAt: 150 })).toEqual({ gameweek: 1, at: 100 });
+  expect(offerCloses(deadlines, 10, null, { startsAt: null })).toEqual({ gameweek: 1, at: 100, orDraftStart: true });
+  expect(offerCloses(new Map(), 10, null, { startsAt: null })).toEqual({ draftStartsAt: null });
 });
