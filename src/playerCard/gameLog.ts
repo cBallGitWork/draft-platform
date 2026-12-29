@@ -66,15 +66,17 @@ function minutesOf(matches: readonly PlayedMatch[]) {
 }
 
 /** His figures beside his name (spec/12 S12.1; #1027), at the `shown`th position: his base points
- *  this season, overrides in, as Scouting totals them; his points a match and his minutes over the
- *  matches priced; his last five matches' points, oldest first (S12.62). */
+ *  this season, overrides in, as Scouting totals them, so a match before full time waits for it
+ *  (#4463); his points a match and his minutes over those matches; his last five matches' points,
+ *  a live one in, oldest first (S12.62). */
 export function seasonFigures(matches: readonly PlayedMatch[], shown: number) {
   const priced = matches.map((match) => ({ match, points: pointsOf(match, shown) })).filter((each): each is { match: PlayedMatch; points: number } => each.points !== null);
-  const total = inTenths(priced.reduce((sum, { points }) => sum + points, 0));
+  const counted = priced.filter(({ match }) => !match.live);
+  const total = inTenths(counted.reduce((sum, { points }) => sum + points, 0));
   return {
-    seasonPoints: priced.length === 0 ? null : total,
-    aMatch: priced.length === 0 ? null : inTenths(total / priced.length),
-    minutes: minutesOf(matches),
+    seasonPoints: counted.length === 0 ? null : total,
+    aMatch: counted.length === 0 ? null : inTenths(total / counted.length),
+    minutes: minutesOf(matches.filter((match) => !match.live)),
     lastFive: priced.slice(0, LAST_MATCHES_SHOWN).map(({ match, points }) => ({ fixtureCode: match.fixtureCode, points })).toReversed(),
   };
 }

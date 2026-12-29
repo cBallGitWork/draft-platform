@@ -80,6 +80,19 @@ describe("kept as records are written", () => {
     expect(await sakaPoints()).toBe(inTenths(before + at(sakaGw3.stats, "W")));
   });
 
+  test("S12.1: a match before full time is in neither his card's season points nor Scouting's, and full time moves both together (#4463)", async () => {
+    await refresh(league);
+    const before = (await sakaPoints())!;
+
+    await league.t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: GW3.code, competition: PREMIER_LEAGUE, readAt: Date.now(), minute: 45, records: [sakaGw3] });
+    await runQueued();
+    expect([await sakaPoints(), await cardTotalOf(league, SAKA.code)]).toEqual([before, before]);
+
+    await writeAtFullTime([sakaGw3]);
+    const after = inTenths(before + at(sakaGw3.stats, "W"));
+    expect([await sakaPoints(), await cardTotalOf(league, SAKA.code)]).toEqual([after, after]);
+  });
+
   test("a correction re-prices it: a goal taken away comes off", async () => {
     await writeAtFullTime([sakaGw3]);
     const withGoals = (await sakaPoints())!;

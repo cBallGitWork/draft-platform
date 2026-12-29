@@ -23,6 +23,7 @@ import { ownerOf, placeOf } from "../squads/squadPlace";
 import { FOR_BEING_ON, MINUTES_STAT, statsIfWhole, statValue } from "../stats/matchRecords";
 import { lastPricedSeason, pointsPositionsOf, pricedAtOf, sumAt } from "../stats/seasonPoints";
 import { seasonRowOf } from "../stats/seasonRebuilds";
+import { countedNowhere } from "../stats/matchRecordReads";
 import { playsIn } from "../football/matches/fixtures";
 import { scoredMatches } from "../gameweekScorer/scoredMatches";
 import { NEXT_FIXTURES_SHOWN } from "./cardLimits";
@@ -86,6 +87,9 @@ const playedMatch = v.object({
   override: v.union(v.object({ points: v.number(), reason: v.string() }), v.null()),
   /** His points may still move: the match isn't final, or, from his team's lineup, auto-subs aren't. */
   provisional: v.boolean(),
+  /** The match is before full time: no season total counts it yet, so his card's season figures
+   *  leave it out as Scouting does, while the game log shows it (#2006, #4463). */
+  live: v.boolean(),
 });
 export type PlayedMatch = Infer<typeof playedMatch>;
 
@@ -240,6 +244,7 @@ export async function seasonMatches(ctx: QueryCtx, league: Doc<"leagues">, playe
         ...(counted && total !== null && { forTeam: total }),
         override: override === null ? null : { points: override.points, reason: override.reason },
         provisional,
+        live: await countedNowhere(ctx, fixture.code),
       };
     }),
   );
