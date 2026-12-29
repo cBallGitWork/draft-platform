@@ -69,7 +69,7 @@ export const switchTo = mutation({
 });
 
 /** Makes `leagueId` the league the app opens for `email` until they switch again: `switchTo`'s
- *  write, and taking up an invite's (S13.20). */
+ *  write, taking up an invite's (S13.20) and `keepCurrentLeague`'s. */
 export async function makeCurrent(ctx: MutationCtx, email: string, leagueId: Id<"leagues">): Promise<void> {
   const remembered = await rememberedRow(ctx, email);
   if (!remembered) await ctx.db.insert("lastLeagues", { email, leagueId });
