@@ -41,7 +41,7 @@ import {
   yourSquadWords,
 } from "../../../src/draft/words";
 import { columns } from "../../../src/scouting/words";
-import { flagWords, POSITION_NAMES } from "../../../src/shared/words";
+import { flagWords, POSITION_NAMES, scoredGroupWords } from "../../../src/shared/words";
 import { columnHeadName, sortByLabel } from "../../../src/shared/controls/words";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 import { draftOrder, emptyBoard, liveDraft, waitingDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
@@ -185,6 +185,21 @@ describe("the players list", () => {
     await userEvent.selectOptions(within(await list()).getByLabelText(statsLabel), goals.stat);
     expect(head({ short: goals.shortCode, long: goals.name })).toBeTruthy();
     expect(within(within(screen.getByRole("region", { name: PLAYERS_TITLE })).getByRole("table")).queryByRole("columnheader", { name: columnHeadName(draftColumns.appearances) })).toBeNull();
+  });
+
+  it("leads the stat box with the stats the site's set scores, in its order, and a site's own stat picked shows and sorts the list (S19.5, #910)", async () => {
+    const OWN = { stat: "league:involvements", name: "Involvements", shortCode: "INV" };
+    const [GOALS, ASSISTS] = ["goals_scored", "assists"].map((key) => STAT_CATALOGUE.find((each) => each.stat === key)!);
+    const totals = { [SAKA.code]: { [OWN.stat]: 1.5 }, [PALMER.code]: { [OWN.stat]: 3 } };
+    openDraft({ draft: draftAt(true), figures: FIGURES, scouting: { ownStats: [OWN], scored: [GOALS.stat, OWN.stat, ASSISTS.stat], totals } });
+    const box = within(await list()).getByLabelText(statsLabel);
+    const first = within(box).getAllByRole("group")[0];
+    expect(first.getAttribute("label")).toBe(scoredGroupWords);
+    expect(within(first).getAllByRole("option").map((option) => option.textContent)).toEqual([GOALS.name, OWN.name, ASSISTS.name]);
+
+    await userEvent.selectOptions(box, OWN.stat);
+    expect(head({ short: OWN.shortCode, long: OWN.name })).toBeTruthy();
+    expect((await rowNames()).slice(0, 2)).toEqual([PALMER.name, SAKA.name]);
   });
 });
 

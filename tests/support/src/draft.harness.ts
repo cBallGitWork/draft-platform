@@ -7,7 +7,7 @@ import type { ListedPlayer } from "../../../convex/scouting/playersList";
 import { MINUTE_MS, SECOND_MS } from "../../../convex/shared/time";
 import type { CommissionerChanges, CommissionerView, DraftBoard, DraftChanges, DraftListChanges, DraftLists, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "../../../src/draft/seam";
 import { ARSENAL } from "../convex/footballRows.harness";
-import { fakeScouting } from "./scouting.harness";
+import { fakeScouting, type ScoutingData } from "./scouting.harness";
 import { serverStore } from "./serverStore";
 
 /** Three teams in the draft order, Team 2 the reader's. */
@@ -67,6 +67,9 @@ export type DraftData = {
   inMenu?: boolean;
   loading?: boolean;
   players?: readonly ListedPlayer[];
+  /** The players list's own stats, the stats the site's set scores and the players' season totals,
+   *  as Scouting's fake server holds them (none by default). */
+  scouting?: Pick<ScoutingData, "ownStats" | "scored" | "totals">;
   greyed?: readonly GreyedPlayer[];
   figures?: RoomFigures;
   /** Every man out or doubtful, by his code. */
@@ -98,6 +101,7 @@ export function fakeDraft({
   inMenu = false,
   loading = false,
   players = [],
+  scouting = {},
   greyed = [],
   figures = blankFigures(players),
   flags = new Map(),
@@ -146,7 +150,7 @@ export function fakeDraft({
     serverHolds: held.set,
     useBoard: vi.fn<DraftSeam["useBoard"]>(() => (loading ? undefined : board)),
     useInMenu: vi.fn<DraftSeam["useInMenu"]>(() => inMenu),
-    usePlayersList: fakeScouting({ players }).usePlayersList,
+    usePlayersList: fakeScouting({ players, ...scouting }).usePlayersList,
     useGreyedOut: vi.fn<DraftSeam["useGreyedOut"]>(() => greyed),
     useFigures: vi.fn<DraftSeam["useFigures"]>(() => figures),
     useFlags: vi.fn<DraftSeam["useFlags"]>(() => flags),
