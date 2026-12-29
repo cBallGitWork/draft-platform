@@ -33,9 +33,10 @@ export function savedGapsIn({ savedGaps }: Pick<Doc<"lineups">, "savedGaps">, st
   return kept.length > 0 ? kept : undefined;
 }
 
-/** Who started when the manager last set the row's lineup (schema/lineup.ts `managersEleven`). */
-export const managersElevenOf = ({ managersEleven, starters }: Pick<Doc<"lineups">, "managersEleven" | "starters">): number[] =>
-  managersEleven ?? starters.map(({ playerCode }) => playerCode);
+/** Who started when the manager last set the row's lineup (schema/lineup.ts `managersEleven`): a
+ *  slot he saved empty (`savedGaps`) names nobody of his eleven (#4298). */
+export const managersElevenOf = ({ managersEleven, starters, savedGaps }: Pick<Doc<"lineups">, "managersEleven" | "starters" | "savedGaps">): number[] =>
+  managersEleven ?? starters.map(({ playerCode }) => playerCode).filter((playerCode) => savedGaps?.includes(playerCode) !== true);
 
 /** The shapes a save may stand in though no preset has them: the row's own, and the one a man
  *  coming on left it in before its manager saved over it (schema/lineup.ts `subsShape`; spec/05
