@@ -11,6 +11,8 @@ import { holdPlayers, holdSquad, NEXT, SQUAD_CLUB, STARTERS } from "../../suppor
 import { HULL_SCORER } from "../../support/convex/gameweekScores.harness";
 import { pointsOnCard, scorerFreeLeague, scorerWithNoPosition } from "../../support/convex/matchPage.harness";
 import { CENTRE_BACK, played } from "../../support/convex/positionStarts.harness";
+import { ARSENAL, CHELSEA, SAKA, completeRecord } from "../../support/convex/footballRows.harness";
+import { FIRST_KICKOFF, playedTo, scoutingLeague } from "../../support/convex/scouting.harness";
 
 // The manager's formation a scout's report is written from (spec/19, The report; #1738): the
 // lineup every other screen reads, through lineups.ts, so a slot whose starter has left the squad
@@ -85,4 +87,22 @@ test("once the season is over, the formation is still the newest lineup's", asyn
   const expected = await storedFormationLine();
   vi.advanceTimersByTime((PL_GAMEWEEKS - NEXT + 1) * WEEK_MS);
   expect(await formationLine()).toBe(expected);
+});
+
+// #4447: the brief names each match's gameweek and whether he started, and how many of his club's
+// finished matches in a row he has had no minutes in, so a man dropped weeks ago doesn't read as an
+// ever-present (spec/19 `S19.9`: Form; Job security, will he keep starting).
+test("S19.9: a scout's brief on a man unused since gameweek 2 says he had no minutes in his club's last three", async () => {
+  vi.useRealTimers();
+  const sides = Object.fromEntries([1, 2, 3, 4, 5].map((gameweek) => [gameweek, [ARSENAL.code, CHELSEA.code]])) as Record<number, [number, number]>;
+  const league = await scoutingLeague([SAKA]);
+  await playedTo(league.t, sides, 5, { [SAKA.code]: [1, 2] });
+  const scout = await league.t.run(async (ctx) => {
+    for (const gameweek of [3, 4, 5]) await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, gameweek, {}, { started: false, played: false }));
+    return ctx.db.insert("scouts", { leagueId: league.leagueId, teamId: league.teams[0], playerCode: SAKA.code, sentAt: Date.now(), dueAt: Date.now(), state: "out" });
+  });
+  const brief = await league.t.query(internal.scouting.scoutReports.brief, { scoutId: scout, now: FIRST_KICKOFF + 5 * WEEK_MS });
+  if (brief?.kind !== "brief") throw new Error(`No brief: ${JSON.stringify(brief)}`);
+  expect(brief.prompt).toContain("- GW2 v Chelsea (home): started, 90 minutes");
+  expect(brief.prompt).toContain("No minutes in his club's last 3 finished matches.");
 });
