@@ -236,6 +236,8 @@ export function openApp(path: string, session: Session, setUp: AppSetUp = {}) {
     search: () => history.location.search,
     /** Goes to `to` in the same tab, as a link elsewhere in the app would. */
     go: (to: string) => act(() => history.push(to)),
+    /** The browser's Back. */
+    back: () => act(() => history.back()),
     becomes: (next: Session) => view.rerender(app(next)),
     topBarBecomes: (bar: TopBarState) => view.rerender(app(session, bar)),
   };

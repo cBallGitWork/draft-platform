@@ -76,7 +76,9 @@ async function pageStart(ctx: QueryCtx, email: string, before: Id<"letters"> | u
 
 /** A page of the signed-in person's letters in `leagueId` (`leagueLetters`), or, with none, every
  *  league's (`listedLetters`): the newest, or with `before`, the page under that letter, which
- *  Mail's Older opens (docs/design/approved/mail/). None when signed out. */
+ *  Mail's Older opens (docs/design/approved/mail/). A league's newest page also carries its waiting
+ *  colours letter from beyond it, last, past the page's LETTERS_SHOWN (`withColoursLetter`), so the
+ *  letter Home and Continue name opens there (#4301). None when signed out. */
 export const letters = query({
   args: { leagueId: v.optional(v.id("leagues")), before: v.optional(v.id("letters")) },
   returns: v.array(letterSummary),
@@ -85,13 +87,21 @@ export const letters = query({
     if (email === null) return [];
     const zone = await zoneOf(ctx, email);
     const start = await pageStart(ctx, email, before);
-    const rows = leagueId === undefined ? await listedLetters(ctx, email, start) : await leagueLetters(ctx, email, leagueId, start);
+    const page = leagueId === undefined ? await listedLetters(ctx, email, start) : await leagueLetters(ctx, email, leagueId, start);
+    const rows = leagueId === undefined || start !== null ? page : await withColoursLetter(ctx, email, leagueId, page);
     const standings = await standingsOn(ctx, email, rows);
     const waiting = await waitingOn(ctx, email, rows, standings.deadlines);
     const names = await namesIn(ctx, rows);
     return rows.map((row) => summaryOf(row, zone, waiting, standings, names));
   },
 });
+
+/** `listed`, a league's newest letters, then its colours letter from beyond them while it waits: it
+ *  waits however old it is (#4150), so Home, Continue and Mail's newest page all carry it. */
+async function withColoursLetter(ctx: QueryCtx, email: string, leagueId: Id<"leagues">, listed: Doc<"letters">[]) {
+  const colours = await coloursLetterPast(ctx, email, leagueId, listed);
+  return colours === null ? listed : [...listed, colours];
+}
 
 /** For each league with one of `rows` offering to ask to be commissioner (S01.3), where `email`
  *  stands on asking (`askStanding`): null once it has a commissioner or they no longer manage there. */
@@ -180,9 +190,7 @@ export const latest = query({
     const email = await signedInEmail(ctx);
     if (email === null) return null;
     const listed = await leagueLetters(ctx, email, leagueId);
-    // The colours letter waits however old it is (#4150), so it is read too, though Mail doesn't list it.
-    const colours = await coloursLetterPast(ctx, email, leagueId, listed);
-    const rows = colours === null ? listed : [...listed, colours];
+    const rows = await withColoursLetter(ctx, email, leagueId, listed);
     const zone = await zoneOf(ctx, email);
     const standings = await standingsOn(ctx, email, rows);
     const waiting = await waitingOn(ctx, email, rows, standings.deadlines);

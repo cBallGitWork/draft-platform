@@ -57,6 +57,10 @@ the only way in: the panel has no link of its own, as the top menu has Commissio
 which `1440.png` draws under the team names, so each shows once, in the table panel. The panel
 keeps the two teams, the score, when it starts and Set lineup (`spec/12` S12.65).
 
+29 Dec 2026, Craig, "Yes", on #4290: while the gameweek's points may still move, Your matchup's
+score carries Matchup's "Not final" tag under it, and This gameweek carries it beside its title;
+once final, neither does (`spec/10` S10.25). Nothing else on the board moves.
+
 ## The Calendar tab
 
 `1440-calendar.png`, source `HomeCalendar.dc.html` (#2681): November, Monday first, six weeks, in
