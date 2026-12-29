@@ -213,6 +213,7 @@ test("S07.17: after the admin sets his saves from 2 to 3, the same full-time rea
 
 test("S07.17: a figure the admin sets during the match stores no step back to Sportmonks' at the next live read", async () => {
   await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "saves", value: 3 });
+  const before = await sakaSavesSteps();
 
   await t.mutation(internal.stats.liveStats.upsertLive, {
     fixtureCode: GW1.code,
@@ -222,7 +223,7 @@ test("S07.17: a figure the admin sets during the match stores no step back to Sp
     records: [{ playerCode: SAKA.code, fixtureCode: GW1.code, started: true, played: true, arrived: true, stats: { minutes: 70, goals_scored: 1, winning_goal: 1, saves: 2 } }],
   });
 
-  expect(await sakaSavesSteps()).toEqual([]);
+  expect(await sakaSavesSteps()).toEqual(before);
   const saka = await t.run((ctx) =>
     ctx.db
       .query("playerMatchStats")
@@ -230,4 +231,47 @@ test("S07.17: a figure the admin sets during the match stores no step back to Sp
       .unique(),
   );
   expect(saka?.stats.saves).toBe(3);
+});
+
+/** Saka's saves steps from every stored read, with where each fell. */
+const sakaSavesReads = () =>
+  t.run(async (ctx) =>
+    (await ctx.db.query("thresholdStepReads").collect()).flatMap(({ minute, fullTime, steps }) =>
+      steps.filter(({ playerCode, stat }) => playerCode === SAKA.code && stat === "saves").map(({ from, to }) => ({ minute, fullTime, from, to })),
+    ),
+  );
+
+/** His line as a full-time read sends it: two saves, a step from the none held before it. The read
+ *  puts the match past full time. */
+const SENT_WITH_TWO_SAVES = { minutes: 90, goals_scored: 1, winning_goal: 1, saves: 2 };
+const READS_TWO_SAVES = { minute: null, fullTime: true, from: 0, to: 2 };
+
+test("S10.24: the admin setting his saves from 2 to 3 after full time stores one step at the end of the match, and the same read again adds none", async () => {
+  await sakaRead(SENT_WITH_TWO_SAVES);
+
+  await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "saves", value: 3 });
+  await sakaRead(SENT_WITH_TWO_SAVES);
+
+  expect(await sakaSavesReads()).toEqual([READS_TWO_SAVES, { ...READS_TWO_SAVES, from: 2, to: 3 }]);
+});
+
+test("S10.24: the admin clearing his saves after full time stores the step back to Sportmonks' figure", async () => {
+  await sakaRead(SENT_WITH_TWO_SAVES);
+  const admin = await actingAs(t, ADMIN);
+  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "saves", value: 3 });
+
+  await admin.mutation(clearStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "saves" });
+
+  expect(await sakaSavesReads()).toEqual([READS_TWO_SAVES, { ...READS_TWO_SAVES, from: 2, to: 3 }, { ...READS_TWO_SAVES, from: 3, to: 2 }]);
+});
+
+test("S10.24: the admin setting his saves while the match is played stores the step at the match clock", async () => {
+  const minute = 70;
+  await t.run((ctx) =>
+    ctx.db.insert("matchScores", { fixtureCode: GW1.code, state: "live", homeGoals: 1, awayGoals: 0, minutes: minute, readBy: "live", readAt: NOW, competition: PREMIER_LEAGUE }),
+  );
+
+  await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "saves", value: 3 });
+
+  expect(await sakaSavesReads()).toEqual([{ minute, fullTime: undefined, from: 0, to: 3 }]);
 });

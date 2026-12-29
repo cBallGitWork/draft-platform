@@ -12,7 +12,7 @@ import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { reopenGoal } from "../stats/dubiousGoals";
 import { goalsWithMoves, WINNING_GOAL, winnerOf } from "../football/feed/sportmonksWinningGoal";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
-import { assistTaken, goalMovesOf, handSetFigureOf, handSetOf, heldAssistsOf, movedGoalsOf, moveKeptFeed, sentAssisterOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
+import { assistTaken, goalMovesOf, handSetFigureOf, handSetOf, heldAssistsOf, movedGoalsOf, moveKeptFeed, sentAssisterOf, sportmonksAgrees, storeHandSetSteps, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
 import { asRecord, ASSISTS, GOALS, OWN_GOALS } from "../stats/matchRecords";
 import { isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { writeRecords, writeRows } from "../stats/matchRecordWrites";
@@ -257,11 +257,14 @@ async function moveStat(ctx: MutationCtx, fixtureCode: number, { playerCode, sta
 }
 
 /** His record written with `stats`, his season rows moved where the match is past full time, and the
- *  live scores of each league holding him asked for again: no other team's points move. */
+ *  live scores of each league holding him asked for again: no other team's points move. A point
+ *  movement it makes gets its line as a read's does (`S10.24`). */
 async function writeHisStats(ctx: MutationCtx, row: Doc<"playerMatchStats">, stats: Record<string, number>): Promise<void> {
   const write = { competition: row.competition, records: [{ ...asRecord(row), stats }], held: new Map([[row.playerCode, row]]), state: row.state, byHand: true };
+  const playing = (await statusOf(ctx, row.fixtureCode)) === null;
+  if (inPremierLeague(row)) await storeHandSetSteps(ctx, { fixtureCode: row.fixtureCode, playing, ...write });
   // Still being played, no season row counts its records yet (livePrints.ts).
-  if ((await statusOf(ctx, row.fixtureCode)) === null) await writeRows(ctx, write);
+  if (playing) await writeRows(ctx, write);
   else await writeRecords(ctx, write);
   if (inPremierLeague(row)) await rescoreLiveHolding(ctx, row.playerCode);
 }
