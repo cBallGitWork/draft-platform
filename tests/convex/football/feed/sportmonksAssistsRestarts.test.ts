@@ -8,21 +8,21 @@ import { ASSIST_RULE } from "../../../../convex/football/feed/sportmonksAssistRu
 import { SM_EVENT_TYPE } from "../../../../convex/football/feed/sportmonksIds";
 import { assistMatch, AWAY, GOAL_ID, HOME, only, type Man } from "../../../support/convex/sportmonksAssists.harness";
 
-const SAKA = 10;
-const HAVERTZ = 11;
-const JAMES = 20;
-const BURN = 21;
-const MEN: Man[] = [[SAKA, "Bukayo Saka", HOME], [HAVERTZ, "Kai Havertz", HOME], [JAMES, "Reece James", AWAY], [BURN, "Dan Burn", AWAY]];
+/** Saka scores, Havertz shoots, Reece James is the other side's man and Dan Burn turns one in. */
+const SCORER_ID = 10;
+const SHOOTER = 11;
+const OWN_GOALER = 21;
+const ARSENAL_V_CHELSEA: Man[] = [[SCORER_ID, "Bukayo Saka", HOME], [SHOOTER, "Kai Havertz", HOME], [20, "Reece James", AWAY], [OWN_GOALER, "Dan Burn", AWAY]];
 const TEAMS: [string, string] = ["Arsenal", "Chelsea"];
 const HAVERTZ_SAVED = "Attempt saved. Kai Havertz (Arsenal) right footed shot from outside the box is saved in the centre of the goal.";
 const SAKA_SCORES = "Goal! Arsenal 1, Chelsea 0. Bukayo Saka (Arsenal) right footed shot from very close range.";
 
 /** Havertz's saved shot at 60', `between`, then Saka's goal at 61'. */
 const reboundAfter = (between: string) =>
-  only(assistMatch(MEN, TEAMS, { minute: 61, playerId: SAKA }, [[60, HAVERTZ_SAVED], [60, between], [61, SAKA_SCORES, true]]));
+  only(assistMatch(ARSENAL_V_CHELSEA, TEAMS, { minute: 61, playerId: SCORER_ID }, [[60, HAVERTZ_SAVED], [60, between], [61, SAKA_SCORES, true]]));
 /** The same, the goal turned in by Burn. */
 const ownGoalAfter = (between: string) =>
-  only(assistMatch(MEN, TEAMS, { typeId: SM_EVENT_TYPE.ownGoal, minute: 61, playerId: BURN, teamId: AWAY }, [[60, HAVERTZ_SAVED], [60, between], [61, "Own Goal by Dan Burn (Chelsea), Arsenal 1, Chelsea 0.", true]]));
+  only(assistMatch(ARSENAL_V_CHELSEA, TEAMS, { typeId: SM_EVENT_TYPE.ownGoal, minute: 61, playerId: OWN_GOALER, teamId: AWAY }, [[60, HAVERTZ_SAVED], [60, between], [61, "Own Goal by Dan Burn (Chelsea), Arsenal 1, Chelsea 0.", true]]));
 
 const RESTARTS: [string, string, string][] = [
   ["an offside", "Offside, Arsenal. Martin Odegaard tries a through ball, but Bukayo Saka is caught offside.", "Bukayo Saka from Arsenal is caught offside."],
@@ -49,7 +49,7 @@ describe("S24.4 smallest: a saved shot is no rebound's once play stops and resta
   test("a line that stops nothing, such as his own side's miss, keeps the shooter's assist", () => {
     expect(reboundAfter("Attempt missed. Kai Havertz (Arsenal) left footed shot from the left side of the box is close, but misses to the left.")).toEqual({
       eventId: GOAL_ID,
-      assisterId: HAVERTZ,
+      assisterId: SHOOTER,
       rule: ASSIST_RULE.rebound,
       settled: false,
     });
@@ -59,19 +59,17 @@ describe("S24.4 smallest: a saved shot is no rebound's once play stops and resta
 describe("S24.8 smallest: the scorer's third go goes back to whoever set up his first", () => {
   const HEADER_SAVED = "Attempt saved. Bukayo Saka (Arsenal) header from the centre of the box is saved in the top centre of the goal. Assisted by Kai Havertz with a cross.";
   const SAKA_BLOCKED = "Attempt blocked. Bukayo Saka (Arsenal) right footed shot from the centre of the box is blocked.";
+  const ruledOn = (lines: [number, string][]) => only(assistMatch(ARSENAL_V_CHELSEA, TEAMS, { minute: 61, playerId: SCORER_ID }, [...lines, [61, SAKA_SCORES, true]]));
 
   test("Havertz's cross for Saka's saved header, then Saka blocked, then Saka scores: Havertz's", () => {
-    const read = assistMatch(MEN, TEAMS, { minute: 61, playerId: SAKA }, [[60, HEADER_SAVED], [61, SAKA_BLOCKED], [61, SAKA_SCORES, true]]);
-    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: HAVERTZ, rule: ASSIST_RULE.firstChance, settled: false });
+    expect(ruledOn([[60, HEADER_SAVED], [61, SAKA_BLOCKED]])).toEqual({ eventId: GOAL_ID, assisterId: SHOOTER, rule: ASSIST_RULE.firstChance, settled: false });
   });
 
   test("Havertz's saved shot, then Saka's own two goes, then Saka scores: Havertz's, the first chance his rebound", () => {
-    const read = assistMatch(MEN, TEAMS, { minute: 61, playerId: SAKA }, [[60, HAVERTZ_SAVED], [60, SAKA_BLOCKED], [61, SAKA_BLOCKED], [61, SAKA_SCORES, true]]);
-    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: HAVERTZ, rule: ASSIST_RULE.firstChance, settled: false });
+    expect(ruledOn([[60, HAVERTZ_SAVED], [60, SAKA_BLOCKED], [61, SAKA_BLOCKED]])).toEqual({ eventId: GOAL_ID, assisterId: SHOOTER, rule: ASSIST_RULE.firstChance, settled: false });
   });
 
   test("but a restart between his first chance and his next go ends the walk back", () => {
-    const read = assistMatch(MEN, TEAMS, { minute: 61, playerId: SAKA }, [[60, HEADER_SAVED], [60, "Foul by Reece James (Chelsea)."], [61, SAKA_BLOCKED], [61, SAKA_SCORES, true]]);
-    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.firstChance, settled: false });
+    expect(ruledOn([[60, HEADER_SAVED], [60, "Foul by Reece James (Chelsea)."], [61, SAKA_BLOCKED]])).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.firstChance, settled: false });
   });
 });

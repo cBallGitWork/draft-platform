@@ -4,8 +4,8 @@
 // How it is read was set by the back-test of 28 Nov 2026, on Opta's lines alone (257 of 271 FPL
 // assists, PL gameweeks 1 to 11, run before names were folded with `nameWords`): look back a minute from
 // the goal line for the nearest shot line by the commentary's `order`, the line before the goal on a tie,
-// skipping a shot a later corner, or since #4423 any restart, followed. A scramble posted under its goal gives its last shot, set by
-// the 271 matches played by 26 Dec 2026. Each line is read in Opta's
+// skipping a shot a later corner, or since #4423 any restart, followed. A scramble posted under its
+// goal gives its last shot, set by the 271 matches played by 26 Dec 2026. Each line is read in Opta's
 // words first, then in Sportmonks' loose ones (sportmonksLooseLines.ts).
 
 import { nameWords } from "../../shared/foldedLetters";
