@@ -212,14 +212,14 @@ export const footballTables = {
    *  `S18.2`, #3824), rewritten by each six-hourly read (feed/sportmonksStandings.ts). `season`
    *  is the year it starts. New with #3824, so every field it brought is set. The live tick rewrites
    *  it too while a match of the competition is being played (spec/18 `S18.4`, #3825): `provisional`
-   *  while one of them still is, and `gameweekStart` the club's place as the live gameweek began,
-   *  absent before any live read. */
+   *  while one of them still is, and `gameweekStart` the club's place and points as the live
+   *  gameweek began, absent before any live read (its points absent on one stamped before #4357). */
   clubStandings: defineTable(
     standingRecord.extend({
       competition: v.number(),
       season: v.number(),
       provisional: v.optional(v.boolean()),
-      gameweekStart: v.optional(v.object({ gameweek: v.number(), position: v.number() })),
+      gameweekStart: v.optional(v.object({ gameweek: v.number(), position: v.number(), points: v.optional(v.number()) })),
     }),
   ).index("by_competition_and_season_and_clubId", [
     "competition",

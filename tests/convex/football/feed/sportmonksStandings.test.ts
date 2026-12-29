@@ -100,11 +100,11 @@ test("S18.4: during a match the tick rewrites its competition's table from Sport
     [SM.celtic, 2, 19, 14, 2, 3, 44, 16, 28, 44],
     [SM.hearts, 9, 20, 6, 3, 11, 23, 32, -9, 21],
   ]);
-  const began = (position: number) => ({ gameweek, position });
+  const began = (position: number, points: number) => ({ gameweek, position, points });
   expect(await liveHeld(t)).toEqual([
-    [SM.rangers, 1, 45, true, began(1)],
-    [SM.celtic, 2, 44, true, began(2)],
-    [SM.hearts, 9, 21, true, began(11)],
+    [SM.rangers, 1, 45, true, began(1, 45)],
+    [SM.celtic, 2, 44, true, began(2, 43)],
+    [SM.hearts, 9, 21, true, began(11, 18)],
   ]);
 
   await tickWith(t, sportmonksLiveStandings(), fullTimeRead());
@@ -124,9 +124,9 @@ test("S18.4: each club keeps its place as the gameweek began through every live 
   await tickWith(t, sportmonksLiveStandings());
   await tickWith(t, celticAboveRangers());
   expect(await liveHeld(t)).toEqual([
-    [SM.rangers, 2, 45, true, { gameweek, position: 1 }],
-    [SM.celtic, 1, 44, true, { gameweek, position: 2 }],
-    [SM.hearts, 9, 21, true, { gameweek, position: 11 }],
+    [SM.rangers, 2, 45, true, { gameweek, position: 1, points: 45 }],
+    [SM.celtic, 1, 44, true, { gameweek, position: 2, points: 43 }],
+    [SM.hearts, 9, 21, true, { gameweek, position: 11, points: 18 }],
   ]);
 
   // The match moved to the next gameweek: its first read keeps the table as the last one left it.
@@ -136,9 +136,9 @@ test("S18.4: each club keeps its place as the gameweek began through every live 
   });
   await tickWith(t, sportmonksLiveStandings());
   expect((await liveHeld(t)).map(([clubId, position, , , began]) => [clubId, position, began])).toEqual([
-    [SM.rangers, 1, { gameweek: gameweek + 1, position: 2 }],
-    [SM.celtic, 2, { gameweek: gameweek + 1, position: 1 }],
-    [SM.hearts, 9, { gameweek: gameweek + 1, position: 9 }],
+    [SM.rangers, 1, { gameweek: gameweek + 1, position: 2, points: 45 }],
+    [SM.celtic, 2, { gameweek: gameweek + 1, position: 1, points: 44 }],
+    [SM.hearts, 9, { gameweek: gameweek + 1, position: 9, points: 21 }],
   ]);
 });
 
