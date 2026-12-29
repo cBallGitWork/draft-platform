@@ -12,7 +12,8 @@ import type { HisFlag } from "../shared/words";
 import type { ListedPlayer, PlayersFilters, PlayersSort } from "../scouting/seam";
 import { columns, figureWords, noFigureWords, noneMatchWords, statLabel } from "../scouting/words";
 import { useLastLoaded } from "../shared/useLastLoaded";
-import { useListSort } from "../shared/useListSort";
+import { useKeptView } from "../shared/keptView";
+import { useListSort, type SortAndStat } from "../shared/useListSort";
 import { cellClassOf, ColumnHeads, type ColumnWords } from "../ui/ColumnHeads";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
@@ -75,6 +76,9 @@ const cellClasses = (column: Column) => `${cellClassOf(column === "positions" ||
 const FIND_ID = "draft-players-find";
 const STATS_ID = "draft-players-stats";
 
+/** The list's tab, Find, sort and stat as he left them for a player's card (keptView.tsx). */
+type KeptList = SortAndStat<RoomSortColumn> & { position: LeaguePosition | null; find: string };
+
 /** Why each greyed-out player can't be taken, by his code. */
 export type WhyNot = ReadonlyMap<number, GreyedPlayer["reason"]>;
 
@@ -102,9 +106,12 @@ export function DraftPlayers({
   selected: ListedPlayer | null;
   select: (player: RoomPlayer) => void;
 }) {
-  const [position, setPosition] = useState<LeaguePosition | null>(null);
-  const [find, setFind] = useState("");
-  const { sort, sortBy, stat, show } = useListSort<RoomSortColumn>(OPENING_SORT, FIRST_DESCENDING);
+  // As he left it for a player's card, when he comes Back (#4462).
+  const { kept: left, keep } = useKeptView<KeptList>("draftPlayers");
+  const [position, setPosition] = useState<LeaguePosition | null>(left?.position ?? null);
+  const [find, setFind] = useState(left?.find ?? "");
+  const { sort, sortBy, stat, show } = useListSort<RoomSortColumn>(OPENING_SORT, FIRST_DESCENDING, left);
+  keep({ position, find, sort, stat });
   // While a changed stat loads, the last list stays up.
   const list = useLastLoaded(usePlayersList(leagueId, UNDRAFTED, BY_NAME, stat?.stat ?? null));
   const shown: readonly Column[] = ["positions", "name", "rank", "lastSeasonPoints", ...(stat === null ? OVERVIEW_COLUMNS : (["stat"] as const))];
