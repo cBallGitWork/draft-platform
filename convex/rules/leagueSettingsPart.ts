@@ -71,7 +71,7 @@ export function settingsChanged(from: LeagueRules, to: LeagueRules): { was: Sett
 }
 
 /** The settings that differ between `before` and `after`. */
-export const changedSettings = (before: LeagueSettings, after: LeagueSettings): (keyof LeagueSettings)[] =>
+const changedSettings =(before: LeagueSettings, after: LeagueSettings): (keyof LeagueSettings)[] =>
   (Object.keys(after) as (keyof LeagueSettings)[]).filter((key) => sortedJson(before[key]) !== sortedJson(after[key]));
 
 /** Where the league's draft stands: not started, under way (running or paused), or over. */
@@ -88,7 +88,7 @@ export function draftPartsAt(stage: DraftStage): (keyof LeagueRules)[] {
 }
 
 /** The part of the rules each setting is. */
-export const PART_OF_SETTING: Record<keyof LeagueSettings, keyof LeagueRules> = {
+const PART_OF_SETTING:Record<keyof LeagueSettings, keyof LeagueRules> = {
   format: "format",
   deadline: "deadline",
   doubleGameweek: "doubleGameweek",
@@ -106,7 +106,7 @@ export const PART_OF_SETTING: Record<keyof LeagueSettings, keyof LeagueRules> = 
 
 /** How much of a change counts for this draft (`draftPartsAt`): all of it, some, or none, which
  *  counts from its gameweek alone. */
-export type ForThisDraft = "all" | "some" | "none";
+type ForThisDraft ="all" | "some" | "none";
 
 /** A change's parts that count for this draft, and how much of it they are. */
 export type DraftShare = { which: ForThisDraft; parts: readonly string[] };

@@ -18,9 +18,10 @@ describe("a draft still to come", () => {
     await openedOn("draft", toCome);
     await fill(missedPicksLabel, "1");
 
-    expect(appliesLine("Changes apply to this draft")).toBeTruthy();
+    expect(appliesLine("Changes apply to this draft")).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
     await save();
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved. The new settings apply to this draft, and the league gets a letter about it."));
+    const saved = "Saved. The new settings apply to this draft, and the league gets a letter about it."; // one-home-ok: pins the exact words a manager reads
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(saved));
   });
 
   it("S04.1: a squad change with a draft setting applies to this draft too", async () => {
@@ -29,7 +30,7 @@ describe("a draft still to come", () => {
     await openTab("squad");
     await fill(squadMaximumLabel, "20");
 
-    expect(appliesLine("Changes apply to this draft")).toBeTruthy();
+    expect(appliesLine("Changes apply to this draft")).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
   });
 });
 
@@ -44,11 +45,8 @@ describe("a draft paused", () => {
 
     expect(appliesLine(`Draft settings apply to this draft, the rest from Gameweek ${CHANGES_FROM}`)).toBeTruthy();
     await save();
-    await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe(
-        `Saved. The draft settings apply to this draft, the rest from Gameweek ${CHANGES_FROM}, and the league gets a letter about it.`,
-      ),
-    );
+    const saved = `Saved. The draft settings apply to this draft, the rest from Gameweek ${CHANGES_FROM}, and the league gets a letter about it.`; // one-home-ok: pins the exact words a manager reads
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(saved));
   });
 });
 
@@ -56,7 +54,7 @@ it("S03.11: once the draft is over, a draft setting applies from the gameweek", 
   await openedOn("draft", { draftParts: [] });
   await fill(missedPicksLabel, "1");
 
-  expect(appliesLine(`Changes apply from Gameweek ${CHANGES_FROM}`)).toBeTruthy();
+  expect(appliesLine(`Changes apply from Gameweek ${CHANGES_FROM}`)).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
   await save();
   await waitFor(() => expect(screen.getByRole("status").textContent).toBe(savedWords(CHANGES_FROM)));
 });

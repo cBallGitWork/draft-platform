@@ -35,48 +35,48 @@ const pickSecondsAndFormat = (settings: LeagueSettings): LeagueSettings => ({
 });
 
 describe("S04.30: before the draft starts", () => {
-  test("S04.30: a pick time and a format changed together are told for this draft and from the gameweek", async () => {
+  test("S04.30: a pick time changed with the format counts for the draft now, the format from the gameweek", async () => {
     expect((await read()).draftParts).toEqual(["draft", "squad"]);
     await change(pickSecondsAndFormat);
 
     expect(await lastChange()).toMatchObject({ fromGameweek: NEXT, changed: ["format", "draft"], forDraft: ["draft"] });
     const letter = await lastLetter();
-    expect(letter.subject).toBe(`The league's rules change for this draft and from gameweek ${NEXT}`);
-    expect(letter.body.split("\n")[0]).toMatch(new RegExp(`changed the league's draft settings, for this draft, and its format, from gameweek ${NEXT}\\.$`));
+    expect(letter.subject).toBe(`The league's rules change for this draft and from gameweek ${NEXT}`); // one-home-ok: pins the exact words a manager reads
+    expect(letter.body.split("\n")[0]).toMatch(new RegExp(`changed the league's draft settings, for this draft, and its format, from gameweek ${NEXT}\\.$`)); // one-home-ok: pins the exact words a manager reads
   });
 
-  test("S04.1: a squad change alone is told for this draft", async () => {
+  test("S04.1: a squad change alone counts for the draft now", async () => {
     await change((settings) => ({ ...settings, squadMaximum: settings.squadMaximum! - 1 }));
 
     expect(await lastChange()).toMatchObject({ changed: ["squad"], forDraft: ["squad"] });
-    expect((await lastLetter()).subject).toBe("The league's rules change for this draft");
+    expect((await lastLetter()).subject).toBe("The league's rules change for this draft"); // one-home-ok: pins the exact words a manager reads
   });
 
   test("S03.11: a change the draft doesn't read keeps its gameweek", async () => {
     await change((settings) => ({ ...settings, format: "totalPoints" }));
 
     expect(await lastChange()).not.toHaveProperty("forDraft");
-    expect((await lastLetter()).subject).toBe(`The league's rules change from gameweek ${NEXT}`);
+    expect((await lastLetter()).subject).toBe(`The league's rules change from gameweek ${NEXT}`); // one-home-ok: pins the exact words a manager reads
   });
 });
 
 describe("S04.43: while the draft is paused", () => {
-  test("S04.43: a pick time changed during the pause is told for this draft, a squad change from the gameweek", async () => {
+  test("S04.43: a pick time changed during the pause counts for the draft now, a squad change from the gameweek", async () => {
     await start();
     await pause();
     expect((await read()).draftParts).toEqual(["draft"]);
     await change((settings) => ({ ...settings, squadMaximum: settings.squadMaximum! - 1, draft: { ...settings.draft, pickSeconds: 60 } }));
 
     expect(await lastChange()).toMatchObject({ changed: ["squad", "draft"], forDraft: ["draft"] });
-    expect((await lastLetter()).body.split("\n")[0]).toMatch(new RegExp(`draft settings, for this draft, and its squad limits, from gameweek ${NEXT}\\.$`));
+    expect((await lastLetter()).body.split("\n")[0]).toMatch(new RegExp(`draft settings, for this draft, and its squad limits, from gameweek ${NEXT}\\.$`)); // one-home-ok: pins the exact words a manager reads
   });
 
-  test("S04.30: missed picks changed during the pause are told for this draft", async () => {
+  test("S04.30: missed picks changed during the pause count for the draft now", async () => {
     await start();
     await pause();
     await change((settings) => ({ ...settings, draft: { ...settings.draft, timeoutsBeforeAutoPick: 1 } }));
 
-    expect((await lastLetter()).subject).toBe("The league's rules change for this draft");
+    expect((await lastLetter()).subject).toBe("The league's rules change for this draft"); // one-home-ok: pins the exact words a manager reads
   });
 });
 
@@ -86,7 +86,7 @@ test("S03.11: once the draft is over, a draft setting keeps its gameweek", async
   await change(pickSecondsAndFormat);
 
   expect(await lastChange()).not.toHaveProperty("forDraft");
-  expect((await lastLetter()).subject).toBe(`The league's rules change from gameweek ${NEXT}`);
+  expect((await lastLetter()).subject).toBe(`The league's rules change from gameweek ${NEXT}`); // one-home-ok: pins the exact words a manager reads
 });
 
 test("S04.30: a draft under way reads only its own settings as this draft's", async () => {
