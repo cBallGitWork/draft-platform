@@ -43,11 +43,12 @@ function CompetitionLimits({ held: { competition, name, limits }, seam }: { held
   const saving = useSave();
   // His rows and the live set he started them from; untouched, the rows follow the live set (#4356).
   const [edit, setEdit] = useState<{ from: readonly BookingLimit[]; typed: TypedLimit[] } | null>(null);
-  const typed = edit?.typed ?? limits.map(typedOf);
-  const setTyped = (change: (now: TypedLimit[]) => TypedLimit[]) => setEdit((now) => ({ from: now?.from ?? limits, typed: change(now?.typed ?? limits.map(typedOf)) }));
+  const live = limits.map(typedOf);
+  const typed = edit?.typed ?? live;
+  const setTyped = (change: (now: TypedLimit[]) => TypedLimit[]) => setEdit((now) => ({ from: now?.from ?? limits, typed: change(now?.typed ?? live) }));
   const type = (row: number, column: keyof TypedLimit, value: string) => setTyped((now) => now.map((limit, i) => (i === row ? { ...limit, [column]: value } : limit)));
   const wanted = typed.map(limitOf);
-  const unchanged = JSON.stringify(wanted) === JSON.stringify(limits.map(typedOf).map(limitOf));
+  const unchanged = JSON.stringify(wanted) === JSON.stringify(live.map(limitOf));
   const overtaken = edit !== null && JSON.stringify(edit.from) !== JSON.stringify(limits);
   const send = () => (overtaken ? Promise.resolve(bookingLimitsOvertakenWords) : seam.saveBookingLimits(competition, wanted));
   return (
