@@ -5,7 +5,8 @@ import type { TradePick } from "./seam";
 
 // A half-made offer on Trades' New offer tab is kept while the manager looks at another page
 // (#4178): its team, ticks and note, until it is sent. Held beside the router (ShellApp.tsx), so it
-// lasts as long as the tab is open, and is gone on a reload.
+// lasts as long as the tab is open, and is gone on a reload. One with nothing ticked and no note
+// is not kept, so after Clear a card's or a counter's link starts filled in as it asks (#4302).
 
 /** The New offer tab as the manager left it. */
 export type KeptOffer = {
@@ -26,9 +27,16 @@ export function KeptOffersProvider({ children }: { children: ReactNode }) {
   return <KeptOffers.Provider value={kept}>{children}</KeptOffers.Provider>;
 }
 
+const blank = (offer: KeptOffer) =>
+  offer.gives.length === 0 &&
+  offer.gets.length === 0 &&
+  offer.givePick === null &&
+  offer.getPick === null &&
+  offer.note.trim() === "";
+
 /** The offer kept under `key` (one per league and way in: new, a counter, a card's ask), how to
- *  keep it as it stands, and how to drop it once sent, after which nothing more is kept. Without
- *  the provider nothing is kept. */
+ *  keep it as it stands (a blank one drops what was kept), and how to drop it once sent, after
+ *  which nothing more is kept. Without the provider nothing is kept. */
 export function useKeptOffer(key: string) {
   const kept = useContext(KeptOffers);
   const sent = useRef(false);
@@ -36,7 +44,9 @@ export function useKeptOffer(key: string) {
   return {
     kept: first,
     keep: (offer: KeptOffer) => {
-      if (!sent.current) kept?.set(key, offer);
+      if (sent.current) return;
+      if (blank(offer)) kept?.delete(key);
+      else kept?.set(key, offer);
     },
     drop: () => {
       sent.current = true;
