@@ -323,6 +323,7 @@ describe("the brief in a league that plays no stars or roles (forced: none can b
     stars: [{ area: "Forward", role: "Poacher", stars: 4 }],
     shape: [{ position: "ST", role: "Poacher" }],
     matches: [],
+    missedInARow: null,
     fixtures: [],
   };
   const PLAYED = gameModeOf({ format: "headToHead" });
