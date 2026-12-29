@@ -34,6 +34,7 @@ const traded = ({ code, name, positions, club }: ListedPlayer): TradedPlayer => 
   code,
   name,
   position: positions[0],
+  gone: false,
   club: club.shortName === "MCI" ? { ...club, name: "Manchester City" } : club,
 });
 const squadOf = (teamName: string) => previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === teamName).map(traded);

@@ -138,8 +138,8 @@ describe("the transactions", () => {
     const { players } = await read();
     expect(players).toHaveLength(2);
     expect(players).toEqual(expect.arrayContaining([
-      { code: SAKA, name: "Saka", position: "W", club },
-      { code: RICE, name: "Rice", position: null, club },
+      { code: SAKA, name: "Saka", position: "W", club, gone: false },
+      { code: RICE, name: "Rice", position: null, club, gone: false },
     ]));
   });
 
