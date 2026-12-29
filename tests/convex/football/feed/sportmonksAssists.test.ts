@@ -78,7 +78,7 @@ describe("spec/24's assist rules, one example each", () => {
     });
 
     const scramble = (...under: string[]) =>
-      only(assistMatch([[10, "Kevin Nisbet", HOME], [11, "Findlay Marshall", HOME]], ["Aberdeen", "Dundee"], { minute: 51, playerId: 10 }, [[51, "Goal! Kevin Nisbet scores, making it 2-0.", true], ...under.map((text): [number, string] => [51, text])]));
+      only(assistMatch([[10, "Kevin Nisbet", HOME], [11, "Findlay Marshall", HOME], [20, "Lyall Cameron", AWAY]], ["Aberdeen", "Dundee"], { minute: 51, playerId: 10 }, [[51, "Goal! Kevin Nisbet scores, making it 2-0.", true], ...under.map((text): [number, string] => [51, text])]));
     const HIS_OWN = "Kevin Nisbet takes a right-footed shot, but it hits the post.";
     const HIS_MATES = "Findlay Marshall's left-footed shot is saved.";
     const SCORED = "Kevin Nisbet takes a shot with his head and scores a goal.";
@@ -94,6 +94,16 @@ describe("spec/24's assist rules, one example each", () => {
     test("ends at the goal's own shot, and goes back no further than a corner", () => {
       expect(scramble(HIS_OWN, SCORED, HIS_MATES)).toMatchObject({ assisterId: null, rule: ASSIST_RULE.firstChance });
       expect(scramble(HIS_MATES, "Corner awarded.", HIS_OWN, SCORED)).toMatchObject({ assisterId: null, rule: ASSIST_RULE.firstChance });
+    });
+
+    test.each([
+      ["an offside", "Kevin Nisbet from Aberdeen is caught offside."],
+      ["a foul", "Foul by Lyall Cameron (Dundee)."],
+      ["a free kick", "Kevin Nisbet from Aberdeen earns a free kick."],
+      ["the other side's shot", "Attempt missed. Lyall Cameron (Dundee) right footed shot from outside the box is too high."],
+    ])("S24.4, S24.8: goes back no further than %s under the goal line either (#4501)", (_, stop) => {
+      expect(scramble(HIS_MATES, stop, SCORED)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
+      expect(scramble(HIS_MATES, stop, HIS_OWN, SCORED)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.firstChance, settled: false });
     });
 
     test("wins over a shot from the minute before", () => {
