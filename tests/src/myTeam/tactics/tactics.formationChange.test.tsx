@@ -151,6 +151,17 @@ describe("going back to a formation", () => {
     expect(teamOf(app)).toEqual(before);
   });
 
+  // Keegan's has Player 7's slot as an Attacking 8, which 4-3-3's slot for him offers too (#4297).
+  it("S05.85 S05.90 going back after a classic formation brings back his roles for the next formation too", async () => {
+    const app = await openedPitch(LEAVES_ANOTHER_SIDE);
+    await pickRole("Player 7", "Ball-winner");
+    await pickClassicFormation(KEEGANS.name);
+    expect(savedRoleOf(app, 7)).toBe("attackingEight");
+    await pickFormation("4-4-2");
+    await pickFormation("4-3-3");
+    expect(savedRoleOf(app, 7)).toBe("ballWinner");
+  });
+
   it("S05.90 keeps what he changed on a classic formation, never putting the old team back over it", async () => {
     const app = await openedPitch(LEAVES_ANOTHER_SIDE);
     await userEvent.selectOptions(instructionPicker("defensive"), "getStuckIn");

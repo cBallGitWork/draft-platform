@@ -4,10 +4,13 @@ import { keptOrSwitched, type InstructionPair, type Side } from "../../../convex
 import { switchedWords } from "../../../convex/lineup/instructionsWords";
 import { onClassicFormation } from "./classicFormationLineup";
 import { withInstruction, withRole, type EditedLineup, type MoveRules, sameLineup, type PresetShape, type RatingsOf } from "./lineupEdits";
-import { reshaped } from "./reshape";
+import { reshaped, type RememberedRoles } from "./reshape";
 import type { OpenTactics, TacticsSeam } from "./seam";
 import type { useLineupEdits } from "./useLineupEdits";
 import { useSavedPlans } from "./useSavedPlans";
+
+/** A team left for another formation, with the roles remembered for his men then (`S05.85`). */
+type TeamLeft = { lineup: EditedLineup; remembered: RememberedRoles };
 
 /** What the Tactics toolbar and the formation window pick (spec/05): a preset, a classic formation, a saved
  *  plan, one side's team instruction or a starter's role, each a move on `edits` that puts down the player in hand
@@ -36,11 +39,12 @@ export function useFormationPicks({
   putDown(): void;
 }) {
   const { draft } = edits;
-  /** The team as it stood in each preset left, by name, and the lineup the last formation or saved
-   *  plan picked made (spec/05 `S05.90`): going back to a preset gives its team back while nothing
-   *  else has changed since, as that lineup is still the one on the pitch. */
-  const [visited, setVisited] = useState<{ made: EditedLineup; teams: ReadonlyMap<string, EditedLineup> } | null>(null);
-  const teamsLeft = visited !== null && sameLineup(visited.made, draft) ? visited.teams : new Map<string, EditedLineup>();
+  /** The team as it stood in each preset left, with the roles remembered then, by name, and the
+   *  lineup the last formation or saved plan picked made (spec/05 `S05.90`): going back to a preset
+   *  gives its team and those roles back while nothing else has changed since, as that lineup is
+   *  still the one on the pitch. */
+  const [visited, setVisited] = useState<{ made: EditedLineup; teams: ReadonlyMap<string, TeamLeft> } | null>(null);
+  const teamsLeft = visited !== null && sameLineup(visited.made, draft) ? visited.teams : new Map<string, TeamLeft>();
   /** The role last picked for each man while Tactics is open, which a change of formation gives him
    *  back where his slot offers it again (spec/05 `S05.85`), kept with each move so Undo puts it back
    *  as it stood before the move it takes back. A classic formation or a saved plan brings its own
@@ -65,14 +69,17 @@ export function useFormationPicks({
   };
   /** The teams left so far, and the one on the pitch as its preset's when another formation is
    *  picked over it (`S05.90`): a preset, a classic formation or a saved plan. */
-  const withTeamLeft = (into: string) => (inUse === null || inUse === into ? teamsLeft : new Map(teamsLeft).set(inUse, draft));
+  const withTeamLeft = (into: string) => (inUse === null || inUse === into ? teamsLeft : new Map(teamsLeft).set(inUse, { lineup: draft, remembered }));
   /** The lineup a preset picked leaves: the team he had in it (`S05.90`), else the pitch reshaped. */
-  const lineupIn = (preset: PresetShape) => teamsLeft.get(preset.name) ?? reshaped(draft, preset.cells, rules, ratingsOf, remembered);
-  /** A preset picked reshapes the pitch, keeping the players (spec/05; Craig, 26 Oct 2026). The one
+  const lineupIn = (preset: PresetShape) => teamsLeft.get(preset.name)?.lineup ?? reshaped(draft, preset.cells, rules, ratingsOf, remembered);
+  /** A preset picked reshapes the pitch, keeping the players (spec/05; Craig, 26 Oct 2026), or gives
+   *  back the team he had in it with the roles remembered then, as Undo does (#4297). The one
    *  already in use changes nothing. */
   const pickPreset = (name: string) => {
     const preset = tactics.presets.find((each) => each.name === name);
     if (preset === undefined) return;
+    const left = teamsLeft.get(name);
+    if (left !== undefined) remember(left.remembered);
     setVisited({ made: reshapeTo(preset, lineupIn(preset)), teams: withTeamLeft(name) });
   };
   /** A classic formation picked sets its shape, every slot's role and its instructions (spec/05;
