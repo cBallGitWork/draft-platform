@@ -72,8 +72,12 @@ const TRADED = {
 /** The preview league plays head-to-head. */
 const mode = gameModeOf({ format: "headToHead" });
 const form = formOf(mode, previewTeamNames, schedule, scores);
-/** The same scores, as the head-to-heads read them. */
-const sides = new Map([...scores].map(([gameweek, teams]) => [gameweek, new Map([...teams].map(([team, points]) => [team, { points, provisional: provisional.includes(team) }]))]));
+/** The same scores, as the head-to-heads read them: only the latest gameweek's may still move, as
+ *  the table preview's (drawnTable.ts). */
+const latest = Math.max(...scores.keys());
+const sides = new Map(
+  [...scores].map(([gameweek, teams]) => [gameweek, new Map([...teams].map(([team, points]) => [team, { points, provisional: gameweek === latest && provisional.includes(team) }]))]),
+);
 const current = thisGameweekOf(schedule, deadlineOf, Date.now())!;
 const deadline = deadlineOf(current.gameweek);
 const following = schedule.find(({ gameweek }) => gameweek > current.gameweek);
