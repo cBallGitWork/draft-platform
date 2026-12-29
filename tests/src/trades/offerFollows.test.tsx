@@ -63,4 +63,26 @@ describe("Continue to an offer, pressed on Trades", () => {
     await userEvent.click(screen.getByRole("button", { name: "Rovers" }));
     expect(await panel(yourOfferToTitle("Rovers"))).toBeTruthy();
   });
+
+  it("S12.21: opens the offer it names again when pressed once more, after another was picked (#4304)", async () => {
+    const toYou = screenOffer();
+    const mine = screenOffer({
+      offerId: "offer-2" as Id<"tradeOffers">,
+      fromTeamId: MY_TEAM,
+      fromTeamName: "Team 1",
+      toTeamId: THEIR_TEAM,
+      toTeamName: "Rovers",
+    });
+    const { to, search } = offerLink(toYou.offerId);
+    const app = openApp(`${TRADES_PATH}?offer=${toYou.offerId}`, manager, {
+      trades: { view: { ...quietTrades, offers: [toYou, mine] } },
+      topBar: { unreadMail: 0, next: { path: to, search, job: "Team 2's offer", place: "Trades" } },
+    });
+    expect(await panel(offerToYouTitle("Team 2"))).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Rovers" }));
+    expect(await panel(yourOfferToTitle("Rovers"))).toBeTruthy();
+    expect(app.search()).toBe(`?offer=${mine.offerId}`);
+    await userEvent.click(within(screen.getByRole("banner")).getByRole("link", { name: /Team 2's offer/ }));
+    expect(await panel(offerToYouTitle("Team 2"))).toBeTruthy();
+  });
 });
