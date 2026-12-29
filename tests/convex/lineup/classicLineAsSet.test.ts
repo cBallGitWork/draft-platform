@@ -57,7 +57,7 @@ describe("S22.11 S22.6 a bench man a run moved off DEF, with three DEF starting,
     expect(await annSaves(FOUR_FOUR_TWO)).toBe(NEXT);
   };
 
-  test("S22.11 S05.79 a defender dropped brings on the DEF behind him on the bench, never the man moved off DEF", async () => {
+  test("S22.11 S05.79 a defender dropped brings on the next man in bench order, a DEF, never the man moved off DEF", async () => {
     await setUp("DEF");
     await (await squadMoves(t, leagueId, COMMISSIONER)).release(DROPPED_DEFENDER);
     const starters = await startersOf(NEXT);
@@ -102,7 +102,9 @@ describe.each(changes)("S22.6 S22.24 S06.7 the only FWD, %s, left in place", (_,
     expect(await annSaves(REVERSED_BENCH)).toBe(NEXT);
   });
 
-  test("S22.6 S06.7 never makes the eleven illegal at the deadline: the same eleven stands and no letter goes out", async () => {
+  test("S22.6 S06.7 never makes the eleven illegal at the deadline: the same eleven stands, an out midfielder left to the auto-subs, and no letter goes out", async () => {
+    // Out, so a lineup the deadline took as illegal would be picked again without him.
+    await availabilityIs(t, inArea("midfield")[0], "out");
     const lettersBefore = await lettersTo(t, ANN);
     await deadlinePasses();
     expect(await startersOf(NEXT)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => playerCode));
