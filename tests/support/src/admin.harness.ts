@@ -165,6 +165,7 @@ export function fakeAdmin({
     giveGoalBack: vi.fn<AdminSeam["giveGoalBack"]>(async () => null),
     tickWinningGoal: vi.fn<AdminSeam["tickWinningGoal"]>(async () => null),
     moveMatch: vi.fn<AdminSeam["moveMatch"]>(async () => ({ warnings: [] })),
+    moveLocks: vi.fn<AdminSeam["moveLocks"]>(async () => ({ leagues: [] })),
     useTestModeOn: vi.fn<AdminSeam["useTestModeOn"]>(() => testMode),
     setDeadline: vi.fn<AdminSeam["setDeadline"]>(async () => null),
     /** Moves gameweek 14 on to its deadline, unless a test says otherwise. */

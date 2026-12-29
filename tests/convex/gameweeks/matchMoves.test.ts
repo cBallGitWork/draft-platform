@@ -235,6 +235,20 @@ test("S07.9 a deadline the move made pass before it really came is taken back on
   expect(await pendingJobs(t, internal.gameweeks.deadlineRecorder.recordDueDeadlines)).toEqual([expect.objectContaining({ scheduledTime: deadlineBefore(startOf(15)) })]);
 });
 
+const moveLocks = async (fixtureCode: number, gameweek: number | null) =>
+  (await asAdmin(t)).query(api.gameweeks.matchMoves.moveLocks, { fixtureCode, gameweek });
+
+test("S07.9 he is told first which leagues a move would lock at once, and none for a move whose deadline is still to come", async () => {
+  await adminCreatesLeague(t);
+  vi.setSystemTime(startOf(14) + HOUR_MS);
+
+  expect(await moveLocks(141, 15)).toEqual({ leagues: [LEAGUE_NAME] });
+  expect(await moveLocks(151, 16)).toEqual({ leagues: [] });
+  // Moving it back into a gameweek already begun locks nothing new.
+  await move(141, 15);
+  expect(await moveLocks(141, null)).toEqual({ leagues: [] });
+});
+
 test("S05.25 undoing a move keeps a deadline that has passed at its own time: the match taken out of 14 leaves 14 begun", async () => {
   const leagueId = await adminCreatesLeague(t);
   vi.setSystemTime(startOf(14) - DAY_MS);

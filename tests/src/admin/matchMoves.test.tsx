@@ -9,6 +9,9 @@ import {
   moreMovesWords,
   movedFromWords,
   moveLogTitle,
+  moveLocksNo,
+  moveLocksQuestion,
+  moveLocksYes,
   moveLogWords,
   moveToLabel,
   moveWords,
@@ -82,6 +85,32 @@ describe("moving a match", () => {
     expect((await panelOf(ARSENAL_SPURS)).queryByRole("button", { name: undoMoveWords })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: pickMatchLabel(CHELSEA_FULHAM.match) }));
     await userEvent.click((await panelOf(CHELSEA_FULHAM)).getByRole("button", { name: undoMoveWords }));
+    expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(CHELSEA_FULHAM.fixtureCode, null);
+  });
+
+  it("S07.9 asks first before a move that would lock a gameweek at once, and moves nothing when he leaves it", async () => {
+    const app = openMatches({ gameweekMatches: [ARSENAL_SPURS] });
+    app.admin.moveLocks.mockResolvedValue({ leagues: ["Pro League"] });
+    const panel = await moveTo(ARSENAL_SPURS, 15);
+
+    expect(app.admin.moveLocks).toHaveBeenLastCalledWith(ARSENAL_SPURS.fixtureCode, 15);
+    expect(await panel.findByText(moveLocksQuestion(15, ["Pro League"]))).toBeTruthy();
+    await userEvent.click(panel.getByRole("button", { name: moveLocksNo }));
+    expect(app.admin.moveMatch).not.toHaveBeenCalled();
+
+    await userEvent.click(panel.getByRole("button", { name: moveWords }));
+    await userEvent.click(await panel.findByRole("button", { name: moveLocksYes }));
+    expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(ARSENAL_SPURS.fixtureCode, 15);
+  });
+
+  it("S07.9 asks first before undoing a move that would lock the gameweek it goes back to", async () => {
+    const app = openMatches({ gameweekMatches: [CHELSEA_FULHAM] });
+    app.admin.moveLocks.mockResolvedValue({ leagues: ["Pro League"] });
+    const panel = await panelOf(CHELSEA_FULHAM);
+    await userEvent.click(panel.getByRole("button", { name: undoMoveWords }));
+
+    expect(await panel.findByText(moveLocksQuestion(13, ["Pro League"]))).toBeTruthy();
+    await userEvent.click(panel.getByRole("button", { name: moveLocksYes }));
     expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(CHELSEA_FULHAM.fixtureCode, null);
   });
 
