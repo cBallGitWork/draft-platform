@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
-import { firstRunTaking, mayFallInLock } from "../../../convex/waivers/runsAhead";
+import { cardActionAt, firstRunTaking, mayFallInLock } from "../../../convex/waivers/runsAhead";
+import type { HeldCardAction } from "../../../convex/waivers/waivers";
+import { GAMEWEEK_12_CLOCK, WEDNESDAY_NOON } from "../../support/src/waiverClock.harness";
 
 // The waiver lock's forecast of a run (#1198, spec/08), pure: whether a run may fall in a
 // gameweek's lock, and the run that can first take a player on waivers.
@@ -62,5 +64,28 @@ describe("the run that can first take a player on waivers (#1467)", () => {
 
   test("none with no run times", () => {
     expect(firstRunTaking([], deadlines, null, at(12, 12), at(11, 9))).toBeNull();
+  });
+});
+
+describe("S08.14: the card's drop, bid or signing is shut in the lock (#4511)", () => {
+  // Gameweek 12's deadline is Thursday at 10:00; its last match is at full time once it is no
+  // longer under way on the clock.
+  const DEADLINE = Date.UTC(2027, 0, 14, 10, 0);
+  const actions: HeldCardAction[] = [
+    { kind: "drop" },
+    { kind: "pickUp", squad: [], full: false },
+    { kind: "claim", claimableFrom: 0, squad: [], full: false, won: null, bids: [] },
+  ];
+  const actionAt = (action: HeldCardAction, underWay: number[], now: number) => cardActionAt(action, { ...GAMEWEEK_12_CLOCK, underWay }, now);
+
+  test.each(actions)("a $kind is shut from the deadline while the gameweek is under way", (action) => {
+    expect(actionAt(action, [12], DEADLINE)).toMatchObject({ shut: true });
+    expect(actionAt(action, [12], DEADLINE + 30 * HOUR_MS)).toMatchObject({ shut: true });
+  });
+
+  test.each(actions)("a $kind is open before the deadline, and once the last match is over", (action) => {
+    expect(actionAt(action, [12], WEDNESDAY_NOON)).toMatchObject({ shut: false });
+    expect(actionAt(action, [12], DEADLINE - 1)).toMatchObject({ shut: false });
+    expect(actionAt(action, [], DEADLINE + DAY_MS)).toMatchObject({ shut: false });
   });
 });

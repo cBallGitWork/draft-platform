@@ -129,6 +129,8 @@ export const pickUpWords = "Sign";
 export { undraftedHeldWords } from "../../convex/waivers/undraftedWords";
 /** There too, once bids on him have closed and until they settle (S08.39). */
 export { bidsClosedWords } from "../../convex/waivers/bidsClosedWords";
+/** Where Bid, Sign or Drop would be, from the deadline until the gameweek's last match is over (spec/08). */
+export { bidsLockedWords, dropLockedWords, signLockedWords } from "../../convex/waivers/waiverLockWords";
 /** With a bid or a signing, who he names to go (spec/08). */
 export const whoGoesLabel = "Drop";
 export { chooseDropWords, dropNobodyWords } from "../shared/words";

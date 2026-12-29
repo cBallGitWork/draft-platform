@@ -23,6 +23,7 @@ import { bidsClosedAt, firstRunsAt, type RunAhead } from "./runsAhead";
 import { claimedName, claimsOf, leagueClaims, unheldClaimWords } from "./claimRows";
 import { undraftedHeldWords } from "./undraftedWords";
 import { outOfLockFor, waiversOpenFor } from "./waiverLock";
+import { bidsLockedWords } from "./waiverLockWords";
 import { CLAIMS_PER_TEAM_MOST } from "./waiverLimits";
 import { waiverClockOf } from "./waiverClock";
 import { dropRefusals } from "./waivers";
@@ -36,7 +37,7 @@ import { dropRefusals } from "./waivers";
 
 export const claimRefusals = {
   notDrafted: dropRefusals.notDrafted,
-  locked: "Bids are closed from the deadline until the gameweek's last match is over.",
+  locked: bidsLockedWords,
   notOnWaivers: (name: string) => `${name} isn't up for bids.`,
   closed: bidsClosedWords,
   playerGone: squadRefusals.playerGone,
