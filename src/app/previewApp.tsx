@@ -21,7 +21,7 @@ import { previewScoringFor } from "../scoring/preview";
 import { previewPlayerCard } from "../playerCard/preview";
 import { previewCompetition } from "../competition/preview";
 import { previewScouting } from "../scouting/preview";
-import { previewBeside } from "./previewScoutingBeside";
+import { previewBeside, previewClubSquad } from "./previewScoutingBeside";
 import { ShellApp } from "./ShellApp";
 import { previewSquads } from "../squads/preview";
 import { previewTable } from "../table/preview";
@@ -49,7 +49,7 @@ export function previewApp(): ReactNode | null {
       home={previewHome}
       myTeam={previewMyTeam}
       matchup={previewMatchup}
-      competition={previewCompetition}
+      competition={{ ...previewCompetition, useClubSquad: previewClubSquad }}
       admin={previewAdmin}
       feedback={previewFeedback}
       patches={previewPatches}
