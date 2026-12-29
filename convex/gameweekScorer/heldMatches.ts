@@ -6,8 +6,7 @@ import { gameweekFixtures, isPostponedFixture, seasonFixtures } from "../footbal
 import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { readOnce } from "../shared/readOnce";
 import type { PlayerCode } from "../football/clubs/players";
-import { isAbandoned, MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
-import { handSetOf } from "../stats/handSetStats";
+import { handSetOf, isAbandoned, MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 import { MINUTES_STAT } from "../stats/matchRecords";
 
 // The gameweek's matches as held, for the scorer (teamGameweek.ts) and the screens that read them:
