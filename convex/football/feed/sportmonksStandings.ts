@@ -111,7 +111,7 @@ export async function writeLiveTable(
 
 /** The live tick's table for a competition with matches on (`S18.4`: "Live during matches,
  *  provisional until they are final"): provisional while one of `fixtureCodes` is still being
- *  played. The first read of a later `gameweek` keeps each club's place as it stood before it, so
+ *  played. The first read of a later `gameweek` keeps each club's place and points as they stood before it, so
  *  the table can show how many places it has moved since the gameweek began; an earlier
  *  gameweek's match played late keeps the live one's. */
 export const writeLiveStandings = internalMutation({
@@ -128,7 +128,7 @@ export const writeLiveStandings = internalMutation({
     for (const fixtureCode of fixtureCodes) provisional ||= await stillPlaying(ctx, fixtureCode);
     return writeTable(ctx, competition, season, rows, (held) => {
       const begins = gameweek !== null && held !== null && (held.gameweekStart?.gameweek ?? -Infinity) < gameweek;
-      return { provisional, ...(begins && { gameweekStart: { gameweek, position: held.position } }) };
+      return { provisional, ...(begins && { gameweekStart: { gameweek, position: held.position, points: held.points } }) };
     });
   },
 });
