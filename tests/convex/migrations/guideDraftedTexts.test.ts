@@ -60,13 +60,63 @@ test("S23.12: Roles gains its line on the league's Rules, and Stat points sends 
   expect(lastLine(await read(STAT_POINTS_WORDS))).toBe("The Table page's [Scoring] tab shows which stats count in your league and what each is worth.");
 });
 
+/** The first paragraph of an entry, as a manager opens it. */
+const firstLine = (text: string | null | undefined) => text?.split("\n\n")[0];
+
+/** The words an entry was first drafted with. */
+function firstDraftOf(title: string) {
+  const was = DRAFTED_BEFORE.find((each) => each.title === title)?.was[0];
+  if (was === undefined) throw new Error(`No old text for ${title}`);
+  return was;
+}
+
+test("S04.2, S08.7: a held Trades entry, still saying any mix of players and picks, says one pick for one pick before the draft and players after it", async () => {
+  await load();
+  await write("Trades and trade review", firstDraftOf("Trades and trade review"));
+
+  await migrate();
+
+  expect(firstLine(await read("Trades and trade review"))).toBe(
+    "Before your draft starts, you can trade one pick for one pick, and nothing else. Once the draft is over, you trade players for players. The other team can accept, turn it down or send a counter-offer.",
+  );
+});
+
+test("S23.12: a held Leaders entry, still promising a period, says it ranks the league's teams by season total and sends managers to the Players tab", async () => {
+  await load();
+  await write("Leaders", firstDraftOf("Leaders"));
+
+  await migrate();
+
+  expect(await read("Leaders")).toBe(
+    "Leaders ranks your league's teams by their season total in the stat you pick. To see how players have done lately, use the Players tab and pick a Period.",
+  );
+});
+
+test("S14.39: a held Scoring changes entry, still saying any change gets seven days' notice, says a fix applies at once to the gameweek under way", async () => {
+  await load();
+  await write("Scoring changes", firstDraftOf("Scoring changes"));
+
+  await migrate();
+
+  expect(firstLine(await read("Scoring changes"))).toBe(
+    "A change to the site's scoring is announced seven days before it starts, saying what changes and why. A mistake in a value is fixed at once instead. The fix counts for the whole gameweek under way, including matches already played. Gameweeks already finished stay as they were.",
+  );
+});
+
 test("S23.12: the admin's own words stay, even one word off the old draft, and the other entries still change", async () => {
   await load();
   for (const { title, was } of DRAFTED_BEFORE) await write(title, was[0]);
   const own = `${await read("Roles")} Ask Craig.`;
   await write("Roles", own);
 
-  expect(await did()).toEqual({ "Table tie-breaks": "changed", Roles: "left as the admin wrote it", [STAT_POINTS_WORDS]: "changed" });
+  expect(await did()).toEqual({
+    "Table tie-breaks": "changed",
+    Roles: "left as the admin wrote it",
+    [STAT_POINTS_WORDS]: "changed",
+    "Trades and trade review": "changed",
+    Leaders: "changed",
+    "Scoring changes": "changed",
+  });
   expect(await read("Roles")).toBe(own);
 });
 
@@ -76,6 +126,13 @@ test("S23.12: a Guide loaded with today's words is left alone, and an entry it d
 
   await load();
   await write(STAT_POINTS_WORDS, "Craig's words.", "Points");
-  expect(await did()).toEqual({ "Table tie-breaks": "up to date already", Roles: "up to date already", [STAT_POINTS_WORDS]: "no entry with this title" });
+  expect(await did()).toEqual({
+    "Table tie-breaks": "up to date already",
+    Roles: "up to date already",
+    [STAT_POINTS_WORDS]: "no entry with this title",
+    "Trades and trade review": "up to date already",
+    Leaders: "up to date already",
+    "Scoring changes": "up to date already",
+  });
   expect(await read("Points")).toBe("Craig's words.");
 });
