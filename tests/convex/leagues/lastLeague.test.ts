@@ -5,16 +5,18 @@ import { switchableLeagues } from "../../../convex/leagues/lastLeague";
 import { LEAGUES_SHOWN } from "../../../convex/leagues/leagueLimits";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { ADMIN, accountOf, actingAs, CO_COMMISSIONER, COMMISSIONER, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB } from "../../support/convex/leagues.harness";
-import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
+import { fakeResend, signInDeployment, type SentEmail } from "../../support/convex/signIn.harness";
+import { invite, openLastLinkTo } from "../../support/convex/joining.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
 // The league switcher (#76, spec/13, Several leagues): which league signIn/account:signedInAs says the
 // app is in, and switching to another.
 
 let t: TestConvex;
+let sent: SentEmail[];
 beforeEach(async () => {
   t = await signInDeployment();
-  fakeResend();
+  sent = fakeResend();
 });
 
 const currentLeagueOf = async (email: string) => (await accountOf(t, email)).currentLeagueId;
@@ -71,6 +73,16 @@ test("#4349 S01.11 spec/13 Several leagues: a manager handed the running of a se
   await (await actingAs(t, BOB)).mutation(api.leagues.leagues.handOnSetUp, { leagueId: sunday, email: ANN });
   expect((await accountOf(t, ANN)).leagues.find((league) => league.leagueId === sunday)?.roles).toEqual(["setting-up"]);
   expect(await currentLeagueOf(ANN)).toBe(rovers);
+});
+
+test("S13.20: a manager who takes up an invite to another league is in that league next, not the one they used last", async () => {
+  const { rovers, albion } = await annInRoversOnly();
+  await switchTo(ANN, rovers);
+
+  await invite(t, albion, ANN);
+  await openLastLinkTo(t, sent, ANN);
+
+  expect(await currentLeagueOf(ANN)).toBe(albion);
 });
 
 test("#76 Done: a manager who switches leagues opens the one they switched to on their next sign-in, on another device", async () => {

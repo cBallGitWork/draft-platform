@@ -13,6 +13,7 @@ import { bylineNow } from "../shared/displayNames";
 import { askForLink } from "../signIn/signInLinks";
 import { signInReply } from "../signIn/signInReplies";
 import { leagueOpens } from "../leagues/leagueOpens";
+import { makeCurrent } from "../leagues/lastLeague";
 import { checkCanJoin, putOnTeam } from "../leagues/teams";
 import { hasEnded, liveInvitesTo } from "./liveInvites";
 import { draftHasStarted } from "../draft/draftRow";
@@ -211,7 +212,8 @@ export async function joinByInvites(ctx: MutationCtx, email: string): Promise<vo
   }
 }
 
-/** One live invite taken up by `email`: they join its team, or it ends saying why they couldn't. */
+/** One live invite taken up by `email`: they join its team, and its league is the one the app
+ *  opens (S13.20), or it ends saying why they couldn't. */
 export const takeUp = internalMutation({
   args: { inviteId: v.id("invites"), email: v.string() },
   returns: v.null(),
@@ -230,6 +232,8 @@ export const takeUp = internalMutation({
       return null;
     }
     await ctx.db.patch("invites", inviteId, { joined });
+    // The site opens on the league the invite is for (S13.20).
+    await makeCurrent(ctx, email, invite.leagueId);
     await recordEvent(ctx, invite.leagueId, email, { kind: "joinedByInvite", email, ...joined, invitedBy: invite.invitedBy });
     return null;
   },

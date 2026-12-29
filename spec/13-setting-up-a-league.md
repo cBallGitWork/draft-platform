@@ -80,6 +80,10 @@ comes to exist, fills, changes and ends.
 - Joining mid-season: "teams probably cant join mid season (unless its a league with splits
   etc.)" (Craig, 22 Oct 2026). A played gameweek's fixtures never change because a team joined;
   leagues with splits are to grill (`docs/to-grill.md`).
+- Taking up an invite makes its league the current one, as pressing a league on Your leagues does
+  (`S13.10`), so the site opens there; joining any other way leaves the current league as it was
+  (Craig, 29 Dec 2026, on #4388: "Yes, build them all", to "I'd open the league the invite is
+  for"). `S13.20`
 - Invites past the email service's daily limit (100 a day for now) wait for the next day, and the
   commissioner is told.
 
