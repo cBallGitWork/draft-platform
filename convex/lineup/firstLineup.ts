@@ -103,16 +103,19 @@ export function keptOnBenchOf(held: FirstLineup, pickOrder: readonly number[], p
   );
 }
 
-/** The slot a draft pick takes in a lineup its manager has saved (spec/05 `S05.49`; #4401): the
- *  deepest open one of his own position, else the deepest he plays (`S05.89`), of any of `shapes`
- *  the `starters` still stand in, so nobody the manager placed moves; null for none, when he goes
- *  on the bench. */
+/** The slot a draft pick takes in a lineup its manager has saved (spec/05 `S05.49`; #4401, #4495):
+ *  in the first of `shapes`, in order, that the `starters` still stand in and that has a slot open
+ *  he plays, the deepest of his own position there, else the deepest he plays (`S05.89`), so
+ *  nobody the manager placed moves and one striker never locks the team into the one shape with a
+ *  wide striker's slot; null for none, when he goes on the bench. */
 export function openSlotFor(positions: readonly Position[], starters: readonly Cell[], shapes: readonly (readonly Cell[])[]): Cell | null {
-  const standing = shapes.filter((shape) => withinShape(starters, shape));
-  const open = ALL_CELLS.filter(
-    (cell) => !starters.some((starter) => sameCell(starter, cell)) && standing.some((shape) => shape.some((each) => sameCell(each, cell))),
-  );
-  return open.find((cell) => playsOwnPosition(positions, cell)) ?? open.find((cell) => playsCell(positions, cell)) ?? null;
+  for (const shape of shapes) {
+    if (!withinShape(starters, shape)) continue;
+    const open = ALL_CELLS.filter((cell) => !starters.some((starter) => sameCell(starter, cell)) && shape.some((each) => sameCell(each, cell)));
+    const cell = open.find((each) => playsOwnPosition(positions, each)) ?? open.find((each) => playsCell(positions, each));
+    if (cell !== undefined) return cell;
+  }
+  return null;
 }
 
 /** The picks placed in turn, each into the deepest open cell that still lets the later picks fill
