@@ -9,6 +9,7 @@ import { starsLookupIn } from "../stars/playerStars";
 import type { RoleStars } from "./starsShape";
 import { firstSubFor, holdsPositionIn } from "../lineup/autoSubs";
 import { namedCodes, reconciled, stillKept, type Lineup, type PlayerPositions, type RulesInMode } from "../lineup/lineup";
+import { withLinesSet } from "../lineup/standing";
 import { lineupPlayersIn } from "./lineupPlayers";
 import { managersElevenOf, rowInForce, savedGapsIn, writeRowFor } from "../lineup/lineupRows";
 import { pickFirstLineupAgain } from "../lineup/lineups";
@@ -149,6 +150,7 @@ async function lineupAfterArrivals(
   const kept = stillKept(row, lineup.starters);
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, row, () => ({
     ...lineup,
+    starters: withLinesSet(lineup.starters, mode),
     classic: row.classic,
     instructions: row.instructions,
     keptOutOfPosition: kept.length > 0 ? kept : undefined,

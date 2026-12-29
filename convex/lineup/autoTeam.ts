@@ -18,7 +18,7 @@ import { closeOffersOfTeam } from "../trades/tradeClose";
 import { draftIsLive } from "../draft/draftRow";
 import type { RoleStars } from "../shared/starsShape";
 import { autoSubs, type GameweekPlay } from "./autoSubs";
-import { standingProblems } from "./standing";
+import { standingProblems, withLinesSet } from "./standing";
 import { firstLineup, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "./firstLineup";
 import { namedCodes, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
 import { gapFillable, onlyEmptySlots } from "./emptySlots";
@@ -92,11 +92,12 @@ function problemsAsSaved(held: Pick<HeldLineup, "starters" | "bench" | "vacated"
 }
 
 /** A starter auto-subs placed: every cell they hand back is on the pitch (lineupProblems refused
- *  any other before a sub). */
-const onThePitch = ({ playerCode, area, lane, role }: Placement) => ({
+ *  any other before a sub). One left in place keeps the line he was set on (`S22.6`). */
+const onThePitch = ({ playerCode, area, lane, role, line }: Placement) => ({
   playerCode,
   ...heldCell({ area, lane }),
   ...(role === undefined ? {} : { role }),
+  ...(line === undefined ? {} : { line }),
 });
 
 /** Whether two lineups field the same starters in the same cells and roles, and the same bench. */
@@ -206,7 +207,7 @@ async function runTeam(
   // Who left stays named in the slot he left, as in a lineup his manager saved, so the next deadline
   // knows it for his: lineups.ts leaves him out of the lineup as it reads the row.
   if (lineup !== null) {
-    await storeAutoTeamLineup(ctx, league._id, team._id, gameweek, { starters: [...lineup.starters, ...lineup.vacated], bench: lineup.bench });
+    await storeAutoTeamLineup(ctx, league._id, team._id, gameweek, { starters: [...withLinesSet(lineup.starters, lineupMode), ...lineup.vacated], bench: lineup.bench });
   }
   if (fixedLetter) await fileLetter(ctx, league, "lineup", readers, autoTeamLetters.fixed(team.name, gameweek));
   if (ends) {

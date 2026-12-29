@@ -1,8 +1,8 @@
 // Whether a lineup may stand for auto-subs (autoSubs.ts), and whether a sub leaves it any further
 // from legal (spec/05, Auto-subs), and a classic league's line count out only because a starter
-// moved line, which a save and the deadline set aside (spec/22 `S22.6`; #4442). Pure.
+// moved line, which a save and the deadline set aside (spec/22 `S22.6`; #4442, #4496). Pure.
 
-import { OUT_OF_POSITION, STARTER_COUNT, lineProblems, lineupProblems, type ClassicLineup, type Lineup, type LineupInForce, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
+import { OUT_OF_POSITION, STARTER_COUNT, lineProblems, lineupProblems, type ClassicLineup, type Lineup, type LineupInForce, type LineupMode, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
 import type { PlayerCode } from "../football/clubs/players";
 import type { Line } from "../shared/lineNames";
 
@@ -76,16 +76,40 @@ const LINE_LIMIT_KINDS: readonly LineupProblem["kind"][] = ["lineAboveMaximum", 
 const lineLimitProblems = (starters: readonly Placement[], mode: ClassicLineup): LineupProblem[] =>
   lineProblems(starters, mode).filter(({ kind }) => LINE_LIMIT_KINDS.includes(kind));
 
-/** The starters a run of starts moved to another line, when counting each on the line he left puts
- *  every line inside the limits: a count out only because they moved, which leaves them where they
- *  stand as a lost position does (spec/22 `S22.6`; spec/06, When positions change). Null when none
- *  moved or the limits are still missed. */
+/** The starters whose line has changed since their lineup was set, whatever changed it (a run of
+ *  starts, his first starts, the admin), when counting each on the line he was set on puts every
+ *  line inside the limits: a count out only because they changed, which leaves them where they
+ *  stand as a lost position does (spec/22 `S22.6`; spec/06, When positions change; #4496). A man
+ *  coming on was set on no line, so he counts on his line today. Null when none changed or the
+ *  limits are still missed. */
 function movedOutOfLine(starters: readonly Placement[], mode: ClassicLineup): PlayerCode[] | null {
-  const movedFrom = mode.movedFrom ?? new Map<PlayerCode, Line>();
-  const moved = starters.map(({ playerCode }) => playerCode).filter((playerCode) => movedFrom.has(playerCode));
-  if (moved.length === 0) return null;
-  const asBefore = new Map([...mode.lines, ...moved.map((playerCode) => [playerCode, movedFrom.get(playerCode)!] as const)]);
-  return lineLimitProblems(starters, { ...mode, lines: asBefore }).length === 0 ? moved : null;
+  const changed = starters.flatMap(({ playerCode, line }) => {
+    const today = mode.lines.get(playerCode) ?? null;
+    return line === undefined || today === null || today === line ? [] : [[playerCode, line] as const];
+  });
+  if (changed.length === 0) return null;
+  const asSet = new Map([...mode.lines, ...changed]);
+  return lineLimitProblems(starters, { ...mode, lines: asSet }).length === 0 ? changed.map(([playerCode]) => playerCode) : null;
+}
+
+/** The starters as a classic lineup is written: each keeps the line he was set on, else takes his
+ *  line today, so a later change of line is known as one (`S22.6`). In any other league, as given. */
+export function withLinesSet<Starter extends Placement>(starters: readonly Starter[], mode: LineupMode): Starter[] {
+  if (!mode.classic) return [...starters];
+  return starters.map((starter) => {
+    const line = starter.line ?? mode.lines.get(starter.playerCode) ?? null;
+    return line === null ? starter : { ...starter, line };
+  });
+}
+
+/** `starters` with the line each `named` was set on in `before`, the lineup in force, where he
+ *  starts in it; any line they came with dropped, as a manager's browser sends them. */
+export function linesAsLeft<Starter extends Placement>(starters: readonly Starter[], before: readonly Placement[], named: (playerCode: PlayerCode) => boolean = () => true): Starter[] {
+  return starters.map((starter) => {
+    const { line: _sent, ...rest } = starter;
+    const line = named(starter.playerCode) ? before.find(({ playerCode }) => playerCode === starter.playerCode)?.line : undefined;
+    return (line === undefined ? rest : { ...rest, line }) as Starter;
+  });
 }
 
 /** A save's problems with a line count out only because a starter moved line set aside, as
@@ -103,7 +127,8 @@ export function withMovedLinesSetAside(
   const asIs = { problems: [...problems], kept: [] };
   if (!mode.classic || inForce === null) return asIs;
   const limits = problems.filter(({ kind }) => LINE_LIMIT_KINDS.includes(kind));
-  const moved = limits.length === 0 ? null : movedOutOfLine(starters, mode);
+  // Each left in place is weighed on the line the lineup in force set him on (#4496).
+  const moved = limits.length === 0 ? null : movedOutOfLine(linesAsLeft(starters, inForce.starters), mode);
   if (moved === null) return asIs;
   if (inForce.fromGameweek < gameweek && moved.some((playerCode) => inForce.keptOutOfPosition?.includes(playerCode))) return asIs;
   if (isWorse(limits, lineLimitProblems(inForce.starters, mode))) return asIs;
