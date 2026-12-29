@@ -1,5 +1,6 @@
 // The lineup a team holds before its manager saves one (spec/05, The pitch; #637, #836): "you
-// don't save to create, you save to edit". Pure functions; lineups.ts stores what they pick.
+// don't save to create, you save to edit", and the slot a draft pick takes in one saved mid-draft
+// (#4401). Pure functions; lineups.ts and draftPickLineup.ts store what they pick.
 
 import { FIRST_PRESETS, type Preset } from "./presets";
 import { ALL_CELLS, byPitchOrder, cellKey, playsCell, playsOwnPosition, sameCell, withinShape, type Cell } from "./pitch";

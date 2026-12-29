@@ -4,7 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import { rolesFor } from "../../../convex/lineup/roles";
 import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
-import { changeEveryRules, holdGameweeks } from "../../support/convex/leagueRules.harness";
+import { changeEveryRules, holdGameweeks, NEXT } from "../../support/convex/leagueRules.harness";
 import { draftSteps } from "../../support/convex/draft.harness";
 import { ANN, BOB, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 
@@ -26,29 +26,28 @@ const player = (code: number, positions: HeldPlayer["positions"], club = ARSENAL
 const [RAYA, SALIBA, SAKA, HAALAND, RICE, PICKFORD] = [1, 2, 3, 4, 5, 6];
 const ANNS = [player(RAYA, ["GK"]), player(SALIBA, ["CB"]), player(SAKA, ["W"]), player(HAALAND, ["ST"], CHELSEA), player(RICE, ["CM"]), player(PICKFORD, ["GK"], CHELSEA)];
 /** Bob's picks, all central midfielders at Chelsea. */
-const BOBS = [11, 12, 13, 14, 15, 16].map((code) => player(code, ["CM"], CHELSEA));
+const BOB_PICKS = [11, 12, 13, 14, 15, 16].map((code) => player(code, ["CM"], CHELSEA));
 
 const { as, start, pickAndWait: pick } = draftSteps(() => ({ t, leagueId }));
-const NEXT = 1;
 const annsLineup = () => t.run((ctx) => lineupInGameweek(ctx, leagueId, teams[0], NEXT));
 
 beforeEach(async () => {
   ({ t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB] }));
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
-    await insertPlayers(ctx, [...ANNS, ...BOBS]);
+    await insertPlayers(ctx, [...ANNS, ...BOB_PICKS]);
   });
   await changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad: { size: { minimum: 1, maximum: 6 }, minimumByArea: null, maxPerClub: null } }));
   await holdGameweeks(t, { next: NEXT });
   await start();
   // The snake with two teams: Ann, Bob, Bob, Ann, Ann, Bob, Bob, Ann, Ann…
   await pick(ANN, RAYA);
-  await pick(BOB, BOBS[0].code);
-  await pick(BOB, BOBS[1].code);
+  await pick(BOB, BOB_PICKS[0].code);
+  await pick(BOB, BOB_PICKS[1].code);
   await pick(ANN, SALIBA);
   await pick(ANN, SAKA);
-  await pick(BOB, BOBS[2].code);
-  await pick(BOB, BOBS[3].code);
+  await pick(BOB, BOB_PICKS[2].code);
+  await pick(BOB, BOB_PICKS[3].code);
 });
 
 /** Ann gives Saka another role on Tactics, which saves by itself: her lineup is her own now. */
@@ -77,7 +76,7 @@ describe("a pick after the manager has saved mid-draft (S05.49, #4401)", () => {
     expect(lineup.starters.find(({ playerCode }) => playerCode === HAALAND)).toMatchObject({ area: "attack" });
   });
 
-  test("S05.49 goes on the bench when no open slot is one he plays", async () => {
+  test("S05.49 is benched when no open slot is one he plays", async () => {
     await annGivesSakaAnotherRole();
     const before = (await annsLineup()).starters;
     await pick(ANN, PICKFORD);
