@@ -8,7 +8,7 @@ import { EVENT_STATS } from "../stats/matchRecords";
 import { statusOf } from "../stats/matchRecordReads";
 import { playerRecords } from "../stats/seasonRecords";
 import { playerSeasonTotals } from "../stats/seasonStats";
-import { startRowsOf } from "../gameweeks/gameweekStarts";
+import { mayBeOnIn } from "../gameweeks/seasonGameweeks";
 import { oneBookingAwayOf, type BookingLine } from "./bookingLine";
 import { PREMIER_LEAGUE } from "./competitions";
 import { clubsPlayingNext, type ChipReads } from "./playerAvailability";
@@ -49,7 +49,7 @@ export function bookingLineOf(bookings: number, limits: readonly BookingLimit[],
 export const mayBeOneBookingAway = (yellows: number, limits: readonly BookingLimit[]): boolean => limits.some(({ bookings }) => yellows >= bookings - 1);
 
 /** Each player's booking line, as `bookingLinesIn` reads it. */
-export type BookingLinesOf = (player: Pick<Doc<"players">, "code" | "clubCode">) => Promise<BookingLine | null>;
+type BookingLinesOf = (player: Pick<Doc<"players">, "code" | "clubCode">) => Promise<BookingLine | null>;
 
 /** Each player's line while he is one booking from a ban, his yellow card chip's (S05.60), else
  *  null, as `oneBookingAwayIn` reads it. `yellows` are his season totals' yellow cards, for a read
@@ -109,17 +109,6 @@ export async function oneBookingAwayIn(ctx: QueryCtx): Promise<OneBookingAwayOf>
     const counted = yellows ?? (await playerSeasonTotals(ctx, season, player.code))[EVENT_STATS.yellowCards] ?? 0;
     const inReach = mayBeOneBookingAway(counted, running) || (mayBeOneBookingAway(counted + 1, running) && (await hasMatchOn(player.clubCode)));
     return inReach ? oneBookingAwayOf(await lineOf(player)) : null;
-  };
-}
-
-/** Whether a match may have kicked off, by its gameweek's start: its gameweek has begun and isn't
- *  final, or went final before the match's kickoff, as a postponed match moved into it does
- *  (S05.54). Such a match is on until a read finds it at full time. */
-async function mayBeOnIn(ctx: QueryCtx, season: number): Promise<(match: Doc<"fixtures">) => boolean> {
-  const starts = new Map((await startRowsOf(ctx, season)).map((row) => [row.gameweek, row]));
-  return ({ gameweek, kickoff }) => {
-    const start = gameweek === null ? undefined : starts.get(gameweek);
-    return start !== undefined && kickoff !== null && (start.finalAt === undefined || kickoff > start.finalAt);
   };
 }
 
