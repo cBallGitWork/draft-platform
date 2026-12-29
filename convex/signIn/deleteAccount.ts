@@ -1,7 +1,8 @@
 import { v } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
-import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { takeAllOrThrow } from "../shared/cappedRead";
+import { internal } from "../_generated/api";
+import type { Doc, Id } from "../_generated/dataModel";
+import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { takeAllOrThrow, takeShown } from "../shared/cappedRead";
 import { callerEmail, refuse } from "../shared/leagueAccess";
 import { leaveTeam } from "../leagues/teams";
 import { deleteRefusalOf } from "./accountWords";
@@ -14,7 +15,13 @@ import { eraseEmail } from "./emailErase";
 /** The most rows of one kind one person holds: past it, something is wrong, and nothing is deleted. */
 const MOST_ROWS = 200;
 
-const tooMany = (email: string, what: string) => `${email} holds more than ${MOST_ROWS} ${what}: delete the account by hand`;
+/** The refresh tokens deleted in one go. Convex Auth adds one each time a sign-in renews, about 24 a
+ *  day for a tab left open, and deletes them only at sign-out, so one sign-in can hold thousands
+ *  (#4345). Past this many, the rest go a batch at a time after: his session is already gone, and
+ *  Convex Auth refuses a token whose session is. */
+const TOKENS_AT_ONCE = 200;
+
+const tooMany =(email: string, what: string) => `${email} holds more than ${MOST_ROWS} ${what}: delete the account by hand`;
 
 /** The leagues `email` runs: as commissioner (S25.10), co-commissioner, or the manager running one
  *  until a commissioner is named (S01.1; Craig, 10 Dec 2026, on #3040). A league being deleted
@@ -36,6 +43,24 @@ async function clearSignInLimit(ctx: MutationCtx, identifier: string, why: strin
   }
 }
 
+/** Deletes up to TOKENS_AT_ONCE of `sessionId`'s refresh tokens, and schedules the next batch while
+ *  any are left. */
+async function clearRefreshTokens(ctx: MutationCtx, sessionId: Id<"authSessions">): Promise<void> {
+  const { rows, more } = await takeShown(ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", sessionId)), TOKENS_AT_ONCE);
+  for (const token of rows) await ctx.db.delete("authRefreshTokens", token._id);
+  if (more) await ctx.scheduler.runAfter(0, internal.signIn.deleteAccount.clearRefreshTokenBatch, { sessionId });
+}
+
+/** The next batch of a deleted sign-in's refresh tokens (#4345). */
+export const clearRefreshTokenBatch = internalMutation({
+  args: { sessionId: v.id("authSessions") },
+  returns: v.null(),
+  handler: async (ctx, { sessionId }) => {
+    await clearRefreshTokens(ctx, sessionId);
+    return null;
+  },
+});
+
 /** Ends `email`'s sign-in at once: his sessions with their refresh tokens and verifiers, his accounts
  *  and their codes, the failed sign-ins counted against him, his user, and his row on the beta's
  *  allowed list (S25.8). A Spark run's people go this way too (e2e/spark.ts). */
@@ -47,9 +72,7 @@ export async function endSignIn(ctx: MutationCtx, email: string): Promise<void> 
   await clearSignInLimit(ctx, email, why);
   for (const user of await takeAllOrThrow(ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)), MOST_ROWS, why)) {
     for (const session of await takeAllOrThrow(ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", user._id)), MOST_ROWS, why)) {
-      for (const token of await takeAllOrThrow(ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", session._id)), MOST_ROWS, why)) {
-        await ctx.db.delete("authRefreshTokens", token._id);
-      }
+      await clearRefreshTokens(ctx, session._id);
       for (const verifier of await takeAllOrThrow(ctx.db.query("authVerifiers").withIndex("sessionId", (q) => q.eq("sessionId", session._id)), MOST_ROWS, why)) {
         await ctx.db.delete("authVerifiers", verifier._id);
       }
