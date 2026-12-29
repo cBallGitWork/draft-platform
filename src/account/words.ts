@@ -34,7 +34,7 @@ export const emailSwitchWords: Record<SwitchableEmail, { name: string; what: str
   onTheClock: { name: "You're on the clock", what: "when it's your pick in the draft" },
   waiverResults: { name: "When your bids settle", what: "who you got, and who you missed" },
 };
-export const otherEmailsWords = "Everything else, such as your invites and trade offers, always comes.";
+export const otherEmailsWords = "Everything else, such as your invites, always comes.";
 /** What a switch that failed left, and what the preview's switch leaves. */
 export const emailNotSwitchedWords = "your email setting wasn't changed";
 export const switchFailedWords = failedWords(emailNotSwitchedWords);

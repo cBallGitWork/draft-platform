@@ -77,6 +77,14 @@ describe("the approved picture: You, Emails and Delete account, each a panel of 
     expect(within(panels[1]).getByText(otherEmailsWords)).toBeTruthy();
     expect(within(panels[2]).getByRole("button", { name: deleteAccountWords.open })).toBeTruthy();
   });
+
+  it("S25.4: the line under Emails names only emails spec/11 sends, never trade offers, which only reach Mail (#4458)", async () => {
+    openApp(ACCOUNT_PATH, manager);
+    const emails = await screen.findByRole("region", { name: emailsTitle });
+    const line = within(emails).getByText(otherEmailsWords);
+    expect(line.textContent).toMatch(/invites/);
+    expect(line.textContent).not.toMatch(/trade/i);
+  });
 });
 
 describe("S25.2: he changes his one display name there", () => {
