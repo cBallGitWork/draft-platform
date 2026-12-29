@@ -10,12 +10,14 @@ import { RECORDED_SEASON } from "../recorded/season.payloads";
 import { ARSENAL, CHELSEA, completeRecord, insertClubs, insertGameweekStarts, insertLockedStatus, insertPlayers, type HeldPlayer } from "./footballRows.harness";
 import { ANN, type TestConvex, freshLeague } from "./leagues.harness";
 
-/** A league with `managers`' teams, in that order, Arsenal and Chelsea, and `players` with the positions set for them. */
+/** A league with `managers`' teams, in that order, Arsenal and Chelsea, and `players` with the
+ *  positions set for them; a classic league (spec/22) when `classic` says. */
 export async function scoutingLeague(
   players: readonly HeldPlayer[],
   managers: readonly string[] = [ANN],
+  classic?: boolean,
 ): Promise<{ t: TestConvex; leagueId: Id<"leagues">; teams: Id<"teams">[] }> {
-  const { t, leagueId, teams } = await freshLeague({ managers: [...managers] });
+  const { t, leagueId, teams } = await freshLeague({ managers: [...managers], classic });
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
     await insertPlayers(ctx, players);
