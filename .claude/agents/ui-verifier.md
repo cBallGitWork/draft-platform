@@ -45,7 +45,14 @@ Shoot them as they are; if one doesn't answer, its rows are UNVERIFIED.
 ```bash
 node scripts/shoot.mjs <route> <name>            # .shots/<name>-1440.png (gitignored)
 node scripts/shoot.mjs <route> <name> --phone    # and .shots/<name>-390.png
+node scripts/shoot.mjs "/scouting?preview=manager" scouting --click Leaders    # .shots/scouting-leaders-1440.png
+node scripts/shoot.mjs "/matchup?preview=manager" matchup --click Stats        # .shots/matchup-stats-1440.png
 ```
+
+A view with no address of its own, such as those two tabs (`1440-stat-race.png` and `1440-stats.png` in
+their approved folders), is reached with `--click "<visible name>"`: the one tab, button or link of that
+name is pressed before the shot. Repeat it to press several in turn. If none or more than one matches it
+fails, listing the names it saw: use one of those, never a click script of your own.
 
 It uses the Mac's Chrome, and prints for each width where the page landed and whether it scrolls
 sideways, and at 390 every tap under the tap size (`--spacing-tap`; plate.md, The phone):
