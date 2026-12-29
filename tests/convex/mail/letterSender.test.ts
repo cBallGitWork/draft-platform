@@ -51,13 +51,13 @@ describe("S16.13: a letter from whoever runs the league names them and their rol
 describe("S16.13: a letter about what a team did is from that team", () => {
   test("a manager renaming his team writes from it, by its name now", async () => {
     const { t, teams } = await freshLeague({ managers: [ANN, BOB] });
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: teams[0], name: "Rovers XI" });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamSettings.rename, { teamId: teams[0], name: "Rovers XI" });
     expect(await newestSender(t, BOB)).toEqual({ by: "team", name: "Rovers XI", manager: startingName(ANN) });
   });
 
   test("a manager leaving writes from the team he left", async () => {
     const { t, leagueId } = await freshLeague({ managers: [ANN, BOB] });
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId });
     expect(await newestSender(t, BOB)).toMatchObject({ by: "team", name: TEAM_1 });
   });
 

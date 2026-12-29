@@ -2,8 +2,8 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
 // Which invites can still be taken up, and which join request waits (spec/13, Joining). Its own
-// module so teams.ts can end a removed manager's invites (#133) and settle a joiner's request
-// without importing invites.ts or joinRequests.ts, which import teams.ts.
+// module so teamLeaving.ts can end a removed manager's invites (#133) and teams.ts settle a
+// joiner's request without importing invites.ts or joinRequests.ts, which import teams.ts.
 
 /** The most invites to one email read at once: far more than anyone is sent in the closed beta.
  *  Past it, the first this many in the index's order are kept and the rest ignored, and a read

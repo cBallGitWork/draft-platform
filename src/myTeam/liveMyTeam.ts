@@ -54,11 +54,11 @@ export const liveMyTeam: MyTeamSeam = {
   useMyAwards: (leagueId) => useQuery(api.table.awards.ofMyTeam, { leagueId }),
   useMyAutoTeam: (leagueId) => useQuery(api.lineup.autoTeam.ofMyTeam, { leagueId }),
   useAutoTeamChanges: useLiveAutoTeamChanges,
-  useTeamSettings: (leagueId) => useQuery(api.leagues.teams.ofMyTeam, { leagueId }),
-  useOtherTeamSettings: (leagueId, teamId) => useQuery(api.leagues.teams.ofTeam, { leagueId, teamId }),
+  useTeamSettings: (leagueId) => useQuery(api.leagues.teamSettings.ofMyTeam, { leagueId }),
+  useOtherTeamSettings: (leagueId, teamId) => useQuery(api.leagues.teamSettings.ofTeam, { leagueId, teamId }),
   useTeamSettingsChanges: function useTeamSettingsChanges() {
-    const rename = useMutation(api.leagues.teams.rename);
-    const setColours = useMutation(api.leagues.teams.setColours);
+    const rename = useMutation(api.leagues.teamSettings.rename);
+    const setColours = useMutation(api.leagues.teamSettings.setColours);
     return useMemo<TeamSettingsChanges>(
       () => ({
         rename: (teamId, name) => refusalOf(() => rename({ teamId, name }), "Renaming a team", changeFailedWords),

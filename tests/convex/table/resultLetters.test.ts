@@ -106,7 +106,7 @@ test("S16.5: a gameweek stored before its scores were dropped sends none when it
 
 test("S16.5: a team with no manager gets none, and nor does one added once the gameweek is stored", async () => {
   const league = await finalLeague();
-  await (await actingAs(league.t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId: league.leagueId, teamId: league.bobsTeam });
+  await (await actingAs(league.t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId: league.leagueId, teamId: league.bobsTeam });
   await storeLeague(league);
   await addManagers(league.t, league.leagueId, [CAT]);
   await storeLeague(league);

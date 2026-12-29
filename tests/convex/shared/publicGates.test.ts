@@ -160,8 +160,8 @@ beforeEach(async () => {
       "lineup/roleCard:forSlot": () =>
         caller.query(api.lineup.roleCard.forSlot, { leagueId, playerCode: SOME_CODE, cell: { area: "goalkeeper", lane: "centre" }, formation: [], hour: now }),
       "lineup/autoTeam:ofMyTeam": () => caller.query(api.lineup.autoTeam.ofMyTeam, { leagueId }),
-      "leagues/teams:ofTeam": () => caller.query(api.leagues.teams.ofTeam, { leagueId, teamId: rows.annsTeam._id }),
-      "leagues/teams:ofMyTeam": () => caller.query(api.leagues.teams.ofMyTeam, { leagueId }),
+      "leagues/teamSettings:ofTeam": () => caller.query(api.leagues.teamSettings.ofTeam, { leagueId, teamId: rows.annsTeam._id }),
+      "leagues/teamSettings:ofMyTeam": () => caller.query(api.leagues.teamSettings.ofMyTeam, { leagueId }),
       "leagues/leagueRunners:runners": () => caller.query(api.leagues.leagueRunners.runners, { leagueId }),
       "lineup/savedPlans:mine": () => caller.query(api.lineup.savedPlans.mine, { leagueId }),
       "lineup/tactics:ofMyTeam":() => caller.query(api.lineup.tactics.ofMyTeam, { leagueId, hour: now }),

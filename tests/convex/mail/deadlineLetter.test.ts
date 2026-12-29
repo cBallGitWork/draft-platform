@@ -68,7 +68,7 @@ test("S16.8: a manager who leaves before the deadline is no longer needed: his l
   await w.deadlineLettersDue();
   expect((await deadlineLettersOf(BOB))[0]).toMatchObject({ needsYou: true, locks: expect.any(Number) });
 
-  await (await actingAs(w.t, BOB)).mutation(api.leagues.teams.leave, { leagueId: w.leagueId });
+  await (await actingAs(w.t, BOB)).mutation(api.leagues.teamLeaving.leave, { leagueId: w.leagueId });
 
   expect(await deadlineLettersOf(BOB)).toEqual([expect.objectContaining({ needsYou: false, locks: null })]);
   // Whoever still runs his team is told as ever.
@@ -203,7 +203,7 @@ test("S16.14: a league that drafts inside the 24 hours before a deadline gets it
 });
 
 const bobsTeamTakenOver = async () => {
-  await (await actingAs(w.t, BOB)).mutation(api.leagues.teams.leave, { leagueId: w.leagueId });
+  await (await actingAs(w.t, BOB)).mutation(api.leagues.teamLeaving.leave, { leagueId: w.leagueId });
   await addManager(w.t, w.leagueId, DAN, w.bobsTeam);
 };
 
