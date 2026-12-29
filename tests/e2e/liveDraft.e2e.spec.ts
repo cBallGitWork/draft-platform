@@ -101,8 +101,8 @@ test("J3, S04.29, S04.28, S04.19: four managers draft live: a pick shows on ever
   await select(first, PICKED);
   await pressDraft(first, PICKED);
   for (const page of everyone) await expect(boardOn(page).getByText(PICKED)).toHaveCount(1, { timeout: WAIT_MS });
-  // The Draft button is Undo for those 10 seconds, its time left under it.
-  await first.getByRole("button", { name: undoMyPickWords }).click();
+  // The Draft button is Undo, naming him, for those 10 seconds, its time left under it.
+  await first.getByRole("button", { name: undoMyPickWords(PICKED) }).click();
   for (const page of everyone) await expect(boardOn(page).getByText(PICKED)).toHaveCount(0, { timeout: WAIT_MS });
   await expectHisPick(first, 1);
   await select(first, PICKED);

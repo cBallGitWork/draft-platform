@@ -5,9 +5,9 @@ import type { ListedPlayer } from "../scouting/seam";
 import { useKeptView } from "../shared/keptView";
 import { AutoPickPanel } from "./AutoPickPanel";
 import { pickInRoundOf } from "./board";
-import { pausedAtOf, type OnTheClock, type UndoWindow } from "./ClockLeft";
+import { pausedAtOf, type OnTheClock } from "./ClockLeft";
 import { DraftPlayers, type WhyNot } from "./DraftPlayers";
-import { PickPanel, type YourSquad, type YourTurn } from "./PickPanel";
+import { PickPanel, type YourSquad, type YourTurn, type YourUndo } from "./PickPanel";
 import { QueuePanel } from "./QueuePanel";
 import type { DraftBoard, DraftSeam, DraftState } from "./seam";
 import { slotWords } from "./words";
@@ -36,11 +36,13 @@ function yourTurn(draft: DraftState, board: DraftBoard, onTheClock: OnTheClock |
 }
 
 /** The 10 seconds the reader has to undo the last pick, made by him himself (#1458): until the
- *  next clock starts or, after the last pick, the draft ends; null for no such pick. */
-function yourUndo(draft: DraftState, board: DraftBoard): UndoWindow | null {
+ *  next clock starts or, after the last pick, the draft ends, with the man it takes back, the
+ *  board's last pick (#4521); null for no such pick. */
+function yourUndo(draft: DraftState, board: DraftBoard): YourUndo | null {
   if (board.yourTeamId === null || (draft.status !== "live" && draft.status !== "ending") || draft.ownPickBy !== board.yourTeamId) return null;
-  if (draft.status === "ending") return { until: draft.endsAt, pausedAt: draft.pausedAt };
-  return { until: draft.clock.startsAt, pausedAt: draft.clock.pausedAt };
+  const name = board.picks.at(-1)?.player?.name ?? null;
+  if (draft.status === "ending") return { until: draft.endsAt, pausedAt: draft.pausedAt, name };
+  return { until: draft.clock.startsAt, pausedAt: draft.clock.pausedAt, name };
 }
 
 /** How many players the reader's picks so far hold, of `player`'s main position and of his club too. */

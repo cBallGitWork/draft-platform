@@ -44,13 +44,17 @@ import {
 // club the reader's squad holds, and his card a link away. "Add to queue" and "Do not draft" put him
 // on either of the reader's lists, taking him off the other (spec/04, The queue and the ranking;
 // #1474), while the draft isn't over and only for a reader who runs a team; the one for the list he
-// is already on is off. For the 10 seconds after the reader's own pick, the Draft button is Undo
-// with the time left (the picture's interaction notes; spec/04, The draft room; #1458), so the panel
+// is already on is off. For the 10 seconds after the reader's own pick, the Draft button is Undo,
+// naming the man it takes back whichever man's panel is open (#4521), with the time left (the picture's interaction notes; spec/04, The draft room; #1458), so the panel
 // stays open once he picks. As either button takes the other's place it can't be pressed for a
 // moment, so a second press on Draft never undoes the pick.
 
 /** The reader's turn, on the clock at `slot`, or with the draft paused on it. */
-export type YourTurn = { kind: "yours"; slot: string; onTheClock: OnTheClock } | { kind: "paused" };
+/** The reader's 10 seconds to undo his own last pick, and the man it takes back (null when the
+ *  football data has lost him). */
+export type YourUndo = UndoWindow & { name: string | null };
+
+export type YourTurn ={ kind: "yours"; slot: string; onTheClock: OnTheClock } | { kind: "paused" };
 
 /** How many players the reader's squad holds, of the player's main position and of his club
  *  too, and the most of one club it may (null for no limit); null for a reader who runs no team. */
@@ -85,8 +89,9 @@ export function PickPanel({
   whyNot: GreyedPlayer["reason"] | undefined;
   /** Null off the clock, which shows no Draft button. */
   turn: YourTurn | null;
-  /** The 10 seconds to undo the reader's own last pick; null when he has none to undo. */
-  undo: UndoWindow | null;
+  /** The 10 seconds to undo the reader's own last pick, and the man it takes back (null when the
+   *  football data has lost him); null when he has none to undo. */
+  undo: YourUndo | null;
   changes: DraftChanges;
   /** The reader's queue and do-not-draft list; null for no buttons (no team, or the draft over),
    *  undefined while they load. */
@@ -124,7 +129,7 @@ export function PickPanel({
             onClick={() => void change.run(() => changes.undoMyPick(leagueId))}
             className="action flex-col justify-center py-3"
           >
-            <span className="text-title font-bold">{undoMyPickWords}</span>
+            <span className="text-title font-bold">{undoMyPickWords(undo?.name ?? null)}</span>
             <span id={lineId} className="font-normal">
               <span className="tabular-nums">{timeLeftWords(undoLeft)}</span>
               {leftSuffixWords}
