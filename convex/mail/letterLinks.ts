@@ -80,6 +80,7 @@ export function eventLink(event: LeagueEvent, league: Doc<"leagues">): LetterLin
     case "managerRemoved":
     case "fixturesSwapped":
     case "matchMoved":
+    case "matchStatsEdited":
     case "matchAbandoned":
     case "pointsOverridden":
     case "pointsOverrideRemoved":

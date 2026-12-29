@@ -5,6 +5,7 @@ import { teamColours } from "../shared/teamColours";
 import { signInReply } from "../signIn/signInReplies";
 import { competition } from "./footballData";
 import { joiningEvents } from "./joining";
+import { matchEvents } from "./matchStats";
 import { managerOfTeam, replaced } from "./people";
 import { squadEvents } from "./squads";
 
@@ -40,10 +41,6 @@ const unemailedDeletionFields = {
 
 // Leagues (#24, spec/13). People are known by their email, trimmed and lower-cased, so a
 // commissioner or manager can be named before they have an account; the admin is ADMIN_EMAIL.
-
-/** What the feed calls a match that counts as never played (spec/05 S05.6, S05.70). */
-export const feedCalled = v.union(v.literal("abandoned"), v.literal("awarded"));
-export type FeedCalled = Infer<typeof feedCalled>;
 
 /** A letter to the whole league, as league home pins it (spec/12). */
 export const pinnedLetter = v.object({ at: v.number(), from: v.string(), subject: v.string(), body: v.string() });
@@ -194,28 +191,7 @@ export const leagueEvent = v.union(
     to: v.number(),
     reason: v.union(v.string(), v.null()),
   }),
-  /** The admin marked a Premier League match abandoned, or took the mark back (`abandoned` false;
-   *  #904, spec/05 S05.46, S05.47), or the feed marked it, `called` what it called it (S05.6, S05.70)
-   *  and `by` then the admin's, who didn't: `overridesRemoved` names each man whose override in it
-   *  the mark deleted in this league, none on taking it back. */
-  v.object({
-    kind: v.literal("matchAbandoned"),
-    fixtureCode: v.number(),
-    matchName: v.string(),
-    gameweek: v.number(),
-    abandoned: v.boolean(),
-    called: v.optional(feedCalled),
-    overridesRemoved: v.array(v.string()),
-  }),
-  /** The admin moved a played match to another gameweek, or cleared his move (spec/07 S07.9), which
-   *  changes points in this league: null for no gameweek. */
-  v.object({
-    kind: v.literal("matchMoved"),
-    fixtureCode: v.number(),
-    matchName: v.string(),
-    from: v.union(v.number(), v.null()),
-    to: v.union(v.number(), v.null()),
-  }),
+  ...matchEvents,
   /** A commissioner's fixture edit (spec/09, Fixture edits; #1208): `swapped` the two sides moved
    *  between two games in the gameweek, and `games` those two games after, each side by name and
    *  the league's average as null. */

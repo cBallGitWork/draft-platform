@@ -22,6 +22,7 @@ import type * as admin_platformSettingDefaults from "../admin/platformSettingDef
 import type * as admin_platformSettings from "../admin/platformSettings.js";
 import type * as admin_runLogs from "../admin/runLogs.js";
 import type * as admin_sideRuns from "../admin/sideRuns.js";
+import type * as admin_statEditLetters from "../admin/statEditLetters.js";
 import type * as admin_testGameweek from "../admin/testGameweek.js";
 import type * as admin_testLeague from "../admin/testLeague.js";
 import type * as admin_testMode from "../admin/testMode.js";
@@ -605,6 +606,7 @@ declare const fullApi: ApiFromModules<{
   "admin/platformSettings": typeof admin_platformSettings;
   "admin/runLogs": typeof admin_runLogs;
   "admin/sideRuns": typeof admin_sideRuns;
+  "admin/statEditLetters": typeof admin_statEditLetters;
   "admin/testGameweek": typeof admin_testGameweek;
   "admin/testLeague": typeof admin_testLeague;
   "admin/testMode": typeof admin_testMode;

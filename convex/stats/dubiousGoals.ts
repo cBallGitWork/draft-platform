@@ -19,6 +19,7 @@ import { adminOf, memberOf, refuse } from "../shared/leagueAccess";
 import { rescoreEveryLive } from "../shared/liveRescore";
 import { clubsByCode, lostPlayerName, playerNameOf, type Clubs } from "../football/clubs/players";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
+import { statsHeld, tellStatEdit } from "../admin/statEditLetters";
 import { dubiousGoalRefusals } from "./dubiousGoalWords";
 import { assistsTaken, goalsClosed, goalsCloseAt, rewriteGoals } from "./dubiousGoalRows";
 import { goalMovesOf, movedGoalsOf, movedTo, moveKeptFeed } from "./handSetStats";
@@ -42,7 +43,7 @@ export const settle = mutation({
   args: { fixtureCode: v.number(), eventId: v.number(), assisterId: v.union(v.number(), v.null()) },
   returns: v.null(),
   handler: async (ctx, { fixtureCode, eventId, assisterId }) => {
-    await adminOf(ctx);
+    const by = await adminOf(ctx);
     // Only a Premier League gameweek is ever one of test mode's.
     await refuseTestGameweeks(ctx, [(await fixtureByCode(ctx, fixtureCode))?.gameweek]);
     const now = Date.now();
@@ -60,12 +61,15 @@ export const settle = mutation({
     const shown = besideScorer({ ...ruling, ...pick }, scored.playerId);
     if (assisterId !== null && !menToPick(match, scored, shown.assisterId).some(({ man }) => man.playerId === assisterId)) refuse(dubiousGoalRefusals.notHis);
 
+    const held = await statsHeld(ctx, fixtureCode);
     const after = before.map((one) => (one.eventId === eventId ? answered(eventId, assisterId, shown) : one));
     await ctx.db.patch("dubiousGoals", row._id, { waiting: false, settled: { assisterId, at: now, goal: goalAnswered(goal) } });
     await ctx.db.patch("sportmonksMatches", match._id, { ruledAssists: after });
     await moveAssists(ctx, match, competition, { before, after }, now);
     await rewriteGoals(ctx, { ...match, ruledAssists: after }, [eventId]);
     await lockIfDue(ctx, fixtureCode, now);
+    // Settled as the rules had it, no man's stats move, so it tells no one.
+    await tellStatEdit(ctx, fixtureCode, held, by, "assistSettled");
     return null;
   },
 });
