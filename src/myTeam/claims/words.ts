@@ -96,7 +96,7 @@ export const tablePlaceWords = (place: number) => `${placeWords(place)}, `;
  *  way in the lock, else the next deadline's). */
 export const waiverOrderNote = (type: WaiverOrderType, resetsAfter: number | null) =>
   type === "rotating"
-    ? "A team that signs a player goes to the back, and it never resets."
+    ? "A team that wins a bid goes to the back, and the order never resets."
     : `${bottomBidsFirstWords} Win a bid and you go to the back until ${resetsAfter === null ? "the gameweek" : gameweekShort(resetsAfter)} ends. Teams level on points go by the table's tie-breaks.`;
 export const waiverOrderLoadingWords = "Loading the bid order…";
 
