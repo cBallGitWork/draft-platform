@@ -145,6 +145,11 @@ export const droppedAt = v.optional(v.number());
  *  squad has sent, and taken off one it sends later. */
 const lineupSeason = v.optional(v.number());
 
+/** When the football sync first held a man at his club now, once the season had begun: set when
+ *  his club changes, or when he first comes to the league mid-season (#4503). Absent on a man held
+ *  at his club from before then, there all along. */
+const clubSince = v.optional(v.number());
+
 /** The competition a row is for, by Sportmonks' league id: the Premier League's, 8, on every
  *  football row and league for now (spec/20 S20.39). Absent only on a row held from before it;
  *  the fresh start empties those (S20.39). */
@@ -174,7 +179,7 @@ export const footballTables = {
     .index("by_code", ["code"])
     .index("by_droppedAt", ["droppedAt"])
     .index("by_competition", ["competition"]),
-  players: defineTable(playerRecord.extend({ droppedAt, competition, lineupSeason }))
+  players: defineTable(playerRecord.extend({ droppedAt, competition, lineupSeason, clubSince }))
     .index("by_code", ["code"])
     .index("by_clubCode_and_droppedAt", ["clubCode", "droppedAt"])
     .index("by_droppedAt", ["droppedAt"])

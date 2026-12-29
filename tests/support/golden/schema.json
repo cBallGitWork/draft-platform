@@ -924,6 +924,12 @@
               "type": "number"
             },
             "optional": true
+          },
+          "clubSince": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           }
         }
       }

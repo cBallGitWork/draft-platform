@@ -9,6 +9,7 @@ import { CLUB_COLOURS } from "../../../../convex/football/clubs/clubColours";
 import schema from "../../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../../convex/shared/competitions";
 import { BATCH_SIZE } from "../../../../convex/shared/syncRuns";
+import { HOUR_MS, seasonStartYear } from "../../../../convex/shared/time";
 import { ARSENAL, insertClubs, insertPlayers, SAKA } from "../../../support/convex/footballRows.harness";
 import { held, NOTHING_CHANGED } from "../../../support/convex/seasonSync.harness";
 import { PL_SHIFT, premierLeagueOn, SCOTTISH, sync, syncs, useSportmonks } from "../../../support/convex/sportmonks.harness";
@@ -64,6 +65,25 @@ test("S20.39: a Scottish read marks none of the Premier League's rows dropped, t
   for (const table of THREE) expect(after[table].filter((row) => row.competition !== SCOTTISH)).toEqual(before[table]);
   const [, again] = (await syncs(t)).map(({ outcome }) => outcome);
   expect(again).toMatchObject({ ok: true, clubs: NOTHING_CHANGED, players: NOTHING_CHANGED, fixtures: NOTHING_CHANGED });
+});
+
+test("S12.3: once the season has begun, the sync keeps when it first held a man at his club now, for the game log's weeks since he moved (#4503)", async () => {
+  const clubSince = async (code: number) => (await manHeld(code))?.clubSince;
+  await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [MAN] });
+  expect(await clubSince(MAN.code)).toBeUndefined();
+
+  const kickoff = Date.now() - HOUR_MS;
+  await t.run(async (ctx) => {
+    await ctx.db.insert("fixtures", { code: 1, gameweek: 1, round: 1, homeClubCode: ARSENAL.code, awayClubCode: ARSENAL.code + 1, kickoff, competition: PREMIER_LEAGUE });
+    await ctx.db.insert("gameweekStarts", { competition: PREMIER_LEAGUE, season: seasonStartYear(kickoff), gameweek: 1, firstKickoff: kickoff, recordedAt: kickoff });
+  });
+  await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [MAN] });
+  expect(await clubSince(MAN.code)).toBeUndefined();
+
+  const before = Date.now();
+  await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ ...MAN, clubCode: ARSENAL.code + 1 }, SCOTSMAN] });
+  expect(await clubSince(MAN.code)).toBeGreaterThanOrEqual(before);
+  expect(await clubSince(SCOTSMAN.code)).toBeGreaterThanOrEqual(before);
 });
 
 test("S20.39: a man in both leagues' squads stays the Premier League's, and moves once the Premier League stops sending him", async () => {
