@@ -9,8 +9,7 @@ import { BYE } from "../../convex/table/teamGames";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { NoTeam } from "../ui/NoTeam";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
-import { GuideTerm } from "../ui/GuideTerm";
-import { TERM_ENTRIES } from "../guide/paths";
+import { NotFinal } from "../ui/match/NotFinal";
 import { MatchupLink } from "../matchup/MatchupLink";
 import { useMinute } from "../shared/useMinute";
 import { dateWords } from "../shared/when/words";
@@ -33,7 +32,6 @@ import {
   noFigureWords,
   noFixturesWords,
   placeWords,
-  provisionalWords,
   RESULTS_TITLE,
   resultsTableLabel,
   toPlayWords,
@@ -135,7 +133,7 @@ function ToPlayPanel({ fixtures, games, next, table, leagueId }: ListProps & { n
 /** Every game played, newest first: W, D or L and the score, which opens that week's matchup. */
 function ResultsPanel({ fixtures, games, table, leagueId }: ListProps) {
   const latest = games.find((game) => game.score !== null);
-  const aside = latest?.score?.provisional ? <GuideTerm entry={TERM_ENTRIES.notFinal} className="text-event">{provisionalWords}</GuideTerm> : latest && <span className="text-soft">{afterWords(latest.gameweek)}</span>;
+  const aside = latest?.score?.provisional ? <NotFinal className="text-event" /> : latest && <span className="text-soft">{afterWords(latest.gameweek)}</span>;
   return (
     <Panel title={RESULTS_TITLE} aside={aside ?? undefined}>
       {games.length === 0 && <PanelNote>{noResultsWords}</PanelNote>}
