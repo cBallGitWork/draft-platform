@@ -3,7 +3,8 @@ import { internal } from "../../../convex/_generated/api";
 import { offerClosedLetter } from "../../../convex/mail/tradeLetterWords";
 import { claimWithdrawnLetter } from "../../../convex/mail/waiverLetterWords";
 import { playerSoldAbroad } from "../../support/convex/draftLists.harness";
-import { BOB, ANN, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
+import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
+import { BOB, ANN, CAT, COMMISSIONER, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import { pendingJobs } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, tradeLeague } from "../../support/convex/trades.harness";
@@ -28,6 +29,20 @@ describe("a pending claim for him", () => {
     expect(await w.pending(CAT)).toEqual([]);
     for (const email of [BOB, CAT]) expect(await w.lettersTo(email)).toContainEqual(claimWithdrawnLetter(nameOf(SAKA)));
     expect(claimWithdrawnLetter(nameOf(SAKA)).body).toContain(`${nameOf(SAKA)} has left the Premier League`);
+  });
+
+  test("gone while his league was frozen for deletion, is withdrawn on undo, its manager told; his other claims stay (S08.24, #4371)", async () => {
+    const w = await waiverLeague();
+    await w.onWaivers([SAKA, PALMER]);
+    await w.claim(BOB, SAKA);
+    await w.claim(BOB, PALMER);
+    await deletes(w.t, COMMISSIONER, w.leagueId);
+    await playerSoldAbroad(w.t, SAKA);
+
+    await undoes(w.t, COMMISSIONER, w.leagueId);
+
+    expect((await w.pending(BOB)).map(({ claim }) => claim.playerCode)).toEqual([PALMER]);
+    expect(await w.lettersTo(BOB)).toContainEqual(claimWithdrawnLetter(nameOf(SAKA)));
   });
 });
 

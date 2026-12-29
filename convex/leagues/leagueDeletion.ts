@@ -13,6 +13,7 @@ import { pauseForDeletion } from "../draft/draftPause";
 import { clearPassedStart } from "../draft/draftStart";
 import { pauseReviews, resumeReviews } from "../trades/reviewPause";
 import { cancelOffersHoldingGone } from "../trades/tradeClose";
+import { withdrawClaimsHoldingGone } from "../waivers/waiverClaims";
 
 // Deleting a league (#75, spec/13, Deleting). For DELETION_UNDO_HOURS it can be undone: it is
 // frozen (leagueAccess's getLeague refuses every change to it), hidden from everyone with a part
@@ -159,8 +160,8 @@ export const deleteLeague = mutation({
 /** The league's commissioner or the admin, whichever deleted it, undoes it before it is gone, and
  *  it is as it was, but for a draft its deletion paused, which stays paused until he resumes it,
  *  a draft start date that came meanwhile, which is cleared with a letter (draft/draftStart.ts),
- *  its offers holding a player who left the Premier League meanwhile, which are cancelled, and its
- *  trades in review and any commissioner vote, which end as much later as it was frozen. */
+ *  its claims and offers for a player who left the Premier League meanwhile, which are withdrawn
+ *  and cancelled, and its trades in review and any commissioner vote, which end as much later as it was frozen. */
 export const undo = mutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
@@ -173,9 +174,12 @@ export const undo = mutation({
     if (Date.now() >= deletion.deletesAt) refuse(refusals.tooLateToUndo);
     await ctx.scheduler.cancel(deletion.scheduledId);
     await ctx.db.patch("leagues", leagueId, { deletion: undefined });
+    const undone = { ...league, deletion: undefined };
     // Its waivers and offers due meanwhile are looked at on the crons' next pass (#1493, #1998).
     await checkSoon(ctx, leagueId);
-    // A player who left the Premier League meanwhile takes his offers with him (S08.25, #4350).
+    // A player who left the Premier League meanwhile takes his claims and offers with him (S08.24,
+    // #4371; S08.25, #4350).
+    await withdrawClaimsHoldingGone(ctx, undone);
     await cancelOffersHoldingGone(ctx, leagueId);
     const frozenMs = Date.now() - (deletion.deletesAt - UNDO_MS);
     await resumeReviews(ctx, leagueId, frozenMs);
@@ -187,7 +191,7 @@ export const undo = mutation({
       { kind: "deletionUndone", name: league.name },
       { only: [...(await commissionerOrAll(ctx, league)), deletion.by, email] },
     );
-    await clearPassedStart(ctx, { ...league, deletion: undefined });
+    await clearPassedStart(ctx, undone);
     // A gameweek that became final meanwhile is stored now, with its recap and any award.
     await ctx.scheduler.runAfter(0, internal.table.finalScores.storeLeague, { leagueId });
     return null;
