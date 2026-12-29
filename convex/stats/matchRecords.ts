@@ -133,7 +133,7 @@ export function isMatchComplete(records: readonly PlayerMatchRecord[]): boolean 
 
 /** Short only of men whose stats were worked out (`S07.16`): every other man's record arrived, and
  *  none of them held as last read. */
-export function isWorkedOut(records: readonly PlayerMatchRecord[]): boolean {
+function isWorkedOut(records: readonly PlayerMatchRecord[]): boolean {
   const others = records.filter((record) => record.workedOut === undefined);
   return others.length < records.length && others.every((record) => hasArrived(record) && record.held !== true);
 }
