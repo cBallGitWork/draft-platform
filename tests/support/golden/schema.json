@@ -8560,6 +8560,15 @@
                     }
                   },
                   "optional": false
+                },
+                "asked": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": true
                 }
               }
             },

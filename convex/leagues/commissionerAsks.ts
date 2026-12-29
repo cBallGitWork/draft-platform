@@ -4,12 +4,10 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { fileLetter } from "../mail/letters";
 import { askDroppedLetter, askVotedDownLetter, askVoteLetter } from "../mail/letterWords";
-import { takeAllOrThrow } from "../shared/cappedRead";
-import { managerOf, openLeagueOrNull, refuse, teamOf, teamsOf } from "../shared/leagueAccess";
+import { managerOf, openLeagueOrNull, refuse, teamOf } from "../shared/leagueAccess";
 import { REVIEW_MS } from "../trades/tradeLimits";
 import { mostAgainst } from "../trades/tradeReview";
-import { votersAmong } from "../trades/tradeReviewers";
-import { MOST_TEAMS } from "./leagueLimits";
+import { runningVoteIn, votersOnAsk, waitingAsksIn, type RunningVote } from "./askVoters";
 import { handOver } from "./leagues";
 
 // Asking to be commissioner (spec/01 S01.3, S01.6-S01.9): in a league with no commissioner, any
@@ -34,30 +32,6 @@ function waitingAskOf(ctx: QueryCtx, leagueId: Id<"leagues">, email: string) {
     .query("commissionerAsks")
     .withIndex("by_leagueId_and_email_and_decision", (q) => q.eq("leagueId", leagueId).eq("email", email).eq("decision", undefined))
     .first();
-}
-
-/** The league's asks still waiting, for the admin or a vote. */
-function waitingAsksIn(ctx: QueryCtx, leagueId: Id<"leagues">) {
-  return takeAllOrThrow(
-    ctx.db.query("commissionerAsks").withIndex("by_leagueId_and_decision", (q) => q.eq("leagueId", leagueId).eq("decision", undefined)),
-    MOST_TEAMS,
-    `League ${leagueId} has more asks to be commissioner waiting than it can have managers`,
-  );
-}
-
-type RunningVote = Doc<"commissionerAsks"> & { vote: NonNullable<Doc<"commissionerAsks">["vote"]> };
-
-/** The ask the league is voting on, if one is (S01.7: one at a time). */
-async function runningVoteIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<RunningVote | null> {
-  const running = (await waitingAsksIn(ctx, leagueId)).find((each) => each.vote !== undefined);
-  return running === undefined ? null : { ...running, vote: running.vote! };
-}
-
-/** Who votes on `email`'s ask: the managers of the league's other teams still playing (S01.6). */
-async function votersOnAsk(ctx: QueryCtx, leagueId: Id<"leagues">, email: string): Promise<string[]> {
-  const teams = await teamsOf(ctx, leagueId);
-  const own = teams.find((team) => team.managerEmail === email);
-  return own === undefined ? [] : votersAmong(teams, { fromTeamId: own._id, toTeamId: own._id });
 }
 
 export const askStandingShape = v.object({
@@ -110,7 +84,7 @@ export const ask = mutation({
 async function startVote(ctx: MutationCtx, league: Doc<"leagues">, askId: Id<"commissionerAsks">, email: string, voters: string[]): Promise<void> {
   const endsAt = Date.now() + REVIEW_MS;
   const scheduledId = await ctx.scheduler.runAt(endsAt, internal.leagues.commissionerAsks.finishVote, { askId });
-  await ctx.db.patch("commissionerAsks", askId, { vote: { endsAt, scheduledId, for: [], against: [] } });
+  await ctx.db.patch("commissionerAsks", askId, { vote: { endsAt, scheduledId, for: [], against: [], asked: voters } });
   await fileLetter(ctx, league, "commissioner", voters, askVoteLetter(email), { askVote: askId });
 }
 
