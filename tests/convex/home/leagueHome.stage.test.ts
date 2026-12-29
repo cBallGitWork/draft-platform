@@ -3,7 +3,7 @@ import { leagueDeadlineOf } from "../../../convex/gameweeks/leagueDeadlines";
 import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
 import { EVERTON_CLUB, HULL_CITY } from "../../support/convex/matchStats.harness";
 import { MADE_UP_CODES } from "../../support/convex/test.harness";
-import { draftStarted } from "../../support/convex/draft.harness";
+import { draftStarted, SHORT_PICK_MS, SHORT_PICK_SECONDS } from "../../support/convex/draft.harness";
 import { fullTimeRecords, lockMatch } from "../../support/convex/gameweekScoresMatch.harness";
 import { DEADLINE, GAMEWEEK, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
@@ -47,11 +47,32 @@ describe("S12.22 the stage league home reads", () => {
     expect(await stageOf(league)).toEqual({ kind: "draft", startsAt: null });
   });
 
-  test("while the draft is live, the draft and when it started", async () => {
+  test("S12.22 while the draft is live, the draft live, never the time it started", async () => {
     const league = await freshLeague({ managers: [ANN] });
     await draftStarted(league.t, league.leagueId, league.teams, 15);
-    const draft = await league.t.run((ctx) => ctx.db.query("drafts").unique());
-    expect(await stageOf(league)).toEqual({ kind: "draft", startsAt: draft!.started!.at });
+    expect(await stageOf(league)).toEqual({ kind: "drafting", state: "live" });
+  });
+
+  /** The live draft's clock set to `clock`, as draftClock.ts writes it. */
+  async function withClock(clock: { closing?: true; paused?: { at: number; pickSeconds: number } }) {
+    const league = await freshLeague({ managers: [ANN] });
+    await draftStarted(league.t, league.leagueId, league.teams, 15);
+    await league.t.run(async (ctx) => {
+      const draft = (await ctx.db.query("drafts").unique())!;
+      await ctx.db.patch("drafts", draft._id, { clock: { pick: 1, startsAt: Date.now(), endsAt: Date.now() + SHORT_PICK_MS, ...clock } });
+    });
+    return league;
+  }
+
+  const paused = () => ({ at: Date.now(), pickSeconds: SHORT_PICK_SECONDS });
+
+  test("S12.22 while the commissioner has the draft paused, the draft paused", async () => {
+    expect(await stageOf(await withClock({ paused: paused() }))).toEqual({ kind: "drafting", state: "paused" });
+  });
+
+  test("S12.22 in the 10 seconds after the last pick, the draft ending, or paused while he pauses it", async () => {
+    expect(await stageOf(await withClock({ closing: true }))).toEqual({ kind: "drafting", state: "ending" });
+    expect(await stageOf(await withClock({ closing: true, paused: paused() }))).toEqual({ kind: "drafting", state: "paused" });
   });
 
   /** The scores league with its draft over and gameweek 6 the last it plays, at its kickoff. */

@@ -82,11 +82,14 @@ const tradeMove = v.object({
 const squadMove = v.union(playerMove, tradeMove);
 
 /** Where the league's season stands, for the deadline strip's first box (spec/12, S12.22): before
- *  its draft is over, the draft and when it starts (null while no start is set); once the last
- *  gameweek it plays is final, over; otherwise the season, with the gameweek whose deadline the
- *  strip shows, in total points too (Craig, 19 Nov 2026, on #2716): null with none. */
+ *  its draft starts, the draft and when it starts (null while no start is set); once it has
+ *  started until it is over, how it stands as the draft room says it (#4523), ending for the 10
+ *  seconds after its last pick; once the last gameweek it plays is final, over; otherwise the
+ *  season, with the gameweek whose deadline the strip shows, in total points too (Craig, 19 Nov
+ *  2026, on #2716): null with none. */
 const homeStage = v.union(
   v.object({ kind: v.literal("draft"), startsAt: v.union(v.number(), v.null()) }),
+  v.object({ kind: v.literal("drafting"), state: v.union(v.literal("live"), v.literal("paused"), v.literal("ending")) }),
   v.object({ kind: v.literal("season"), gameweek: v.union(v.number(), v.null()) }),
   v.object({ kind: v.literal("over") }),
 );
@@ -231,7 +234,9 @@ export const flaggedStarters = query({
 async function stageOf(ctx: QueryCtx, league: Doc<"leagues">, gameweek: number | null, results: ReadonlyMap<number, TeamScores>): Promise<Infer<typeof homeStage>> {
   if (await draftToCome(ctx, league._id)) {
     const draft = await draftOf(ctx, league._id);
-    return { kind: "draft", startsAt: draft?.started?.at ?? draft?.startsAt ?? null };
+    if (draft?.started === undefined) return { kind: "draft", startsAt: draft?.startsAt ?? null };
+    // Paused before ending, as the draft room's title reads a pause in its last 10 seconds.
+    return { kind: "drafting", state: draft.clock?.paused ? "paused" : draft.clock?.closing ? "ending" : "live" };
   }
   const scores = gameweek === null ? undefined : results.get(gameweek);
   const final =

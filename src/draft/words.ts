@@ -8,8 +8,7 @@ import { timeOfDayWords, whenWords } from "../shared/when/words";
 import type { DraftList } from "./seam";
 
 /** The page's title, its menu tab's too, and the state beside it. */
-export { DRAFT_TITLE } from "../shared/words";
-export const stateWords = { waiting: "Not started", live: "Live", paused: "Paused", ending: "Ending", over: "Over" } as const;
+export { DRAFT_TITLE, stateWords } from "../shared/words";
 export const loadingWords = "Loading the draft…";
 /** Beside the state while the pick on the clock is back on its full clock after the site was down
  *  (Craig, 14 Nov 2026, on #2204; S04.22). */
