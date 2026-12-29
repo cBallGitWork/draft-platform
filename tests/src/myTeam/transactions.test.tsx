@@ -149,6 +149,13 @@ describe("the transactions", () => {
     expect(rows()).toHaveLength(3);
   });
 
+  it("S15.21: says a release after the draft put him out for bids, and one before it sent him to free agency", async () => {
+    const releases = [{ ...transaction("released"), toWaivers: true }, { ...transaction("released"), toWaivers: false }];
+    openTransactions({ transactions: { transactions: releases, players: [], cut: false } });
+    await screen.findByRole("table");
+    expect(rows().map((row) => row.cells[4].textContent)).toEqual(["commish@example.com, out for bids", "commish@example.com, to free agency"]);
+  });
+
   it("lists a draft pick as drafted, by whoever made it, and not under By commissioner", async () => {
     openTransactions({ transactions: { transactions: [{ ...transaction("drafted"), yours: true }], players: [], cut: false } });
     await screen.findByRole("table");
