@@ -295,7 +295,7 @@ and how they score from Craig, 4 Nov 2026.
 - Each instruction shows what it can gain you and what it can cost you in points, read from the
   scoring in force: in the toolbar's two menus before it is picked, and in the Instructions panel
   after. Craig, asked whether to show the cost before you pick one: "Yes, build it" (24 Dec 2026,
-  on #3795). `S05.84` The menus' part is replaced by `S05.92`: the menus show names only.
+  on #3795); the menus' part is replaced by S05.92's names only. `S05.84`
 - What the team instructions score shows once on the Tactics tab, in the Instructions panel. The
   toolbar's two menus stay as the pickers, showing names only, and the open player's panel no
   longer says what each instruction scores him; his own role and its points stay there. Craig,
