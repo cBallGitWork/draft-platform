@@ -2,7 +2,8 @@
 // Mail and News on the left; Your matchup at the top of the centre; and on the right, the Premier
 // League's gameweek, the recap and Your squad news, each folding on its ▾. The title plate and the
 // deadline strip are deadlineStrip.test.tsx's; the Mail panel homeMail.test.tsx's; the
-// head-to-heads, the table and matchday mode home.test.tsx's. `S12.8`, `S12.11`, `S12.12`
+// head-to-heads, the table and matchday mode home.test.tsx's; Your squad news' lines
+// squadNews.test.tsx's. `S12.8`, `S12.11`, `S12.12`
 
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -21,7 +22,6 @@ import {
   noMatchesWords,
   noMovesWords,
   newsKindWords,
-  noSquadNewsWords,
   openMatchupLink,
   premierLeagueTitle,
   recapTitle,
@@ -41,7 +41,6 @@ import {
 } from "../../../src/home/words";
 import { scoreWords } from "../../../src/matchup/words";
 import { dayWords } from "../../../src/shared/when/words";
-import { bookingsWords, doubtKindWords, noGameWords } from "../../../src/shared/words";
 import { clockWords, fullTime } from "../../../src/shared/match/words";
 import { gameweekOneRecap, homeFixture, homeRow, man, quietYours } from "../../support/src/home.harness";
 import { chipWords, follows, openHome, withHome } from "../../support/src/homeScreen.harness";
@@ -240,36 +239,6 @@ describe("the right-hand column", () => {
     await userEvent.click(within(premierLeague).getByRole("link", { name: "Dias" }));
     expect(app.path()).toBe(playerCardPath(league.leagueId, 30));
     expect(app.search()).toBe("?match=502");
-  });
-
-  it("S12.8: lists Your squad news, who is out or doubtful and the feed's reason, each name opening his card (#1976)", async () => {
-    withHome({ yours: { ...quietYours, squadNews: [
-          { playerCode: 10, name: "Saka", availability: "out", availabilityReason: "Red Card Suspension", sidelineKind: "suspension", noGame: false, oneBookingAway: null },
-          { playerCode: 11, name: "Rice", availability: "doubtful", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null },
-        ] } });
-    const news = await panel(SQUAD_NEWS_TITLE);
-    expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["SakaOut: Red Card Suspension", `${doubtKindWords}RiceDoubtful`]);
-    expect(within(news).getByRole("link", { name: "Saka" }).getAttribute("href")).toBe(playerCardPath(league.leagueId, 10));
-  });
-
-  it("S12.61: lists a man with no game with the grey chip and No game", async () => {
-    withHome({ yours: { ...quietYours, squadNews: [{ playerCode: 7, name: "Saka", availability: "available", availabilityReason: null, sidelineKind: null, noGame: true, oneBookingAway: null }] } });
-    const news = await panel(SQUAD_NEWS_TITLE);
-    expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual([`Saka${noGameWords}`]);
-    expect(within(news).getByRole("img", { hidden: true, name: noGameWords })).toBeTruthy();
-  });
-
-  it("S12.63: lists a fit man one booking from a ban with his yellow card and his bookings", async () => {
-    const oneBookingAway = { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 };
-    withHome({ yours: { ...quietYours, squadNews: [{ playerCode: 7, name: "Saka", availability: "available", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway }] } });
-    const news = await panel(SQUAD_NEWS_TITLE);
-    expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual([`Saka${bookingsWords(oneBookingAway)}`]);
-    expect(within(news).getByRole("img", { hidden: true, name: bookingsWords(oneBookingAway) })).toBeTruthy();
-  });
-
-  it("says when the squad has no news", async () => {
-    openHome();
-    expect(within(await panel(SQUAD_NEWS_TITLE)).getByText(noSquadNewsWords)).toBeTruthy();
   });
 
   it("has no Premier League or squad news for someone running no team", async () => {
