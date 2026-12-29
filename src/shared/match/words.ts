@@ -56,12 +56,13 @@ export const resultWords: Record<Result, { short: string; long: string }> = {
   drawn: { short: "D", long: "drawn" },
   lost: { short: "L", long: "lost" },
 };
-export const formLabel = (results: readonly Result[]) =>
-  results.length === 0 ? "No results yet" : `Form: ${results.map((result) => resultWords[result].long).join(listSeparator)}`;
-/** Form whose last result is still live: "Form: won, lost, Not final". */
-export const liveFormLabel = (results: readonly Result[]) => `${formLabel(results)}${listSeparator}${provisionalWords}`;
 /** A live result's chip, on hover: "won, Not final". */
 export const liveResultWords = (result: Result) => `${resultWords[result].long}${listSeparator}${provisionalWords}`;
+/** Form, each result `live` still may move said so after it: "Form: won, Not final, lost". */
+export const formLabel = (results: readonly Result[], live: readonly boolean[] = []) =>
+  results.length === 0
+    ? "No results yet"
+    : `Form: ${results.map((result, index) => (live[index] ? liveResultWords(result) : resultWords[result].long)).join(listSeparator)}`;
 /** The heads over a team's form and table place: My team's header and a club's page. */
 export const formHead = "Form";
 export const tableHead = "Table";

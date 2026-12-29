@@ -13,7 +13,7 @@ import { scoredFixture, standingsOf } from "../table/leagueTable";
 import { gameweekVidiprinter, matchdayOfLines } from "../table/liveScores";
 import { scoredFixtures } from "../table/sentTables";
 import { formOf, RESULTS } from "../table/standings";
-import { gamesOf, lastGameLive } from "../table/teamGames";
+import { formLiveOf, gamesOf } from "../table/teamGames";
 import { draftOf } from "../draft/draftRow";
 import { askStanding, askStandingShape } from "../leagues/commissionerAsks";
 import { deadlineOf, leagueDeadlines } from "../gameweeks/leagueDeadlines";
@@ -49,9 +49,9 @@ const homeRow = v.object({
   points: v.number(),
   /** Its latest results, oldest first: none in total points, which has no matchups. */
   form: v.array(v.union(...RESULTS.map((result) => v.literal(result)))),
-  /** Whether the last of its form may still move, its gameweek not final (teamGames.ts's
-   *  `lastGameLive`), as the Table page outlines it. */
-  formLive: v.boolean(),
+  /** Whether each result of its form may still move, its gameweek not final (teamGames.ts's
+   *  `formLiveOf`), as the Table page outlines them. */
+  formLive: v.array(v.boolean()),
   /** Whether it is the team of the person reading. */
   mine: v.boolean(),
 });
@@ -191,7 +191,7 @@ export const ofLeague = query({
         lost: row.lost,
         points: row.points,
         form: form.get(row.teamId)!,
-        formLive: lastGameLive(schedule, results, row.teamId),
+        formLive: formLiveOf(schedule, results, row.teamId),
         mine: row.teamId === mine,
       })),
       teams: teamIds.length,

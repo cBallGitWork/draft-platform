@@ -4,7 +4,7 @@ import { LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "../../support/c
 import { actingAs, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { leagueHomeOf } from "../../support/convex/screenReads.harness";
 
-// League home's table outlines a team's last form square while its gameweek may still move, as the
+// League home's table outlines each of a team's form squares while its gameweek may still move, as the
 // Table page does (S12.28; #4179): `ofLeague` sends `formLive` for each row. Ann plays Bob in the
 // scores league's gameweek 6, its one match Hull v Everton.
 
@@ -16,8 +16,8 @@ test("S12.28 a team's last result is live on league home while its gameweek may 
   const league = await scoresLeague();
   vi.setSystemTime(LEAGUE_KICKOFF);
   await fullTimeRecords(league);
-  expect(await formOf(league)).toEqual([{ played: 1, formLive: true }, { played: 1, formLive: true }]);
+  expect(await formOf(league)).toEqual([{ played: 1, formLive: [true] }, { played: 1, formLive: [true] }]);
 
   await lockMatch(league);
-  expect(await formOf(league)).toEqual([{ played: 1, formLive: false }, { played: 1, formLive: false }]);
+  expect(await formOf(league)).toEqual([{ played: 1, formLive: [false] }, { played: 1, formLive: [false] }]);
 });
