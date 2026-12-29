@@ -370,6 +370,7 @@ scoring ones refuse while one is):
 | `leagues/waitingAsksToVotes:everyLeague` | an ask to be commissioner still waiting for the admin becomes a league vote | none waiting |
 | `positions/positionSettingsMove:moveToPlatformSettings` | the positions settings move in with the site's other settings | none to move |
 | `migrations/guideFirstEntries:addFirstEntries` | the Guide's first entries go in, Tactics included | run 24 Dec 2026 |
+| `migrations/guideDraftedWords:bringUpToDate` | Guide entries still on old drafted words get today's; one the admin rewrote stays | not yet |
 
 Live has had none of them checked: its turn is the fresh start's last step. Once both sites have run
 one, delete its file and its test.
