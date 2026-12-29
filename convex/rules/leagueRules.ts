@@ -15,7 +15,7 @@ import { sortedJson } from "../shared/sortedJson";
 import { changesFromAt, changesFromTimes, deadlinesOf, leavesNoGameweek, type ChangesFromTimes } from "../gameweeks/nextGameweek";
 import { fixedDeadlinesOf } from "../gameweeks/passedDeadlines";
 import { FIRST_GAMEWEEK, seasonGameweeks } from "../gameweeks/usedGameweeks";
-import { refuseClassicChange, refuseFormatChange } from "./formatLock";
+import { formatChangeFrom, refuseClassicChange } from "./formatLock";
 import { momentIn } from "../shared/moments";
 import { zoneOf } from "../signIn/timeZone";
 import { isClassic, squadAsPlayed } from "./gameMode";
@@ -190,8 +190,8 @@ export async function changesFromTimesOf(ctx: QueryCtx, leagueId: Id<"leagues">,
   };
 }
 
-/** Saves `rules` as the league's from the gameweek they can take effect, and files the letter
- *  saying what changed and from when. The same rules again change nothing and file nothing.
+/** Saves `rules` as the league's from the gameweek they can take effect (a new format first from earlier
+ *  ones, `formatChangeFrom`), and files the letter saying what changed and from when. The same rules again change nothing and file nothing.
  *  Returns that gameweek. Refused, with the reason, if someone saved the rules since `loaded` was
  *  the latest, if unsound, or if it changes the format once the season has begun. A league with no
  *  commissioner saves a veto as a vote (`savedWithoutCommissioner`). */
@@ -207,14 +207,14 @@ async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: str
   if (leavesNoGameweek(times, now)) refuse(rulesRefusals.deadlineTooEarly(rules.deadline.minutesBeforeFirstKickoff));
   const fromGameweek = changesFromAt(times, now);
   if (latestRow !== undefined) refuseClassicChange(latestRow.rules, rules);
-  if (latestRow !== undefined) await refuseFormatChange(ctx, league, latestRow.rules, rules, now);
+  const formatFrom = latestRow === undefined ? [] : await formatChangeFrom(ctx, league, { history, times, now, fromGameweek }, latestRow.rules, rules);
   const changed = changedParts(latestRow?.rules, rules);
   if (latestRow !== undefined && changed.length === 0) return latestRow.fromGameweek;
-  if (history.length >= RULES_CHANGES_MOST) refuse(rulesRefusals.tooManyChanges);
+  if (history.length + formatFrom.length >= RULES_CHANGES_MOST) refuse(rulesRefusals.tooManyChanges);
   const pickSeconds = draftRulesOf(rules).pickSeconds;
   if (latestRow !== undefined && draftRulesOf(latestRow.rules).pickSeconds !== pickSeconds) await pickTimeChanging(ctx, leagueId, pickSeconds);
-  // A second change before the same deadline is a newer row from the same gameweek: it wins.
-  await ctx.db.insert("leagueRules", { leagueId, fromGameweek, ...savedForm(rules, latestRow === undefined ? undefined : changed) });
+  const rows = [...formatFrom.map((gameweek) => ({ fromGameweek: gameweek, changes: { format: rules.format } })), { fromGameweek, ...savedForm(rules, latestRow === undefined ? undefined : changed) }];
+  for (const row of rows) await ctx.db.insert("leagueRules", { leagueId, ...row });
   // New run times or deadlines can bring the league's next waiver or offer check sooner (#1998).
   await checkSoon(ctx, leagueId);
   // An earlier deadline brings forward the alarm that runs the auto team at it (#4143).
