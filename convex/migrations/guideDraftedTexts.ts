@@ -9,8 +9,8 @@ import { entriesOf, sectionsOf } from "../guide/guide";
 // migrations/guideFirstEntries leaves an entry already held alone. It changes one only while its
 // text is still, word for word, one Claude drafted before, so the admin's edits win and running it
 // again changes nothing. Run it once on each deployment, after migrations/guideFirstEntries:
-//   npx convex run migrations/guideDraftedWords:bringUpToDate
-//   npx convex run --prod migrations/guideDraftedWords:bringUpToDate
+//   npx convex run migrations/guideDraftedTexts:bringUpToDate
+//   npx convex run --prod migrations/guideDraftedTexts:bringUpToDate
 
 /** Roles as first drafted, before its line pointing to the league's Rules (#4051). */
 const ROLES_FIRST =

@@ -1,7 +1,8 @@
 import { beforeEach, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { FIRST_GUIDE } from "../../../convex/guide/firstEntries";
-import { DRAFTED_BEFORE } from "../../../convex/migrations/guideDraftedWords";
+import { DRAFTED_BEFORE } from "../../../convex/migrations/guideDraftedTexts";
+import { STAT_POINTS_WORDS } from "../../../src/shared/words";
 import { actingAs, ANN, type TestConvex } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { signInDeployment } from "../../support/convex/signIn.harness";
@@ -15,7 +16,7 @@ beforeEach(async () => {
 });
 
 const load = () => t.mutation(internal.migrations.guideFirstEntries.addFirstEntries, {});
-const migrate = () => t.mutation(internal.migrations.guideDraftedWords.bringUpToDate, {});
+const migrate = () => t.mutation(internal.migrations.guideDraftedTexts.bringUpToDate, {});
 
 /** What the run did with each entry, by its title. */
 const did = async () => Object.fromEntries((await migrate()).map((each) => [each.title, each.did]));
@@ -51,12 +52,12 @@ test.each(EVERY_OLD_TEXT)("S23.12: $title, still on its old drafted words (versi
 test("S23.12: Roles gains its line on the league's Rules, and Stat points sends managers to the Scoring tab", async () => {
   await load();
   for (const { title, was } of DRAFTED_BEFORE) await write(title, was[0]);
-  expect(lastLine(await read("Stat points"))).toBe("Which stats count in your league, and for how many, is on [Rules].");
+  expect(lastLine(await read(STAT_POINTS_WORDS))).toBe("Which stats count in your league, and for how many, is on [Rules].");
 
   await migrate();
 
   expect(lastLine(await read("Roles"))).toBe("Whether your league plays roles is in its [Rules].");
-  expect(lastLine(await read("Stat points"))).toBe("The Table page's [Scoring] tab shows which stats count in your league and what each is worth.");
+  expect(lastLine(await read(STAT_POINTS_WORDS))).toBe("The Table page's [Scoring] tab shows which stats count in your league and what each is worth.");
 });
 
 test("S23.12: the admin's own words stay, even one word off the old draft, and the other entries still change", async () => {
@@ -65,7 +66,7 @@ test("S23.12: the admin's own words stay, even one word off the old draft, and t
   const own = `${await read("Roles")} Ask Craig.`;
   await write("Roles", own);
 
-  expect(await did()).toEqual({ "Table tie-breaks": "changed", Roles: "left as the admin wrote it", "Stat points": "changed" });
+  expect(await did()).toEqual({ "Table tie-breaks": "changed", Roles: "left as the admin wrote it", [STAT_POINTS_WORDS]: "changed" });
   expect(await read("Roles")).toBe(own);
 });
 
@@ -74,7 +75,7 @@ test("S23.12: a Guide loaded with today's words is left alone, and an entry it d
   expect(await (await actingAs(t, ANN)).query(api.guide.guide.list, {})).toEqual([]);
 
   await load();
-  await write("Stat points", "Craig's words.", "Points");
-  expect(await did()).toEqual({ "Table tie-breaks": "up to date already", Roles: "up to date already", "Stat points": "no entry with this title" });
+  await write(STAT_POINTS_WORDS, "Craig's words.", "Points");
+  expect(await did()).toEqual({ "Table tie-breaks": "up to date already", Roles: "up to date already", [STAT_POINTS_WORDS]: "no entry with this title" });
   expect(await read("Points")).toBe("Craig's words.");
 });
