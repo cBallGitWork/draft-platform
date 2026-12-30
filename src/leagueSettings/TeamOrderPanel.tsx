@@ -91,7 +91,8 @@ const CELLS: Record<Column, string> = {
 };
 
 /** The teams first pick first, each with its "I'll pick" tick where it has no manager, and its
- *  moves; none where `move` is null, and the ticks fixed where `mark` is: a fixed order. */
+ *  moves; none where `move` is null, and the ticks fixed where `mark` is: a fixed order. With every
+ *  team managed, the "I'll pick" column isn't drawn at all (S04.49). */
 function TeamTable({
   teams,
   busy,
@@ -103,9 +104,11 @@ function TeamTable({
   move: ((from: number, to: number) => void) | null;
   mark: ((teamId: Id<"teams">, marked: boolean) => void) | null;
 }) {
+  const anyUnmanaged = teams.some(({ commissionerPicks }) => commissionerPicks !== null);
+  const shown = anyUnmanaged ? COLUMNS : COLUMNS.filter((column) => column !== "iPick");
   return (
     <table className="w-full border-collapse">
-      <ColumnHeads columns={teamOrderColumns} shown={COLUMNS} unseen={["place", "moves"]} classOf={(column) => `${CELLS[column]} h-row`} />
+      <ColumnHeads columns={teamOrderColumns} shown={shown} unseen={["place", "moves"]} classOf={(column) => `${CELLS[column]} h-row`} />
       <tbody>
         {teams.map(({ teamId, name, commissionerPicks }, place) => (
           <tr key={teamId} className="h-tap border-b border-panel-rule">
@@ -113,13 +116,15 @@ function TeamTable({
             <th scope="row" className={CELLS.team}>
               {name}
             </th>
-            <td className={CELLS.iPick}>
-              {commissionerPicks !== null && (
-                <TickBox checked={commissionerPicks} disabled={busy || mark === null} labelHidden inTableRow onChange={(marked) => mark?.(teamId, marked)}>
-                  {iPickLabel(name)}
-                </TickBox>
-              )}
-            </td>
+            {anyUnmanaged && (
+              <td className={CELLS.iPick}>
+                {commissionerPicks !== null && (
+                  <TickBox checked={commissionerPicks} disabled={busy || mark === null} labelHidden inTableRow onChange={(marked) => mark?.(teamId, marked)}>
+                    {iPickLabel(name)}
+                  </TickBox>
+                )}
+              </td>
+            )}
             <td className={CELLS.moves}>
               {move !== null && (
                 <span className="flex gap-2">
