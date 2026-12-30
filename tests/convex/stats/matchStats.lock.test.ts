@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
+import { askToStoreFinalGameweeks } from "../../../convex/stats/gameweekFinals";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { LATE_CORRECTION_WATCH_MS, LATE_READ_EVERY_MS, MATCHES_PER_RUN } from "../../../convex/stats/matchStatsDue";
 import {
@@ -97,6 +98,11 @@ test("the gameweek's last match to lock asks the table and the stat race to stor
   expect(await pendingJobs(t, internal.stats.teamSeasonStats.storeEveryLeague)).toHaveLength(1);
   // S09.17: and Away mode set to end after it to go off.
   expect((await pendingJobs(t, internal.lineup.autoTeam.endEveryLeague)).map((job) => job.args[0])).toEqual([{ gameweek: GAMEWEEK }]);
+
+  // Asked again once it is final, as a gap filling or a match moved does, the leagues store again but no switch is looked for.
+  await t.run((ctx) => askToStoreFinalGameweeks(ctx, [GAMEWEEK]));
+  expect(await pendingJobs(t, internal.table.finalScores.storeEveryLeague)).toHaveLength(2);
+  expect(await pendingJobs(t, internal.lineup.autoTeam.endEveryLeague)).toHaveLength(1);
 });
 
 test("a match read every ten minutes still locks an hour after the first read found full time", async () => {
