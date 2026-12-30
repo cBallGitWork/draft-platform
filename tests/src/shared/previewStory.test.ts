@@ -4,7 +4,7 @@ import { previewHome } from "../../../src/home/preview";
 import { previewMail } from "../../../src/mail/preview";
 import { previewMyTeam } from "../../../src/myTeam/preview";
 import { previewFirstLineup, previewFlagOf, previewStarterCodes, previewTactics } from "../../../src/myTeam/tactics/preview";
-import { firstRunsAt } from "../../../convex/waivers/runsAhead";
+import { firstRunsAt } from "../../../convex/shared/runsAhead";
 import { DAY_MS } from "../../../convex/shared/time";
 import { previewBeside, previewClubSquad } from "../../../src/app/previewScoutingBeside";
 import { previewMatchPage } from "../../../src/app/previewFinishedMatch";

@@ -1,11 +1,11 @@
 import { deadlinePassedSince, latestBegun, type LeagueDeadlines } from "../gameweeks/deadline";
 import { deadlineMapOf } from "../gameweeks/nextGameweek";
-import { lockCandidates } from "../waivers/runsAhead";
+import { lockCandidates } from "../shared/runsAhead";
 import type { HeldTrades, TradesView } from "./tradeScreen";
 
 // The Trades screen at its minute (#2008). A query taking the minute runs again, uncached, every
 // minute for every open screen, so tradeScreen.ts's `ofMyTeam` takes the hour instead, as Claims'
-// waiver order does (../waivers/runsAhead.ts's `waiversAt`). What moves with the clock there, why
+// waiver order does (../shared/runsAhead.ts's `waiversAt`). What moves with the clock there, why
 // trades are shut and each offer's closing and reviewer, turns only on the latest gameweek begun,
 // so it sends them for each one a minute of the hour can see, and the screen picks its minute's
 // here. Pure, so the screen and the tests alike.

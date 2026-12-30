@@ -5,7 +5,7 @@ import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
 import { clockHourOf } from "../../../convex/home/homeAt";
 import { latestRules } from "../../../convex/rules/rulesHistory";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { endedInHour, firstRunsAt, firstRunTaking, waiversAt } from "../../../convex/waivers/runsAhead";
+import { endedInHour, firstRunsAt, firstRunTaking, waiversAt } from "../../../convex/shared/runsAhead";
 import { inWaiverLock, underWayIn } from "../../../convex/waivers/waiverLock";
 import { windowOpen } from "../../../convex/waivers/waiverOrder";
 import { actingAs, ANN } from "../../support/convex/leagues.harness";

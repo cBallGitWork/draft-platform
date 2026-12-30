@@ -37,7 +37,7 @@ const movedInRow = { code: MOVED_IN, gameweek: GAMEWEEK, homeClubCode: 901, away
 const leaves = {
   "the feed postpones": () => league.t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...movedInRow, gameweek: null, kickoff: null }] }),
   "the feed drops": () =>
-    league.t.mutation(internal.football.matches.footballRows.markDropped, {
+    league.t.mutation(internal.football.matches.droppedRows.markDropped, {
       competition: PREMIER_LEAGUE,
       table: "fixtures",
       sentKeys: [HULL_EVERTON],

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
-import { bidsClosedAt } from "../../convex/waivers/runsAhead";
+import { bidsClosedAt } from "../../convex/shared/runsAhead";
 import { mainArea } from "../../convex/scouting/per90Figures";
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { ScoutAction } from "./scouts/ScoutAction";

@@ -11,7 +11,7 @@ import { teamSquadAt } from "../../../convex/squads/teamSquadAt";
 import { clockAt, clockHourOf, flaggedStartersAt, leagueHomeAt } from "../../../convex/home/homeAt";
 import { matchupAt } from "../../../convex/matchup/commentaryAt";
 import { tradesInHourAt } from "../../../convex/trades/tradesAt";
-import { cardActionAt, firstRunsAt, pendingClaimsAt, waiversAt } from "../../../convex/waivers/runsAhead";
+import { cardActionAt, firstRunsAt, pendingClaimsAt, waiversAt } from "../../../convex/shared/runsAhead";
 import type { actingAs } from "./leagues.harness";
 
 type Caller = Awaited<ReturnType<typeof actingAs>>;

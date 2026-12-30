@@ -123,6 +123,7 @@ import type * as football_feed_sportmonksWinningGoal from "../football/feed/spor
 import type * as football_matches_afterFootballSync from "../football/matches/afterFootballSync.js";
 import type * as football_matches_commentary from "../football/matches/commentary.js";
 import type * as football_matches_commentaryChunks from "../football/matches/commentaryChunks.js";
+import type * as football_matches_droppedRows from "../football/matches/droppedRows.js";
 import type * as football_matches_fixtures from "../football/matches/fixtures.js";
 import type * as football_matches_football from "../football/matches/football.js";
 import type * as football_matches_footballRows from "../football/matches/footballRows.js";
@@ -441,6 +442,7 @@ import type * as shared_product from "../shared/product.js";
 import type * as shared_ranks from "../shared/ranks.js";
 import type * as shared_readOnce from "../shared/readOnce.js";
 import type * as shared_refuse from "../shared/refuse.js";
+import type * as shared_runsAhead from "../shared/runsAhead.js";
 import type * as shared_shuffle from "../shared/shuffle.js";
 import type * as shared_sidelineReason from "../shared/sidelineReason.js";
 import type * as shared_signedIn from "../shared/signedIn.js";
@@ -573,7 +575,6 @@ import type * as waivers_freeAgents from "../waivers/freeAgents.js";
 import type * as waivers_joiningLimits from "../waivers/joiningLimits.js";
 import type * as waivers_orderSwitch from "../waivers/orderSwitch.js";
 import type * as waivers_runNowWords from "../waivers/runNowWords.js";
-import type * as waivers_runsAhead from "../waivers/runsAhead.js";
 import type * as waivers_undraftedWords from "../waivers/undraftedWords.js";
 import type * as waivers_waiverClaims from "../waivers/waiverClaims.js";
 import type * as waivers_waiverClock from "../waivers/waiverClock.js";
@@ -712,6 +713,7 @@ declare const fullApi: ApiFromModules<{
   "football/matches/afterFootballSync": typeof football_matches_afterFootballSync;
   "football/matches/commentary": typeof football_matches_commentary;
   "football/matches/commentaryChunks": typeof football_matches_commentaryChunks;
+  "football/matches/droppedRows": typeof football_matches_droppedRows;
   "football/matches/fixtures": typeof football_matches_fixtures;
   "football/matches/football": typeof football_matches_football;
   "football/matches/footballRows": typeof football_matches_footballRows;
@@ -1030,6 +1032,7 @@ declare const fullApi: ApiFromModules<{
   "shared/ranks": typeof shared_ranks;
   "shared/readOnce": typeof shared_readOnce;
   "shared/refuse": typeof shared_refuse;
+  "shared/runsAhead": typeof shared_runsAhead;
   "shared/shuffle": typeof shared_shuffle;
   "shared/sidelineReason": typeof shared_sidelineReason;
   "shared/signedIn": typeof shared_signedIn;
@@ -1162,7 +1165,6 @@ declare const fullApi: ApiFromModules<{
   "waivers/joiningLimits": typeof waivers_joiningLimits;
   "waivers/orderSwitch": typeof waivers_orderSwitch;
   "waivers/runNowWords": typeof waivers_runNowWords;
-  "waivers/runsAhead": typeof waivers_runsAhead;
   "waivers/undraftedWords": typeof waivers_undraftedWords;
   "waivers/waiverClaims": typeof waivers_waiverClaims;
   "waivers/waiverClock": typeof waivers_waiverClock;

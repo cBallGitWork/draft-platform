@@ -5,7 +5,7 @@ import { clockHourOf } from "../../convex/home/homeAt";
 import { deadlineMapOf } from "../../convex/gameweeks/nextGameweek";
 import type { HeldPendingClaim } from "../../convex/waivers/waiverClaims";
 import type { HeldWaivers, WaiversView } from "../../convex/waivers/waiverOrder";
-import { claimsDueAt, heldWaiversAt, underWayAt, waiversAt } from "../../convex/waivers/runsAhead";
+import { claimsDueAt, heldWaiversAt, underWayAt, waiversAt } from "../../convex/shared/runsAhead";
 import { refusalOf } from "../shared/refusal";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";

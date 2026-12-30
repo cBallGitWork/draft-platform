@@ -14,7 +14,7 @@ import { heldOrNot, placeOf, squadOf } from "../squads/squadPlace";
 import { heldInReview } from "../trades/tradeClose";
 import { claimedName, claimsOf } from "./claimRows";
 import { unownedOnWaivers, waiverRowOf } from "../shared/onWaivers";
-import type { RunAhead } from "./runsAhead";
+import type { RunAhead } from "../shared/runsAhead";
 import { waiversOpenFor } from "./waiverLock";
 import { dropLockedWords, notDraftedWords } from "./waiverLockWords";
 import { waiverOrderRow } from "./orderSwitch";

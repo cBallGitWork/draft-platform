@@ -58,7 +58,7 @@ const readIn = (fixtureCode: number) => ({ fixtureCode, competition: PREMIER_LEA
 const send = (rows: { code: number; gameweek: number | null; homeClubCode: number; awayClubCode: number; kickoff: number | null }[]) =>
   t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows });
 const markDropped = (sentKeys: number[]) =>
-  t.mutation(internal.football.matches.footballRows.markDropped, { table: "fixtures", competition: PREMIER_LEAGUE, sentKeys, droppedAt: NOW, paginationOpts: { cursor: null, numItems: 100 } });
+  t.mutation(internal.football.matches.droppedRows.markDropped, { table: "fixtures", competition: PREMIER_LEAGUE, sentKeys, droppedAt: NOW, paginationOpts: { cursor: null, numItems: 100 } });
 
 /** Everything the feed can do to a match. */
 const FEED: Record<string, (fixtureCode: number) => Promise<unknown>> = {

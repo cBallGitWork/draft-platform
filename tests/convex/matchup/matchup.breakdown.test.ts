@@ -6,7 +6,7 @@ import { DAY_MS } from "../../../convex/shared/time";
 import { MINUTES_STAT } from "../../../convex/stats/matchRecords";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { fullTimeRecords } from "../../support/convex/gameweekScoresMatch.harness";
-import { annsScoredGame, GAMEWEEK, giveAnnsStarterRole, HULL_SCORER, HULL_STARTERS, HULL_STRIKER, PHILLIPS, scoresLeague, slotOf } from "../../support/convex/gameweekScores.harness";
+import { annsScoredGame, GAMEWEEK, giveAnnsStarterRole, holdHullAndEverton, HULL_KEEPER, HULL_SCORER, HULL_STARTERS, HULL_STRIKER, losePlayer, PHILLIPS, scoresLeague, slotOf } from "../../support/convex/gameweekScores.harness";
 import { actingAs, ADMIN, CAT } from "../../support/convex/leagues.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
 import { matchLeague } from "../../support/convex/matchPage.harness";
@@ -172,3 +172,31 @@ const standsAnnInTwoThreeFive = ({ t, annsTeam }: Awaited<ReturnType<typeof scor
     const order = [PHILLIPS, HULL_CENTRE_BACK, 232351, 243413, HULL_SCORER, 243951, 606930, 108416, HULL_STRIKER, 146426, 101282];
     await ctx.db.patch("lineups", lineup._id, { starters: order.map((playerCode, index) => ({ playerCode, ...shape[index] })) });
   });
+
+// spec/05, Auto-subs: a starter who didn't play and whom no sub could replace leaves "the slot scores
+// nothing" (#4722), so his breakdown shows no points and no stat lines beside the zero; a
+// commissioner's override still counts and shows (S14.2).
+test("S07.17 S14.2: a starter set to 0 minutes and booked, with no keeper to come on, shows no points or stat lines; an override still shows", async () => {
+  const league = await scoresLeague();
+  await holdHullAndEverton(league);
+  await losePlayer(league, HULL_KEEPER);
+  await fullTimeRecords(league);
+  await (await actingAs(league.t, ADMIN)).mutation(api.admin.matchStatEdits.saveStats, {
+    fixtureCode: HULL_EVERTON,
+    playerCode: PHILLIPS,
+    figures: [{ stat: MINUTES_STAT, value: 0 }, { stat: "yellow_cards", value: 1 }],
+  });
+
+  const keeper = slotOf((await annsScoredGame(league, GAMEWEEK)).team, PHILLIPS);
+  expect(keeper).toMatchObject({ autoSub: { kind: "unreplaced" }, points: 0 });
+  const [match] = keeper.breakdown;
+  expect(match).toMatchObject({ points: 0, override: null });
+  expect(match.categories.filter((each) => (each.points ?? 0) !== 0)).toEqual([]);
+
+  await league.t.run((ctx) =>
+    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: PHILLIPS, points: 3, reason: "A save the feed missed", by: CAT, at: 0 }),
+  );
+  const overridden = slotOf((await annsScoredGame(league, GAMEWEEK)).team, PHILLIPS);
+  expect(overridden).toMatchObject({ overridden: true, points: 3 });
+  expect(overridden.breakdown[0]).toMatchObject({ points: 3, override: { points: 3 } });
+});

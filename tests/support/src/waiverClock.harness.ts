@@ -2,7 +2,7 @@
 // tests: Wednesday 13 January 2027 at noon, winter, so UK time is UTC; the league runs waivers on
 // Thursday at 18:00, after gameweek 12's deadline that morning.
 
-import type { HeldWaiverClock, RunAhead } from "../../../convex/waivers/runsAhead";
+import type { HeldWaiverClock, RunAhead } from "../../../convex/shared/runsAhead";
 
 /** The hour the screen asks for, and its minute: Wednesday at noon. */
 export const WEDNESDAY_NOON = Date.UTC(2027, 0, 13, 12, 0);

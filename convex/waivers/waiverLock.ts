@@ -5,7 +5,7 @@ import { latestBegun, type LeagueDeadlines } from "../gameweeks/deadline";
 import { gameweekEnd, gameweekUnderWay } from "../gameweeks/gameweekEnd";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { refuse } from "../shared/leagueAccess";
-import { endedAt } from "./runsAhead";
+import { endedAt } from "../shared/runsAhead";
 
 // The waiver lock (#1197, spec/08: "From the deadline until the gameweek's last match is over,
 // there are no claims, drops or free agent pickups"): from the league's own deadline for a
