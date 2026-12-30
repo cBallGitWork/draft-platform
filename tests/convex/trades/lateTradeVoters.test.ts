@@ -15,7 +15,7 @@ import { noDraft } from "../../support/convex/waivers.harness";
 
 // spec/08 Trades: under a vote, each other manager gets a letter with Against in it, and "most of
 // them" is most of the managers still playing, read afresh at the review's end. So whoever becomes
-// a voter while it runs, by switching Away mode off, Away mode ending at a deadline, or taking a
+// a voter while it runs, by switching Away mode off, Away mode ending with its gameweek, or taking a
 // team, gets that trade's vote letter too, once, with the time left and a link to it (#4449).
 
 const DAN = MANAGERS[3];
@@ -64,17 +64,19 @@ describe("a manager who becomes a voter while a trade vote runs", () => {
     expect(await voteLettersTo(DAN)).toEqual([expect.objectContaining({ link: { offer: offerId } })]);
   });
 
-  test("his Away mode ending at a deadline, he gets the trade's vote letter", async () => {
+  test("his Away mode ending with its gameweek, he gets the trade's vote letter", async () => {
     const teamId = await danJoins();
     await away(teamId, true, NEXT);
-    // Ann's trade is accepted an hour before the deadline, so its vote still runs as Dan's Away mode ends.
+    // Ann's trade is accepted an hour before the deadline, so its vote still runs as the gameweek ends.
     vi.setSystemTime(Date.now() + KICKS_OFF_IN - DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS - HOUR_MS);
     const offerId = await w.annTradesForSaka();
     expect(await voteLettersTo(DAN)).toEqual([]);
 
-    // The deadline passes and the auto team runs for gameweek NEXT, as the deadline recorder asks.
+    // The deadline passes and the auto team runs for gameweek NEXT, as the deadline recorder asks; then it is over.
     vi.setSystemTime(Date.now() + HOUR_MS);
     await w.t.mutation(internal.lineup.autoTeam.atDeadline, { leagueId: w.leagueId, gameweek: NEXT });
+    expect(await voteLettersTo(DAN)).toEqual([]);
+    await w.t.mutation(internal.lineup.autoTeam.endAfterGameweek, { leagueId: w.leagueId, gameweek: NEXT });
     expect(await w.t.run(async (ctx) => (await ctx.db.get("teams", teamId))?.autoTeam ?? null)).toBeNull();
     expect(await voteLettersTo(DAN)).toEqual([expect.objectContaining({ link: { offer: offerId } })]);
   });
