@@ -2524,6 +2524,12 @@
               "type": "number"
             },
             "optional": false
+          },
+          "minute": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           }
         }
       }
