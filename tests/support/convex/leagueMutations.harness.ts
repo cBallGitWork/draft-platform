@@ -79,6 +79,7 @@ export function changesTo(
     "joining/inviteLink:switchOff": () => admin.mutation(api.joining.inviteLink.switchOff, { leagueId }),
     "joining/joinRequests:approve": () => admin.mutation(api.joining.joinRequests.approve, { requestId }),
     "joining/joinRequests:refuseRequest": () => admin.mutation(api.joining.joinRequests.refuseRequest, { requestId }),
+    "joining/joinRequests:makeOwnTeam": () => commissioner.mutation(api.joining.joinRequests.makeOwnTeam, { leagueId }),
     "gameweeks/leagueGameweeks:setUsed": () => admin.mutation(api.gameweeks.leagueGameweeks.setUsed, { leagueId, gameweek: PL_GAMEWEEKS, used: false }),
     "gameweeks/scoringStart:setScoringStart": () => admin.mutation(api.gameweeks.scoringStart.setScoringStart, { leagueId, gameweek: PL_GAMEWEEKS }),
     "rules/leagueSettings:changeSettings": () =>
