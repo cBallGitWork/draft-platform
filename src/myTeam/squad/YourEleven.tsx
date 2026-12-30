@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { StatusChip } from "../../ui/StatusChip";
+import { PLATE, PLATE_NAME, PLATE_PLACE, useFittedPlates } from "../../ui/pitch/fitPlates";
 import { Link } from "@tanstack/react-router";
 import { cellKey, GOALKEEPER_AREA, LANES, sameCell } from "../../../convex/lineup/pitch";
 import { presetNameOf } from "../../../convex/lineup/presets";
@@ -69,6 +71,8 @@ function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; pla
   const members = new Map(tactics.squad.map((member) => [member.playerCode, member]));
   const standing = tactics.lineup.starters.map(({ playerCode }) => members.get(playerCode)?.name ?? "");
   const plates = new Map(plateNamesOf(standing).map((plate, index) => [tactics.lineup.starters[index]!.playerCode, plate]));
+  const pitch = useRef<HTMLDivElement>(null);
+  useFittedPlates(pitch);
   const tileOf = (playerCode: number) => {
     const member = members.get(playerCode)!;
     return { member, plate: plates.get(playerCode)!, row: players.get(playerCode), current: selected === playerCode };
@@ -77,26 +81,28 @@ function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; pla
     const lineOf = linesIn(members);
     const standingOrder = classicOrder(tactics.lineup, lineOf).filter(({ playerCode }) => members.has(playerCode));
     return (
-      <LinePitch
-        label={elevenPitchLabel}
-        style={{ aspectRatio: PITCH_ASPECT }}
-        className="w-full border-2 border-pitch-line"
-        row={(line) => (
-          <LineList>
-            {standingOrder
-              .filter((starter) => rowOf(starter, lineOf) === line)
-              .map(({ playerCode }) => (
-                <ElevenTile key={playerCode} {...tileOf(playerCode)} goalkeeper={line === "GK"} className="grow basis-0" />
-              ))}
-          </LineList>
-        )}
-      />
+      <div ref={pitch}>
+        <LinePitch
+          label={elevenPitchLabel}
+          style={{ aspectRatio: PITCH_ASPECT }}
+          className="w-full border-2 border-pitch-line"
+          row={(line) => (
+            <LineList>
+              {standingOrder
+                .filter((starter) => rowOf(starter, lineOf) === line)
+                .map(({ playerCode }) => (
+                  <ElevenTile key={playerCode} {...tileOf(playerCode)} goalkeeper={line === "GK"} className="grow basis-0" />
+                ))}
+            </LineList>
+          )}
+        />
+      </div>
     );
   }
   // The rows the eleven stand in, a slot left by a man gone from the squad's too, share the length.
   const rows = rowLayoutOf([...tactics.lineup.starters, ...tactics.lineup.vacated]);
   return (
-    <div style={{ aspectRatio: PITCH_ASPECT }} className="relative w-full border-2 border-pitch-line">
+    <div ref={pitch} style={{ aspectRatio: PITCH_ASPECT }} className="relative w-full border-2 border-pitch-line">
       <PitchLines rows={rows} />
       <ul aria-label={elevenPitchLabel} style={cellGridOf(rows)} className="absolute inset-0 grid">
       {ROWS_DRAWN.flatMap((area) =>
@@ -117,11 +123,12 @@ function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; pla
 function ElevenTile({ member, plate, row, current, goalkeeper, className = "" }: { member: OpenTactics["squad"][number]; plate: string; row: Row | undefined; current: boolean; goalkeeper: boolean; className?: string }) {
   const points = figureOrNone(row?.seasonPoints ?? null);
   return (
-    <li aria-label={elevenPlayerLabel(member.name, points)} aria-current={current || undefined} className={`group flex min-w-0 items-center justify-center ${className}`}>
+    <li {...PLATE_PLACE} aria-label={elevenPlayerLabel(member.name, points)} aria-current={current || undefined} className={`group flex min-w-0 items-center justify-center ${className}`}>
       <span className="relative flex max-w-full flex-col items-center py-0.5 group-aria-current:outline-2 group-aria-current:outline-solid group-aria-current:outline-fact">
         <Shirt number={member.number} clubCode={member.clubCode} goalkeeper={goalkeeper} />
-        <span aria-hidden="true" className="flex max-w-full flex-col items-center bg-name-plate px-0.5">
-          <span className="max-w-full text-center text-small wrap-break-word font-semibold">{plate}</span>
+        {/* No width cap: a one-word name runs wider than his place, centred, and useFittedPlates keeps it off his neighbours (#4544). */}
+        <span {...PLATE} aria-hidden="true" className="flex flex-col items-center bg-name-plate px-0.5">
+          <span {...PLATE_NAME} className="text-center text-small font-semibold">{plate}</span>
           <span className="font-bold text-figure">{points}</span>
         </span>
         <StatusChip flag={row} className={`${ELEVEN_MARK} absolute top-0 right-0`} stacked />
