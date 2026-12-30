@@ -149,12 +149,14 @@ export function StatsView({ leagueId, sides, stats, scoresRoles, picking, headin
 }
 
 /** His minutes: his match's clock while it is on, his minutes once over, summed over a double
- *  gameweek's matches; the day while he is yet to play and has played none, else a dash. */
+ *  gameweek's matches; the day while he is yet to play and has played none (an unused sub's 0 in a
+ *  double gameweek's first match among it), else a dash. */
 function minutesOf({ status, breakdown }: TileMan): { words: string; live: boolean } {
   if (status.kind === "playing") return { words: statusText(status), live: true };
   const played = breakdown.flatMap(({ minutes }) => (minutes === null ? [] : [minutes]));
-  if (played.length > 0) return { words: figureWords(played.reduce((sum, each) => sum + each, 0)), live: false };
-  return { words: status.kind === "yetToPlay" ? badgeText(status) : noFigureWords, live: false };
+  const total = played.reduce((sum, each) => sum + each, 0);
+  if (status.kind === "yetToPlay" && total === 0) return { words: badgeText(status), live: false };
+  return { words: played.length > 0 ? figureWords(total) : noFigureWords, live: false };
 }
 
 /** Each stat besides his minutes that earned or cost him points in the matches his points count, in

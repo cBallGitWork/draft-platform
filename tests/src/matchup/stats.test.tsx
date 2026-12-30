@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
-import { closeBreakdownLabel, everyStatWords, figureWords, overriddenLabel, statsBenchWords, statsColumnWords, statsTableLabel, STATS_TITLE, VIDIPRINTER_TITLE } from "../../../src/matchup/words";
+import { badgeText, closeBreakdownLabel, everyStatWords, figureWords, overriddenLabel, statsBenchWords, statsColumnWords, statsTableLabel, STATS_TITLE, VIDIPRINTER_TITLE } from "../../../src/matchup/words";
 import { otherTeamPath } from "../../../src/myTeam/paths";
 import { finished, harnessTeamId, headToHead, slot, teamSide } from "../../support/src/matchup.harness";
 import { openMatchup } from "../../support/src/matchupScreen.harness";
@@ -105,6 +105,15 @@ describe("the matchup's Stats view", () => {
     expect(row.querySelector("td:last-child")?.className).toContain("text-figure");
     expect(row.querySelector("td:last-child")?.textContent).toBe(figureWords(9));
     expect(row.querySelectorAll("td")[1]?.textContent).toBe(figureWords(90));
+  });
+
+  it("S10.14, S10.17: a starter unused in his first match of a double gameweek, 0 minutes and 0 points, his second still to come, shows the day of his next", async () => {
+    const status = { kind: "yetToPlay" as const, fixtureCode: 2, kickoff: null };
+    const saka = { ...WOOD, points: 0, breakdown: [match(0, 0, 0, 0)], status };
+    openMatchup({ matchup: scored({ wood: saka }) });
+    await userEvent.click(await screen.findByRole("button", { name: STATS_TITLE }));
+    const row = within(screen.getByRole("table", { name: statsTableLabel("Kroos Control") })).getAllByRole("row")[1];
+    expect(row.querySelectorAll("td")[1]?.textContent).toBe(badgeText(status));
   });
 
   it("S14.31 a man whose points the league overrode shows them in a colour of their own, and is read out as overridden", async () => {
