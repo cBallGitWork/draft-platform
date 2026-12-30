@@ -28,6 +28,7 @@ import { askForLink, hasOpenedALink } from "../signIn/signInLinks";
 import { signInReply } from "../signIn/signInReplies";
 import { passReviews } from "../trades/tradeReviewers";
 import { keepCurrentLeague } from "./lastLeague";
+import { endAsksIn } from "./askVoters";
 
 // A league, and who runs it (#24, spec/13). Each change files an event for Mail (#26).
 
@@ -106,7 +107,8 @@ export const setMaxTeams = mutation({
 
 /** Makes `event.email` the league's commissioner, files `event` and lets them in. A trade in
  *  review goes to whoever reviews it now (`passReviews`). A co-commissioner taking the role on
- *  stops being co-commissioner. */
+ *  stops being co-commissioner. Any ask to be commissioner still waiting ends, its vote with it
+ *  (`endAsksIn`, #4798). */
 export async function handOver(
   ctx: MutationCtx,
   league: Doc<"leagues">,
@@ -129,6 +131,7 @@ export async function handOver(
   await recordEvent(ctx, league._id, by, event, { unread: event.kind === "commissionerNamed" && event.byVote === true });
   await admitCommissioner(ctx, email, league._id);
   await passReviews(ctx, league._id);
+  await endAsksIn(ctx, league._id);
 }
 
 /** Hands the league to a new commissioner, the co-commissioner included, whose role then ends
