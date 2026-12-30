@@ -202,10 +202,15 @@ const headsOf = (stat: CatalogueStat | null, lastSeason: number | null, thisSeas
 /** Whether nobody has drafted the player and he has a position, so the list keeps him (S04.34). */
 const undrafted = ({ ownerTeamName, positioned }: ListedPlayer) => ownerTeamName === null && positioned;
 
-/** Why the reader's team can't take a player: the team that already has him, or the squad rule his
- *  pick would break; null when it can. */
-export const whyNotWords = (player: ListedPlayer, whyNot: GreyedPlayer["reason"] | undefined): string | null =>
-  player.ownerTeamName !== null ? takenWords(player.ownerTeamName) : whyNot === undefined ? null : notLegalWords[whyNot];
+/** Why a team can't take a player: the team that has him first, else the squad rule it would break. */
+export const whyNotOf = (player: ListedPlayer, whyNot: GreyedPlayer["reason"] | undefined): { on: string } | GreyedPlayer["reason"] | null =>
+  player.ownerTeamName !== null ? { on: player.ownerTeamName } : (whyNot ?? null);
+
+/** whyNotOf in the reader's words; null when his team can take the player. */
+export const whyNotWords = (player: ListedPlayer, whyNot: GreyedPlayer["reason"] | undefined): string | null => {
+  const why = whyNotOf(player, whyNot);
+  return why === null ? null : typeof why === "object" ? takenWords(why.on) : notLegalWords[why];
+};
 
 /** A figure's cell words: the figure, or "—" where there is none. */
 const figureCell = (figure: number | null) => (figure === null ? noFigureWords : figureWords(figure));
