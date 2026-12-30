@@ -87,7 +87,7 @@ test("S14.4: overriding, then un-overriding, a counted starter on a team whose t
   await overridesTeam(league, COMMISSIONER);
   const asCommissioner = await actingAs(league.t, COMMISSIONER);
   const man = { leagueId: league.leagueId, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER };
-  const stands = `\n\n${await teamNameOf(league)} stay on ${SET} in gameweek ${GAMEWEEK}, as their total is overridden.`;
+  const stands = `\n\n${await teamNameOf(league)} stay on ${SET} in gameweek ${GAMEWEEK}, as their total is overridden.`; // one-home-ok: pins the exact words a manager reads
 
   await asCommissioner.mutation(api.table.pointsOverrides.override, { ...man, points: 50, reason: "A hat-trick the feed missed" });
   const overridden = (await lastLetter(league)).body;

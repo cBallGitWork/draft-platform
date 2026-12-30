@@ -7970,6 +7970,35 @@
                         }
                       },
                       "optional": false
+                    },
+                    "standing": {
+                      "fieldType": {
+                        "type": "array",
+                        "value": {
+                          "type": "object",
+                          "value": {
+                            "teamName": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "total": {
+                              "fieldType": {
+                                "type": "number"
+                              },
+                              "optional": false
+                            }
+                          }
+                        }
+                      },
+                      "optional": true
+                    },
+                    "counted": {
+                      "fieldType": {
+                        "type": "boolean"
+                      },
+                      "optional": true
                     }
                   }
                 },
@@ -8061,6 +8090,35 @@
                         }
                       },
                       "optional": false
+                    },
+                    "standing": {
+                      "fieldType": {
+                        "type": "array",
+                        "value": {
+                          "type": "object",
+                          "value": {
+                            "teamName": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "total": {
+                              "fieldType": {
+                                "type": "number"
+                              },
+                              "optional": false
+                            }
+                          }
+                        }
+                      },
+                      "optional": true
+                    },
+                    "counted": {
+                      "fieldType": {
+                        "type": "boolean"
+                      },
+                      "optional": true
                     }
                   }
                 },

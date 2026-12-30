@@ -133,7 +133,7 @@ test("S14.4: overriding a counted man to the points he already has says only tha
   await overrides(league, COMMISSIONER, { points: SCORERS_POINTS });
 
   const last = (await lettersOf(league)).at(-1)!;
-  expect(last.body.endsWith(`, from ${SCORERS_POINTS} to ${SCORERS_POINTS}. Why: ${REASON}\n\nNo team's total changed.`)).toBe(true);
+  expect(last.body.endsWith(`, from ${SCORERS_POINTS} to ${SCORERS_POINTS}. Why: ${REASON}\n\nNo team's total changed.`)).toBe(true); // one-home-ok: pins the exact words a manager reads
 });
 
 test("a manager who doesn't run the league is refused, and nothing changes", async () => {
