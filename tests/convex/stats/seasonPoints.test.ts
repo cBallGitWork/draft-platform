@@ -108,6 +108,43 @@ describe("what a player's season points are", () => {
   });
 });
 
+describe("a match still live counts nowhere until full time, as on his card (S14.2)", () => {
+  const holdLive = ({ code }: { code: number }) =>
+    league.t.run(async (ctx) => {
+      await ctx.db.insert("liveMatchPrints", { fixtureCode: code, prints: [] });
+    });
+  const fullTime = () =>
+    league.t.run(async (ctx) => {
+      for (const row of await ctx.db.query("liveMatchPrints").collect()) await ctx.db.delete("liveMatchPrints", row._id);
+    });
+
+  test("S14.2: an override of a live match is left out until full time, then counts on Scouting and his card together", async () => {
+    await holdLive(GW2);
+    await refresh(league);
+    await overrides(SAKA.code, GW2, 15);
+    expect(await sakaPoints()).toBe(inTenths(at(SAKA_GW1, "W")));
+    expect(await sakaPoints()).toBe(await cardTotal(SAKA.code));
+
+    await fullTime();
+    await refresh(league);
+    expect(await sakaPoints()).toBe(inTenths(at(SAKA_GW1, "W") + 15));
+    expect(await sakaPoints()).toBe(await cardTotal(SAKA.code));
+  });
+
+  test("S14.2: a refresh or rebuild during a live match leaves its points so far out of the kept sum", async () => {
+    await holdLive(GW2);
+    await refresh(league);
+    expect(await sakaPoints()).toBe(inTenths(at(SAKA_GW1, "W")));
+    expect(await sakaPoints()).toBe(await cardTotal(SAKA.code));
+  });
+
+  test("S14.2: a man whose only match is live has none ('—'), as his card shows none", async () => {
+    await holdLive(GW1);
+    await refresh(league);
+    expect((await pointsListed(league)).get(PALMER.code)).toBeNull();
+  });
+});
+
 test("before any of his matches is priced, a player's are '—' (null)", async () => {
   expect([...(await pointsListed(league)).values()].every((points) => points === null)).toBe(true);
 });
