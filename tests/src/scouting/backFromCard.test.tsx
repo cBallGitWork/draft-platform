@@ -127,6 +127,22 @@ describe("a switch to another league in the top bar", () => {
     expect((await backFromRiceAndSelect(app)).value).toBe("");
   });
 
+  it("S16.1: a switch on a card opened from Replace him, then Back, drops his man and position from the address, and the next card's Back picks nobody to go (#4840)", async () => {
+    const app = openApp(replacePath(11, "CDM"), inTwo, { scouting: signing });
+    await waitFor(() => expect(combobox(positionLabel).value).toBe("CDM"));
+    await userEvent.click(await screen.findByRole("link", { name: RICE.name }));
+    await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
+
+    app.becomes(inOther);
+    await waitFor(() => expect(app.path()).toBe(playerCardPath(other.leagueId, RICE.code)));
+    app.back();
+
+    await waitFor(() => expect(app.search()).toBe(""));
+    expect(app.path()).toBe(SCOUTING_PATH);
+    await expectOpening();
+    expect((await backFromRiceAndSelect(app)).value).toBe("");
+  });
+
   it("S08.45: Back from a card in the same league still keeps Replace him's man to go (#4761)", async () => {
     const app = openApp(replacePath(11, "CDM"), inTwo, { scouting: signing });
     await waitFor(() => expect(combobox(positionLabel).value).toBe("CDM"));

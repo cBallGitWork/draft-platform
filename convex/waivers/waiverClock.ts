@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { earliestOf, latestOf, type LeagueDeadlines } from "../gameweeks/deadline";
-import { gameweekEnd } from "../gameweeks/gameweekEnd";
+import { endFixtures, gameweekEnd } from "../gameweeks/gameweekEnd";
 import { latestKickedOff, leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { begunNow, seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { timedJobsOn } from "../heartbeats/heartbeat";
@@ -55,8 +55,9 @@ async function runTimesOf(ctx: QueryCtx, leagueId: Id<"leagues">, season: Season
 }
 
 /** Which of `gameweeks` have a match not yet over, and when the last to end did. */
-async function endsAmong(ctx: QueryCtx, gameweeks: readonly number[]): Promise<Pick<HeldWaiverClock, "underWay" | "lastEnded">> {
-  const ends = await Promise.all(gameweeks.map(async (gameweek) => ({ gameweek, ...(await gameweekEnd(ctx, gameweek)) })));
+async function endsAmong(ctx: QueryCtx, leagueId: Id<"leagues">, gameweeks: readonly number[]): Promise<Pick<HeldWaiverClock, "underWay" | "lastEnded">> {
+  const fixtures = await endFixtures(ctx, leagueId);
+  const ends = await Promise.all(gameweeks.map(async (gameweek) => ({ gameweek, ...(await gameweekEnd(ctx, fixtures, gameweek)) })));
   return {
     underWay: ends.filter(({ underWay }) => underWay).map(({ gameweek }) => gameweek),
     lastEnded: latestOf(ends.flatMap((end) => (end.underWay || end.endedAt === null ? [] : [end.endedAt]))),
@@ -89,7 +90,7 @@ export async function homeRunTimesOf(ctx: QueryCtx, leagueId: Id<"leagues">, sea
   const begun = latestOf([await begunNow(ctx, leagueId), await latestKickedOff(ctx)].filter((gameweek) => gameweek !== null));
   const next = earliestOf([...deadlines].flatMap(([gameweek, deadline]) => (deadline !== null && gameweek > (begun ?? 0) ? [gameweek] : [])));
   const candidates = [begun, next].filter((gameweek) => gameweek !== null);
-  return { ...(await unmadeTimesOf(ctx, leagueId, season, deadlines)), ...(await endsAmong(ctx, candidates)), timed: timedJobsOn() };
+  return { ...(await unmadeTimesOf(ctx, leagueId, season, deadlines)), ...(await endsAmong(ctx, leagueId, candidates)), timed: timedJobsOn() };
 }
 
 /** The league's next waiver run from `now`, or null with no runs (`nextRunAt`): test mode's. */
@@ -101,6 +102,6 @@ export async function nextRunOf(ctx: QueryCtx, leagueId: Id<"leagues">, now: num
  *  `deadlines` read. */
 export async function waiverClockOf(ctx: QueryCtx, leagueId: Id<"leagues">, season: SeasonRules, deadlines: LeagueDeadlines, hour: number): Promise<HeldWaiverClock> {
   const orders = changesOf(season, deadlines, "order").map(({ since, rule }) => ({ since, order: rule }));
-  const ends = await endsAmong(ctx, lockCandidates(deadlines, hour));
+  const ends = await endsAmong(ctx, leagueId, lockCandidates(deadlines, hour));
   return { ...(await unmadeTimesOf(ctx, leagueId, season, deadlines)), ...ends, timed: timedJobsOn(), orders };
 }

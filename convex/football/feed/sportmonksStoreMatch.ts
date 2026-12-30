@@ -45,10 +45,11 @@ export async function storeMatch(
   if (unknown !== null) console.warn(unknown);
   const { men, events } = match;
   const kept = mark === "kept";
-  const score = kept && called === "abandoned" ? scoreWhenStopped(match) : match.score;
-  const ruledAssists = await ctx.runMutation(internal.football.feed.sportmonksLive.writeMatch, {
+  const sent = kept && called === "abandoned" ? scoreWhenStopped(match) : match.score;
+  const { ruledAssists, state } = await ctx.runMutation(internal.football.feed.sportmonksLive.writeMatch, {
     competition,
-    score,
+    score: sent,
+    neverPlayed: called !== null,
     men,
     events,
     ruledAssists: blankGoalAssists(match),
@@ -56,6 +57,9 @@ export async function storeMatch(
     said: saidAroundGoals(match),
     readAt,
   });
+  // A full time read too soon is not believed, nor its state's half-time (#4825).
+  const score = { ...sent, state };
+  const tooSoon = state !== sent.state;
   // The match page shows no other competition's (S20.39), so theirs aren't kept.
   let teamStats: SideMatchOutcome | null = null;
   if (inPremierLeague({ competition })) {
@@ -79,7 +83,7 @@ export async function storeMatch(
       score: readScore,
       homeTeamId: home,
       awayTeamId: away,
-      halfTime: kept ? secondHalfStarted(raw.periods) : halfTimeReached(raw.state_id),
+      halfTime: kept || tooSoon ? secondHalfStarted(raw.periods) : halfTimeReached(raw.state_id),
       men,
       events,
       ruledAssists,

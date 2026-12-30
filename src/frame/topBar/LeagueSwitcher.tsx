@@ -1,4 +1,4 @@
-import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState, type RouterHistory } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
@@ -131,6 +131,21 @@ export function LeagueSwitcher({
  *  replaced, his position and the scout's report (#4761). */
 const ONE_LEAGUES_SEARCH = ["offer", "replacing", "position", "report"] as const;
 
+/** The league each of a tab's history entries was last shown in, by the router's key for it (#4840).
+ *  Held by the history, as the top bar is drawn afresh on a switch; gone on a reload. */
+const shownInByHistory = new WeakMap<RouterHistory, Map<string, Id<"leagues">>>();
+
+/** Records the entry `history` is on as shown in `leagueId`, answering the league it was last shown in before. */
+function lastShownIn(history: RouterHistory, leagueId: Id<"leagues">) {
+  const entry = history.location.state.__TSR_key;
+  if (entry === undefined) return undefined;
+  const shownIn = shownInByHistory.get(history) ?? new Map<string, Id<"leagues">>();
+  shownInByHistory.set(history, shownIn);
+  const last = shownIn.get(entry);
+  shownIn.set(entry, leagueId);
+  return last;
+}
+
 /** Takes a page whose address belongs to another league to the one in the top bar, so the two never
  *  name two (S16.1), whenever either changes: a page reached by Back, opened by its address or switched
  *  in this tab. A tab keeps its own league when another tab switches (`src/leagues/tabLeague.ts`,
@@ -139,7 +154,9 @@ const ONE_LEAGUES_SEARCH = ["offer", "replacing", "position", "report"] as const
  *  a switch its address drops the team and which of its games, and opens the person's own. Any other
  *  page follows the current league by itself. The address is replaced, so Back doesn't return to the
  *  old league's page. A switch also drops what the address picked in the league just left, as a
- *  reload or Back would believe it in the new one (#4761). */
+ *  reload or Back would believe it in the new one (#4761), and so does Back to an entry last shown
+ *  in another league, as when the switch was made on another page (#4840). An entry never shown in
+ *  this tab, such as a letter's link, keeps them. */
 function useFollowLeague(picked: Id<"leagues"> | null) {
   const router = useRouter();
   const shown = useRouterState({ select: (state) => state.resolvedLocation?.href });
@@ -148,12 +165,14 @@ function useFollowLeague(picked: Id<"leagues"> | null) {
     const from = before.current;
     before.current = picked;
     if (picked === null) return;
+    const last = lastShownIn(router.history, picked);
+    const switched = (from !== null && from !== picked) || (last !== undefined && last !== picked);
     const page = router.state.matches.at(-1);
     const params: { leagueId?: string; teamId?: string } = page?.params ?? {};
     const search: { league?: string; team?: string } & Record<string, unknown> = page?.search ?? {};
     const named = params.leagueId ?? search.league ?? (search.team === undefined ? undefined : from);
     const elsewhere = named !== undefined && named !== null && named !== picked;
-    const leftBehind = from !== null && from !== picked && ONE_LEAGUES_SEARCH.some((key) => search[key] !== undefined);
+    const leftBehind = switched && ONE_LEAGUES_SEARCH.some((key) => search[key] !== undefined);
     if (!elsewhere && !leftBehind) return;
     if (elsewhere && params.teamId !== undefined) return void router.navigate({ to: HOME_PATH, replace: true });
     void router.navigate({
