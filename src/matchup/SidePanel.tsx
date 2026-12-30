@@ -9,8 +9,9 @@ import { SidePitch } from "./SidePitch";
 import { averageWords, customFormationWords, leagueAverageWords, LINEUP_TITLE } from "./words";
 
 // One side of a scored matchup (spec/10, The matchup, as a live match), as the approved picture
-// draws it: a "Line-up" panel, its team's "Auto team" tag beside the title while nobody runs it,
-// then its Runs switch and formation, its pitch and bench; or the league's average.
+// draws it: a "Line-up" panel (its team's name on a phone, the names being a screen above; #4530),
+// its team's "Auto team" tag beside the title while nobody runs it, then its Runs switch and
+// formation, its pitch and bench; or the league's average.
 
 /** A side's panel, named by its team for screen readers: tapping a man opens his breakdown (#798).
  *  Its pitch's runs show until its own switch hides them, one on each side (spec/05 Runs; Craig,
@@ -25,9 +26,11 @@ export function SidePanel({ side, classic, picking }: { side: MatchupSide; class
     );
   }
   const title = (
-    <span className="flex items-center gap-2">
-      <span className="sr-only">{side.teamName}</span>
-      <span aria-hidden="true">{LINEUP_TITLE}</span>{" "}
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="truncate lg:sr-only">{side.teamName}</span>
+      <span aria-hidden="true" className="hidden lg:inline">
+        {LINEUP_TITLE}
+      </span>{" "}
       {side.autoTeam && <AutoTeamChip />}
     </span>
   );

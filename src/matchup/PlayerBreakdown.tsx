@@ -106,7 +106,7 @@ function MatchTable({ match, clubCode }: { match: MatchBreakdown; clubCode: numb
                   {figureWords(earned)}
                 </LineRow>
               ))}
-              {shownLines.length === 0 && <LineRow name={nothingEarnedWords} why="" counted={counted} />}
+              {shownLines.length === 0 && <NothingRow />}
               {role !== undefined && <RoleRow name={roleLineLabel(role.name)} role={role} counted={counted} />}
               {instructions.map((instruction) => (
                 <RoleRow key={instruction.name} name={instruction.name} role={instruction} counted={counted} />
@@ -127,6 +127,16 @@ const RoleRow = ({ name, role, counted }: { name: string; role: RoleLine; counte
   <LineRow name={name} why={roleMadeOfWords(role.sides)} counted={counted}>
     {adjustmentWords(role.points)}
   </LineRow>
+);
+
+/** The row saying no category earned him points, across the panel on one line rather than
+ *  squeezed into the name's column beside an empty cell (#4530). */
+const NothingRow = () => (
+  <tr className="h-row border-b border-panel-rule">
+    <th scope="row" colSpan={3} className="px-3 py-1 text-left align-top font-normal">
+      {nothingEarnedWords}
+    </th>
+  </tr>
 );
 
 /** One row: what it was, why it is worth what it is, and its points at the end. */
