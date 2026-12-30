@@ -6,10 +6,20 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nextPageWords, pageShownWords } from "../../../src/shared/controls/words";
-import { availabilityWords, columns, nameLabel, noStatWords, periodLabel, periodWords, statLabel } from "../../../src/scouting/words";
+import { SCOUTING_PATH } from "../../../src/frame/menu";
+import { playerCardPath } from "../../../src/playerCard/paths";
+import { replaceLink } from "../../../src/scouting/paths";
+import { availabilityWords, columns, nameLabel, noStatWords, periodLabel, periodWords, positionLabel, statLabel } from "../../../src/scouting/words";
 import { menuWords } from "../../../src/shared/words";
 import { columnHeadIn } from "../../support/src/columnHeads";
 import { HELD, lastAsk, namesShown, openOnAll, RICE, table } from "../../support/src/scoutingScreen.harness";
+import { league, managerIn, miniBeta, openApp } from "../../support/src/shell.harness";
+
+/** Scouting's address from Replace him, as the Squad tab links there. */
+const replacePath = (code: number, position: "CDM") => {
+  const { to, search } = replaceLink(code, position);
+  return `${to}?${new URLSearchParams(Object.entries(search).map(([key, value]) => [key, String(value)]))}`;
+};
 
 const EVERYONE = 40;
 const nameAt = (place: number) => `P${String(place).padStart(2, "0")}`;
@@ -50,5 +60,44 @@ describe("Back from a player's card", () => {
     expect((await screen.findByRole<HTMLInputElement>("radio", { name: availabilityWords.freeAgents })).checked).toBe(true);
     expect(within(combobox(statLabel)).getByRole<HTMLOptionElement>("option", { name: noStatWords }).selected).toBe(true);
     expect(nameBox().value).toBe("");
+  });
+});
+
+describe("a switch to another league in the top bar", () => {
+  const OWN = { stat: "league:involvements", name: "Involvements", shortCode: "INV" };
+  const other = { ...league, leagueId: miniBeta.leagueId, name: miniBeta.name };
+  const inTwo = managerIn(league, other);
+  const inOther = { ...inTwo, currentLeagueId: other.leagueId };
+  const scouting = { ...HELD, ownStats: [OWN] };
+  /** Scouting opens as new: on free agents, every position and no stat. */
+  async function expectOpening() {
+    expect((await screen.findByRole<HTMLInputElement>("radio", { name: availabilityWords.freeAgents })).checked).toBe(true);
+    expect(combobox(positionLabel).value).toBe("");
+    expect(within(combobox(statLabel)).getByRole<HTMLOptionElement>("option", { name: noStatWords }).selected).toBe(true);
+  }
+
+  it("S16.1: opens the other league's Scouting as new, neither the position Replace him gave nor the own stat kept (#4629)", async () => {
+    const app = openApp(replacePath(RICE.code, "CDM"), inTwo, { scouting });
+    await waitFor(() => expect(combobox(positionLabel).value).toBe("CDM"));
+    await userEvent.selectOptions(combobox(statLabel), OWN.stat);
+
+    app.becomes(inOther);
+
+    await waitFor(() => expect(combobox(statLabel).value).not.toBe(OWN.stat));
+    await expectOpening();
+  });
+
+  it("S16.1: Back from a card switched to another league opens that league's Scouting as new (#4629)", async () => {
+    const app = openApp(SCOUTING_PATH, inTwo, { scouting });
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: positionLabel }), "CDM");
+    await userEvent.selectOptions(combobox(statLabel), OWN.stat);
+    await userEvent.click(screen.getByRole("link", { name: RICE.name }));
+    await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
+
+    app.becomes(inOther);
+    await waitFor(() => expect(app.path()).toBe(playerCardPath(other.leagueId, RICE.code)));
+    app.back();
+
+    await expectOpening();
   });
 });
