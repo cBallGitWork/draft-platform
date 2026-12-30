@@ -2,15 +2,14 @@ import { useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AREAS } from "../../convex/lineup/pitch";
-import { draftShareOf, type LeagueSettings } from "../../convex/rules/leagueSettingsPart";
+import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
 import { LINE_NAMES } from "../../convex/shared/lineNames";
 import { COMMISSIONER_PATH } from "../frame/menu";
 import { BackToLeagues } from "../leagues/LeagueLinks";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
 import { SectionTabButtons } from "../ui/SectionTabs";
-import { useRulesEdits, type RulesEdits } from "../rules/rulesEdits";
-import { useDraftStartEdit, type DraftStartEdit } from "./DraftStartRow";
+import { useSettingsEdits } from "./settingsEdits";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { SaveBar } from "../rules/SaveBar";
 import { BoxRefusalContext } from "../rules/blank";
@@ -45,7 +44,6 @@ import {
   RULES_TABS,
   runTwiceWords,
   draftStartSavedWords,
-  savedWords,
   RULES_TITLE,
   SETTINGS_TABS,
   settingsTabsLabel,
@@ -156,14 +154,8 @@ function Editor({
   editable: boolean;
   foot: ReactNode;
 }) {
-  const rulesEdits = useRulesEdits(view, (settings, revision) => seam.save(league.leagueId, settings, revision), blankRefusal);
+  const { rulesEdits, start, edits, forDraft, formatFrom, savedFromWords } = useSettingsEdits(league.leagueId, seam, view, blankRefusal);
   const { draft, edit } = rulesEdits;
-  const start = useDraftStartEdit(league.leagueId, seam);
-  // What of the edits, the start date's among them, counts for the league's draft at once, and of
-  // the last save (#4450).
-  const forDraft = draftShareOf(view.part, draft, !start.unchanged, view.draftParts, { fromGameweek: rulesEdits.changesFrom, firstFrom: view.firstRulesFrom });
-  const [savedForDraft, setSavedForDraft] = useState(forDraft);
-  const edits = withDraftStart(rulesEdits, start, () => setSavedForDraft(forDraft));
   const leagueDraft = useLeagueDraft();
   // Read-only, every setting shows with nothing to edit, its controls muted (S03.12; Craig, 10 Dec
   // 2026, on #3149).
@@ -175,7 +167,8 @@ function Editor({
       draft={edits}
       notSaved
       forDraft={forDraft}
-      savedWords={(gameweek) => savedWords(gameweek, savedForDraft)}
+      formatFrom={formatFrom}
+      savedWords={savedFromWords}
       savedNote={start.saved && edits.unchanged ? draftStartSavedWords : null}
     />
   );
@@ -201,31 +194,6 @@ function Editor({
       </div>
     </div>
   );
-}
-
-/** The bar's edits: the settings and the draft's start date, saved together (Craig, 11 Nov 2026, on
- *  #1476). The date goes first, as its own change, not a rules row: a refused date, said beside its
- *  box, stops the save; a refused settings save, said in the bar, leaves the date saved. A date
- *  saved alone is said in the bar, not an earlier settings save's gameweek (#1780). `saving` is
- *  told as the settings' save starts. */
-function withDraftStart(rulesEdits: RulesEdits<LeagueSettings>, start: DraftStartEdit, saving: () => void): RulesEdits<LeagueSettings> {
-  return {
-    ...rulesEdits,
-    unchanged: rulesEdits.unchanged && start.unchanged,
-    savedFrom: start.saved ? null : rulesEdits.savedFrom,
-    busy: rulesEdits.busy || start.busy,
-    drop() {
-      rulesEdits.drop();
-      start.drop();
-    },
-    async saveDraft() {
-      if (!start.unchanged && !(await start.save())) return;
-      if (rulesEdits.unchanged) return;
-      saving();
-      await rulesEdits.saveDraft();
-      start.forgetSaved();
-    },
-  };
 }
 
 /** The league's waiver order and its next runs, the order's type and note the one in force, or a

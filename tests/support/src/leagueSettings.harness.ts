@@ -89,7 +89,7 @@ export function fakeLeagueSettings({
   const draft = serverStore<DraftStart>({ startsAt: null, started: false, over: false, rounds: null, teams: TEAMS_IN_ORDER.length, ...draftStart });
   return {
     useSettings: vi.fn<LeagueSettingsSeam["useSettings"]>(() => (loading ? undefined : { ...view, seasonGameweeks: PL_GAMEWEEKS, presetNames, draftParts, firstRulesFrom })),
-    save: vi.fn<LeagueSettingsSeam["save"]>(async () => CHANGES_FROM),
+    save: vi.fn<LeagueSettingsSeam["save"]>(async () => ({ fromGameweek: CHANGES_FROM })),
     useTeamOrder: vi.fn<LeagueSettingsSeam["useTeamOrder"]>(() => ({ teams: teamOrder, started: draftStarted || draftOver, over: draftOver })),
     saveTeamOrder: vi.fn<LeagueSettingsSeam["saveTeamOrder"]>(async () => null),
     drawTeamOrder: vi.fn<LeagueSettingsSeam["drawTeamOrder"]>(async () => null),

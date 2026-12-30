@@ -3,8 +3,10 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { changeRulesTo, holdGameweeks, playUpTo, rulesWith, setUsed } from "../../support/convex/leagueRules.harness";
-import { actingAs, addManager, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, DAN, freshLeague, teamsIn } from "../../support/convex/leagues.harness";
+import { changeRulesTo, holdGameweeks, playUpTo, rulesRevision, rulesWith, setUsed } from "../../support/convex/leagueRules.harness";
+import { actingAs, addManager, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, COMMISSIONER, DAN, freshLeague, lettersTo, teamsIn } from "../../support/convex/leagues.harness";
+import { leagueSettingsOf } from "../../support/convex/screenReads.harness";
+import type { LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
 // A gameweek's fixtures are stored once it begins, and read as stored ever after (#137; spec/13,
@@ -159,6 +161,34 @@ describe("a gameweek begun with no head-to-head never gets fixtures (#282)", () 
       expect(await changeRulesTo(t, leagueId, DAY_BEFORE)).toBe(2);
 
       await expectGameweekOnePlaysHeadToHead();
+    });
+
+    // The save's answer and the letter give the format's own gameweek, and the later one for the
+    // rest (#4637).
+    const saveSettings = async (change: Partial<LeagueSettings>) => {
+      const commissioner = await actingAs(t, COMMISSIONER);
+      const settings = { ...(await leagueSettingsOf(commissioner, leagueId)).part, ...change };
+      return commissioner.mutation(api.rules.leagueSettings.changeSettings, { leagueId, settings, revision: await rulesRevision(t, leagueId) });
+    };
+    const lastLetter = async () => (await lettersTo(t, ANN)).at(-1)!;
+
+    test("S03.1 saved together, the save and the letter say the format counts from gameweek 1 and the deadline from gameweek 2", async () => {
+      await changeRulesTo(t, leagueId, { format: "totalPoints" });
+      expect(await saveSettings({ format: "headToHead", ...DAY_BEFORE })).toEqual({ fromGameweek: 2, formatFrom: 1 });
+
+      const letter = await lastLetter();
+      expect(letter.subject).toBe("Rule changes: format and deadline, from gameweeks 1 and 2"); // one-home-ok: pins the exact words a manager reads
+      expect(letter.body.split("\n")[0]).toMatch(/changed the league's format, from gameweek 1, and its deadline, from gameweek 2\.$/); // one-home-ok: pins the exact words a manager reads
+    });
+
+    test("S03.1 the deadline saved first and the format after, the save and the letter say the format counts from gameweek 1", async () => {
+      await changeRulesTo(t, leagueId, { format: "totalPoints" });
+      expect(await saveSettings(DAY_BEFORE)).toEqual({ fromGameweek: 2 });
+      expect(await saveSettings({ format: "headToHead" })).toEqual({ fromGameweek: 2, formatFrom: 1 });
+
+      const letter = await lastLetter();
+      expect(letter.subject).toBe("Rule change: format, from gameweek 1"); // one-home-ok: pins the exact words a manager reads
+      expect(letter.body.split("\n")[0]).toMatch(/changed the league's format, from gameweek 1\.$/); // one-home-ok: pins the exact words a manager reads
     });
   });
 });

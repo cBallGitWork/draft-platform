@@ -208,8 +208,8 @@ export const moveDownLabel = (team: string) => `Move ${team} down`;
 export const unmovedOutcome = "the draft order didn't change";
 export const teamOrderFailedWords = failedWords(unmovedOutcome);
 
-export const savedWords = (gameweek: number, forDraft?: DraftShare) =>
-  savedFromWords("The new settings apply", gameweek, ", and the league gets a letter about it", forDraft);
+export const savedWords = (gameweek: number, forDraft?: DraftShare, formatFrom?: number) =>
+  savedFromWords("The new settings apply", gameweek, ", and the league gets a letter about it", forDraft, formatFrom);
 
 /** The scoring start (spec/04, After the draft; Craig, 5 Nov 2026, on #1097), on Matchups (#1190),
  *  saved at once, apart from the settings' Save, as it isn't one of the league's rules rows. */

@@ -1,3 +1,4 @@
+import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { isLocked } from "../gameweeks/deadline";
@@ -63,6 +64,15 @@ export async function formatChangeFrom(
   const starts = new Set([next, ...history.map((row) => row.fromGameweek).filter((gameweek) => gameweek > next)]);
   return [...starts].filter((gameweek) => gameweek < fromGameweek && inForce(history, gameweek)?.rules.format !== rules.format);
 }
+
+/** What a save of the rules answers: the gameweek it takes effect from, and where it changes the
+ *  format from earlier ones (`formatChangeFrom`), the earliest of them (#4637). */
+export const savedFrom = v.object({ fromGameweek: v.number(), formatFrom: v.optional(v.number()) });
+export type SavedFrom = Infer<typeof savedFrom>;
+
+/** A save's answer from `fromGameweek`, with the earliest of `formatFrom`, where there is one. */
+export const savedFromOf = (fromGameweek: number, formatFrom: readonly number[]): SavedFrom =>
+  formatFrom.length === 0 ? { fromGameweek } : { fromGameweek, formatFrom: Math.min(...formatFrom) };
 
 /** Why a change of classic mode is refused: it is picked when the league is made, never switched
  *  (spec/22, `S22.2`: "classic/non classic is set up in league creation"). */

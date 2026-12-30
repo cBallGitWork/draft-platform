@@ -48,6 +48,9 @@ function ruleDeadline(gameweek: number, matches: readonly ScheduledMatch[], rule
   return Math.min(...kickoffs) - minutes * MINUTE_MS;
 }
 
+/** A gameweek's first kickoff, or null while none of its matches has a time. */
+export const firstKickoffOf = (gameweek: number, matches: readonly ScheduledMatch[]) => ruleDeadline(gameweek, matches, { minutesBeforeFirstKickoff: 0 });
+
 /**
  * The league's own deadline for a gameweek, under the rule in force in it: the one function that
  * decides when a gameweek begins, for every caller (#138, #139). A feed's never does (Craig,

@@ -75,19 +75,33 @@ test("the settings are read from rules/leagueSettings:settings with no minute, a
   // Gameweek 8 locks at the next minute: a change applies from 8 until then, and from 9 after.
   const deadline = Date.parse("2026-10-22T09:31:00Z");
   const gameweeks = [{ gameweek: 7, deadline: deadline - WEEK_MS }, { gameweek: 8, deadline }, { gameweek: 9, deadline: deadline + WEEK_MS }];
-  convex.settings.mockReturnValue({ part: settings, revision, changesFrom: { inForce: gameweeks, own: gameweeks, waiting: 1 } });
+  convex.settings.mockReturnValue({ part: settings, revision, changesFrom: { inForce: gameweeks, own: gameweeks, waiting: 1, firstKickoffs: [], passed: [] } });
 
   const { result } = renderHook(() => useLiveLeagueSettings().useSettings(A_LEAGUE_ID));
-  expect(result.current).toEqual({ part: settings, revision, changesFrom: 8 });
+  expect(result.current).toEqual({ part: settings, revision, changesFrom: 8, changesFromUnder: expect.any(Function), formatFrom: 8 });
   convex.settings.mockClear();
   act(() => vi.advanceTimersByTime(MINUTE_MS));
   expect(result.current?.changesFrom).toBe(9);
   expect(convex.settings.mock.calls).toEqual([[{ leagueId: A_LEAGUE_ID }]]);
 });
 
+test("S03.11: a change is judged under the deadline being typed, and a format change from the next gameweek under the rules in force (#4637)", () => {
+  vi.useFakeTimers({ now: Date.parse("2026-10-22T09:30:42Z") });
+  // Gameweek 8 kicks off in half an hour: its 15-minute deadline is still to come, a day's has gone.
+  const kickoff = Date.parse("2026-10-22T10:00:00Z");
+  const firstKickoffs = [{ gameweek: 8, kickoff }, { gameweek: 9, kickoff: kickoff + WEEK_MS }];
+  const gameweeks = firstKickoffs.map(({ gameweek, kickoff: first }) => ({ gameweek, deadline: first - 15 * MINUTE_MS }));
+  convex.settings.mockReturnValue({ part: settings, revision, changesFrom: { inForce: gameweeks, own: gameweeks, waiting: 1, firstKickoffs, passed: [] } });
+
+  const { result } = renderHook(() => useLiveLeagueSettings().useSettings(A_LEAGUE_ID));
+  expect(result.current?.changesFromUnder?.({ minutesBeforeFirstKickoff: 15 })).toBe(8);
+  expect(result.current?.changesFromUnder?.({ minutesBeforeFirstKickoff: 24 * 60 })).toBe(9);
+  expect(result.current?.formatFrom).toBe(8);
+});
+
 test("saving calls rules/leagueSettings:changeSettings with the rules row it was edited from, and resolves with the gameweek it applies from", async () => {
-  convex.changeSettings.mockResolvedValue(9);
-  expect(await seam().save(A_LEAGUE_ID, settings, revision)).toBe(9);
+  convex.changeSettings.mockResolvedValue({ fromGameweek: 9 });
+  expect(await seam().save(A_LEAGUE_ID, settings, revision)).toEqual({ fromGameweek: 9 });
   expect(convex.changeSettings).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, settings, revision });
 });
 

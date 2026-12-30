@@ -7,12 +7,15 @@ import {
   appliesFromWords,
   appliesToWords,
   discardWords,
+  formatAppliesFromWords,
+  formatFromWords,
   gameweekWords,
   laterFromWords,
   loadLatestWords,
   notSavedWords,
   overtakenWords,
   partsApplyToWords,
+  restFromWords,
   saveWords,
   thisDraftWords,
   unchangedWords,
@@ -21,16 +24,27 @@ import {
 const NONE_FOR_DRAFT: DraftShare = { which: "none", parts: [] };
 
 /** When the edits apply: from `gameweek`, or what of them `forDraft` names to this draft at once
- *  (#4450), a soft label before each bold when. */
-function AppliesWhen({ gameweek, forDraft }: { gameweek: number; forDraft: DraftShare }) {
+ *  (#4450), and a format change from `formatFrom` where that is earlier (#4637), a soft label
+ *  before each bold when. */
+function AppliesWhen({ gameweek, forDraft, formatFrom }: { gameweek: number; forDraft: DraftShare; formatFrom?: number }) {
   const when = (words: string) => <span className="font-semibold text-derived">{words}</span>;
   if (forDraft.which === "none") {
-    return (
+    return formatFrom === undefined ? (
       <span>
         <span className="text-soft">{appliesFromWords}</span> {when(gameweekWords(gameweek))}
       </span>
+    ) : (
+      <span>
+        <span className="text-soft">{formatAppliesFromWords}</span> {when(gameweekWords(formatFrom))}
+        <span className="text-soft">{restFromWords}</span> {when(gameweekWords(gameweek))}
+      </span>
     );
   }
+  const format = formatFrom !== undefined && (
+    <>
+      <span className="text-soft">{formatFromWords}</span> {when(gameweekWords(formatFrom))}
+    </>
+  );
   // Where signings wait for a squad change, they are named with the gameweek too (#4646).
   const later = (forDraft.which === "some" || forDraft.signingsWait) && (
     <>
@@ -40,6 +54,7 @@ function AppliesWhen({ gameweek, forDraft }: { gameweek: number; forDraft: Draft
   return (
     <span>
       <span className="text-soft">{forDraft.which === "all" ? appliesToWords : partsApplyToWords(forDraft.parts)}</span> {when(thisDraftWords)}
+      {format}
       {later}
     </span>
   );
@@ -62,7 +77,8 @@ export type SaveBarEdits = Pick<RulesEdits<unknown>, "unchanged" | "overtaken" |
  *  applies from.
  *  `asked`, when set, is asked before the save is made (the live scoring, which every league takes
  *  at once). `forDraft`, League settings', names what of the edits counts for the league's draft
- *  at once rather than from the gameweek (#4450). */
+ *  at once rather than from the gameweek (#4450), and `formatFrom` the earlier gameweek a format
+ *  change counts from (#4637). */
 export function SaveBar({
   draft,
   savedWords,
@@ -72,10 +88,12 @@ export function SaveBar({
   notSaved = false,
   asked,
   forDraft = NONE_FOR_DRAFT,
+  formatFrom,
   children,
 }: {
   draft: SaveBarEdits;
   forDraft?: DraftShare;
+  formatFrom?: number;
   savedWords: (gameweek: number) => string | null;
   saveLabel?: string;
   appliesFrom?: boolean;
@@ -91,7 +109,7 @@ export function SaveBar({
     <div className={notSaved ? undefined : "bg-panel"}>
       <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-3 ${notSaved ? "py-3" : "py-2"}`}>
         {notSaved && changed && <span className="text-event">{notSavedWords}</span>}
-        {appliesFrom && (!notSaved || changed) && <AppliesWhen gameweek={draft.changesFrom} forDraft={changed ? forDraft : NONE_FOR_DRAFT} />}
+        {appliesFrom && (!notSaved || changed) && <AppliesWhen gameweek={draft.changesFrom} forDraft={changed ? forDraft : NONE_FOR_DRAFT} formatFrom={changed ? formatFrom : undefined} />}
         {children}
         {/* A question takes a line of its own under these, so its buttons sit straight in the bar. */}
         {asked !== undefined && <span className="grow" />}
