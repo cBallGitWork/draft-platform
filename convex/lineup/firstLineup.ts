@@ -153,17 +153,13 @@ function filledInLines(
   const counts = new Map<Line, number>();
   const fits = (laterPicks: readonly number[]) => {
     const left = STARTER_COUNT - [...counts.values()].reduce((sum, count) => sum + count, 0);
-    let fewest = 0;
     let most = 0;
     for (const line of LINE_NAMES) {
-      const held = counts.get(line) ?? 0;
-      const fewestMore = Math.max(0, lineLimits[line].minimum - held);
-      const mostMore = Math.min(lineLimits[line].maximum - held, laterPicks.filter((playerCode) => lineOfPick(playerCode) === line).length);
-      if (fewestMore > mostMore) return false;
-      fewest += fewestMore;
+      const mostMore = Math.min(lineLimits[line].maximum - (counts.get(line) ?? 0), laterPicks.filter((playerCode) => lineOfPick(playerCode) === line).length);
+      if (shortOfMinimum(line, counts, lineLimits) > mostMore) return false;
       most += mostMore;
     }
-    return fewest <= left && left <= most;
+    return leavesRoomForMinimums(counts, left, lineLimits) && left <= most;
   };
   if (!fits(pickOrder)) return null;
   const starting: { playerCode: number; line: Line }[] = [];
@@ -188,6 +184,17 @@ function filledInLines(
     return { playerCode, area: cell.area, lane: cell.lane };
   });
   return { starters: starters.toSorted(byPitchOrder), bench };
+}
+
+/** How many more men `line` needs to reach its minimum, with `counts` starting in each line. */
+const shortOfMinimum = (line: Line, counts: ReadonlyMap<Line, number>, lineLimits: ClassicLineup["lineLimits"]) =>
+  Math.max(0, lineLimits[line].minimum - (counts.get(line) ?? 0));
+
+/** Whether the men every line still needs to reach its minimum (spec/22 `S22.9`), with `counts`
+ *  starting in each, fit in the `placesLeft` of the eleven: the half of `filledInLines`' check that
+ *  a classic pick after a mid-draft save is held to, when the later picks aren't known (#4585). */
+export function leavesRoomForMinimums(counts: ReadonlyMap<Line, number>, placesLeft: number, lineLimits: ClassicLineup["lineLimits"]): boolean {
+  return LINE_NAMES.reduce((sum, line) => sum + shortOfMinimum(line, counts, lineLimits), 0) <= placesLeft;
 }
 
 /** Each pick in turn into the deepest open cell of his own position, else the deepest he plays

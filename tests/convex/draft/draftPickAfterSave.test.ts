@@ -33,6 +33,7 @@ const ANNS = {
   pickford: player(15, ["GK"], CHELSEA),
   mbeumo: player(16, ["W"]),
   calvert: player(17, ["ST"]),
+  white: player(18, ["CB"]),
 };
 const A = Object.fromEntries(Object.entries(ANNS).map(([name, { code }]) => [name, code])) as Record<keyof typeof ANNS, number>;
 /** Bob's picks, all central midfielders at Chelsea, taken in turn when the snake reaches him. */
@@ -150,5 +151,63 @@ describe("a classic pick after a man is brought on into an empty place (S22.8, S
     const { starters, bench } = await league.lineup();
     expect(starters.map(({ playerCode }) => playerCode)).not.toContain(A.calvert);
     expect(bench).toEqual([A.calvert]);
+  });
+});
+
+describe("a classic pick after a save of three strikers, a line drafted last (S22.8, S22.9, #4585)", () => {
+  /** Ann's classic draft opening on three strikers, Watkins brought on beside the other two, which
+   *  saves. */
+  async function threeStrikersSaved() {
+    const league = await leagueWithAnn({ classic: true });
+    await league.annDrafts(A.haaland, A.isak, A.watkins);
+    const held = await league.lineup();
+    expect(held.bench).toEqual([A.watkins]);
+    const starters = [...held.starters, { playerCode: A.watkins, area: "goalkeeper", lane: "left" }];
+    await (await league.as(ANN)).mutation(api.lineup.lineups.save, { leagueId: league.leagueId, lineup: { starters, bench: [] } });
+    return league;
+  }
+  const LINE_OF = new Map<number, string>([
+    ...[A.raya, A.pickford].map((code) => [code, "GK"] as const),
+    ...[A.saliba, A.gabriel, A.porro, A.robinson, A.white].map((code) => [code, "DEF"] as const),
+    ...[A.rice, A.bruno, A.enzo].map((code) => [code, "CM"] as const),
+    ...[A.saka, A.gordon, A.mbeumo].map((code) => [code, "AM"] as const),
+    ...[A.haaland, A.isak, A.watkins].map((code) => [code, "FWD"] as const),
+  ]);
+  /** How many of the eleven start in each line. */
+  const linesOf = (starters: readonly { playerCode: number }[]) => {
+    const counts: Record<string, number> = {};
+    for (const { playerCode } of starters) {
+      const line = LINE_OF.get(playerCode)!;
+      counts[line] = (counts[line] ?? 0) + 1;
+    }
+    return counts;
+  };
+
+  test("S22.9 a keeper drafted after nine outfield men starts, so the eleven has one in goal", async () => {
+    const league = await threeStrikersSaved();
+    await league.annDrafts(A.saliba, A.gabriel, A.porro, A.robinson, A.white, A.rice, A.bruno, A.enzo, A.saka, A.raya, A.pickford);
+
+    const { starters, bench } = await league.lineup();
+    expect(linesOf(starters)).toEqual({ GK: 1, DEF: 5, CM: 2, FWD: 3 });
+    expect(codesOf(starters)).toContain(A.raya);
+    expect(bench).toEqual([A.enzo, A.saka, A.pickford]);
+  });
+
+  test("S22.9 a central midfielder drafted last starts, his line short of its minimum", async () => {
+    const league = await threeStrikersSaved();
+    await league.annDrafts(A.raya, A.saliba, A.gabriel, A.porro, A.robinson, A.white, A.saka, A.gordon, A.mbeumo, A.rice);
+
+    const { starters, bench } = await league.lineup();
+    expect(linesOf(starters)).toEqual({ GK: 1, DEF: 5, AM: 1, CM: 1, FWD: 3 });
+    expect(bench).toEqual([A.gordon, A.mbeumo]);
+  });
+
+  test("S22.9 defenders drafted last start, three of them to reach the line's minimum", async () => {
+    const league = await threeStrikersSaved();
+    await league.annDrafts(A.raya, A.rice, A.bruno, A.enzo, A.saka, A.gordon, A.mbeumo, A.saliba, A.gabriel, A.porro);
+
+    const { starters, bench } = await league.lineup();
+    expect(linesOf(starters)).toEqual({ GK: 1, CM: 3, AM: 1, DEF: 3, FWD: 3 });
+    expect(bench).toEqual([A.gordon, A.mbeumo]);
   });
 });
