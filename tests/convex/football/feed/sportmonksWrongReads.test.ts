@@ -8,7 +8,7 @@ import { api } from "../../../../convex/_generated/api";
 import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/feed/sportmonksUrls";
 import type { RawFixture } from "../../../../convex/football/feed/sportmonksRaw";
 import { SM_STATE } from "../../../../convex/football/feed/sportmonksIds";
-import { gameweekEnd } from "../../../../convex/gameweeks/gameweekEnd";
+import { gameweekUnderWay } from "../../../../convex/gameweeks/gameweekEnd";
 import { matchWords, unabandonedSubject } from "../../../../convex/mail/letterWords";
 import { HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { GAMEWEEK, LEAGUE_KICKOFF, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
@@ -33,7 +33,7 @@ const abandoned = (raw: RawFixture) => void (raw.state_id = SM_STATE.abandoned);
 const scoreOf = (t: TestConvex) => t.run((ctx) => ctx.db.query("matchScores").unique());
 const marksOf = (t: TestConvex) => t.run((ctx) => ctx.db.query("abandonedMatches").collect());
 const recordsOf = (t: TestConvex) => t.run((ctx) => ctx.db.query("playerMatchStats").collect());
-const underWay = async (t: TestConvex) => (await t.run((ctx) => gameweekEnd(ctx, GAMEWEEK))).underWay;
+const underWay = ({ t, leagueId }: ScoresLeague) => t.run((ctx) => gameweekUnderWay(ctx, leagueId, GAMEWEEK));
 
 /** The match read right: live at 20 and 40 minutes, at full time at 110. */
 const RIGHT_READS: [number, Read][] = [
@@ -69,17 +69,17 @@ test.each([31, 47])("S07.2: one full time read at %i minutes is not believed: th
   expect(await scoreOf(t)).toMatchObject({ state: "live" });
   expect(await statusOfMatch(t)).toBeNull();
   // spec/08: no drops or signings until the gameweek's last match is over.
-  expect(await underWay(t)).toBe(true);
+  expect(await underWay(league)).toBe(true);
 
   await tickReads(t, minutesIn(40), liveRead());
   await elapse(t, HOUR_MS);
   expect(await statusOfMatch(t)).toBeNull();
   expect(await finalRows(league)).toEqual([]);
-  expect(await underWay(t)).toBe(true);
+  expect(await underWay(league)).toBe(true);
 
   await tickReads(t, minutesIn(110), fullTimeRead());
   expect(await statusOfMatch(t)).toBe("complete");
-  expect(await underWay(t)).toBe(false);
+  expect(await underWay(league)).toBe(false);
   expect(await lockedPoints(league)).toEqual(right);
 });
 
@@ -94,7 +94,7 @@ test("S07.2: a match held at full time that a later read says is still being pla
   await lateRunReads(t, minutesIn(116), liveRead());
   expect(await scoreOf(t)).toMatchObject({ state: "live" });
   expect(await statusOfMatch(t)).toBeNull();
-  expect(await underWay(t)).toBe(true);
+  expect(await underWay(league)).toBe(true);
   await tickReads(t, minutesIn(117), liveRead());
   expect(await recordsOf(t)).not.toEqual([]);
   // Past when the wrong full time would have locked it, nothing is final.
