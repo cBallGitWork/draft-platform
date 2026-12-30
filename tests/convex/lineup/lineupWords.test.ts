@@ -42,7 +42,7 @@ test("S16.22 the letter to a manager whose starter the commissioner took names t
 
 test("S16.23 the letter when nobody can come in says his slot is empty from the gameweek", () => {
   expect(nobodyCameInLetter({ ...TAKEN, taken: "Raya" })).toEqual({
-    subject: "Nobody comes in for Raya",
+    subject: "Nobody comes in for Raya", // one-home-ok: pins the exact words a manager reads
     body: "Dan took Raya off Lions and none of your subs can take his place. It's empty from gameweek 10.", // one-home-ok: pins the exact words a manager reads
   });
 });

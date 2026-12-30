@@ -107,7 +107,7 @@ export function changedRolesLetter(changes: readonly RoleChange[]): Words {
 
 /** A starter the commissioner, co-commissioner or admin took off a team (spec/05 `S05.92`): who took
  *  him, as `bylineOf` names them, his name, the team's and the gameweek the line-up changed from. */
-export type TakenStarter = { by: string; taken: string; teamName: string; fromGameweek: number };
+type TakenStarter = { by: string; taken: string; teamName: string; fromGameweek: number };
 
 /** The Mail to that team's manager naming the sub who comes in for him (spec/16 `S16.22`). */
 export function subCameInLetter({ by, taken, teamName, fromGameweek }: TakenStarter, sub: string): Words {

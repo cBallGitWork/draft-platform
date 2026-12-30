@@ -147,7 +147,7 @@ export async function lineupAfterDrop(ctx: MutationCtx, leagueId: Id<"leagues">,
 
 /** What a drop did to the eleven from `fromGameweek`: the sub who came in for the starter, or null
  *  when his slot is left empty (spec/16 `S16.22`, `S16.23`). */
-export type DropOutcome = { fromGameweek: number; cameIn: PlayerCode | null };
+type DropOutcome = { fromGameweek: number; cameIn: PlayerCode | null };
 
 /** The eleven in force from `fromGameweek` before the arrivals and, if they changed it, after. */
 type ElevenChanged = { fromGameweek: number; before: Eleven; after: Eleven | null };

@@ -42,7 +42,8 @@ const takenLetter = (taken: number, sub: number | null, fromGameweek = NEXT, by 
   return sub === null ? nobodyCameInLetter(starter) : subCameInLetter(starter, nameOf(sub));
 };
 /** The letters `email` was sent about a starter taken off a team, telling who came in or that nobody did. */
-const takenLettersTo = async (email: string) => (await lettersTo(w.t, email)).filter(({ subject }) => / comes in for /.test(subject));
+const isTakenLetter = ({ subject }: { subject: string }) => / comes in for /.test(subject);
+const takenLettersTo = async (email: string) => (await lettersTo(w.t, email)).filter(isTakenLetter);
 
 describe.each(ways)("S05.92 a man the commissioner %s", (_, takeAway) => {
   test("S16.22 from the eleven: Ann gets a letter naming the sub and the gameweek, beside the league's that everyone gets", async () => {
@@ -105,7 +106,7 @@ describe.each(ways)("S05.92 a man the commissioner %s", (_, takeAway) => {
     await takeAway(IN_MIDFIELD);
 
     const filed = await w.t.run(async (ctx) => (await ctx.db.query("letters").collect()).slice(before));
-    expect(filed.filter(({ subject }) => / comes in for /.test(subject))).toEqual([]);
+    expect(filed.filter(isTakenLetter)).toEqual([]);
   });
 
   test("S16.22 Ann, made co-commissioner, takes her own starter and gets the letter as his manager", async () => {
