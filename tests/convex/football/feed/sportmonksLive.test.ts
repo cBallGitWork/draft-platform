@@ -245,14 +245,14 @@ describe("S20.39: the live tick writes each man's stats to the site's one table"
     silenceConsoleError();
     const t = freshConvex();
     await sync(t);
-    // Hearts v Celtic kicks off with the Old Firm, read first and a goal past its score.
+    // Hearts v Celtic kicks off with the Old Firm, read first and a man on neither side.
     await t.run(async (ctx) => {
       const held = (await ctx.db.query("fixtures").collect()).filter(({ code }) => code === SM.oldFirm || code === SM.heartsCeltic);
       const { kickoff } = held.find(({ code }) => code === SM.oldFirm)!;
       await ctx.db.patch("fixtures", held.find(({ code }) => code === SM.heartsCeltic)!._id, { kickoff: kickoff! - MINUTE });
     });
     const [broken] = fullTimeRead((raw) => {
-      raw.events!.push({ ...raw.events!.find((event) => event.id === 502)!, id: 508, result: "3-1", minute: 80 });
+      raw.lineups![0].team_id = 999;
     }).data;
     answers({ data: [{ ...broken, id: SM.heartsCeltic }, ...fullTimeRead().data] });
     await t.action(live.tick, {});
