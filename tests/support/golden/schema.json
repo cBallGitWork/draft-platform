@@ -30841,6 +30841,12 @@
             },
             "optional": true
           },
+          "freeAgentsFrom": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "clock": {
             "fieldType": {
               "type": "object",
