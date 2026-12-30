@@ -77,20 +77,27 @@ type ClubAt = (gameweek: number) => number | null;
 const LATEST = Number.POSITIVE_INFINITY;
 
 /** Whether a gameweek began after the sync first held him at his club now (`clubSince`), each
- *  gameweek not yet begun after it; null where it never saw him arrive. */
+ *  gameweek not yet begun after it; null where it never dated his club. */
 type MovedIn = (gameweek: number) => boolean;
 const movedInOf = (clubSince: number | undefined, begun: ReadonlyMap<number, number>): MovedIn | null =>
   clubSince === undefined ? null : (gameweek) => (begun.get(gameweek) ?? LATEST) >= clubSince;
+
+/** Whether a gameweek began before the sync saw him come to the league mid-season (`arrivedAt`,
+ *  #4806); never for a man it never saw arrive, whatever clubs he moved between. */
+type BeforeArrival = (gameweek: number) => boolean;
+const beforeArrivalOf = (arrivedAt: number | undefined, begun: ReadonlyMap<number, number>): BeforeArrival => (gameweek) =>
+  arrivedAt !== undefined && (begun.get(gameweek) ?? LATEST) < arrivedAt;
 
 /** The club he was at in each gameweek, off the clubs on his match records this season (spec/14
  *  `S14.20`: each past match holds the club he was at that day; #4407): a week between two of his
  *  records is the earlier one's club, so a man who moves is his old club's until he plays for the
  *  new one, or until the sync first held him there (`movedIn`, #4503): from then on, his club now.
- *  A man the sync never saw arrive was at his first record's club from the season's start, or at
- *  his club now while he has no record (#4638); one it saw arrive is at none before his first
- *  record. None after his last once he has left the league (`stillHere` false). A record kept
- *  before its club was (#502) counts for `clubCode`, his club now. */
-function clubsByGameweek(records: readonly ClubRecord[], clubCode: number, stillHere: boolean, movedIn: MovedIn | null): ClubAt {
+ *  A man the sync never saw arrive was at his first record's club from the season's start, a later
+ *  move or not (#4806), or at his club now while he has no record and no date (#4638); one it saw
+ *  arrive is at none in a week before he came and before his first record (`beforeArrival`). None
+ *  after his last once he has left the league (`stillHere` false). A record kept before its club
+ *  was (#502) counts for `clubCode`, his club now. */
+function clubsByGameweek(records: readonly ClubRecord[], clubCode: number, stillHere: boolean, movedIn: MovedIn | null, beforeArrival: BeforeArrival): ClubAt {
   const held = records
     .flatMap(({ gameweek, clubCode: at }) => (gameweek === null ? [] : [{ gameweek, clubCode: at ?? clubCode }]))
     .toSorted((one, other) => one.gameweek - other.gameweek);
@@ -99,7 +106,7 @@ function clubsByGameweek(records: readonly ClubRecord[], clubCode: number, still
   return (gameweek) => {
     if (stillHere && (movedIn === null ? first === undefined : movedIn(gameweek))) return clubCode;
     if (first === undefined || last === undefined) return null;
-    if (gameweek < first.gameweek) return movedIn === null ? first.clubCode : null;
+    if (gameweek < first.gameweek) return beforeArrival(gameweek) ? null : first.clubCode;
     if (gameweek > last.gameweek && !stillHere) return null;
     return held.findLast((record) => record.gameweek <= gameweek)?.clubCode ?? null;
   };
@@ -120,7 +127,8 @@ export async function gapsOf(
   played: ReadonlySet<number | null>,
 ): Promise<{ postponed: PostponedRow[]; noMatch: number[] }> {
   const reads = await seasonReadsOf(ctx, leagueId);
-  const clubAt = clubsByGameweek(await reads.records(player.code), player.clubCode, !hasLeft(player), movedInOf(player.clubSince, reads.begun));
+  const begunAt = reads.begun;
+  const clubAt = clubsByGameweek(await reads.records(player.code), player.clubCode, !hasLeft(player), movedInOf(player.clubSince, begunAt), beforeArrivalOf(player.arrivedAt, begunAt));
   const begun = [...reads.begun.keys()].filter((gameweek) => !played.has(gameweek)).toSorted((one, other) => other - one);
   const read = await Promise.all(
     begun.map(async (gameweek): Promise<PostponedRow | number | null> => {

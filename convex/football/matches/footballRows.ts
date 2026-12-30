@@ -91,11 +91,15 @@ export const upsertPlayers = internalMutation({
 });
 
 /** A Premier League man's `clubSince` (#4503): `now` where the feed sends a held man at another club,
- *  begun or not, so it is always his club's (#4638), or, once the season has begun, a man who arrived. */
+ *  begun or not, so it is always his club's (#4638), or, once the season has begun, a man who arrived,
+ *  who is given `arrivedAt` too, so only an arrival hides his weeks before he came (#4806). */
 async function clubSinceOf(ctx: MutationCtx, competition: number, now: number) {
   const begun = competition === PREMIER_LEAGUE && (await latestKickedOff(ctx)) !== null;
-  return (held: Doc<"players"> | null, clubCode: number) =>
-    competition === PREMIER_LEAGUE && ((held !== null && held.clubCode !== clubCode) || (begun && arrivedOf(held))) ? { clubSince: now } : {};
+  return (held: Doc<"players"> | null, clubCode: number): { clubSince?: number; arrivedAt?: number } => {
+    if (competition !== PREMIER_LEAGUE) return {};
+    if (begun && arrivedOf(held)) return { clubSince: now, arrivedAt: now };
+    return held !== null && held.clubCode !== clubCode ? { clubSince: now } : {};
+  };
 }
 
 /** A man new to the Premier League's rows, or sent again after a gap (#1489). */
@@ -160,9 +164,10 @@ type LineupMan = Pick<Infer<typeof sportmonksLineupMan>, "playerId" | "teamId" |
 /** The men a Premier League line-up names whom no squad has sent, an academy man on the bench say, held at
  *  the club they are named for (S20.52), and what follows a new player run for each. One the league has now
  *  is left at his club, kept for the season if the last read left him out; one who had left it, or was in another competition, is back in his own row. One sent
- *  with no name is logged and left out. */
+ *  with no name is logged and left out. Each is dated at his club as a squad's man is (`clubSinceOf`, #4806). */
 export async function holdLineupMen(ctx: MutationCtx, fixtureCode: number, men: readonly LineupMan[]): Promise<void> {
   const now = Date.now();
+  const since = await clubSinceOf(ctx, PREMIER_LEAGUE, now);
   const added: number[] = [];
   for (const { playerId: code, teamId: clubCode, name, number: clubNumber } of men) {
     const held = await heldByCode(ctx, "players", code);
@@ -171,7 +176,7 @@ export async function holdLineupMen(ctx: MutationCtx, fixtureCode: number, men: 
       if (held.unsentAt !== undefined) await ctx.db.patch("players", held._id, { lineupSeason: seasonStartYear(now), unsentAt: undefined });
       continue;
     }
-    const here = { clubCode, clubNumber, competition: PREMIER_LEAGUE, lineupSeason: seasonStartYear(now), availability: "available" as const, availabilityReason: "", sidelineKind: undefined };
+    const here = { clubCode, clubNumber, competition: PREMIER_LEAGUE, lineupSeason: seasonStartYear(now), availability: "available" as const, availabilityReason: "", sidelineKind: undefined, ...since(held, clubCode) };
     if (held !== null) await ctx.db.patch("players", held._id, { ...here, droppedAt: undefined });
     else if (name) await ctx.db.insert("players", { code, name, fullName: name, ...here });
     else {

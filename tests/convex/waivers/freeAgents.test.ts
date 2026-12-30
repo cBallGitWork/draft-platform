@@ -102,7 +102,7 @@ describe("in the window", () => {
     await expectRefused(pickUp(BOB, SAKA), pickUpRefusals.playerGone(nameOf(SAKA)));
 
     const back = await syncSends(everyone);
-    expect(await sakasRow()).toEqual({ ...before, clubSince: back }); // #4638: back mid-season, his club is dated from then
+    expect(await sakasRow()).toEqual({ ...before, clubSince: back, arrivedAt: back }); // #4638, #4806: back mid-season, his club and his coming back are dated from then
     await expectRefused(pickUp(BOB, SAKA), pickUpRefusals.notFreeAgent(nameOf(SAKA)), "on waivers");
     await w.runWaivers();
     await pickUp(BOB, SAKA);

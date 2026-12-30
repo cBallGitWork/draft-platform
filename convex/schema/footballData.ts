@@ -155,6 +155,11 @@ const lineupSeason = v.optional(v.number());
  *  and on one stored before #4638 who signed or came back mid-season: nothing says when he did. */
 const clubSince = v.optional(v.number());
 
+/** When the sync last saw a man come to the league, or back to it, once the season had begun: his
+ *  weeks before then are none of his club's (#4806). A change of club alone never sets it. Absent on
+ *  a man there since before the season, and on one stored before #4806. */
+const arrivedAt = v.optional(v.number());
+
 /** The competition a row is for, by Sportmonks' league id: the Premier League's, 8, on every
  *  football row and league for now (spec/20 S20.39). Absent only on a row held from before it;
  *  the fresh start empties those (S20.39). */
@@ -184,7 +189,7 @@ export const footballTables = {
     .index("by_code", ["code"])
     .index("by_droppedAt", ["droppedAt"])
     .index("by_competition", ["competition"]),
-  players: defineTable(playerRecord.extend({ droppedAt, unsentAt, competition, lineupSeason, clubSince }))
+  players: defineTable(playerRecord.extend({ droppedAt, unsentAt, competition, lineupSeason, clubSince, arrivedAt }))
     .index("by_code", ["code"])
     .index("by_clubCode_and_droppedAt", ["clubCode", "droppedAt"])
     .index("by_droppedAt", ["droppedAt"])

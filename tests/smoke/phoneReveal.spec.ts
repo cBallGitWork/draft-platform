@@ -2,7 +2,9 @@
 // drops under the lists it was tapped in, so it is scrolled to, its title on screen (#4711, after
 // #4519's screens in phoneJobs.spec.ts). Fails on any console or page error (errorsTest.ts).
 
-import { GUIDE_PATH } from "../../src/guide/paths";
+import { expect } from "@playwright/test";
+import { GUIDE_PATH, guideSearchFor, keyOf, TERM_ENTRIES, termEntryIn } from "../../src/guide/paths";
+import { previewGuide } from "../../src/guide/preview";
 import { sectionsTitle } from "../../src/guide/words";
 import { MY_TEAM_TRANSACTIONS_PATH, SCOUTING_PATH, TRADES_PATH } from "../../src/frame/menu";
 import { claimPanelTitle, claimsTableLabel, selectClaimLabel } from "../../src/myTeam/claims/words";
@@ -57,5 +59,25 @@ test.describe("on a phone, what a tap opens is scrolled to (#4711)", { tag: "@de
   test("S12.14: a scout's report its letter's link opens in Scouting", async ({ page }) => {
     await page.goto(previewUrl(`${SCOUTING_PATH}?report=${woodReportAt}`, "manager"));
     await expectTitleShown(page.getByRole("region", { name: reportTitle("Wood") }));
+  });
+
+  test("S16.2: the offer a letter's link names opens in Trades (#4837)", async ({ page }) => {
+    await page.goto(previewUrl(`${TRADES_PATH}?offer=${previewOfferToYou.offerId}`, "manager"));
+    await expectTitleShown(page.getByRole("region", { name: offerToYouTitle(previewOfferToYou.fromTeamName), exact: true }));
+  });
+
+  test("S23.11: the entry a term's hover link names opens in the Guide (#4837)", async ({ page }) => {
+    const bestRole = termEntryIn(previewGuide.useSections()!, TERM_ENTRIES.bestRole)!;
+    await page.goto(previewUrl(`${GUIDE_PATH}?${new URLSearchParams(guideSearchFor(keyOf(bestRole)))}`, "manager"));
+    await expectTitleShown(page.getByRole("region", { name: bestRole.title }).last());
+  });
+
+  test("S12.14: Trades and the Guide opened with nothing named stay at the top (#4837)", async ({ page }) => {
+    await page.goto(previewUrl(TRADES_PATH, "manager"));
+    await expect(page.getByRole("table", { name: offersTableLabel })).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.goto(previewUrl(GUIDE_PATH, "manager"));
+    await expect(page.getByRole("region", { name: sectionsTitle, exact: true })).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 });
