@@ -111,6 +111,9 @@ export const thresholdStep = v.object({
   to: v.number(),
   /** His minutes then, which a rule's minimum is judged by. */
   minutes: v.number(),
+  /** His minutes before the read, which his total before is priced at (#4829); none on a step
+   *  stored before they were kept. */
+  minutesBefore: v.optional(v.number()),
 });
 
 export const thresholdStepTables = {

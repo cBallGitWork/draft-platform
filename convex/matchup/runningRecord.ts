@@ -47,11 +47,14 @@ export function runningRecords(steps: readonly StoredStep[], set: ScoringSet) {
   const startOf = (playerCode: PlayerCode, stats: MatchStats): MatchStats => ({ ...scoredRecord(stats, set), ...firstFrom.get(playerCode) });
   return {
     /** His record before and after `step`, moving his running record on; null while his whole
-     *  record (`stats`) isn't in. Before a step whose total didn't move he had no minutes. */
+     *  record (`stats`) isn't in. Only a minutes step moves his minutes: his read's minutes step,
+     *  priced first, has moved them already for the rest, so a role's or an instruction's minimum
+     *  passed or lost shows once (#4829). Before a step whose total didn't move, stored before his
+     *  minutes before were kept, he had no minutes. */
     step(step: StoredStep, stats: MatchStats | null): Moved | null {
       if (stats === null) return null;
       const record = running.get(step.playerCode) ?? startOf(step.playerCode, stats);
-      const minutesBefore = step.stat === MINUTES_STAT ? step.from : step.from === step.to ? NO_MINUTES : step.minutes;
+      const minutesBefore = step.stat === MINUTES_STAT ? step.from : step.minutesBefore === undefined && step.from === step.to ? NO_MINUTES : step.minutes;
       const before = { ...record, [MINUTES_STAT]: minutesBefore, [step.stat]: step.from };
       const after = { ...record, [MINUTES_STAT]: step.minutes, [step.stat]: step.to };
       running.set(step.playerCode, after);

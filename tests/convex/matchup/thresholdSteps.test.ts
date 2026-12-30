@@ -49,12 +49,15 @@ test("a clean sheet is a step when he has it with the minutes for it, and again 
   expect(thresholdSteps({ minutes: 30, clean_sheets: 0 }, { minutes: 31, clean_sheets: 1 }, SET)).toEqual([]);
 });
 
-test("a clean sheet he now has the minutes for is a step though its count stayed 1; his minutes put back by a feed are none", () => {
+test("a clean sheet he now has the minutes for is a step though its count stayed 1, and so is one his minutes put back under 60 take away (#4829)", () => {
   expect(thresholdSteps({ minutes: 59, clean_sheets: 1 }, { minutes: 60, clean_sheets: 1 }, SET)).toEqual([
     { stat: "minutes", from: 59, to: 60 },
     { stat: "clean_sheets", from: 1, to: 1 },
   ]);
-  expect(thresholdSteps({ minutes: 60, clean_sheets: 1 }, { minutes: 59, clean_sheets: 1 }, SET)).toEqual([{ stat: "minutes", from: 60, to: 59 }]);
+  expect(thresholdSteps({ minutes: 60, clean_sheets: 1 }, { minutes: 59, clean_sheets: 1 }, SET)).toEqual([
+    { stat: "minutes", from: 60, to: 59 },
+    { stat: "clean_sheets", from: 1, to: 1 },
+  ]);
 });
 
 test("a total falling back past a point is a step too", () => {
@@ -244,7 +247,8 @@ test("a read's steps are stored in one row, and a read that showed none stores n
   const rows = await league.t.run((ctx) => ctx.db.query("thresholdStepReads").collect());
   // The minute-31 read moved nothing, so only the minute-61 read added a row.
   expect(rows.map(({ minute }) => minute)).toEqual([...first.map(({ minute }) => minute), 61]);
-  expect(rows.at(-1)?.steps).toContainEqual({ playerCode: HULL_SCORER, stat: "minutes", from: 30, to: 61, minutes: 61 });
+  // His minutes before the read are kept with it, to price his total before at (#4829).
+  expect(rows.at(-1)?.steps).toContainEqual({ playerCode: HULL_SCORER, stat: "minutes", from: 30, to: 61, minutes: 61, minutesBefore: 30 });
 });
 
 test("a site set that can't be read stores no steps, logs why, and the records are still written", async () => {

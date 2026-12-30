@@ -235,7 +235,7 @@ function fullTimePoints(fixtureCode: number, players: ReadonlyMap<PlayerCode, Vi
 /** Each step a man it is priced for made, priced where his total is (`pricedAt`), by his team's
  *  back line and in his role: a line where it moves his points, up or down. A step the same as the
  *  last shown for him and its stat (a feed's count put back and sent again, stored before falling
- *  steps were) is not shown twice. */
+ *  steps were) is not shown twice; one that keeps his minutes before is a move each time (#4829). */
 function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, VidiprinterPlayer>, set: ScoringSet) {
   const lastShown = new Map<string, StoredStep>();
   const running = runningRecords(match.steps, set);
@@ -244,7 +244,7 @@ function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode
     const key = tallyKey(step.playerCode, step.stat);
     const last = lastShown.get(key);
     // Not a man priced in this match (Home's feed leaves out a starter no sub could replace): no line.
-    if (player === undefined || !player.inMatch.has(match.fixtureCode) || (last !== undefined && last.from === step.from && last.to === step.to)) return [];
+    if (player === undefined || !player.inMatch.has(match.fixtureCode) || (step.minutesBefore === undefined && last !== undefined && last.from === step.from && last.to === step.to)) return [];
     const moved = running.step(step, player.inMatch.get(match.fixtureCode)?.stats ?? null);
     const points = inTenths(stepPoints(step, set, pricedCell(pricedAt(player)), player.team?.scoring) + roleStep(moved, player.role, set));
     const when = step.minute === null ? "" : `~${step.minute}' `;
