@@ -105,3 +105,37 @@ test("S05.94 Tactics keeps the slot saved empty in the formation, and Best XI fi
   const best = quickPick(draft, slotsSetIn(draft), tactics.squad);
   expect(best.starters.find((starter) => cellKey(starter) === GOAL)?.playerCode).toBe(KEEPER);
 });
+
+/** Ann opens Tactics on her lineup, reverses her bench and it saves, sent as Tactics sends it. */
+const benchReversedInTactics = async () => {
+  const ann = await actingAs(t, ANN);
+  const tactics = await tacticsOf(ann, leagueId);
+  if (tactics.kind !== "open") throw new Error("Tactics isn't open");
+  const { starters, bench, vacated = [] } = openingLineup(tactics);
+  await ann.mutation(api.lineup.lineups.save, { leagueId, lineup: { ...sent({ starters, bench: bench.toReversed() }), empty: vacated.map(({ area, lane }) => ({ area, lane })) } });
+};
+
+test("S05.94 a first lineup with nobody in goal, its bench reordered on Tactics, has a keeper signed later in goal at the deadline", async () => {
+  await holdSquad(t, leagueId, annsTeam, SQUAD.filter((code) => code !== KEEPER));
+  await t.run(async (ctx) => {
+    await ctx.db.insert("clubs", SQUAD_CLUB);
+    await saveFirstLineup(ctx, leagueId, annsTeam);
+  });
+  const first = await cellsIn(NEXT);
+  await benchReversedInTactics();
+  await keeperSigned();
+  await deadlinePasses();
+
+  expect(await cellsIn(NEXT)).toEqual(new Map([...first, [GOAL, KEEPER]]));
+});
+
+test("S05.94 a first lineup its manager never saved keeps its ten at the deadline, a keeper signed or not", async () => {
+  await holdSquad(t, leagueId, annsTeam, SQUAD.filter((code) => code !== KEEPER));
+  await t.run((ctx) => saveFirstLineup(ctx, leagueId, annsTeam));
+  const first = await cellsIn(NEXT);
+  await keeperSigned();
+  await deadlinePasses();
+
+  expect(await cellsIn(NEXT)).toEqual(first);
+  expect(await awayModeLetters()).toEqual([]);
+});

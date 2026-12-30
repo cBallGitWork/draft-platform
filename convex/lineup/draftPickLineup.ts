@@ -7,7 +7,8 @@ import { gameModeOf } from "../rules/gameMode";
 import { classicFormationsOf } from "../rules/firstRules";
 import { starsLookupIn } from "../stars/playerStars";
 import { droppedStarter } from "../shared/bestRole";
-import { STARTER_COUNT, stillKept, type ClassicLineup } from "./lineup";
+import { emptySlotsAfterPick, isEmptySlot } from "./emptySlots";
+import { namedCodes, STARTER_COUNT, stillKept, type ClassicLineup } from "./lineup";
 import { withLinesSet } from "./standing";
 import { ALL_CELLS, heldCell, LINE_CELL, sameCell, type Cell } from "./pitch";
 import { leavesRoomForMinimums, openSlotFor } from "./firstLineup";
@@ -25,7 +26,8 @@ type Starters = Doc<"lineups">["starters"];
  *  its manager saved mid-draft, everyone stays where he put him and the pick takes an open slot he
  *  plays (`openSlotFor`), on his best-star role, or in classic mode a free place (`classicPlaceFor`).
  *  With none, he joins the end of the bench as lineup.ts's `reconciled` reads him. A man the row
- *  names who has left the squad, by a pick undone, is named no more. Nothing is written once the
+ *  names who has left the squad, by a pick undone, is named no more. The slots he saved empty that
+ *  the pick doesn't take stay empty on the row (`emptySlotsAfterPick`; `S05.94`). Nothing is written once the
  *  season is over. */
 export async function placeDraftPick(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, playerCode: number): Promise<void> {
   const next = await saveGameweekOf(ctx, leagueId, Date.now());
@@ -45,7 +47,8 @@ export async function placeDraftPick(ctx: MutationCtx, leagueId: Id<"leagues">, 
   if (cell === null) return;
   const starsOf = await starsLookupIn(ctx, [playerCode], gameModeOf(rules));
   const starters = withLinesSet([...inSquad, droppedStarter(playerCode, cell, [...placed, cell], starsOf(playerCode), ownPositions)], mode);
-  await writeSavedRow(ctx, leagueId, teamId, next.gameweek, row, starters, row.bench.filter((code) => code !== playerCode && squad.includes(code)));
+  const gaps = emptySlotsAfterPick(row.starters, starters, shapes, mode.classic);
+  await writeSavedRow(ctx, leagueId, teamId, next.gameweek, row, { starters, gaps, bench: row.bench.filter((code) => code !== playerCode && squad.includes(code)) });
 }
 
 /** Where a classic pick starts in a saved lineup, whatever places the others hold: classic has no
@@ -69,19 +72,21 @@ export function classicPlaceFor(playerCode: number, starters: Starters, { lines,
 
 /** After a pick is undone and `playerCode` has left `teamId`'s squad (spec/04, The draft room): a
  *  first lineup is picked again, and a lineup its manager saved mid-draft names him nowhere, at
- *  once, so he never stands in it as a twelfth man (#4495). */
+ *  once, so he never stands in it as a twelfth man (#4495), and the slot he took is empty again
+ *  (`emptySlotsAfterPick`; `S05.94`). */
 export async function takeOutUndonePick(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, playerCode: number): Promise<void> {
   const next = await saveGameweekOf(ctx, leagueId, Date.now());
   if (next.kind !== "open") return;
   const row = await rowInForce(ctx, leagueId, teamId, next.gameweek);
   if (row === null || row.firstLineup === true) return pickFirstLineupAgain(ctx, leagueId, teamId);
-  const starters = row.starters.filter((starter) => starter.playerCode !== playerCode);
+  if (!namedCodes(row).includes(playerCode)) return;
+  const starters = row.starters.filter((starter) => starter.playerCode !== playerCode && !isEmptySlot(starter));
   const bench = row.bench.filter((code) => code !== playerCode);
-  if (starters.length === row.starters.length && bench.length === row.bench.length) return;
-  await writeSavedRow(ctx, leagueId, teamId, next.gameweek, row, starters, bench);
+  const gaps = emptySlotsAfterPick(row.starters, starters, [], gameModeOf(next.season.inGameweek(next.gameweek)).classic);
+  await writeSavedRow(ctx, leagueId, teamId, next.gameweek, row, { starters, gaps, bench });
 }
 
-/** The saved `row` with these starters and bench, the rest of it as its manager left it, carried
+/** The saved `row` with these starters, `gaps` held empty and bench, the rest of it as its manager left it, carried
  *  on to a new row as a save would be. */
 async function writeSavedRow(
   ctx: MutationCtx,
@@ -89,19 +94,19 @@ async function writeSavedRow(
   teamId: Id<"teams">,
   gameweek: number,
   row: Doc<"lineups">,
-  starters: Starters,
-  bench: number[],
+  { starters, gaps, bench }: { starters: Starters; gaps: Starters; bench: number[] },
 ): Promise<void> {
   const kept = stillKept(row, starters);
+  const savedGaps = [...(savedGapsIn(row, starters) ?? []), ...gaps.map(({ playerCode }) => playerCode)];
   await writeRowFor(ctx, leagueId, teamId, gameweek, row, () => ({
-    starters,
+    starters: [...starters, ...gaps],
     bench,
     classic: row.classic,
     instructions: row.instructions,
     keptOutOfPosition: kept.length > 0 ? kept : undefined,
     firstLineup: undefined,
     managersEleven: row.managersEleven,
-    savedGaps: savedGapsIn(row, starters),
+    savedGaps: savedGaps.length > 0 ? savedGaps : undefined,
     subsShape: row.subsShape,
     // Mid-draft the auto team sets no lineup (`S09.15`), so there is none to go back to.
     asLeft: undefined,

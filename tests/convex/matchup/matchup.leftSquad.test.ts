@@ -23,3 +23,17 @@ test("a sub into a slot left empty by a starter who left the squad shows as on f
   const table = await readTable(league);
   expect(table!.gameweeks.find((each) => each.gameweek === GAMEWEEK)!.fixtures[0].points!.team).toBe(game.team.points);
 });
+
+test("S05.94 a sub into a slot saved empty, where no man ever stood, came on for nobody by name", async () => {
+  const league = await scoresLeague();
+  await leavesAnnsSquad(league, HULL_SCORER);
+  // The slot as a save holds one nobody stood in (emptySlots.ts `emptySlotCode`).
+  await league.t.run(async (ctx) => {
+    const row = (await ctx.db.query("lineups").collect()).find(({ teamId }) => teamId === league.annsTeam)!;
+    await ctx.db.patch("lineups", row._id, { starters: row.starters.map((starter) => (starter.playerCode === HULL_SCORER ? { ...starter, playerCode: -1 } : starter)), savedGaps: [-1] });
+  });
+  await fullTimeRecords(league);
+
+  const { team } = await annsScoredGame(league, GAMEWEEK);
+  expect(lineupOf(team).bench.find((slot) => slot.playerCode === BELLOUMI)).toMatchObject({ counts: true, area: "midfield", autoSub: { kind: "on", playerName: null } });
+});

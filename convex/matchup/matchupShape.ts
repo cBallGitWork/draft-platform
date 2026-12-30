@@ -39,8 +39,9 @@ const autoSub = v.union(
   /** A starter who didn't play, and who came on for him: that man's code, which finds him (two men
    *  can share a name; #1778), and his name, which the words say. */
   v.object({ kind: v.literal("off"), playerCode: v.number(), playerName: v.string() }),
-  /** A bench player who came on, and for whom, the same way. */
-  v.object({ kind: v.literal("on"), playerCode: v.number(), playerName: v.string() }),
+  /** A bench player who came on, and for whom, the same way: no name where he filled a slot saved
+   *  empty, which no man stood in (lineup/emptySlots.ts `isEmptySlot`; `S05.94`). */
+  v.object({ kind: v.literal("on"), playerCode: v.number(), playerName: v.union(v.string(), v.null()) }),
   /** A starter who didn't play whom no one on the bench could replace: his slot scores nothing. */
   v.object({ kind: v.literal("unreplaced") }),
 );

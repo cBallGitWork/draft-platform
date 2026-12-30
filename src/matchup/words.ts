@@ -111,7 +111,8 @@ export const statusLabels = {
 /** What the auto-subs did with him (spec/05, Auto-subs). */
 export const autoSubWords = {
   off: (playerName: string) => `Didn't play. ${playerName} came on`,
-  on: (playerName: string) => `On for ${playerName}`,
+  /** No name for a slot saved empty, which he came on in for nobody (`S05.94`). */
+  on: (playerName: string | null) => (playerName === null ? "Came on" : `On for ${playerName}`),
   unreplaced: "Didn't play. No one could come on",
 } as const;
 

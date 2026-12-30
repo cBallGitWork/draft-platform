@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { saveProblems } from "../../../convex/lineup/emptySlots";
+import { emptySlotsAfterPick, gapsSaved, saveProblems } from "../../../convex/lineup/emptySlots";
 import type { Lineup, PlayerPositions, RulesInMode } from "../../../convex/lineup/lineup";
 import type { Line } from "../../../convex/shared/lineNames";
-import { LINE_OF_AREA, type Area } from "../../../convex/lineup/pitch";
+import { heldCell, LINE_OF_AREA, sameCell, type Area } from "../../../convex/lineup/pitch";
 import { lineLimitsOf } from "../../../convex/rules/firstRules";
 import { fourFourTwo, KEEPER, startersPositions, STRIKER } from "../../support/convex/autoSubs.harness";
 import { FIRST_SUB, openLimits, withPositions } from "../../support/convex/lineup.harness";
@@ -57,5 +57,34 @@ describe("in a classic league", () => {
 
   test("S05.49 is refused with a keeper among the subs", () => {
     expect(judged(without(KEEPER, [FIRST_SUB]), new Map(), classic("GK")).map(({ kind }) => kind)).toEqual(["wrongStarterCount", "lineBelowMinimum"]);
+  });
+});
+
+describe("the empty slots a save keeps that nobody sent", () => {
+  const CELLS = fourFourTwo.starters.map(heldCell);
+  const MIDFIELD_SLOT = CELLS.find(({ area }) => area === "midfield")!;
+  const TEN = CELLS.filter((cell) => !sameCell(cell, MIDFIELD_SLOT));
+  const kept = (cells: typeof CELLS, { classic = false, presets = FIRST_PRESETS } = {}) => gapsSaved(cells, [], [], [], { presets, classic, lawful: () => true });
+
+  test("S05.94 a 4-4-2's empty midfield slot is kept", () => {
+    expect(kept(TEN)).toEqual([{ playerCode: -1, ...MIDFIELD_SLOT }]);
+  });
+
+  test("S05.94 a full eleven, a side in none of the league's formations and a classic league's keep none", () => {
+    expect(kept(CELLS)).toEqual([]);
+    expect(kept(TEN, { presets: [] })).toEqual([]);
+    expect(kept(TEN, { classic: true })).toEqual([]);
+  });
+});
+
+describe("a classic league's empty slots after a draft pick", () => {
+  const GOAL_EMPTY = { ...fourFourTwo.starters.find(({ playerCode }) => playerCode === KEEPER)!, playerCode: -1 };
+  const NINE = fourFourTwo.starters.filter(({ playerCode }) => playerCode !== KEEPER && playerCode !== STRIKER);
+  const HIS = fourFourTwo.starters.find(({ playerCode }) => playerCode === STRIKER)!;
+  const left = (starters: Lineup["starters"]) => emptySlotsAfterPick([...NINE, HIS, GOAL_EMPTY], starters, FIRST_PRESETS.map(({ cells }) => cells), true);
+
+  test("S05.94 the slot held empty stays when a pick is undone, whose own place isn't kept, and goes once a pick takes it", () => {
+    expect(left(NINE)).toEqual([{ playerCode: -1, ...heldCell(GOAL_EMPTY) }]);
+    expect(left([...NINE, HIS, { ...GOAL_EMPTY, playerCode: FIRST_SUB }])).toEqual([]);
   });
 });
