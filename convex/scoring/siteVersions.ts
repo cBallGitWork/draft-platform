@@ -204,9 +204,11 @@ async function gameweekMoments(ctx: QueryCtx, season?: number) {
   const moments = new Map<number, GameweekMoment>();
   // No season only where no kickoff is held, so no moment either.
   const of = season ?? seasonOfMatches(matches);
-  for (const [gameweek, firstKickoff] of of === null ? [] : new Map([...kickoffs, ...recordedStarts])) {
-    const fixesUntil = recorded.get(gameweek)?.finalAt ?? Infinity;
-    moments.set(gameweek, { gameweek, season: of, firstKickoff, deadline: siteDeadline(firstKickoff), fixesUntil });
+  if (of !== null) {
+    for (const [gameweek, firstKickoff] of new Map([...kickoffs, ...recordedStarts])) {
+      const fixesUntil = recorded.get(gameweek)?.finalAt ?? Infinity;
+      moments.set(gameweek, { gameweek, season: of, firstKickoff, deadline: siteDeadline(firstKickoff), fixesUntil });
+    }
   }
   return { moments, matches, recordedStarts, kickoffs };
 }
