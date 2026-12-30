@@ -5,7 +5,7 @@ import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DAY_MS } from "../../../convex/shared/time";
 import { overrideRefusals } from "../../../convex/table/pointsOverrides";
 import { EVERTON_POINTS, GAMEWEEK, HULL_POINTS, HULL_SCORER, HULL_STARTERS, LEAGUE_KICKOFF, readTable, sideTotal, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
-import { storedLeague } from "../../support/convex/gameweekScoresMatch.harness";
+import { storedLeague, storedTotals } from "../../support/convex/gameweekScoresMatch.harness";
 import { readLeavingOut } from "../../support/convex/footballRows.harness";
 import { actingAs, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { EVERTON, HULL, HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
@@ -68,4 +68,19 @@ test("S14.2: a match taken off the fixture list in the season being played can't
   await league.t.run((ctx) => ctx.db.patch("fixtures", match._id, { droppedAt: Date.now() }));
 
   await expectRefused(overrides(league, 4), overrideRefusals.noMatch);
+});
+
+const resultLetters = ({ t }: ScoresLeague) => t.run(async (ctx) => (await ctx.db.query("letters").collect()).filter(({ kind }) => kind === "result").length);
+const storedGameweek = async (league: ScoresLeague) => (await storedTotals(league)).map(({ teamId, points }) => ({ teamId, points }));
+
+test("S14.2, S14.5: a finished league's override and its removal store the gameweek's new totals, with no result letter again (#4856)", async () => {
+  const league = await storedLeague();
+  await nextSeasonLoads(league);
+  const results = await resultLetters(league);
+
+  await overrides(league, 4);
+  expect(await storedGameweek(league)).toEqual(withAnns(league, inTenths(HULL_POINTS - SCORERS_POINTS + 4)));
+  await removes(league);
+  expect(await storedGameweek(league)).toEqual(withAnns(league, HULL_POINTS));
+  expect(await resultLetters(league)).toBe(results);
 });
