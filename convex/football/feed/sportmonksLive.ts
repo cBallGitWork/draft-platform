@@ -229,7 +229,7 @@ export const writeMatch = internalMutation({
   args: {
     competition: v.number(),
     score: scoreRead,
-    neverPlayed: v.boolean(),
+    neverPlayed: v.optional(v.boolean()),
     men: v.array(sportmonksLineupMan),
     events: v.array(sportmonksEvent),
     ruledAssists: v.array(ruledAssist),
@@ -238,7 +238,7 @@ export const writeMatch = internalMutation({
     readAt: v.number(),
   },
   returns: v.object({ ruledAssists: v.array(ruledAssist), state: matchState }),
-  handler: async (ctx, { competition, score: read, neverPlayed, men, events, ruledAssists: ruledNow, commentary, said = [], readAt }) => {
+  handler: async (ctx, { competition, score: read, neverPlayed = false, men, events, ruledAssists: ruledNow, commentary, said = [], readAt }) => {
     const { fixtureCode } = read;
     const tooSoon = !neverPlayed && read.state === "fullTime" && (await tooSoonForFullTime(ctx, fixtureCode, readAt));
     const score = tooSoon ? { ...read, state: "live" as const } : read;
