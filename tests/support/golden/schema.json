@@ -913,6 +913,12 @@
             },
             "optional": true
           },
+          "unsentAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "competition": {
             "fieldType": {
               "type": "number"
@@ -1032,6 +1038,12 @@
             "optional": false
           },
           "droppedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "unsentAt": {
             "fieldType": {
               "type": "number"
             },
