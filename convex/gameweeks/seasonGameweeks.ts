@@ -43,17 +43,6 @@ export async function startedGameweeks(ctx: QueryCtx, season: number): Promise<n
   return (await startRowsOf(ctx, season)).map(({ gameweek }) => gameweek);
 }
 
-/** Whether a match of `season` may have kicked off, by its gameweek's start: its gameweek has begun
- *  and isn't final, or went final before the match's kickoff, as a postponed match moved into it
- *  does (S05.54). Such a match is on until a read finds it at full time. */
-export async function mayBeOnIn(ctx: QueryCtx, season: number): Promise<(match: Doc<"fixtures">) => boolean> {
-  const starts = new Map((await startRowsOf(ctx, season)).map((row) => [row.gameweek, row]));
-  return ({ gameweek, kickoff }) => {
-    const start = gameweek === null ? undefined : starts.get(gameweek);
-    return start !== undefined && kickoff !== null && (start.finalAt === undefined || kickoff > start.finalAt);
-  };
-}
-
 /** The first gameweek of the newest season held that hasn't gone final (S14.41): the one under way,
  *  or the next to start. A man's no game mark is for it (Craig, 24 Dec 2026, on #2669: always for the
  *  next gameweek still to play). One never begun behind a begun one, its every match called off, is
