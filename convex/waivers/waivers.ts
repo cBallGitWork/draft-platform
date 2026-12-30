@@ -13,7 +13,7 @@ import { namedPlayer } from "../schema";
 import { heldOrNot, placeOf, squadOf } from "../squads/squadPlace";
 import { heldInReview } from "../trades/tradeClose";
 import { claimedName, claimsOf } from "./claimRows";
-import { unownedOnWaivers, waiverRowOf } from "./onWaivers";
+import { unownedOnWaivers, waiverRowOf } from "../shared/onWaivers";
 import type { RunAhead } from "./runsAhead";
 import { waiversOpenFor } from "./waiverLock";
 import { dropLockedWords } from "./waiverLockWords";

@@ -22,7 +22,7 @@ import { pickFirstLineupAgain } from "../lineup/lineups";
 import { lineupAfterDrop } from "../shared/signedIn";
 import { offWaivers, putOnWaivers } from "../waivers/waiverPlayers";
 import { WAIVER_MS } from "../waivers/waiverLimits";
-import { unownedOnWaivers } from "../waivers/onWaivers";
+import { unownedOnWaivers } from "../shared/onWaivers";
 import { closeOffersHolding } from "../trades/tradeClose";
 import { switchOf } from "../lineup/autoTeam";
 

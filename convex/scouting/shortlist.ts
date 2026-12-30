@@ -11,7 +11,7 @@ import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf, ownTeam, playerOrRefuse, refuse, teamsOf } from "../shared/leagueAccess";
 import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../football/clubs/players";
 import { ownerOf } from "../squads/squadPlace";
-import { onWaiversShape, unownedOnWaivers, type WithFirstRun } from "../waivers/onWaivers";
+import { onWaiversShape, unownedOnWaivers, type WithFirstRun } from "../shared/onWaivers";
 
 // The shortlist (spec/19, The shortlist; #374): a manager's own list of players for the season, in
 // Scouting. It is private to him, kept by the team he runs: no other team, nor the commissioner, can

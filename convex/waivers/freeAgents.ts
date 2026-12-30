@@ -13,7 +13,7 @@ import type { JoinLimit } from "../squads/limitsCompare";
 import { placeOf } from "../squads/squadPlace";
 import { waiversOpenFor } from "./waiverLock";
 import { windowOpen } from "./waiverOrder";
-import { waiverRowOf } from "./onWaivers";
+import { waiverRowOf } from "../shared/onWaivers";
 import { dropAndTell } from "./waiverPlayers";
 import { limitsJoiningBreaks } from "./joiningLimits";
 import { claimRefusals } from "./waiverClaims";

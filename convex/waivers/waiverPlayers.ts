@@ -8,7 +8,7 @@ import { LEAGUES_READ_MOST, takeAllOrThrow } from "../shared/cappedRead";
 import { placeOf } from "../squads/squadPlace";
 import type { LeagueDeadlines } from "../gameweeks/deadline";
 import { closeOffersHolding } from "../trades/tradeClose";
-import { waiverRowOf } from "./onWaivers";
+import { waiverRowOf } from "../shared/onWaivers";
 import { churnedAt } from "./runsAhead";
 import { WAIVER_MS } from "./waiverLimits";
 

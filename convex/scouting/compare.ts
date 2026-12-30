@@ -8,7 +8,7 @@ import { memberOf } from "../shared/leagueAccess";
 import { clubByCode, clubOf, heldPlayerByCode } from "../football/clubs/players";
 import { ownerOf } from "../squads/squadPlace";
 import { MINUTES_STAT } from "../stats/matchRecords";
-import { onWaiversShape, unownedOnWaivers, type WithFirstRun } from "../waivers/onWaivers";
+import { onWaiversShape, unownedOnWaivers, type WithFirstRun } from "../shared/onWaivers";
 import { COMPARED_PLAYERS } from "./comparedPlayers";
 import { per90Figure, weigher } from "./per90";
 import { DEFAULT_PERIOD, period } from "./periods";
