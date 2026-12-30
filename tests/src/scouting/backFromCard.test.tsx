@@ -8,8 +8,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nextPageWords, pageShownWords } from "../../../src/shared/controls/words";
 import { SCOUTING_PATH } from "../../../src/frame/menu";
 import { playerCardPath } from "../../../src/playerCard/paths";
+import type { CardAction } from "../../../src/playerCard/seam";
+import { whoGoesLabel } from "../../../src/playerCard/words";
 import { replaceLink } from "../../../src/scouting/paths";
-import { availabilityWords, columns, nameLabel, noStatWords, periodLabel, periodWords, positionLabel, statLabel } from "../../../src/scouting/words";
+import { availabilityWords, columns, nameLabel, noStatWords, periodLabel, periodWords, positionLabel, selectPlayerLabel, statLabel } from "../../../src/scouting/words";
 import { menuWords } from "../../../src/shared/words";
 import { columnHeadIn } from "../../support/src/columnHeads";
 import { HELD, lastAsk, namesShown, openOnAll, RICE, table } from "../../support/src/scoutingScreen.harness";
@@ -99,5 +101,35 @@ describe("a switch to another league in the top bar", () => {
     app.back();
 
     await expectOpening();
+  });
+
+  // Collins is in both leagues' squads, so a Replace him kept from the old league would pick him.
+  const SQUAD = [{ playerCode: 11, playerName: "Collins" }];
+  const signing = { ...scouting, actions: new Map<number, CardAction>([[RICE.code, { kind: "pickUp", squad: SQUAD, full: true }]]) };
+  /** Rice's card from his row, then Back to Scouting, with him selected and who goes shown. */
+  async function backFromRiceAndSelect(app: ReturnType<typeof openApp>) {
+    await userEvent.click(await screen.findByRole("link", { name: RICE.name }));
+    await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
+    app.back();
+    await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel(RICE.name, "CDM") }));
+    return screen.getByRole<HTMLSelectElement>("combobox", { name: whoGoesLabel });
+  }
+
+  it("S16.1: drops Replace him's man and position from the address, and Back from a card opened after picks nobody to go (#4761)", async () => {
+    const app = openApp(replacePath(11, "CDM"), inTwo, { scouting: signing });
+    await waitFor(() => expect(combobox(positionLabel).value).toBe("CDM"));
+
+    app.becomes(inOther);
+
+    await waitFor(() => expect(app.search()).toBe(""));
+    expect(app.path()).toBe(SCOUTING_PATH);
+    await expectOpening();
+    expect((await backFromRiceAndSelect(app)).value).toBe("");
+  });
+
+  it("S08.45: Back from a card in the same league still keeps Replace him's man to go (#4761)", async () => {
+    const app = openApp(replacePath(11, "CDM"), inTwo, { scouting: signing });
+    await waitFor(() => expect(combobox(positionLabel).value).toBe("CDM"));
+    expect((await backFromRiceAndSelect(app)).value).toBe("11");
   });
 });

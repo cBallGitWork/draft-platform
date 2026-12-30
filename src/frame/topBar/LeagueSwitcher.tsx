@@ -127,6 +127,10 @@ export function LeagueSwitcher({
   );
 }
 
+/** The address's search that names something in one league: Trades' offer, and Scouting's man being
+ *  replaced, his position and the scout's report (#4761). */
+const ONE_LEAGUES_SEARCH = ["offer", "replacing", "position", "report"] as const;
+
 /** Takes a page whose address belongs to another league to the one in the top bar, so the two never
  *  name two (S16.1), whenever either changes: a page reached by Back, opened by its address or switched
  *  in this tab. A tab keeps its own league when another tab switches (`src/leagues/tabLeague.ts`,
@@ -134,7 +138,8 @@ export function LeagueSwitcher({
  *  team's page, as that team isn't in it. A matchup's team is in the league just left (`from`), so on
  *  a switch its address drops the team and which of its games, and opens the person's own. Any other
  *  page follows the current league by itself. The address is replaced, so Back doesn't return to the
- *  old league's page. */
+ *  old league's page. A switch also drops what the address picked in the league just left, as a
+ *  reload or Back would believe it in the new one (#4761). */
 function useFollowLeague(picked: Id<"leagues"> | null) {
   const router = useRouter();
   const shown = useRouterState({ select: (state) => state.resolvedLocation?.href });
@@ -145,14 +150,22 @@ function useFollowLeague(picked: Id<"leagues"> | null) {
     if (picked === null) return;
     const page = router.state.matches.at(-1);
     const params: { leagueId?: string; teamId?: string } = page?.params ?? {};
-    const search: { league?: string; team?: string } = page?.search ?? {};
+    const search: { league?: string; team?: string } & Record<string, unknown> = page?.search ?? {};
     const named = params.leagueId ?? search.league ?? (search.team === undefined ? undefined : from);
-    if (named === undefined || named === null || named === picked) return;
-    if (params.teamId !== undefined) return void router.navigate({ to: HOME_PATH, replace: true });
+    const elsewhere = named !== undefined && named !== null && named !== picked;
+    const leftBehind = from !== null && from !== picked && ONE_LEAGUES_SEARCH.some((key) => search[key] !== undefined);
+    if (!elsewhere && !leftBehind) return;
+    if (elsewhere && params.teamId !== undefined) return void router.navigate({ to: HOME_PATH, replace: true });
     void router.navigate({
       to: ".",
       params: (kept) => (params.leagueId === undefined ? kept : { ...kept, leagueId: picked }),
-      search: (kept) => ({ ...kept, league: search.league === undefined ? undefined : picked, team: undefined, game: undefined }),
+      search: (kept) => ({
+        ...kept,
+        ...(leftBehind ? Object.fromEntries(ONE_LEAGUES_SEARCH.map((key) => [key, undefined])) : {}),
+        league: search.league === undefined ? undefined : picked,
+        team: undefined,
+        game: undefined,
+      }),
       replace: true,
     });
   }, [picked, shown, router]);

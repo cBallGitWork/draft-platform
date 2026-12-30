@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { TRADES_PATH } from "../../../src/frame/menu";
-import { offerLink } from "../../../src/trades/paths";
+import { offerLink, sentOfferLink } from "../../../src/trades/paths";
 import {
   acceptQuestion,
   acceptWords,
@@ -120,6 +120,55 @@ describe("an offer the address names that hasn't closed, though his lists leave 
     app.becomes({ ...inTwo, currentLeagueId: workLeague.leagueId });
     expect(await panel(offerToYouTitle("Lions"))).toBeTruthy();
     expect(screen.queryByText(offerClosedWords)).toBeNull();
+  });
+
+  /** Opens Trades in Sunday League on `first`, with Lions' offer waiting in Work League. */
+  function openInTwo(first: ReturnType<typeof screenOffer>, path: string = TRADES_PATH) {
+    const workLeague = { ...league, leagueId: "league-2" as Id<"leagues">, name: "Work League" };
+    const lions = screenOffer({ offerId: "offer-lions" as Id<"tradeOffers">, fromTeamName: "Lions" });
+    const inTwo = managerIn(league, workLeague);
+    const app = openApp(path, inTwo, {
+      trades: { view: { ...quietTrades, offers: [first] }, views: { [workLeague.leagueId]: { ...quietTrades, offers: [lions] } } },
+    });
+    const switchToWork = async () => {
+      await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${currentLeagueLabel} `) }));
+      await userEvent.click(screen.getByRole("button", { name: /^Work League/ }));
+      app.becomes({ ...inTwo, currentLeagueId: workLeague.leagueId });
+    };
+    return { app, switchToWork };
+  }
+
+  /** Work League's Trades opens Lions' offer, says nothing of the old one and names none in the address. */
+  async function expectLionsOpen(app: ReturnType<typeof openApp>) {
+    expect(await panel(offerToYouTitle("Lions"))).toBeTruthy();
+    expect(screen.queryByText(offerClosedWords)).toBeNull();
+    expect(app.search()).toBe("");
+  }
+
+  it("S16.1 S16.2: an offer rejected in one league, then a switch to another, opens its first offer and drops ?offer= (#4761)", async () => {
+    const tigers = screenOffer({ offerId: "offer-tigers" as Id<"tradeOffers">, fromTeamName: "Tigers" });
+    const { app, switchToWork } = openInTwo(tigers);
+    await userEvent.click(await screen.findByRole("button", { name: "Tigers" }));
+    expect(app.search()).toBe(`?offer=${tigers.offerId}`);
+    app.trades.showView({ ...quietTrades, offers: [] });
+    await switchToWork();
+    await expectLionsOpen(app);
+  });
+
+  it("S16.1 S16.2: an offer sent and then withdrawn in one league, then a switch to another, opens its first offer and drops ?offer= (#4761)", async () => {
+    const sent = screenOffer({
+      offerId: "offer-sent" as Id<"tradeOffers">,
+      fromTeamId: MY_TEAM,
+      fromTeamName: "Team 1",
+      toTeamId: THEIR_TEAM,
+      toTeamName: "Rovers",
+    });
+    const { to, search } = sentOfferLink(sent.offerId);
+    const { app, switchToWork } = openInTwo(sent, `${to}?offer=${search.offer}`);
+    expect(await panel(yourOfferToTitle("Rovers"))).toBeTruthy();
+    app.trades.showView({ ...quietTrades, offers: [] });
+    await switchToWork();
+    await expectLionsOpen(app);
   });
 
   it("S16.2: a vote letter's trade still in review, for a voter in Away mode, opens his first offer and never says closed", async () => {
