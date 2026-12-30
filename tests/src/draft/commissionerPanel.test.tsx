@@ -26,7 +26,6 @@ import {
   selectLabel,
   startNowWords,
   stopPickingForWords,
-  takenWords,
   undoLastWords,
   unmanagedWords,
   whilePausedWords,
@@ -214,20 +213,31 @@ describe("while it runs", () => {
       expect(app.draft.changes.pickFor).toHaveBeenCalledWith(league.leagueId, draftOrder[1].teamId, liveDraft().onTheClock.pick, RICE.code);
     });
 
-    it("is greyed by the team on the clock's squad rules, not his own, saying why", async () => {
+    it("S04.44: is greyed by the team on the clock's squad rules, not his own, saying why in a sentence (#4941)", async () => {
       const app = openAs(commissioner, { draft: liveDraft(), board: oneTaken, players: [RICE], greyed: [], greyedOnTheClock: [{ code: RICE.code, reason: "clubFull" }] });
       await select("Rice");
       expect((await pickFor()).hasAttribute("disabled")).toBe(true);
-      expect(within(await commissionerPanel()).getByText(pickForWhyNotWords("Rice", "Team 2", notLegalWords.clubFull))).toBeTruthy();
+      expect(within(await commissionerPanel()).getByText("Team 2 already has the most it can from Rice's club")).toBeTruthy();
       expect(app.draft.useGreyedOnTheClock).toHaveBeenCalledWith(league.leagueId);
     });
 
-    it("is greyed for a selected player another team has since drafted, saying which (#1560)", async () => {
+    it("S04.44: is greyed for a selected player another team has since drafted, saying which in a sentence (#1560, #4941)", async () => {
       const riceTaken = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: RICE.code, name: "Rice", clubShortName: "ARS", position: "W" as const } }] };
       openAs(commissioner, { draft: liveDraft(), board: riceTaken, players: [RICE] });
       await select("Rice");
       expect((await pickFor()).hasAttribute("disabled")).toBe(true);
-      expect(within(await commissionerPanel()).getByText(pickForWhyNotWords("Rice", "Team 2", takenWords("Team 1")))).toBeTruthy();
+      expect(within(await commissionerPanel()).getByText("Rice is already on Team 1")).toBeTruthy();
+    });
+
+    it("S04.44: says each squad rule the pick would break as a sentence naming the player and the team (#4941)", () => {
+      const reasons = Object.keys(notLegalWords) as (keyof typeof notLegalWords)[];
+      expect(reasons.map((why) => pickForWhyNotWords("Rice", "Team 2", why))).toEqual([
+        "Team 2 has a full squad",
+        "Team 2 already has the most it can from Rice's club",
+        "Rice would leave Team 2 short in a position",
+        "Team 2 couldn't complete its squad after Rice",
+        "Rice would leave another team short",
+      ]);
     });
 
     it("says why the pick is refused", async () => {

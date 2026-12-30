@@ -262,8 +262,17 @@ export const putOnAutoPickWords = "Put on auto-pick";
 export const chooseTeamWords = "Choose a team";
 /** Under the box, the teams with a manager he has on auto-pick, in the draft's order: "On auto-pick: Team 1, Team 4". */
 export const onAutoPickTeamsWords = (teams: string[]) => `On auto-pick: ${teams.join(", ")}`;
-/** Why the team on the clock can't take the selected player: "Rice for Saka Potatoes: Club full". */
-export const pickForWhyNotWords = (player: string, team: string, why: string) => `${player} for ${team}: ${why}`;
+/** Why the team on the clock can't take the selected player, as a sentence: the team he is already
+ *  on, or the squad rule the pick would break: "Rice is already on Gaffer Gareth FC" (#4941). */
+export const pickForWhyNotWords = (player: string, team: string, why: { on: string } | keyof typeof notLegalWords) =>
+  typeof why === "object" ? `${player} is already on ${why.on}` : pickForNotLegalWords[why](player, team);
+const pickForNotLegalWords: Record<keyof typeof notLegalWords, (player: string, team: string) => string> = {
+  squadFull: (_player, team) => `${team} has a full squad`,
+  clubFull: (player, team) => `${team} already has the most it can from ${player}'s club`,
+  areasShort: (player, team) => `${player} would leave ${team} short in a position`,
+  noFinish: (player, team) => `${team} couldn't complete its squad after ${player}`,
+  othersShort: (player) => `${player} would leave another team short`,
+};
 /** In the same place, with no player selected for Pick for to take. */
 export const pickForNobodyWords = "Choose a player from the list first";
 export const unmanagedWords = (team: string) => `${team} has no manager. It's on auto-pick unless you pick for it`;
