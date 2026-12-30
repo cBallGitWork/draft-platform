@@ -6,7 +6,7 @@ import { useCallback, type RefCallback } from "react";
 // and a second row of facts change it; the window keeps a row reached with Tab clear of them all.
 
 /** The title bar's height, in px, on the page's root, which what sticks under it reads. */
-export const PINNED_HEAD_VAR = "--pinned-head";
+const PINNED_HEAD_VAR = "--pinned-head";
 
 /** The ref for the pinned title bar: it keeps `PINNED_HEAD_VAR` at the bar's height while it is up. */
 export function usePinnedHead(): RefCallback<HTMLDivElement> {

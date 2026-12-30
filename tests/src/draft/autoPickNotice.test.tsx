@@ -79,7 +79,7 @@ describe("the auto-pick notice (S04.29)", () => {
     await noticeSays({ kind: "atOnce", lastAutoSlot: null });
   });
 
-  it("S04.29 Take control back takes him off it, and the panel comes back in the notice's place", async () => {
+  it("S04.29 its button takes him off it, and the panel comes back in the notice's place", async () => {
     const app = openOn(MISSED_TWO);
     const { lead } = onAutoPickWords({ kind: "missed", missed: 2, thisOne: true });
     await screen.findByText(lead);
