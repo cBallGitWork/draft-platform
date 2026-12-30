@@ -48,14 +48,15 @@
   --color-pitch: #2f8535;
   --color-pitch-stripe: #276f2c;
   --color-pitch-line: #e6f2e6;
-  /* a position chip in its area's colour (plate.md, Marks: position chips), from the approved
-     Tactics picture (docs/design/approved/team/), each with the ink that reads on it */
+  /* a position chip in its area's colour (plate.md, Marks: position chips), in four
+     families, keeper, defence, midfield and attack (Craig, 30 Dec 2026), each with the ink that
+     reads on it */
   --color-area-goalkeeper: #e3cf98;
   --color-area-defence: #2f6bd8;
-  --color-area-defensive-midfield: #4e6b45;
-  --color-area-midfield: #41c3ae;
-  --color-area-attacking-midfield: #9a3db8;
-  --color-area-attack: #f28c8c;
+  --color-area-defensive-midfield: #1d6b43;
+  --color-area-midfield: #36a066;
+  --color-area-attacking-midfield: #f0938a;
+  --color-area-attack: #d13a33;
   /* a form chip's fill by its result, W, D or L, each under the ground's ink (plate.md, Marks: form;
      spec/12 S12.28): 7.4, 7.6 and 5.6:1 */
   --color-form-won: #3fb950;
