@@ -31,7 +31,7 @@ const rulesNow = async () => (await latestRules(t, leagueId))?.rules;
 const rulesLetters = () =>
   t.run(async (ctx) =>
     (await ctx.db.query("letters").withIndex("by_leagueId", (q) => q.eq("leagueId", leagueId)).collect()).filter(
-      (letter) => letter.to === COMMISSIONER && letter.subject.startsWith("Rule change"),
+      (letter) => letter.to === COMMISSIONER && letter.subject.startsWith("Rule change"), // one-home-ok: picks out the rule-change letters by their subject's start
     ),
   );
 
