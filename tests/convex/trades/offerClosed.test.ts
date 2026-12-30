@@ -18,7 +18,7 @@ beforeEach(async () => {
   await w.tradesAre({ review: "vote", deadline: null });
 });
 
-const closedFor = async (email: string, offerId: Id<"tradeOffers">, leagueId = w.leagueId) =>
+const closedFor = async (email: string, offerId: Id<"tradeOffers"> | string, leagueId = w.leagueId) =>
   (await actingAs(w.t, email)).query(api.trades.tradeScreen.offerClosed, { leagueId, offerId });
 
 describe("whether an offer an address names has closed (S16.2)", () => {
@@ -52,5 +52,10 @@ describe("whether an offer an address names has closed (S16.2)", () => {
     const { offerId } = await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
     const otherLeague = await leagueWithPeople(w.t, "Work League");
     expect(await closedFor(ANN, offerId, otherLeague)).toBe(false);
+  });
+
+  test("S16.2: a garbled offer in the address, or another table's id, reads as closed", async () => {
+    expect(await closedFor(BOB, "abc")).toBe(true);
+    expect(await closedFor(BOB, w.leagueId)).toBe(true);
   });
 });

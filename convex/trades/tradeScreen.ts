@@ -176,12 +176,15 @@ export const ofMyTeam = query({
 /** Whether the offer an address names (a Mail letter's link) has closed, so Trades says so only
  *  then (#4465, #4634): its row is gone, as closing deletes it, or it is this league's, unanswered
  *  and past its deadline, though the cron hasn't cleared it yet. One still in review that the
- *  caller can't act on, or one in another league (left in the address after a switch), hasn't. */
+ *  caller can't act on, or one in another league (left in the address after a switch), hasn't.
+ *  The id is the address's text, so a garbled one reads as closed rather than failing the page. */
 export const offerClosed = query({
-  args: { leagueId: v.id("leagues"), offerId: v.id("tradeOffers") },
+  args: { leagueId: v.id("leagues"), offerId: v.string() },
   returns: v.boolean(),
-  handler: async (ctx, { leagueId, offerId }) => {
+  handler: async (ctx, { leagueId, offerId: asked }) => {
     await memberOf(ctx, leagueId);
+    const offerId = ctx.db.normalizeId("tradeOffers", asked);
+    if (offerId === null) return true;
     const offer = await ctx.db.get("tradeOffers", offerId);
     if (offer === null) return true;
     if (offer.leagueId !== leagueId || offer.review !== undefined) return false;
