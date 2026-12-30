@@ -73,6 +73,8 @@ const waivers: WaiversView = {
   windowOpen: false,
   windowShuts: { gameweek: PREVIEW_GAMEWEEK, at: deadline },
   resetsAfter: previewLocked ? previewGameweek : PREVIEW_GAMEWEEK,
+  // The preview's table is the one the gameweek before its own left.
+  tableAfter: (previewLocked ? previewGameweek : PREVIEW_GAMEWEEK) - 1,
   delayed: false,
 };
 

@@ -68,6 +68,7 @@ const GAMEWEEK_12_WAIVERS: HeldWaivers = {
   madeAt: null,
   clock: GAMEWEEK_12_CLOCK,
   delayed: false,
+  scoringStart: null,
 };
 const [{ deadline: GAMEWEEK_12_DEADLINE }] = GAMEWEEK_12_CLOCK.gameweeks;
 
