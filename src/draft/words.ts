@@ -111,7 +111,8 @@ export const lostPlayerWords = "Player missing from the football data";
 export const lostTeamWords = "Team missing from the draft order";
 /** The queue and do-not-draft panels (spec/04, The queue and the ranking; #1100). */
 export const QUEUE_TITLE = "Your queue";
-export const queueAside = (count: number) => `${count}, only you see it`;
+/** How many of the queue's men are still to be had, of how many are in it, once any are drafted or gone (#4941). */
+export const queueAside = (left: number, listed: number) => `${left === listed ? left : `${left} of ${listed} left`}, only you see it`;
 export const loadingListsWords = "Loading your queue…";
 export const emptyQueueWords = "No one in your queue.";
 export const fromShortlistWords = "Add from your Scouting shortlist";
@@ -261,8 +262,17 @@ export const putOnAutoPickWords = "Put on auto-pick";
 export const chooseTeamWords = "Choose a team";
 /** Under the box, the teams with a manager he has on auto-pick, in the draft's order: "On auto-pick: Team 1, Team 4". */
 export const onAutoPickTeamsWords = (teams: string[]) => `On auto-pick: ${teams.join(", ")}`;
-/** Why the team on the clock can't take the selected player: "Rice for Saka Potatoes: Club full". */
-export const pickForWhyNotWords = (player: string, team: string, why: string) => `${player} for ${team}: ${why}`;
+/** Why the team on the clock can't take the selected player, as a sentence: the team he is already
+ *  on, or the squad rule the pick would break: "Rice is already on Gaffer Gareth FC" (#4941). */
+export const pickForWhyNotWords = (player: string, team: string, why: { on: string } | keyof typeof notLegalWords) =>
+  typeof why === "object" ? `${player} is already on ${why.on}` : pickForNotLegalWords[why](player, team);
+const pickForNotLegalWords: Record<keyof typeof notLegalWords, (player: string, team: string) => string> = {
+  squadFull: (_player, team) => `${team} has a full squad`,
+  clubFull: (player, team) => `${team} can't take another player from ${player}'s club`,
+  areasShort: (player, team) => `${player} would leave ${team} short in a position`,
+  noFinish: (player, team) => `${team} couldn't complete its squad after ${player}`,
+  othersShort: (player) => `${player} would leave another team short`,
+};
 /** In the same place, with no player selected for Pick for to take. */
 export const pickForNobodyWords = "Choose a player from the list first";
 export const unmanagedWords = (team: string) => `${team} has no manager. It's on auto-pick unless you pick for it`;

@@ -7,8 +7,8 @@ import { timeLeftWords } from "./words";
 /** The clock of the pick on the clock, as the draft holds it. */
 export type PickClock = Extract<DraftState, { status: "live" }>["clock"];
 
-/** The pick on the clock: its number, its clock and its pick time, in seconds. */
-export type OnTheClock = { pick: number; clock: PickClock; pickSeconds: number };
+/** The pick on the clock: its number and its clock. */
+export type OnTheClock = { pick: number; clock: PickClock };
 
 /** How long the pick on the clock has left at `now`: its full time while its clock waits to start,
  *  the 10 seconds after the pick before it, and frozen where the commissioner paused it. */
