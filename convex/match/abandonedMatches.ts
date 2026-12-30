@@ -15,7 +15,7 @@ import { inTestGameweek, refuseTestGameweeks } from "../shared/testGameweeks";
 import { placeOf } from "../squads/squadPlace";
 import { adminEmail } from "../signIn/allowedEmails";
 import { askToStoreFinal } from "../stats/gameweekFinals";
-import { abandonedOf, livePrintsOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
+import { abandonedOf, livePrintsOf, matchRecordsOf, statusOf, takenBackOf } from "../stats/matchRecordReads";
 import { reopenForRead } from "../stats/matchStatsDue";
 import { queueRefresh } from "../stats/seasonPointsQueue";
 import { countedStats, moveSeasonTotals } from "../stats/seasonStats";
@@ -146,14 +146,6 @@ export const replayInLeague = internalMutation({
     return null;
   },
 });
-
-/** When the admin took the mark off the match, or null while he hasn't. */
-function takenBackOf(ctx: MutationCtx, fixtureCode: number): Promise<Doc<"abandonedMarksTakenBack"> | null> {
-  return ctx.db
-    .query("abandonedMarksTakenBack")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
-    .unique();
-}
 
 /** Who marked the match: the admin, by email, or the feed, by what it called it. */
 type MarkedBy = { by: string; called?: undefined } | { by?: undefined; called: FeedCalled };
