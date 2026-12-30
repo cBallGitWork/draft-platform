@@ -171,12 +171,13 @@ export type WaiversView = Pick<HeldWaivers, "type" | "drafted" | "delayed"> & {
   tableAfter: number | null;
 };
 
-/** The gameweek the table is after once `ended` is the season's latest ended: `ended` when the
- *  league scored it, as scoring asks (`scoredSinceMade`), else null, everyone on 0 (#4527, #4715).
- *  A league made after a gameweek's deadline, or whose scoring starts later, never scored it. */
+/** The gameweek the table is after once `ended` is the season's latest ended: the latest up to it
+ *  the league scored, as scoring asks (`scoredSinceMade`), or null with none, everyone on 0 (#4527,
+ *  #4715). A league made after a gameweek's deadline, or whose scoring starts later, never scored it. */
 function tableAfterOf(league: Doc<"leagues">, deadlines: LeagueDeadlines, ended: number | null, count: number): number | null {
-  const deadline = ended === null ? null : (deadlines.get(ended) ?? null);
-  return ended !== null && deadline !== null && scoredSinceMade(league, ended, deadline, count) ? ended : null;
+  if (ended === null) return null;
+  const scored = [...deadlines].filter(([gameweek, deadline]) => gameweek <= ended && deadline !== null && scoredSinceMade(league, gameweek, deadline, count));
+  return scored.length === 0 ? null : Math.max(...scored.map(([gameweek]) => gameweek));
 }
 
 /** The league's waivers for any minute of the hour starting at `hour`, for anyone in it (Craig,
