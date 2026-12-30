@@ -23,7 +23,7 @@ let sent: SentEmail[];
 
 const MIDS = [101, 102, 103, 104].map((code) => midfielder(code));
 const [A1] = MIDS.map(({ code }) => code);
-const STOPPED = "Draft emails are off for today";
+const STOPPED = "Up-next emails are off";
 const OVER_10_MINUTES = UP_NEXT_EMAIL_OVER_MS / SECOND_MS + 1;
 
 const { as, start, pick, pass, read, setPickSeconds, setSquadSize } = draftSteps(() => ({ t, leagueId }));
@@ -58,7 +58,7 @@ describe("the up-next emails stopped for the day", () => {
       [COMMISSIONER, ANN, BOB].map((to) => ({
         to,
         subject: STOPPED,
-        body: `The site has used up today's emails, so "you're up next" emails are off until ${momentIn(backAt, undefined)}. You'll still get your letter here in Mail when you're up, so keep an eye on the draft room.`,
+        body: `The site has used up today's emails, so "you're up next" emails are off until ${momentIn(backAt, undefined)}. You'll still get a letter here in Mail when you're up. Keep an eye on the draft room.`,
         read: false,
       })),
     );

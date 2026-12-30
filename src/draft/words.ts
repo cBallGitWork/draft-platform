@@ -167,7 +167,7 @@ export function onAutoPickWords(on: OnAutoPick): { lead: string; rest: string } 
  *  reader's own zone: its first sentence, in orange, then the rest. */
 export const emailsOffWords = (backAt: number) => ({
   lead: `Up-next emails are off until ${weekdayTimeWords(backAt)}.`,
-  rest: "The site has used up today's emails. You'll still get a letter in Mail when you're up, so keep an eye on the draft room.",
+  rest: "The site has used up today's emails. You'll still get a letter in Mail when you're up. Keep an eye on the draft room.",
 });
 export const turnOnAutoPickWords = "Turn auto-pick on";
 export const takeControlBackWords = "Take control back";

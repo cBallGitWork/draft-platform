@@ -18,8 +18,8 @@ export const DRAFT_PAUSED_SUBJECT = "The draft is paused";
  *  day's emails have gone (S11.3): they start again at `backAt`, told with `tell` in the reader's zone. */
 export function upNextEmailsStoppedLetter(backAt: number, tell: TellMoment): Words {
   return {
-    subject: "Draft emails are off for today",
-    body: `The site has used up today's emails, so "you're up next" emails are off until ${tell(backAt)}. You'll still get your letter here in Mail when you're up, so keep an eye on the draft room.`,
+    subject: "Up-next emails are off",
+    body: `The site has used up today's emails, so "you're up next" emails are off until ${tell(backAt)}. You'll still get a letter here in Mail when you're up. Keep an eye on the draft room.`,
   };
 }
 
