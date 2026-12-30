@@ -61,6 +61,7 @@ export interface MatchPoints {
    *  own line under his role's (spec/05: "Park the bus: clean sheet +1"). Absent when no
    *  instruction was given or the set scores none of them. */
   instructions?: InstructionPoints[];
+  neverPlayed?: true; // abandoned or awarded: never counted (spec/05 S05.6, S05.70; #4429)
 }
 
 /** A role's points in a match: its bonus less its cost, each at most ROLE_BARS_MOST. */
@@ -284,17 +285,16 @@ export function scoreGameweek(matches: readonly MatchPoints[], rule: DoubleGamew
 }
 
 /** Which of a player's matches in the gameweek his points include, in the order his matches came:
- *  under both matches, all; under best match, the highest-scoring, the first of them on a tie. A
- *  match whose record hasn't arrived adds nothing yet, but is counted, as it may yet be his best.
- *  His card reads its labels from this (scoredMatches.ts), so it never disagrees with his points. */
+ *  under both matches, all; under best match, the highest-scoring, the first on a tie; one never
+ *  played, never. One whose record hasn't arrived adds nothing yet, but is counted, as it may yet
+ *  be his best. His card reads its labels from this (scoredMatches.ts), so it never disagrees. */
 export function countedMatches(matches: readonly MatchPoints[], rule: DoubleGameweekRule): boolean[] {
   if (!DOUBLE_GAMEWEEK_RULES.includes(rule)) {
     throw new Error(`a double-gameweek rule of ${JSON.stringify(rule)} is neither both matches nor best match`);
   }
-  if (rule === "bothMatches") return matches.map(() => true);
   const best = matches.reduce<number | null>((found, match, index) => {
-    if (match.total === null) return found;
+    if (match.total === null || match.neverPlayed) return found;
     return found === null || match.total > matches[found].total! ? index : found;
   }, null);
-  return matches.map((match, index) => match.total === null || index === best);
+  return matches.map((match, index) => !match.neverPlayed && (rule === "bothMatches" || match.total === null || index === best));
 }

@@ -4,7 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer, insertSeasonPoints } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer, insertSeasonPoints, setLines } from "../../support/convex/footballRows.harness";
 import { changeRules, HELD_FIRST_RULES, holdGameweeks, NO_AREA_MINIMUMS, rulesWith } from "../../support/convex/leagueRules.harness";
 import { documentsReadBy, expectRefused } from "../../support/convex/test.harness";
 import { COMMISSIONER, OUTSIDER, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
@@ -77,6 +77,23 @@ describe("the players a team can't take", () => {
       { code: ARSENAL_STRIKER.code, reason: "areasShort" },
       { code: CHELSEA_MID.code, reason: "areasShort" },
     ]);
+  });
+
+  test("S22.10 are none in a classic league, which takes midfielders with every pick, even one whose draft started with minimums before #4420", async () => {
+    ({ t, leagueId } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5, classic: true }));
+    await t.run(async (ctx) => {
+      await insertClubs(ctx, [ARSENAL, CHELSEA]);
+      await insertPlayers(ctx, [ARSENAL_MID, ARSENAL_STRIKER, CHELSEA_MID, CHELSEA_KEEPER]);
+      await setLines(ctx);
+    });
+    await setSquadRules({ minimumByArea: { ...NO_AREA_MINIMUMS, goalkeeper: 1 } });
+    await start();
+    await pick(ANN, ARSENAL_MID.code);
+
+    expect(await greyedOut(ANN)).toEqual([]);
+    await pick(BOB, CHELSEA_KEEPER.code);
+    await pick(BOB, ARSENAL_STRIKER.code);
+    await pick(ANN, CHELSEA_MID.code);
   });
 
   test("are none with no club maximum and no area minimum, and no player is read to say so", async () => {
@@ -164,6 +181,16 @@ describe("the draft room's figures", () => {
     expect(of.get(ARSENAL_STRIKER.code)?.lastSeasonPoints).toBeNull();
     expect(of.get(ARSENAL_MID.code)?.overview).toEqual({ appearances: 30, goals: 4, assists: 6, cleanSheets: 0 });
     expect(figures).toMatchObject({ lastSeason: 2025, statsSeason: 2025 });
+  });
+
+  test("S04.46: keep a man's rank where it was when he is injured", async () => {
+    await t.run(async (ctx) => {
+      await insertSeasonPoints(ctx, 2025, ARSENAL_MID.code, { CM: 120 });
+      await insertSeasonPoints(ctx, 2025, CHELSEA_MID.code, { CM: 150 });
+      await ctx.db.insert("availabilitySettings", { code: CHELSEA_MID.code, availability: "out", sidelineKind: "injury" });
+    });
+    const of = byCodeOf(await figuresOf(ANN));
+    expect([CHELSEA_MID, ARSENAL_MID].map(({ code }) => of.get(code)?.rank)).toEqual([1, 2]);
   });
 
   test("give the club maximum the draft picks by: the league's before the start, the one it started under after", async () => {

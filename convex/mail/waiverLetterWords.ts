@@ -47,10 +47,11 @@ function withDropped(joined: string, dropped: Extract<LeagueEvent, { kind: "play
   return `${joined} and dropped ${dropped.playerName}. ${afterDropWords(dropped)}`;
 }
 
-/** To the whole league when `who`, who runs it, presses Run waivers now with no claims in: the
- *  claims' own letters tell the rest (S08.40). */
+/** To the whole league when `who`, who runs it, presses Run waivers now and no claim is decided:
+ *  the claims' own letters tell the rest (S08.40). It never says no bids were in, as one on a
+ *  player still inside his 24 hours waits for the next run (#4354). */
 export function ranEarlyLetter(who: string): Words {
-  return { subject: "Bids settled early", body: `${who} settled bids early, with none in. Free agency is open.` };
+  return { subject: "Bids settled early", body: `${who} settled bids early. Free agency is open.` };
 }
 
 /** Why a waiver claim failed (spec/08): another team was ahead, the player claimed has left the

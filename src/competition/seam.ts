@@ -8,7 +8,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { MatchMarks } from "../../convex/match/matchMarks";
 import type { MatchMan, MatchPageData } from "../../convex/match/matchPage";
 import type { ClubSquad, SquadPlayer } from "../../convex/scouting/clubSquad";
-import type { SeasonGameweeks } from "../shared/openingGameweek";
+import type { GameweekDeadline, SeasonGameweeks } from "../shared/openingGameweek";
 import type { Change } from "../shared/refusal";
 
 export type { ClubSquad, MatchMan, MatchMarks, MatchPageData, SquadPlayer };
@@ -26,6 +26,9 @@ export type ClubPageFixture = ClubPageData["fixtures"][number];
 export type CompetitionSeam = {
   /** The season's gameweeks and each one's first kickoff, live (a hook): undefined while they load. */
   useGameweeks(): SeasonGameweeks | undefined;
+  /** The league's own deadline in each of its season's gameweeks (gameweeks/leagueGameweeks:ofLeague), live (a hook):
+   *  undefined while they load, null with no league. */
+  useLeagueDeadlines(leagueId: Id<"leagues"> | null): readonly GameweekDeadline[] | null | undefined;
   /** One gameweek's matches with their scores, live (a hook): undefined while they load. */
   useGameweekMatches(gameweek: number): GameweekMatch[] | undefined;
   /** One match as the league sees it (match/matchPage:ofMatch), its commentary at `now`, the screen's minute, live

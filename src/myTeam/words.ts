@@ -6,7 +6,7 @@ import { monthStart, monthWords } from "../../convex/table/awardWords";
 import { NEXT_MATCHES_SHOWN } from "../../convex/squads/squadLimits";
 import { NOT_PLAYING_GAMEWEEKS } from "../../convex/scouting/periods";
 import { lineupRefusals } from "../../convex/lineup/lineupWords";
-import { fewestTeamsWords, lostKindWords, menuWords, stillOnTeamWords, withTeamWords } from "../shared/words";
+import { fewestTeamsWords, leftLeagueWords, lostKindWords, menuWords, pickUndoneWords, stillOnTeamWords, withTeamWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
 import { gameweekColumn, gameweekShort } from "../shared/when/words";
 import type { TeamTransactions } from "./seam";
@@ -104,12 +104,13 @@ export const historyShows = ["all", "claims", "freeAgents", "drops", "trades", "
 export type HistoryShow = (typeof historyShows)[number];
 export const historyShowWords: Record<HistoryShow, string> = { all: "All", claims: "Bids", freeAgents: "Free agents", drops: "Drops", trades: "Trades", assigned: "By commissioner" }; // one-home-ok: My team's own filter; a feature never imports another's words
 export const historyShowLabel = "Show";
-/** What a transaction is listed as: a Show key's kind, or a draft pick or a player the football
- *  data has lost (S15.22), which have no key of their own and show under All. */
-type ListedAs = Exclude<HistoryShow, "all"> | "drafted" | "lostFromData";
+/** What a transaction is listed as: a Show key's kind, or a draft pick, an undone one or a player
+ *  the football data has lost (S15.22), which have no key of their own and show under All. */
+type ListedAs = Exclude<HistoryShow, "all"> | "drafted" | "undone" | "lostFromData";
 /** What each kind is listed as. */
 export const showOf: Record<Transaction["kind"], ListedAs> = {
   drafted: "drafted",
+  undone: "undone",
   lostFromData: "lostFromData",
   claimed: "claims",
   pickedUp: "freeAgents",
@@ -123,6 +124,7 @@ export const showOf: Record<Transaction["kind"], ListedAs> = {
 /** A transaction's Kind cell. */
 export const transactionKindWords: Record<ListedAs, string> = {
   drafted: "Drafted",
+  undone: pickUndoneWords,
   claims: "Bid",
   freeAgents: "Signed",
   drops: "Drop",
@@ -131,7 +133,8 @@ export const transactionKindWords: Record<ListedAs, string> = {
   lostFromData: lostKindWords,
 };
 /** Who made a transaction, as By says it: "You", or whoever did, with where a commissioner's move
- *  took him ("Gareth, to Hull Hearts"). A trade's By names the other team. */
+ *  took him ("Gareth, to Hull Hearts"; "Gareth, out for bids" for a release once the draft is
+ *  over, S15.21; "Gareth. He has left the Premier League." for one who had left, S15.3). A trade's By names the other team. */
 export function transactionByWords(transaction: Transaction): string {
   if (transaction.kind === "traded") return withTeamWords(transaction.otherTeamName);
   // Nobody did it: the football data lost him, and he stays on the team (S15.22).
@@ -143,7 +146,9 @@ export function transactionByWords(transaction: Transaction): string {
     case "movedOut":
       return `${by}, to ${transaction.otherTeamName}`;
     case "released":
-      return `${by}, to free agency`;
+      // Nobody can bid for a man who has left, so he isn't out for bids, whatever he was filed as (S15.3).
+      if (transaction.gone === true) return `${by}. ${leftLeagueWords}`;
+      return transaction.toWaivers === true ? `${by}, out for bids` : `${by}, to free agency`;
     default:
       return by;
   }

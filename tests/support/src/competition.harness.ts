@@ -1,7 +1,7 @@
 // The Premier League section's tests' fake seam (shell.harness.tsx hands it to the app).
 
 import { vi } from "vitest";
-import type { FirstKickoff } from "../../../src/shared/openingGameweek";
+import type { FirstKickoff, GameweekDeadline } from "../../../src/shared/openingGameweek";
 import type { ClubPageData, ClubSquad, GameweekMatch, MatchPageData, PlStandings, CompetitionSeam } from "../../../src/competition/seam";
 
 import { PL_GAMEWEEKS } from "../convex/footballRows.harness";
@@ -34,6 +34,8 @@ export const plMatch = (
 export type CompetitionData = {
   seasonGameweeks?: number;
   firstKickoffs?: FirstKickoff[];
+  /** The league's own deadline in each gameweek; none held unless said, so the default rule's go. */
+  leagueDeadlines?: GameweekDeadline[] | null;
   matches?: Record<number, GameweekMatch[]>;
   standings?: PlStandings;
   /** The match page's match, whichever fixture is asked for; null for none held. */
@@ -49,12 +51,13 @@ export type CompetitionData = {
 
 /** The fake seam, whose matches and table a test can change as a live query would (`send`,
  *  `sendStandings`): each screen reading them draws again. */
-export function fakeCompetition({ seasonGameweeks = PL_GAMEWEEKS, firstKickoffs = [], matches = {}, standings = NO_STANDINGS, match = null, club = null, squad = null, loading = false, markRefusal = null }: CompetitionData = {}) {
+export function fakeCompetition({ seasonGameweeks = PL_GAMEWEEKS, firstKickoffs = [], leagueDeadlines = null, matches = {}, standings = NO_STANDINGS, match = null, club = null, squad = null, loading = false, markRefusal = null }: CompetitionData = {}) {
   const held = serverStore<Record<number, GameweekMatch[] | undefined>>({ ...matches });
   const heldStandings = serverStore(standings);
   const markAbandoned = vi.fn<ReturnType<CompetitionSeam["useAbandonedMark"]>>(() => Promise.resolve(markRefusal));
   return {
     useGameweeks: vi.fn<CompetitionSeam["useGameweeks"]>(() => (loading ? undefined : { seasonGameweeks, firstKickoffs })),
+    useLeagueDeadlines: vi.fn<CompetitionSeam["useLeagueDeadlines"]>(() => (loading ? undefined : leagueDeadlines)),
     useGameweekMatches: vi.fn<CompetitionSeam["useGameweekMatches"]>((gameweek) =>
       held.use((byGameweek) => (loading ? undefined : gameweek in byGameweek ? byGameweek[gameweek] : NO_MATCHES)),
     ),

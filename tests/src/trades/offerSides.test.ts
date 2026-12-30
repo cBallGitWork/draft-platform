@@ -34,3 +34,28 @@ describe("when an offer closes", () => {
     expect(closesOf(screenOffer({ closes: null }))).toBeNull();
   });
 });
+
+describe("when a pick trade closes, the draft's start closing it (S04.4)", () => {
+  const STARTS = Date.parse("2026-11-12T20:00:00Z");
+
+  it("open, its date before the deadline: the draft's start", () => {
+    expect(closesOf(screenOffer({ closes: { draftStartsAt: STARTS } }))).toEqual({
+      row: whenWords(STARTS),
+      panel: `When the draft starts, ${whenWords(STARTS)}`, // one-home-ok: pins the exact words a manager reads
+    });
+  });
+
+  it("open, with no date set: the deadline, or the draft's start", () => {
+    expect(closesOf(screenOffer({ closes: { gameweek: 10, at: DEADLINE, orDraftStart: true } }))?.panel).toBe(
+      `GW10 deadline, ${whenWords(DEADLINE)}, or when the draft starts`, // one-home-ok: pins the exact words a manager reads
+    );
+    expect(closesOf(screenOffer({ closes: { draftStartsAt: null } }))?.panel).toBe("When the draft starts"); // one-home-ok: pins the exact words a manager reads
+  });
+
+  it("in review: the draft's start when it comes before the review's end, the review's end when after", () => {
+    const inReview = (startsAt: number | null) => closesOf(screenOffer({ reviewEndsAt: REVIEW_ENDS, closes: null, draft: { startsAt } }));
+    expect(inReview(REVIEW_ENDS - 1)?.panel).toBe(`When the draft starts, ${whenWords(REVIEW_ENDS - 1)}`); // one-home-ok: pins the exact words a manager reads
+    expect(inReview(REVIEW_ENDS + 1)?.panel).toBe(whenWords(REVIEW_ENDS));
+    expect(inReview(null)?.panel).toBe(`${whenWords(REVIEW_ENDS)}, or when the draft starts`); // one-home-ok: pins the exact words a manager reads
+  });
+});

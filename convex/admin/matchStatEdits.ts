@@ -12,11 +12,12 @@ import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { reopenGoal } from "../stats/dubiousGoals";
 import { goalsWithMoves, WINNING_GOAL, winnerOf } from "../football/feed/sportmonksWinningGoal";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
-import { assistTaken, goalMovesOf, handSetFigureOf, handSetOf, heldAssistsOf, movedGoalsOf, moveKeptFeed, sentAssisterOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
+import { assistTaken, goalMovesOf, handSetFigureOf, heldAssistsOf, movedGoalsOf, moveKeptFeed, sentAssisterOf, sportmonksAgrees, storeHandSetSteps, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
 import { asRecord, ASSISTS, GOALS, OWN_GOALS } from "../stats/matchRecords";
-import { isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
+import { handSetOf, isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { writeRecords, writeRows } from "../stats/matchRecordWrites";
 import { matchStatEditRefusals } from "./matchStatEditWords";
+import { statsHeld, tellStatEdit } from "./statEditLetters";
 
 // The admin setting a man's match stat by hand (spec/07 S07.13, S07.17, S07.19; #3877, part of #2194),
 // giving a goal to another man on its side or making it an own goal by the other side (S07.18; #3964,
@@ -27,39 +28,39 @@ import { matchStatEditRefusals } from "./matchStatEditWords";
 // admin can, never a commissioner, and nobody once the match has locked: a man's points then change
 // by the override (spec/14 S14.2).
 
-const statArgs = { fixtureCode: v.number(), playerCode: v.number(), stat: v.string() };
-
-/** The admin sets his `stat` in the match to `value`, standing over every later read (`S07.17`). */
-export const setStat = mutation({
-  args: { ...statArgs, value: v.number() },
+/** The admin saves his figures for the man in the match, all of them or, one refused, none: each
+ *  `value` standing over every later read, or, null, his figure for that stat cleared, so the feed's,
+ *  or full time's worked-out one, counts again (`S07.17`). However many he saves, a league is told
+ *  once (#4445). */
+export const saveStats = mutation({
+  args: { fixtureCode: v.number(), playerCode: v.number(), figures: v.array(v.object({ stat: v.string(), value: v.union(v.number(), v.null()) })) },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, playerCode, stat, value }) => {
+  handler: async (ctx, { fixtureCode, playerCode, figures }) => {
     const by = await adminOf(ctx);
-    if (!STAT_CATALOGUE.some((entry) => entry.stat === stat)) refuse(matchStatEditRefusals.notAStat);
-    if (!Number.isInteger(value) || value < 0) refuse(matchStatEditRefusals.notAFigure);
+    for (const { stat, value } of figures) {
+      if (value === null) continue;
+      if (!STAT_CATALOGUE.some((entry) => entry.stat === stat)) refuse(matchStatEditRefusals.notAStat);
+      if (!Number.isInteger(value) || value < 0) refuse(matchStatEditRefusals.notAFigure);
+    }
+    const before = await statsHeld(ctx, fixtureCode);
     const row = await editableRecord(ctx, fixtureCode, playerCode);
-    const figure = await handSetFigureOf(ctx, fixtureCode, playerCode, stat);
-    const at = Date.now();
-    if (figure === null) await ctx.db.insert("matchStatEdits", { fixtureCode, playerCode, stat, value, feed: row.stats[stat], by, at });
-    else await ctx.db.patch("matchStatEdits", figure._id, { value, by, at });
-    await writeHisStats(ctx, row, { ...row.stats, [stat]: value });
-    return null;
-  },
-});
-
-/** The admin clears his figure: the feed's, or full time's worked-out one, counts again (`S07.17`). */
-export const clearStat = mutation({
-  args: statArgs,
-  returns: v.null(),
-  handler: async (ctx, { fixtureCode, playerCode, stat }) => {
-    await adminOf(ctx);
-    const row = await editableRecord(ctx, fixtureCode, playerCode);
-    const figure = (await handSetFigureOf(ctx, fixtureCode, playerCode, stat)) ?? refuse(matchStatEditRefusals.notSet);
-    await ctx.db.delete("matchStatEdits", figure._id);
     const stats = { ...row.stats };
-    if (figure.feed === undefined) delete stats[stat];
-    else stats[stat] = figure.feed;
+    for (const { stat, value } of figures) {
+      const figure = await handSetFigureOf(ctx, fixtureCode, playerCode, stat);
+      if (value === null) {
+        if (figure === null) return refuse(matchStatEditRefusals.notSet);
+        await ctx.db.delete("matchStatEdits", figure._id);
+        if (figure.feed === undefined) delete stats[stat];
+        else stats[stat] = figure.feed;
+        continue;
+      }
+      const at = Date.now();
+      if (figure === null) await ctx.db.insert("matchStatEdits", { fixtureCode, playerCode, stat, value, feed: stats[stat], by, at });
+      else await ctx.db.patch("matchStatEdits", figure._id, { value, by, at });
+      stats[stat] = value;
+    }
     await writeHisStats(ctx, row, stats);
+    await tellStatEdit(ctx, fixtureCode, before, by, figures.every(({ value }) => value === null) ? "statCleared" : "statSet");
     return null;
   },
 });
@@ -80,9 +81,11 @@ export const moveGoal = mutation({
   returns: v.null(),
   handler: async (ctx, { fixtureCode, eventId, playerCode }) => {
     const by = await adminOf(ctx);
+    const before = await statsHeld(ctx, fixtureCode);
     const answer = await editableGoal(ctx, fixtureCode, eventId);
     if (!menToPick(answer.match, answer.goal, null).some(({ man }) => man.playerId === playerCode)) refuse(matchStatEditRefusals.notOnBySide);
     await answerGoal(ctx, answer, { to: playerCode, ownGoal: false, by });
+    await tellStatEdit(ctx, fixtureCode, before, by, "goalMoved");
     return null;
   },
 });
@@ -95,11 +98,13 @@ export const makeOwnGoal = mutation({
   returns: v.null(),
   handler: async (ctx, { fixtureCode, eventId, playerCode }) => {
     const by = await adminOf(ctx);
+    const before = await statsHeld(ctx, fixtureCode);
     const answer = await editableGoal(ctx, fixtureCode, eventId);
     if (!menToPick(answer.match, answer.goal, null, true).some(({ man }) => man.playerId === playerCode)) refuse(matchStatEditRefusals.notOnByOtherSide);
     const tick = await winningGoalTickOf(ctx, fixtureCode);
     if (tick?.eventId === eventId) await ctx.db.delete("winningGoalTicks", tick._id);
     await answerGoal(ctx, answer, { to: playerCode, ownGoal: true, by });
+    await tellStatEdit(ctx, fixtureCode, before, by, "ownGoalMade");
     return null;
   },
 });
@@ -110,7 +115,8 @@ export const giveGoalBack = mutation({
   args: goalArgs,
   returns: v.null(),
   handler: async (ctx, { fixtureCode, eventId }) => {
-    await adminOf(ctx);
+    const by = await adminOf(ctx);
+    const before = await statsHeld(ctx, fixtureCode);
     const { match, goal, moved } = await editableGoal(ctx, fixtureCode, eventId);
     if (moved === null) return refuse(matchStatEditRefusals.notMoved);
     await ctx.db.delete("movedGoals", moved._id);
@@ -118,6 +124,7 @@ export const giveGoalBack = mutation({
     await moveSentAssist(ctx, match, goal, moved, null);
     await reopenGoal(ctx, fixtureCode, eventId, Date.now());
     await giveWinningGoal(ctx, fixtureCode);
+    await tellStatEdit(ctx, fixtureCode, before, by, "goalGivenBack");
     return null;
   },
 });
@@ -130,6 +137,7 @@ export const tickWinningGoal = mutation({
   returns: v.null(),
   handler: async (ctx, { fixtureCode, eventId }) => {
     const by = await adminOf(ctx);
+    const before = await statsHeld(ctx, fixtureCode);
     await refuseUneditable(ctx, fixtureCode);
     const match = await readMatchOf(ctx, fixtureCode);
     if (match === null || (await statusOf(ctx, fixtureCode)) === null) return refuse(matchStatEditRefusals.notFullTime);
@@ -144,6 +152,7 @@ export const tickWinningGoal = mutation({
     if (tick === null) await ctx.db.insert("winningGoalTicks", { fixtureCode, eventId, by, at: Date.now() });
     else await ctx.db.patch("winningGoalTicks", tick._id, { eventId, by, at: Date.now() });
     await giveWinningGoal(ctx, fixtureCode);
+    await tellStatEdit(ctx, fixtureCode, before, by, "winningGoalTicked");
     return null;
   },
 });
@@ -244,11 +253,14 @@ async function moveStat(ctx: MutationCtx, fixtureCode: number, { playerCode, sta
 }
 
 /** His record written with `stats`, his season rows moved where the match is past full time, and the
- *  live scores of each league holding him asked for again: no other team's points move. */
+ *  live scores of each league holding him asked for again: no other team's points move. A point
+ *  movement it makes gets its line as a read's does (`S10.24`). */
 async function writeHisStats(ctx: MutationCtx, row: Doc<"playerMatchStats">, stats: Record<string, number>): Promise<void> {
   const write = { competition: row.competition, records: [{ ...asRecord(row), stats }], held: new Map([[row.playerCode, row]]), state: row.state, byHand: true };
+  const playing = (await statusOf(ctx, row.fixtureCode)) === null;
+  if (inPremierLeague(row)) await storeHandSetSteps(ctx, { fixtureCode: row.fixtureCode, playing, ...write });
   // Still being played, no season row counts its records yet (livePrints.ts).
-  if ((await statusOf(ctx, row.fixtureCode)) === null) await writeRows(ctx, write);
+  if (playing) await writeRows(ctx, write);
   else await writeRecords(ctx, write);
   if (inPremierLeague(row)) await rescoreLiveHolding(ctx, row.playerCode);
 }

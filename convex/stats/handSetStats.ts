@@ -7,26 +7,15 @@ import { ASSIST_RULE } from "../football/feed/sportmonksAssistRule";
 import { isOwnGoal } from "../football/feed/sportmonksEventStats";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
 import { goalsWithMoves, WINNING_GOAL, winningScorer } from "../football/feed/sportmonksWinningGoal";
+import { scoreOf } from "../football/matches/matchScores";
+import { FULL_TIME, storeThresholdSteps } from "../matchup/thresholdSteps";
 import { ASSISTS, GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
-import { dubiousGoalsOf, MATCH_GOALS_MOST, readMatchOf } from "./matchRecordReads";
+import { dubiousGoalsOf, handSetOf, MATCH_GOALS_MOST, readMatchOf } from "./matchRecordReads";
 
 // The figures the admin sets by hand, the goals he moves and the winning goal he ticks (`S07.11`,
 // `S07.13`, `S07.17`, `S07.18`, `S07.21`;
 // admin/matchStatEdits.ts), laid over a match's records wherever they are written, so a read never
 // writes over one. Plain helpers: no Convex function lives here.
-
-/** The most hand-set figures one match holds: a handful of stats for each of its eighty men, with
- *  room. More throws, never a silent cut. */
-export const HAND_SET_MOST = 400;
-
-/** Every figure the admin set by hand in the match. */
-export function handSetOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchStatEdits">[]> {
-  return takeAllOrThrow(
-    ctx.db.query("matchStatEdits").withIndex("by_fixtureCode_and_playerCode_and_stat", (q) => q.eq("fixtureCode", fixtureCode)),
-    HAND_SET_MOST,
-    `Match ${fixtureCode} holds more than ${HAND_SET_MOST} hand-set figures, so some would be written over`,
-  );
-}
 
 /** The figure the admin set for his stat in the match, or null with none. */
 export function handSetFigureOf(ctx: QueryCtx, fixtureCode: number, playerCode: number, stat: string): Promise<Doc<"matchStatEdits"> | null> {
@@ -191,4 +180,15 @@ export function lockedAsSent(stats: Record<string, number>, figures: readonly Do
     else sent[stat] = feed;
   }
   return sent;
+}
+
+/** The threshold steps a write by hand makes, from his `held` row to his `records`, stored as a read's
+ *  are: at the match clock while it is `playing`, at the end of the match after full time (spec/10
+ *  `S10.24`, #4459). The next read lays his figure over its own, so sees no move of its own. */
+export async function storeHandSetSteps(
+  ctx: MutationCtx,
+  { fixtureCode, playing, records, held }: { fixtureCode: number; playing: boolean; records: readonly PlayerMatchRecord[]; held: ReadonlyMap<number, Doc<"playerMatchStats">> },
+): Promise<void> {
+  const at = playing ? ((await scoreOf(ctx, fixtureCode))?.minutes ?? null) : FULL_TIME;
+  await storeThresholdSteps(ctx, fixtureCode, at, records, held);
 }

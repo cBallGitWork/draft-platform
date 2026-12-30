@@ -1,11 +1,17 @@
 import { expect, test, vi } from "vitest";
-import { internal } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
+import { clockHourOf } from "../../../convex/home/homeAt";
+import type { StoredScoringSet } from "../../../convex/scoring/scoringSetShape";
 import { DAY_MS } from "../../../convex/shared/time";
-import { annsSquadAndEvery, GAMEWEEK, LEAGUE_KICKOFF, matchupAs, readTable, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
-import { ANN } from "../../support/convex/leagues.harness";
-import { storedLeague, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
-import { insertLockedStatus } from "../../support/convex/footballRows.harness";
+import { annsSquadAndEvery, GAMEWEEK, HULL_SCORER, LEAGUE_KICKOFF, matchupAs, readTable, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
+import { actingAs, ANN } from "../../support/convex/leagues.harness";
+import { finalRows, storedLeague, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
+import { completeRecord, insertLockedStatus, TESTS_SEASON } from "../../support/convex/footballRows.harness";
+import { EXAMPLE_SET } from "../../support/convex/scoring.example";
+import { teamSquadOf } from "../../support/convex/screenReads.harness";
+import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
 import { EVERTON, HULL, HULL_EVERTON } from "../../support/convex/matchStats.harness";
+import { pendingJobs } from "../../support/convex/test.harness";
 
 // A league is one season's (Craig, 12 Nov 2026, on #1437: "a hard cut off when the season ends"):
 // once the feed sends next season's matches under the same gameweek numbers, the finished league's
@@ -24,7 +30,6 @@ const nextSeasonLoads = ({ t }: ScoresLeague) =>
     await ctx.db.patch("fixtures", old._id, { droppedAt: NEXT_KICKOFF - 30 * DAY_MS });
   });
 
-const finalRows = ({ t }: ScoresLeague) => t.run((ctx) => ctx.db.query("finalScores").collect());
 
 test("S07.2: next season's matches under the same gameweek number leave a finished league's table and stored scores as they were", async () => {
   const league = await storedLeague();
@@ -72,4 +77,63 @@ test("S07.2: a deadline passed in next season begins none of a finished league's
   await league.t.run((ctx) => ctx.db.insert("passedDeadlines", { leagueId: league.leagueId, gameweek: GAMEWEEK + 1, deadline: NEXT_KICKOFF, recordedAt: NEXT_KICKOFF }));
 
   expect((await readTable(league)).results.map(({ gameweek }) => gameweek)).toEqual([GAMEWEEK]);
+});
+
+test("S05.66: a finished league's missing stars are worked out again from its own locked gameweek, never kept as they are now because next season's match of that number hasn't locked (#4385)", async () => {
+  const league = await storedLeague();
+  await nextSeasonLoads(league);
+  await league.t.run(async (ctx) => {
+    for (const row of await ctx.db.query("deadlineStars").collect()) await ctx.db.delete("deadlineStars", row._id);
+  });
+
+  await league.t.mutation(internal.stars.deadlineStars.keepMissing, { recordedBefore: Date.now() + 1 });
+
+  const asked = { leagueId: league.leagueId, gameweek: GAMEWEEK };
+  expect((await pendingJobs(league.t, internal.stars.deadlineStars.rebuildLeague)).map((job) => job.args[0])).toContainEqual({ ...asked, cursor: null, priced: [] });
+  expect((await pendingJobs(league.t, internal.stars.deadlineStars.storeLeague)).map((job) => job.args[0])).not.toContainEqual(asked);
+});
+
+/** Ann's Squad and her scorer's card, as she reads them: the matches the card lists, and the
+ *  Squad's figures read from his matches. */
+const squadAndCard = async (league: ScoresLeague) => {
+  const ann = await actingAs(league.t, ANN);
+  const squad = await teamSquadOf(ann, league.leagueId);
+  const card = await ann.query(api.playerCard.playerCard.card, { leagueId: league.leagueId, playerCode: HULL_SCORER, now: Date.now() });
+  return {
+    squad: squad.players.map(({ code, lastGameweekPoints, form, started, rolePoints }) => ({ code, lastGameweekPoints, form, started, rolePoints })),
+    card: card!.matches,
+  };
+};
+
+test("S07.2: a finished league's Squad and cards keep their own season's matches once next season's are held, and still open when a man plays next season's match of a gameweek he was named in (#4499)", async () => {
+  const league = await storedLeague();
+  const before = await squadAndCard(league);
+  expect(before.card.map(({ fixtureCode }) => fixtureCode)).toEqual([HULL_EVERTON]);
+
+  await nextSeasonLoads(league);
+  await league.t.run((ctx) => ctx.db.insert("playerMatchStats", completeRecord(HULL_SCORER, NEXT_SEASON_MATCH, { minutes: 90 }, { season: TESTS_SEASON + 1 })));
+
+  expect(await squadAndCard(league)).toEqual(before);
+});
+
+test("S14.1: a finished league's gameweek keeps the version in force at its own deadline once next season's matches are held, never a patch made since (#4499)", async () => {
+  const league = await storedLeague();
+  const matchup = await matchupAs(league, ANN, { gameweek: GAMEWEEK });
+  const { card } = await squadAndCard(league);
+
+  const patch = structuredClone(EXAMPLE_SET) as StoredScoringSet;
+  await league.t.run((ctx) => holdSiteScoring(ctx, { scoring: patch, kind: "patch", season: TESTS_SEASON, at: LEAGUE_KICKOFF + 30 * DAY_MS }));
+  await nextSeasonLoads(league);
+
+  expect(await matchupAs(league, ANN, { gameweek: GAMEWEEK })).toEqual(matchup);
+  expect((await squadAndCard(league)).card).toEqual(card);
+});
+
+test("S07.2: a finished league's Home opens no matchday on next season's matches, while one still playing opens its own (#4499)", async () => {
+  const league = await storedLeague();
+  const clockAt = async (now: number) => (await actingAs(league.t, ANN)).query(api.home.homeClock.clockOf, { leagueId: league.leagueId, hour: clockHourOf(now) });
+  expect((await clockAt(LEAGUE_KICKOFF)).matches.map(({ fixtureCode }) => fixtureCode)).toEqual([HULL_EVERTON]);
+
+  await nextSeasonLoads(league);
+  expect((await clockAt(NEXT_KICKOFF)).matches).toEqual([]);
 });

@@ -1,3 +1,4 @@
+import { datedSubject, siteUrl } from "../outbound/email";
 import type { TellMoment } from "./letterMoments";
 import type { Words } from "./letterShape";
 
@@ -14,8 +15,8 @@ export const DRAFT_OVER_SUBJECT = "The draft is over";
 export const DRAFT_PAUSED_SUBJECT = "The draft is paused";
 
 /** "You're up next" to the manager whose pick's clock starts, its deadline told with `tell`, in the
- *  reader's zone; it is also the email when the clock is long. `endsAt` is null while the draft is
- *  paused: his clock starts when it resumes (#1461). */
+ *  reader's zone; its body is also the email's when the clock is long (upNextEmailText). `endsAt`
+ *  is null while the draft is paused: his clock starts when it resumes (#1461). */
 export function upNextLetter({ round, pick, teamName, endsAt }: { round: number; pick: number; teamName: string; endsAt: number | null }, tell: TellMoment): Words {
   const subject = UP_NEXT_SUBJECT;
   if (endsAt === null) {
@@ -23,6 +24,17 @@ export function upNextLetter({ round, pick, teamName, endsAt }: { round: number;
   }
   return { subject, body: `You're on the clock for ${teamName}: round ${round}, pick ${pick}. Make your pick by ${tell(endsAt)}, or the draft picks for you.` };
 }
+
+/** How the "You're up next" email's subject starts, naming the league, as a manager in two drafts
+ *  can't tell them apart by his team's name (#4457). */
+export const upNextEmailSubject = (leagueName: string) => `You're up next in the ${leagueName} draft`;
+
+/** The "You're up next" email's subject, ending with `sentAt` (datedSubject), as the waiver results
+ *  email's does. */
+export const datedUpNextSubject = (leagueName: string, sentAt: number) => datedSubject(upNextEmailSubject(leagueName), sentAt);
+
+/** The email's text: the letter's `body`, then the site's address. */
+export const upNextEmailText = (body: string) => [body, "", siteUrl()].join("\n");
 
 /** To the whole league once the last pick is made. */
 export function draftOverLetter(picks: number): Words {

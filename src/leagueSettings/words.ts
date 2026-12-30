@@ -3,10 +3,12 @@
 // reaches the screen as is.
 
 import { DRAFT_FEWEST_TEAMS, PICK_SECONDS_FEWEST, PICK_SECONDS_MOST } from "../../convex/draft/draftLimits";
+import { DRAFT_OVER_SUBJECT } from "../../convex/mail/draftLetterWords";
 import type { UndraftedGoTo } from "../../convex/draft/draftRules";
 import { MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
 import type { Area } from "../../convex/lineup/pitch";
 import type { LeagueRules, TradeReview, WEEKDAYS } from "../../convex/rules/leagueRulesShape";
+import type { DraftShare } from "../../convex/rules/leagueSettingsPart";
 import type { DoubleGameweekRule } from "../../convex/scoring/values";
 import { capitalised, screenMoment, twelveHourWords } from "../../convex/shared/moments";
 import type { Line } from "../../convex/shared/lineNames";
@@ -16,7 +18,7 @@ import { REVIEW_MS } from "../../convex/trades/tradeLimits";
 import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import { noNumberWords, savedFromWords } from "../rules/words";
 import { afterLastMatchWords } from "../shared/when/words";
-import { AREA_WORDS, atMostWords, BID_ORDER_TITLE, commissionerVetoWords, failedWords, inReviewWords, leagueVoteWords, menuWords, notSetWords, pointsAgainstWords, pointsForWords } from "../shared/words";
+import { AREA_WORDS, atMostWords, BID_ORDER_TITLE, commissionerVetoWords, failedWords, inReviewWords, leagueVoteWords, menuWords, notSetWords, pointsAgainstWords, pointsForWords, stateWords } from "../shared/words";
 import { inUnit, type PickClockUnit } from "./pickClock";
 
 export const SETTINGS_TITLE = "League settings";
@@ -91,6 +93,7 @@ export const draftStartLabel = "Starts";
 export const clearDraftStartWords = "Clear";
 export const draftStartHint = `The draft starts itself at this time. With no date, you start it from the draft room. The date must be in the future, and the league needs at least ${DRAFT_FEWEST_TEAMS} teams.`;
 export const draftStartedFixedWords = "The draft has started.";
+export const draftOverFixedWords = `${DRAFT_OVER_SUBJECT}.`;
 /** Someone set the date to `setNow`, or cleared it (null), while this one was being typed. */
 export const draftStartChangedWords = (setNow: number | null) =>
   `The start date was ${setNow === null ? "cleared" : `set to ${screenMoment(setNow)}`} while you were editing, so your change wasn't saved. Save again to use yours.`;
@@ -153,7 +156,7 @@ export const waiversTitle = "Waivers";
 export const waiverOrderLabel = BID_ORDER_TITLE;
 /** Each order type explained, and when a change applies (Craig, 6 Nov 2026, on #1200; S03.11). */
 export const waiverOrderHint =
-  "With reverse table order, the bottom of the table bids first. A team that wins a bid drops to the bottom until the gameweek ends, then the order resets. With rolling, a team that signs a player goes to the back, and the order never resets. A change starts at the next deadline, with the order as it stands then.";
+  "With reverse table order, the bottom of the table bids first. A team that wins a bid drops to the bottom until the gameweek ends, then the order resets. With rolling, a team that wins a bid goes to the back, and the order never resets. A change starts at the next deadline, with the order as it stands then.";
 export const runsLabel = "Bids settle, UK time";
 export const runDayLabel = (run: number) => `Settle ${run}, day`;
 export const runTimeLabel = (run: number) => `Settle ${run}, time`;
@@ -193,6 +196,7 @@ export const iPickLabel = (team: string) => `I'll pick for ${team}`; // one-home
 export const orderSavedWords = "Saved";
 export const drawOrderWords = "Draw at random";
 export const draftStartedWords = "The draft has started, so this order is fixed.";
+export const draftOverOrderWords = `${DRAFT_OVER_SUBJECT}, so this order is fixed.`;
 export const teamOrderLoadingWords = "Loading the draft order…";
 export const noTeamsWords = "No teams have joined yet.";
 export const moveUpWords = "Up";
@@ -204,7 +208,8 @@ export const moveDownLabel = (team: string) => `Move ${team} down`;
 export const unmovedOutcome = "the draft order didn't change";
 export const teamOrderFailedWords = failedWords(unmovedOutcome);
 
-export const savedWords = (gameweek: number) => savedFromWords("The new settings apply", gameweek, ", and the league gets a letter about it");
+export const savedWords = (gameweek: number, forDraft?: DraftShare) =>
+  savedFromWords("The new settings apply", gameweek, ", and the league gets a letter about it", forDraft);
 
 /** The scoring start (spec/04, After the draft; Craig, 5 Nov 2026, on #1097), on Matchups (#1190),
  *  saved at once, apart from the settings' Save, as it isn't one of the league's rules rows. */
@@ -282,6 +287,7 @@ export const draftPicksLabel = "Picks";
 export const draftTeamsLabel = "Teams";
 /** The draft's start once it has begun. */
 export const draftBegunWords = "Started";
+export const draftOverWords = stateWords.over;
 export const draftRoomWords = "Draft room ›";
 export const draftOrderLinkWords = "Draft order ›";
 /** The Trades tab's widget (S08.30). */

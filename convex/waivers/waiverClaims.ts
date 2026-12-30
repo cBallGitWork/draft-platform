@@ -10,7 +10,7 @@ import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, leaguePosition } from "../schema";
 import { squadIsFull } from "../leagues/leagueLimits";
 import { managerOf, memberOf, ownTeamOrNone, playerOrRefuse, powersIn, refuse, teamsOf } from "../shared/leagueAccess";
-import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../football/clubs/players";
+import { clubByCode, clubOf, hasLeft, heldPlayerByCode, playerByCode } from "../football/clubs/players";
 import { lastGameweeksTotals, periodPointsIn } from "../scouting/period";
 import { PERIOD_GAMEWEEKS } from "../scouting/periods";
 import { placeOf, squadOf } from "../squads/squadPlace";
@@ -23,6 +23,7 @@ import { bidsClosedAt, firstRunsAt, type RunAhead } from "./runsAhead";
 import { claimedName, claimsOf, leagueClaims, unheldClaimWords } from "./claimRows";
 import { undraftedHeldWords } from "./undraftedWords";
 import { outOfLockFor, waiversOpenFor } from "./waiverLock";
+import { bidsLockedWords } from "./waiverLockWords";
 import { CLAIMS_PER_TEAM_MOST } from "./waiverLimits";
 import { waiverClockOf } from "./waiverClock";
 import { dropRefusals } from "./waivers";
@@ -36,7 +37,7 @@ import { dropRefusals } from "./waivers";
 
 export const claimRefusals = {
   notDrafted: dropRefusals.notDrafted,
-  locked: "Bids are closed from the deadline until the gameweek's last match is over.",
+  locked: bidsLockedWords,
   notOnWaivers: (name: string) => `${name} isn't up for bids.`,
   closed: bidsClosedWords,
   playerGone: squadRefusals.playerGone,
@@ -63,6 +64,19 @@ export async function withdrawClaimsForLeavers(ctx: MutationCtx, league: Doc<"le
     await ctx.db.delete("waiverClaims", claim._id);
     await fileLetter(ctx, league, "waivers", [claim.by], claimWithdrawnLetter(await claimedName(ctx, claim.playerCode)));
   }
+}
+
+/** After an undo, withdraws each pending claim in the league for a player who left the Premier
+ *  League while it was frozen, telling its manager: the sync marks him gone once and leaves a
+ *  frozen league alone, so it is done here (S08.24, #4371; offers: `cancelOffersHoldingGone`). */
+export async function withdrawClaimsHoldingGone(ctx: MutationCtx, league: Doc<"leagues">): Promise<void> {
+  const left = new Set<number>();
+  for (const code of new Set((await leagueClaims(ctx, league._id)).map((claim) => claim.playerCode))) {
+    // No row means no departure to act on, as in `cancelOffersHoldingGone`.
+    const player = await playerByCode(ctx, code);
+    if (player !== null && hasLeft(player)) left.add(code);
+  }
+  if (left.size > 0) await withdrawClaimsForLeavers(ctx, league, left);
 }
 
 /** The manager claims a player on waivers, last of his claims, naming who he drops if it succeeds,

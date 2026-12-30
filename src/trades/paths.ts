@@ -24,6 +24,19 @@ type OffersSearch= { offer?: Id<"tradeOffers"> };
 /** A link's `to` and `search` for the Offers tab with `offerId` selected. */
 export const offerLink = (offerId: Id<"tradeOffers">) => ({ to: TRADES_PATH, search: { offer: offerId } satisfies OffersSearch });
 
+/** The offers sent from this tab, so Offers never calls one closed before the server's list has it
+ *  (#4515, #4465). */
+const sentHere = new Set<Id<"tradeOffers">>();
+
+/** `offerLink` for the offer just sent, remembered as sent here. */
+export const sentOfferLink = (offerId: Id<"tradeOffers">) => {
+  sentHere.add(offerId);
+  return offerLink(offerId);
+};
+
+/** Whether the offer was sent from this tab. */
+export const wasSentHere = (offerId: Id<"tradeOffers">) => sentHere.has(offerId);
+
 /** The Offers tab's search as the address holds it; any other is dropped. */
 export const offersSearchOf = ({ offer }: Record<string, unknown>): OffersSearch => ({ offer: idOf<"tradeOffers">(offer) });
 

@@ -143,7 +143,7 @@ export const previewSquads: SquadsSeam = {
   useFoundPlayers: (_leagueId, text) => {
     const asked = text.trim().toLowerCase();
     if (asked === "") return [];
-    return everyone.filter(({ fullName }) => fullName.toLowerCase().includes(asked)).map(({ code, name, fullName }) => ({ code, name, fullName, teamName: heldIn.get(code) ?? null }));
+    return everyone.filter(({ fullName }) => fullName.toLowerCase().includes(asked)).map(({ code, name, fullName }) => ({ code, name, fullName, teamName: heldIn.get(code) ?? null, released: false }));
   },
   assign: previewSays("no player was assigned"),
   move: previewSays("no player was moved"),

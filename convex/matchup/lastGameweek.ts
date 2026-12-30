@@ -6,7 +6,7 @@ import { leagueReads } from "../gameweekScorer/teamGameweek";
 import { seasonRules } from "../rules/rulesHistory";
 import { isClassic } from "../rules/gameMode";
 import { scoredUnderName } from "../scoring/scoredUnder";
-import { siteVersionByGameweek } from "../scoring/siteVersions";
+import { leagueVersionByGameweek } from "../scoring/siteVersions";
 import { leagueLabel, logFailure } from "../shared/errors";
 import { managerOf } from "../shared/leagueAccess";
 import { findClubByCode } from "../football/clubs/players";
@@ -37,7 +37,7 @@ export const ofPlayer = query({
     const gameweek = (await begunGameweeks(ctx, league)).at(-1);
     if (gameweek === undefined) return { kind: "notBegun" };
     try {
-      const versionIn = await siteVersionByGameweek(ctx);
+      const versionIn = await leagueVersionByGameweek(ctx, leagueId);
       const season = await seasonRules(ctx, leagueId);
       const inGameweek = await tableGameweek(ctx, await leagueReads(ctx, league, season, (each) => versionIn(each).set), gameweek, [team._id]);
       const scored = await inGameweek.slotsOf(team._id);

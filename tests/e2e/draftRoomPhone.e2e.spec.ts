@@ -42,7 +42,7 @@ test("S12.14: on a phone, a player tapped deep in the list is drafted and undone
   await draft.click();
   await expect(boardOn(page).getByText(name)).toHaveCount(1, { timeout: WAIT_MS });
 
-  const undo = page.getByRole("button", { name: undoMyPickWords });
+  const undo = page.getByRole("button", { name: undoMyPickWords(name) });
   await expect(undo).toBeInViewport({ timeout: WAIT_MS });
 });
 

@@ -1,9 +1,11 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
-import { memberOf, teamsOf } from "../shared/leagueAccess";
+import { memberOf, powersIn, teamsOf } from "../shared/leagueAccess";
+import { takeAllOrThrow } from "../shared/cappedRead";
+import { FINAL_SCORES_MOST } from "../gameweekScorer/storedScores";
 import { gameModeOf, isClassic } from "../rules/gameMode";
-import { seasonRules, type SeasonRules } from "../rules/rulesHistory";
+import { begunNow, seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { latestOf } from "../gameweeks/deadline";
@@ -100,6 +102,9 @@ export const leagueTable = v.object({
   results: v.array(v.object({ gameweek: v.number(), teams: v.array(teamResult) })),
   /** Each gameweek begun that couldn't be scored, and why: it counts for nothing in the table (#287). */
   unscored: v.array(v.object({ gameweek: v.number(), reason: v.string() })),
+  /** Each team's gameweek whose total the league has overridden (S14.3), sent only to whoever runs
+   *  a total points league, who overrides it from the Table (S14.46). */
+  overridden: v.optional(v.array(v.object({ gameweek: v.number(), teamId: v.id("teams") }))),
 });
 export type LeagueTable = Infer<typeof leagueTable>;
 
@@ -121,9 +126,11 @@ export async function standingsOf(ctx: QueryCtx, league: Doc<"leagues">, season:
   const schedule = headToHead ? await scheduleOf(ctx, league, season) : [];
   const { scores: results, unscored } = await leagueScores(ctx, league, season, teamIds, read);
   const scores = pointsOf(results);
-  // The tie-breaks in force in the latest gameweek begun: a change of them, saved from the next
-  // gameweek, shows once that gameweek begins, so a table already played doesn't change (S03.9).
-  const begun = [...results.keys(), ...unscored.map(({ gameweek }) => gameweek)];
+  // The tie-breaks in force since the latest league deadline passed, ticked or not: a change of
+  // them, saved from the next gameweek, shows from its deadline, so a table already played doesn't
+  // change (S03.9), and an unticked gameweek holds back only its scores (S13.16, #4433).
+  const passed = await begunNow(ctx, league._id);
+  const begun = [...results.keys(), ...unscored.map(({ gameweek }) => gameweek), ...(passed === null ? [] : [passed])];
   const { tieBreaks } = season.sinceBegun(latestOf(begun));
   const draftOrder = draftOrderOf(teams, league.draftOrder).map(({ _id }) => _id);
   const table = tableOf(rules.format, draftOrder, schedule, scores, tieBreaks);
@@ -136,7 +143,7 @@ export const ofLeague = query({
   args: { leagueId: v.id("leagues") },
   returns: leagueTable,
   handler: async (ctx, { leagueId }) => {
-    const { league } = await memberOf(ctx, leagueId);
+    const { email, league } = await memberOf(ctx, leagueId);
     const season = await seasonRules(ctx, leagueId);
     const { rules, teams, schedule, results, unscored, table, named, autoTeams } = await standingsOf(ctx, league, season, SCREEN_READ);
     const deadlineIn = await leagueDeadlineOf(ctx, leagueId);
@@ -145,6 +152,17 @@ export const ofLeague = query({
     // A league whose season is over keeps its own, not the feed's next (#4348).
     const tableSeason = (await finishedSeasonOf(ctx, leagueId)) ?? (await heldFixturesSeason(ctx));
     const sent = leagueTableFrom({ format: rules.format, season: tableSeason, schedule, results, unscored, table, deadlineOf: deadlineIn, named, managerOf, autoTeams });
-    return isClassic(rules) ? { ...sent, classic: true as const } : sent;
+    const overrides = powersIn(league, email).runs && !gameModeOf(rules).hasMatchups ? { overridden: await overriddenOf(ctx, leagueId) } : {};
+    return isClassic(rules) ? { ...sent, ...overrides, classic: true as const } : { ...sent, ...overrides };
   },
 });
+
+/** Each team's gameweek whose total the league has overridden: at most one a team a gameweek. */
+async function overriddenOf(ctx: QueryCtx, leagueId: Id<"leagues">) {
+  const rows = await takeAllOrThrow(
+    ctx.db.query("teamOverrides").withIndex("by_leagueId_and_gameweek_and_teamId", (q) => q.eq("leagueId", leagueId)),
+    FINAL_SCORES_MOST,
+    "More team overrides than one a team a gameweek",
+  );
+  return rows.map(({ gameweek, teamId }) => ({ gameweek, teamId }));
+}

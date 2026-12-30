@@ -136,6 +136,9 @@
   /* The matchup's player tile and its bigger shirt, as its approved picture draws them (FPL's
      tile: "Our shirt too small", Craig, 8 Nov 2026) */
   --spacing-tile: 84px;
+  /* a bench tile's least: a long one-word surname ("Latibeaudiere") whole on its plate, five to the
+     desk's bench row as the picture draws it (#4529) */
+  --spacing-tile-least: 76px;
   --spacing-shirt-tile: 44px;
   /* the player card's portrait: Sportmonks' photo of him, or his club's drawn shirt (spec/12 S12.7) */
   --spacing-shirt-portrait: 56px;
@@ -147,6 +150,10 @@
   --spacing-club-mark-heading: 40px;
   /* a position chip's least width, so GK and CDM line up down the Tactics Selection table */
   --spacing-chip: 30px;
+  /* a team's least width on the draft board: a chip and a name such as "Pedro Porro" in full, below
+     the 136px each of ten teams has at 1440 (approved/draft-room/1440.png); narrower, the board
+     slides sideways in its own box (#4522) */
+  --spacing-board-column: 120px;
   /* a form chip's least width: one letter, W, L or D (plate.md, Marks: form) */
   --spacing-chip-tight: 18px;
   /* the least width a doubt's status chip writes its word in, not its bar (src/ui/StatusChip.tsx) */

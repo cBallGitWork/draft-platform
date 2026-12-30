@@ -3,11 +3,11 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { MARKS } from "../availability/availabilities";
 import { availability, sidelineKind } from "../schema";
-import { playerByCode } from "../football/clubs/players";
+import { hasLeft, playerByCode } from "../football/clubs/players";
 import { clubsPlayingIn } from "../football/matches/fixtures";
 import { gameweekStillToPlay } from "../gameweeks/seasonGameweeks";
-import { bookingLine, oneBookingAwayOf, type BookingLine } from "./bookingLine";
-import type { BookingLinesOf } from "./bookings";
+import { bookingLine, type BookingLine } from "./bookingLine";
+import type { OneBookingAwayOf } from "./bookings";
 
 // Whether a player can play (spec/06, Availability), the admin's setting over the feed's, as every
 // feature reads it: the auto team and the deadline letter only `availabilityOf` (spec/09), and every
@@ -38,10 +38,13 @@ interface PlayerAvailability {
 }
 
 /** His availability now, or null for a player the football sync doesn't hold: data gone wrong, which
- *  each caller says how it takes. */
+ *  each caller says how it takes. One who has left the Premier League is out, as he scores nothing
+ *  (spec/12 `S12.4`), whatever his last flag says (#4402). */
 export async function availabilityOf(ctx: QueryCtx, code: number): Promise<PlayerAvailability | null> {
   const player = await playerByCode(ctx, code);
-  return player === null ? null : availabilityFrom(player, await settingOf(ctx, code));
+  if (player === null) return null;
+  const counting = availabilityFrom(player, await settingOf(ctx, code));
+  return hasLeft(player) ? { ...counting, availability: "out" } : counting;
 }
 
 /** His availability from his row and the admin's setting for him, null for none. */
@@ -89,7 +92,7 @@ export type ChipFlag = Infer<typeof chipFlagShape>;
 
 /** What a read's chips need besides each man's own flag, read once for all of them (bookings.ts
  *  `chipReadsNow`). */
-export type ChipReads = { clubsPlaying: ReadonlySet<number> | null; bookingLinesOf: BookingLinesOf };
+export type ChipReads = { clubsPlaying: ReadonlySet<number> | null; oneBookingAwayOf: OneBookingAwayOf };
 
 /** His chip's flag now, `reads` from `chipReadsNow`, read once by the caller. */
 export async function chipFlagOf(
@@ -97,7 +100,7 @@ export async function chipFlagOf(
   player: Pick<Doc<"players">, "code" | "clubCode" | "availability" | "availabilityReason" | "sidelineKind">,
   reads: ChipReads,
 ): Promise<ChipFlag> {
-  return chipFlagFrom(await flagOf(ctx, player), player.clubCode, reads.clubsPlaying, oneBookingAwayOf(await reads.bookingLinesOf(player)));
+  return chipFlagFrom(await flagOf(ctx, player), player.clubCode, reads.clubsPlaying, await reads.oneBookingAwayOf(player));
 }
 
 /** His chip's flag from his flag and his line one booking away, for a read that holds them already. Pure. */
@@ -118,6 +121,10 @@ export function flagFrom(player: Pick<Doc<"players">, "availabilityReason" | "si
     sidelineKind: availability === "out" ? (setKind ?? feedKindOf(player)) : null,
   };
 }
+
+/** Whether his flag is the red cross (S05.59): out with an injury, the admin's say over the feed's
+ *  (S06.16). A doubtful or suspended man isn't. Pure. */
+export const isInjured = ({ availability, sidelineKind }: Pick<PlayerFlag, "availability" | "sidelineKind">): boolean => availability === "out" && sidelineKind === "injury";
 
 /** The one mark he carries (S05.57, S05.59), null for none, with the feed's reason where he is out
  *  or doubtful. */

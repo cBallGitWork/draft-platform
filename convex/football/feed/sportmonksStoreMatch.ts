@@ -8,7 +8,8 @@ import { kickoffOf, sides } from "./sportmonks";
 import { calledNeverPlayed, mapSportmonksMatch, unknownMen, type SportmonksMatch } from "./sportmonksMatch";
 import { blankGoalAssists, type RuledAssist } from "./sportmonksAssists";
 import { saidAroundGoals } from "./sportmonksDubiousGoals";
-import { cardsInEvents, goalsOf, halfTimeReached, secondHalfStarted, sportmonksPlayerStats } from "./sportmonksPlayerStats";
+import { goalsOf, goalsRead } from "./sportmonksGoals";
+import { cardsInEvents, halfTimeReached, secondHalfStarted, sportmonksPlayerStats } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import { syncCommentary } from "../matches/matchCommentary";
 import type { ScoreRead } from "../matches/scoreReads";
@@ -25,15 +26,16 @@ import { syncTeamStats } from "./sportmonksTeamStats";
  *  Sportmonks calls abandoned or awarded is marked never played first (S05.6, S05.70), and `records`
  *  is null: nobody's stats in it count. One the admin took that mark off is over where it stopped, and
  *  its men have their stats again (S05.46), but no result, nor half-time's unless the second half
- *  began: whether a match cut short gives those is Craig's to say. `teamStats` is how storing its team stats
- *  went, null for another competition's than the Premier League. */
+ *  began: whether a match cut short gives those is Craig's to say. `goalsShort`, once `records` has
+ *  worked, says why the goals Sportmonks sent fall short of the final score, null where they don't
+ *  (#4446). `teamStats` is how storing its team stats went, null for another competition's than the Premier League. */
 export async function storeMatch(
   ctx: ActionCtx,
   competition: number,
   fixtureCode: number,
   read: RawFixture[],
   readAt: number,
-): Promise<{ score: ScoreRead; teamStats: SideMatchOutcome | null; records: (() => PlayerMatchRecord[]) | null }> {
+): Promise<{ score: ScoreRead; teamStats: SideMatchOutcome | null; records: (() => PlayerMatchRecord[]) | null; goalsShort: () => string | null }> {
   const raw = read.find((match) => match.id === fixtureCode);
   if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
   const called = inPremierLeague({ competition }) ? calledNeverPlayed(raw.state_id) : null;
@@ -62,7 +64,10 @@ export async function storeMatch(
     await writeCommentary(ctx, match, { score, ruledAssists, counts, readAt });
     teamStats = counts ? await syncTeamStats(ctx, raw) : { fixtureCode, ok: true };
   }
-  if (mark === "marked") return { score, teamStats, records: null };
+  // As one still being played: no result, and an awarded score needn't be what its goals come to.
+  const readScore: ScoreRead = kept ? { ...score, state: "live" } : score;
+  const goalsShort = () => goalsRead({ score: readScore, events }).short;
+  if (mark === "marked") return { score, teamStats, records: null, goalsShort };
   // At full time a man held as played whom the lineups no longer name has his stats worked out too (S07.16).
   const unnamed =
     !kept && score.state === "fullTime"
@@ -71,8 +76,7 @@ export async function storeMatch(
   const records = () => {
     const { home, away } = sides(raw);
     return sportmonksPlayerStats({
-      // As one still being played: no result, and an awarded score needn't be what its goals come to.
-      score: kept ? { ...score, state: "live" } : score,
+      score: readScore,
       homeTeamId: home,
       awayTeamId: away,
       halfTime: kept ? secondHalfStarted(raw.periods) : halfTimeReached(raw.state_id),
@@ -83,7 +87,7 @@ export async function storeMatch(
       unnamed,
     });
   };
-  return { score, teamStats, records };
+  return { score, teamStats, records, goalsShort };
 }
 
 /** One match's commentary written from a read of it (`syncCommentary`: it never throws). One not yet
@@ -127,17 +131,17 @@ export const PLAYER_STATS_FAILED = "players' stats";
 /** One match's players' stats, written as the match goes: `upsertLive`'s until full time and
  *  `upsertMatch`'s from it on. Before kickoff nobody has played, though the lineups already name who
  *  starts, so nothing is written: a match Sportmonks has yet to start past its kickoff time, or one
- *  put off. Returns how storing the threshold steps a live read showed went, null where none were
- *  looked for. */
+ *  put off. `goalsShort` says its goals fall short of its final score (#4446). Returns how storing the
+ *  threshold steps a live read showed went, null where none were looked for. */
 export async function writePlayerStats(
   ctx: ActionCtx,
-  { competition, score, records, readAt }: { competition: number; score: ScoreRead; records: PlayerMatchRecord[]; readAt: number },
+  { competition, score, records, goalsShort, readAt }: { competition: number; score: ScoreRead; records: PlayerMatchRecord[]; goalsShort: boolean; readAt: number },
 ): Promise<SideMatchOutcome | null> {
   if (score.state === "upcoming") return null;
   const { fixtureCode, minutes: minute } = score;
   const read = { fixtureCode, competition, readAt, records };
   if (score.state === "fullTime") {
-    await ctx.runMutation(internal.stats.matchStats.upsertMatch, read);
+    await ctx.runMutation(internal.stats.matchStats.upsertMatch, { ...read, goalsShort });
     return null;
   }
   return (await ctx.runMutation(internal.stats.liveStats.upsertLive, { ...read, minute })).thresholdSteps;

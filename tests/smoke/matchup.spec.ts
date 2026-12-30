@@ -11,15 +11,18 @@ import { ASSISTS, GOALS, KEY_PASSES, TACKLES_WON } from "../../convex/scoring/st
 import { ADMIN_SCORING_PATH } from "../../src/admin/paths";
 import { MATCHUP_PATH } from "../../src/frame/menu";
 import { closeBreakdownLabel, everyStatWords, gameweekWords, nextLabel, openBreakdownLabel, VIDIPRINTER_TITLE } from "../../src/matchup/words";
-import { DESK } from "../../scripts/viewports.mjs";
+import { DESK, PHONE } from "../../scripts/viewports.mjs";
 import { previewGameweek } from "../../src/shared/preview";
 import { addCategoryLabel, draftTabWords } from "../../src/scoring/words";
 import { matchEventWords } from "../../src/shared/words";
 import { test } from "../support/smoke/errorsTest";
+import { expectPageSound } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
 
 /** A starter of the preview opponent's. */
 const OPPONENTS_STRIKER = "Mateta";
+/** The long one-word surnames on the preview's bench at the limits (src/myTeam/tactics/preview.ts). */
+const LONG_SURNAMES = ["Donnarumma", "Herrington", "Latibeaudiere"];
 /** Dense tables' short codes and the full name each gives on hover, as spec/14 (On screen) names them;
  *  "Clean sheet" stays singular so "Clean sheets" matches it too. */
 const SHORT_CODES = {
@@ -53,9 +56,47 @@ test.describe("the matchup, on the dev server's preview", { tag: "@dev" }, () =>
     await breakdown.getByRole("button", { name: closeBreakdownLabel }).click();
     await expect(breakdown).toHaveCount(0);
 
-    await page.getByRole("navigation", { name: gameweekWords(previewGameweek) }).getByRole("link", { name: nextLabel }).click();
-    await expect(page.getByRole("navigation", { name: gameweekWords(previewGameweek + 1) })).toBeVisible();
+    // On a gameweek not yet begun the keys stay together at the top left, as on a scored one
+    // (#4528): the forward arrow keeps its place, give or take "GW10" being a digit wider.
+    const forward = page.getByRole("navigation", { name: gameweekWords(previewGameweek) }).getByRole("link", { name: nextLabel });
+    const before = (await forward.boundingBox())!;
+    await forward.click();
+    const next = page.getByRole("navigation", { name: gameweekWords(previewGameweek + 1) });
+    await expect(next).toBeVisible();
+    const after = (await next.getByRole("link", { name: nextLabel }).boundingBox())!;
+    expect(Math.abs(after.x - before.x)).toBeLessThan(20);
+    expect(Math.abs(after.y - before.y)).toBeLessThan(3);
   });
+
+  // #4529: no spec answer, a plain bug against plateNames.ts's "whole and never cut" (Craig, 23 Dec
+  // 2026) and the approved picture, which draws every bench name on one line, five tiles to a row.
+  // The preview's limits bench holds the long names.
+  for (const viewport of [DESK, PHONE]) {
+    test(`keeps each bench name whole on one line at ${viewport.width}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(previewUrl(`${MATCHUP_PATH}?minute=60`, "manager", { atLimits: true }));
+      const bench = page.getByRole("list", { name: /'s bench$/ }).first();
+      const tiles = bench.getByRole("listitem", { name: /./ });
+      await expect(tiles.first()).toBeVisible();
+      expect(await tiles.count()).toBeGreaterThanOrEqual(9);
+      for (const name of LONG_SURNAMES) {
+        const plate = bench.getByText(name, { exact: true });
+        await expect(plate).toBeVisible();
+        const { lines, cut } = await plate.evaluate((span) => {
+          const style = getComputedStyle(span);
+          const inside = span.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+          return { lines: Math.round(inside / parseFloat(style.lineHeight)), cut: span.scrollWidth > span.clientWidth };
+        });
+        expect(lines, name).toBe(1);
+        expect(cut, name).toBe(false);
+      }
+      // Five tiles at most to a row, so the rest run onto the next.
+      const tops = await tiles.evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+      const perRow = [...new Set(tops)].map((top) => tops.filter((each) => each === top).length);
+      expect(Math.max(...perRow)).toBeLessThanOrEqual(5);
+      await expectPageSound(page);
+    });
+  }
 
   // Regression catalogue, 15 Nov 2026 (#2303), built on the Stats view's Every stat table (#2334).
   test("SC-028 S14.30 spec/14 On screen: the Every stat table's short-code heads each give the full name on hover", async ({ page }) => {

@@ -75,13 +75,24 @@ describe("the matchup's Stats view", () => {
     expect(rowsOf("Kroos Control").slice(1)).toEqual([["ST", "Wood", "67", "Assist", "3"]]);
   });
 
-  it("greys a starter yet to play, his points among it, and no one who has played", async () => {
+  it("S10.14: greys a starter yet to play with no points, his points among it, and no one who has played", async () => {
     openMatchup({ matchup: scored({ wood: { ...WOOD, points: null, breakdown: [], status: { kind: "yetToPlay", fixtureCode: 1, kickoff: null } } }) });
     await userEvent.click(await screen.findByRole("button", { name: STATS_TITLE }));
     const rowOf = (teamName: string) => within(screen.getByRole("table", { name: statsTableLabel(teamName) })).getAllByRole("row")[1];
     expect(rowOf("Kroos Control").className).toContain("text-muted");
     expect(rowOf("Kroos Control").querySelector(".text-figure")).toBeNull();
     expect(rowOf("Saka Potatoes").className).not.toContain("text-muted");
+  });
+
+  it("S10.14, S10.17: a starter with points from his first match of a double gameweek, his second still to come, is not greyed and shows the minutes he has played", async () => {
+    const saka = { ...WOOD, points: 9, breakdown: [match(90, 1, 1, 2)], status: { kind: "yetToPlay" as const, fixtureCode: 2, kickoff: null } };
+    openMatchup({ matchup: scored({ wood: saka }) });
+    await userEvent.click(await screen.findByRole("button", { name: STATS_TITLE }));
+    const row = within(screen.getByRole("table", { name: statsTableLabel("Kroos Control") })).getAllByRole("row")[1];
+    expect(row.className).not.toContain("text-muted");
+    expect(row.querySelector("td:last-child")?.className).toContain("text-figure");
+    expect(row.querySelector("td:last-child")?.textContent).toBe(figureWords(9));
+    expect(row.querySelectorAll("td")[1]?.textContent).toBe(figureWords(90));
   });
 
   it("S14.31 a man whose points the league overrode shows them in a colour of their own, and is read out as overridden", async () => {

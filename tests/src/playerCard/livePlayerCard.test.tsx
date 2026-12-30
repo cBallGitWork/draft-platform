@@ -81,9 +81,22 @@ test("any other failure is logged and said plainly", async () => {
 });
 
 test("the waiver action is read from waivers/waivers:cardActionOn with the league and the player, no minute", () => {
-  convex.action.mockReturnValue({ kind: "drop" });
-  expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toEqual({ kind: "drop" });
+  convex.action.mockReturnValue({ kind: "none" });
+  renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE));
   expect(convex.action).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerCode: PLAYER_CODE });
+});
+
+test("S08.14: a drop waits for the clock to say whether the lock shuts it, and nothing to do is shown at once", () => {
+  vi.useFakeTimers({ now: WEDNESDAY_NOON });
+  convex.action.mockReturnValue({ kind: "drop", pickedUpAt: null, gone: false });
+  convex.clock.mockReturnValue(undefined);
+  expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toBeUndefined();
+  convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
+  expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toEqual({ kind: "drop", shut: false, goes: "waivers" });
+  convex.action.mockReturnValue({ kind: "none" });
+  convex.clock.mockReturnValue(undefined);
+  expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toEqual({ kind: "none" });
+  vi.useRealTimers();
 });
 
 test("a claim on the card says the run that can first take him, judged at the minute from the hour's waiver clock, and waits for the clock to load (S08.14)", () => {
@@ -98,6 +111,7 @@ test("a claim on the card says the run that can first take him, judged at the mi
     bids: [],
     squad: [],
     full: false,
+    shut: false,
     closed: false,
     order: "reverseStandings",
     wonBid: false,
@@ -187,6 +201,6 @@ test("S08.39: bids on a player close once his run's minute has passed, and the o
   // The run is made and nobody won him: Convex sends the answer again.
   convex.action.mockReturnValue({ kind: "pickUp", squad: [], full: false });
   rerender();
-  expect(result.current).toEqual({ kind: "pickUp", squad: [], full: false });
+  expect(result.current).toEqual({ kind: "pickUp", squad: [], full: false, shut: false });
   vi.useRealTimers();
 });

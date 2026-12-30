@@ -62,7 +62,7 @@ const transactions: TeamTransactions = {
       yours: false,
     },
   ],
-  players: MOVED.map(({ code, name, positions, club }) => ({ code, name, position: positions[0]!, club })),
+  players: MOVED.map(({ code, name, positions, club }) => ({ code, name, position: positions[0]!, club, gone: false })),
   cut: false,
 };
 /** His team's signings, Signings' own, which League home's News tells too. */

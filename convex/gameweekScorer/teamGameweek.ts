@@ -17,7 +17,7 @@ import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import type { SeasonRules } from "../rules/rulesHistory";
 import type { MatchPoints } from "../scoring/scoring";
 import type { MatchStats } from "../scoring/values";
-import { siteScoringByGameweek } from "../scoring/siteVersions";
+import { leagueScoringByGameweek } from "../scoring/siteVersions";
 import { checkedOnce } from "../scoring/scoringSet";
 import { CLASSIC_SCORING } from "../scoring/classicScoring";
 import { scoreTeam, type PlayerMatch, type SlotPoints, type TeamPoints } from "../scoring/teamPoints";
@@ -43,12 +43,12 @@ export interface LeagueReads {
 }
 
 /** What scoring any of the league's gameweeks reads, read once. A caller that has read the site's
- *  sets already (`siteScoringByGameweek`, in the same query) hands them in as `setIn`. */
+ *  sets already (`leagueScoringByGameweek`, in the same query) hands them in as `setIn`. */
 export async function leagueReads(ctx: QueryCtx, league: Doc<"leagues">, season: SeasonRules, setIn?: LeagueReads["setIn"]): Promise<LeagueReads> {
   return {
     leagueId: league._id,
     season,
-    setIn: setIn ?? (await siteScoringByGameweek(ctx)),
+    setIn: setIn ?? (await leagueScoringByGameweek(ctx, league._id)),
     player: playerReader(ctx, await playerPositionsNow(ctx, league._id)),
     fixturesIn: await leagueFixtures(ctx, league._id),
   };
@@ -266,25 +266,28 @@ const NOT_NAMED: Readonly<Record<string, number>> = {};
 
 /** His match for scoreTeam: his record once whole, null ("—") until then, and nothing if the match
  *  is over and no sheet named him; with the league's override of his points there, if it holds
- *  one. Final once the match is locked, its corrections window shut. */
+ *  one. Final once the match is locked, its corrections window shut. A postponed match waiting for
+ *  a date counts as never played (spec/05 S05.4): nothing, and final, so it never makes him
+ *  provisional nor holds his gameweek open (S05.54, #4421). One abandoned never counts (#4429). */
 function forPoints(match: HeldMatch, code: PlayerCode): PlayerMatch {
+  if (isPostponed(match)) return { record: NOT_NAMED, final: true, override: match.overrides.get(code) };
   const record = match.records.get(code);
   const stats = record === undefined ? (isFinished(match) ? NOT_NAMED : null) : statsIfWhole(record);
-  return { record: stats, final: isMatchFinal(match), override: match.overrides.get(code) };
+  return { record: stats, final: isMatchFinal(match), override: match.overrides.get(code), ...(match.abandoned && { neverPlayed: true }) };
 }
 
 /** The minutes counted for a man the sheets say played whose minutes no feed has sent yet: any
  *  above none tells auto-subs he played. */
 const PLAYED_MINUTES_UNKNOWN = 1;
 
-/** His match for auto-subs: whether it is over, and his minutes. The sheets saying he came on
- *  count before the feed has sent his minutes, so he is never subbed off for a feed's delay. */
+/** His match for auto-subs: whether it is over, and his minutes. The sheets saying he came on count before
+ *  the feed sends his minutes, so a feed's delay never subs him off; the admin's 0 by hand does (S07.17). */
 function forPlay(match: HeldMatch, code: PlayerCode) {
   const record = match.records.get(code);
   const minutes = record?.stats[MINUTES_STAT] ?? 0;
   return {
     finished: isFinished(match),
-    minutes: record?.played === true ? Math.max(minutes, PLAYED_MINUTES_UNKNOWN) : minutes,
+    minutes: record?.played === true && !match.noMinutesByHand.has(code) ? Math.max(minutes, PLAYED_MINUTES_UNKNOWN) : minutes,
     postponed: isPostponed(match),
   };
 }

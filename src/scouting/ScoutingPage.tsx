@@ -6,7 +6,8 @@ import { namedPlayers } from "./findPlayers";
 import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
 import { useLastLoaded } from "../shared/useLastLoaded";
-import { useListSort } from "../shared/useListSort";
+import { useKeptView } from "../shared/keptView";
+import { useListSort, type SortAndStat } from "../shared/useListSort";
 import { useMinute } from "../shared/useMinute";
 import { usePages } from "../shared/usePages";
 import { seasonLineWords } from "../shared/when/words";
@@ -21,7 +22,7 @@ import { OpenReport } from "./scouts/OpenReport";
 import { ScoutsPanel, type TeamReport } from "./scouts/ScoutsPanel";
 import { ShortlistPanel } from "./shortlist/ShortlistPanel";
 import { StatRaceTab } from "./StatRaceTab";
-import { loadingWords, noneMatchWords, PLAYERS_TITLE, SCOUTING_TABS, SCOUTING_TITLE, scoutingTabsLabel, scoutingTabWords, type ScoutingTab } from "./words";
+import { emptyListWords, loadingWords, noneMatchWords, PLAYERS_TITLE, SCOUTING_TABS, SCOUTING_TITLE, scoutingTabsLabel, scoutingTabWords, type ScoutingTab } from "./words";
 
 /** The list opens on free agents (the approved picture's README: "The list opens on free agents"), or
  *  on released players when there are none, as after a draft that puts the undrafted up for bids. */
@@ -46,6 +47,9 @@ const PLAYERS_PAGE = 17;
 type Compare = { kind: "none" } | { kind: "pickingSecond" } | { kind: "two"; codes: readonly [number, number]; yours: boolean };
 const NO_COMPARE: Compare = { kind: "none" };
 
+/** The Players tab's list as he left it for a player's card (keptView.tsx). */
+type KeptList = SortAndStat<ListSortColumn> & { filters: PlayersFilters; period: Period; name: string; page: number };
+
 /** The selected player as the server now has him, whatever the filters keep (#1551), so a pickup,
  *  claim or drop that moves him out of the list still shows on his panel, with the list's period
  *  figures: the list's kept row, or his row in the list while the kept one is still another's. The
@@ -58,6 +62,14 @@ function liveSelected(selected: ListedPlayer | null, list: PlayersList | undefin
   const listed = list?.players.find(({ code }) => code === selected.code);
   if (listed !== undefined) return listed;
   return list?.kept === null ? null : selected;
+}
+
+/** What an empty list says: why Released or Free agents is empty while no position, club or name
+ *  is set (a name of only spaces finds everyone, as `namedPlayers` trims it), else that none match. */
+function emptyWords({ availability, position, clubCode }: PlayersFilters, name: string): string {
+  const unfiltered = position === null && clubCode === null && name.trim() === "";
+  const why: Partial<Record<PlayersFilters["availability"], string>> = emptyListWords;
+  return (unfiltered ? why[availability] : undefined) ?? noneMatchWords;
 }
 
 /** Scouting (spec/19), for anyone in the league, under Players and Leaders tabs on its title
@@ -117,12 +129,14 @@ function PlayersTab({
   linked: number | undefined;
   linkedOpened: () => void;
 }) {
+  // As he left it for a player's card, when he comes Back (#4462).
+  const { kept: left, keep } = useKeptView<KeptList>("scouting");
   const [opening] = useState<PlayersFilters>({ ...OPENING_FILTERS, position: replacing.position ?? null });
-  const [filters, setFilters] = useState(opening);
-  const { sort, sortBy, stat, show } = useListSort<ListSortColumn>(OPENING_SORT, FIRST_DESCENDING);
-  const [name, find] = useState("");
+  const [filters, setFilters] = useState(left?.filters ?? opening);
+  const { sort, sortBy, stat, show } = useListSort<ListSortColumn>(OPENING_SORT, FIRST_DESCENDING, left);
+  const [name, find] = useState(left?.name ?? "");
   // While a changed club, stat or period loads, the last list stays up, so the club filter keeps its clubs.
-  const [period, choosePeriod] = useState<Period>(DEFAULT_PERIOD);
+  const [period, choosePeriod] = useState<Period>(left?.period ?? DEFAULT_PERIOD);
   // The player clicked, as his row read then; his panel draws him live (`shownSelected`).
   const [selected, setSelected] = useState<ListedPlayer | null>(null);
   // The player at the top of the right column, whom the list sends whatever its filters keep.
@@ -148,7 +162,9 @@ function PlayersTab({
   seam.useKeepPer90(league.leagueId, stat?.stat ?? null, period, shownSelected !== null);
   const players = list === undefined ? undefined : namedPlayers(list.players, name);
   // Turned in the browser, over everyone the filters and the name box keep: a page asks nothing of the server.
-  const pages = usePages(players ?? [], PLAYERS_PAGE, JSON.stringify([filters, sort, stat?.stat, period, name]));
+  const pages = usePages(players ?? [], PLAYERS_PAGE, JSON.stringify([filters, sort, stat?.stat, period, name]), left?.page);
+  // Till the list lands its page reads as the first, so the one he came Back to is kept meanwhile.
+  keep({ filters, sort, stat, period, name, page: players === undefined ? (left?.page ?? 0) : pages.page });
   const listTop = useRef<HTMLDivElement>(null);
   // On a phone a page is longer than the screen, so a turn starts at the top of the next.
   const backToTop = () => {
@@ -196,7 +212,7 @@ function PlayersTab({
         {players === undefined ? (
           <Loading className="px-3 py-2">{loadingWords}</Loading>
         ) : players.length === 0 ? (
-          <PanelNote>{noneMatchWords}</PanelNote>
+          <PanelNote>{emptyWords(filters, name)}</PanelNote>
         ) : (
           <div ref={listTop}>
             <PlayersTable

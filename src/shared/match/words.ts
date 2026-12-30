@@ -56,12 +56,13 @@ export const resultWords: Record<Result, { short: string; long: string }> = {
   drawn: { short: "D", long: "drawn" },
   lost: { short: "L", long: "lost" },
 };
-export const formLabel = (results: readonly Result[]) =>
-  results.length === 0 ? "No results yet" : `Form: ${results.map((result) => resultWords[result].long).join(listSeparator)}`;
-/** Form whose last result is still live: "Form: won, lost, Not final". */
-export const liveFormLabel = (results: readonly Result[]) => `${formLabel(results)}${listSeparator}${provisionalWords}`;
 /** A live result's chip, on hover: "won, Not final". */
 export const liveResultWords = (result: Result) => `${resultWords[result].long}${listSeparator}${provisionalWords}`;
+/** Form, with "Not final" after each result that can still change (`live`): "Form: won, Not final, lost". */
+export const formLabel = (results: readonly Result[], live: readonly boolean[] = []) =>
+  results.length === 0
+    ? "No results yet"
+    : `Form: ${results.map((result, index) => (live[index] ? liveResultWords(result) : resultWords[result].long)).join(listSeparator)}`;
 /** The heads over a team's form and table place: My team's header and a club's page. */
 export const formHead = "Form";
 export const tableHead = "Table";
@@ -89,6 +90,13 @@ export const overrideFailedWords = "The override couldn't be saved. Try again.";
 /** Taking an override off (#903, spec/14 S14.5): "remove override button". */
 export const removeOverrideWords = "Remove override";
 export const removeOverrideFailedWords = "The override couldn't be removed. Try again.";
+/** The team override, on the matchup and a total points league's Table (spec/14 S14.3 to S14.6,
+ *  S14.46; #903): "set the total". */
+export const OVERRIDE_TOTAL_TITLE = "Override total";
+export const overrideTotalLabel = (teamName: string) => `${OVERRIDE_TOTAL_TITLE}: ${teamName}`;
+export const removeTotalOverrideLabel = (teamName: string) => `${removeOverrideWords}: ${teamName}`;
+export const overrideTotalLabels = { points: "Total", reason: overrideLabels.reason } as const;
+export const totalOverrideRemovedWords = "Override removed. The scored total is back and the league got a letter.";
 /** A player's points for a match whose record hasn't fully arrived, on hover. */
 export const notArrivedWords = "His stats for this match aren't all in yet.";
 

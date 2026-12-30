@@ -50,6 +50,25 @@ describe("auto-pick's order", () => {
   });
 });
 
+describe("auto-pick passes over injured men outside the queue (S04.46)", () => {
+  test("S04.46: an injured man at the top of the ranking is passed over for the next fit one", () => {
+    expect(autoPickOrder(PLAYERS, NO_LISTS, [], POINTS, [HAALAND.code])).toEqual([PALMER.code, SAKA.code, ZUBIMENDI.code, ADEYEMI.code, HAALAND.code]);
+  });
+
+  test("S04.46: an injured man in the queue is taken in his place in it", () => {
+    expect(autoPickOrder(PLAYERS, { queue: [SAKA.code, HAALAND.code], doNotDraft: [] }, [], POINTS, [HAALAND.code]).slice(0, 3)).toEqual([SAKA.code, HAALAND.code, PALMER.code]);
+  });
+
+  test("S04.46: with only injured men left, the best of them comes first", () => {
+    expect(autoPickOrder([SAKA, HAALAND], NO_LISTS, [], POINTS, [SAKA.code, HAALAND.code])).toEqual([HAALAND.code, SAKA.code]);
+  });
+
+  test("S04.46: an injured man still comes before the do-not-draft list, whose own injured come after its fit", () => {
+    const lists = { queue: [], doNotDraft: [PALMER.code, ZUBIMENDI.code] };
+    expect(autoPickOrder(PLAYERS, lists, [], POINTS, [HAALAND.code, PALMER.code])).toEqual([SAKA.code, ADEYEMI.code, HAALAND.code, ZUBIMENDI.code, PALMER.code]);
+  });
+});
+
 describe("the fallback ranking (#1114)", () => {
   test("goes by points high to low, players level on points A to Z", () => {
     expect(fallbackRanking([SAKA, PALMER, HAALAND], POINTS)).toEqual([HAALAND.code, PALMER.code, SAKA.code]);

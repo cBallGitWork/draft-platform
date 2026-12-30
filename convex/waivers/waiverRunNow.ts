@@ -14,7 +14,7 @@ import { dropRefusals } from "./waivers";
 // runs the league's waiver claims at once, on Commissioner › Gameweeks, instead of waiting for the
 // next run time. It counts as the first run after the gameweek: the claims whose 24 hours are up
 // are decided, and free agency opens. The run times still run for players still on waivers. The
-// claims' own letters tell managers; a press with no claims in sends the whole league one letter
+// claims' own letters tell managers; a press with no claim decided sends the whole league one letter
 // of its own (S08.40; Craig, 24 Dec 2026, on #3410: "Send one letter").
 
 /** Why Run waivers now was refused. */
@@ -24,8 +24,8 @@ export const runNowRefusals = {
 };
 
 /** Runs the league's waivers now, as a run at this moment: refused before the draft is over and in
- *  the lock, from the deadline until the gameweek's last match. With no claims in, it tells the
- *  whole league so. */
+ *  the lock, from the deadline until the gameweek's last match. With no claim decided (none in, or
+ *  only bids still inside their 24 hours), it tells the whole league it ran early (#4354). */
 export const runNow = mutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),

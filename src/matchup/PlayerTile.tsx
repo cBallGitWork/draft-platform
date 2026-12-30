@@ -46,7 +46,8 @@ function tileLabel(man: TileMan): string {
 export const figureInk = (counting: boolean, overridden: boolean) => (!counting ? "text-muted" : overridden ? "text-overridden" : "text-figure");
 
 /** `strip` is the pitch's: the bench's tiles have none, and are greyed. `plateName` is his name as
- *  the tile shows it (SidePitch.tsx), wrapped rather than ever cut. `className` is the tile's place
+ *  the tile shows it (SidePitch.tsx), wrapped rather than ever cut: on the bench only at a space or
+ *  a hyphen, as its tile is wide enough for a long surname (#4529). `className` is the tile's place
  *  in its pitch cell or bench row. */
 export function PlayerTile({ man, plateName, picking, strip, className }: { man: TileMan; plateName: string; picking: Picking; strip: boolean; className: string }) {
   const { playerCode, name, area, clubCode, number, points, counts, overridden, status, autoSub, place, role, line } = man;
@@ -81,7 +82,7 @@ export function PlayerTile({ man, plateName, picking, strip, className }: { man:
         </span>{" "}
         <span
           aria-hidden="true"
-          className={`px-0.5 py-0.5 text-center leading-pitch-role font-bold text-balance wrap-anywhere text-ground ${strip ? "bg-fact" : "bg-muted"} ${autoSub?.kind === "on" ? "shadow-event-edge" : ""}`}
+          className={`px-0.5 py-0.5 text-center leading-pitch-role font-bold text-balance text-ground ${strip ? "wrap-anywhere" : "wrap-break-word"} ${strip ? "bg-fact" : "bg-muted"} ${autoSub?.kind === "on" ? "shadow-event-edge" : ""}`}
         >
           {plateName}
         </span>{" "}

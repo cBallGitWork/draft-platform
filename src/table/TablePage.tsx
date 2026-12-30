@@ -13,6 +13,7 @@ import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, PAGE_STACK, PageSection, Panel, PANEL_COLUMNS, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
 import { FixturesPanel } from "./FixturesPanel";
+import { TotalOverridePanel } from "./TotalOverridePanel";
 import { FIRST_TAB, tableTabLink } from "./paths";
 import type { LeagueTable, TableScreenSeam } from "./seam";
 import {
@@ -43,9 +44,10 @@ const COLUMNS_OF: Record<LeagueTable["format"], readonly Column[]> = {
   totalPoints: TOTAL_POINTS_COLUMNS,
 };
 
-/** Columns a phone leaves out, for room beside the form: the difference and points say what
- *  they would. */
-const DESK_ONLY: readonly Column[] = ["won", "drawn", "lost", "pointsFor", "pointsAgainst"];
+/** Columns a phone leaves out, for room beside the form. Points for stays in place of the
+ *  difference: it is the first tie-break a league starts with (S03.8), so two teams level on
+ *  points read in their order, which the difference never splits. */
+const DESK_ONLY: readonly Column[] = ["won", "drawn", "lost", "pointsAgainst", "difference"];
 
 /** A column's cells: names and form read from the left, figures line up on the right, and a phone
  *  leaves out what it has no room for. */
@@ -81,6 +83,8 @@ export function TablePage({ league, seam, scoring, asked = FIRST_TAB }: { league
           <div hidden={onScoring} className={totalPoints ? PANEL_COLUMNS : "grid items-start gap-2 lg:grid-cols-table"}>
             <StandingsPanel leagueTable={leagueTable} mine={league.teamName} />
             {!totalPoints && <FixturesPanel league={league} seam={seam} leagueTable={leagueTable} />}
+            {/* With no matchups to override a team on, whoever runs the league does it here (S14.46). */}
+            {totalPoints && league.powers.runs &&<TotalOverridePanel league={league} seam={seam} leagueTable={leagueTable} />}
           </div>
         </>
       )}
@@ -133,7 +137,7 @@ function StandingsPanel({ leagueTable, mine }: { leagueTable: LeagueTable; mine:
 }
 
 /** One cell of a team's row: its name heads the row, its points are the table's figure, and its
- *  form is the approved chips, the last outlined while live (My team's header's own). */
+ *  form is the approved chips, each outlined while live (My team's header's own). */
 function TableCell({ column, row, position, mine, leagueTable }: { column: Column; row: Row; position: number; mine: boolean; leagueTable: LeagueTable }) {
   const className = cellClasses(column);
   switch (column) {
@@ -161,7 +165,7 @@ function TableCell({ column, row, position, mine, leagueTable }: { column: Colum
       const standing = standingOf(leagueTable, row.teamName);
       return (
         <td className={className}>
-          <FormChips form={standing?.form ?? []} live={standing?.formLive ?? false} />
+          <FormChips form={standing?.form ?? []} live={standing?.formLive} />
         </td>
       );
     }

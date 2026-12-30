@@ -232,6 +232,17 @@ test("a match his team started him in shows his base points, and his role's line
   expect(priced.role).toEqual({ name: "Inside forward", points: 2, sides: [{ points: 2, lines: [{ stat: "goals_scored", name: "Goal", actions: 1 }] }] });
 });
 
+test("S14.2: a match his team started him in carries what his team gets from him, his role's points in, for the override's form (#4443)", async () => {
+  const priced = await annFieldsSaka("started");
+
+  // His base 11 and his role's +2: what an override of the match replaces.
+  expect(priced.forTeam).toBe(13);
+});
+
+test("S14.2: a match his team left him on the bench for carries nothing his team got from him (#4443)", async () => {
+  expect((await annFieldsSaka("benched")).forTeam).toBeUndefined();
+});
+
 test("a match his team named him on the bench for shows his base points, with no role line", async () => {
   const priced = await annFieldsSaka("benched");
 

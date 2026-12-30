@@ -22,6 +22,9 @@ import { offersShown, phasesShown, teamsShown } from "./tradeScreenParts";
 import type { TradesShut } from "./tradeShutWords";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { tradePick } from "../schema";
+import { draftOf } from "../draft/draftRow";
+import { draftCloses } from "./draftCloses";
+import { offerClose } from "./tradeShut";
 
 // The Trades screen's read (#383; spec/12 Trades, its approved picture docs/design/approved/trades):
 // the offers to and from the manager's team, open or in review, each with when it closes, who it
@@ -35,13 +38,8 @@ export type { Reviewer };
 
 /** An offer's part that moves with the clock, through the latest gameweek begun (tradesAt.ts). */
 const offerAtMinute = v.object({
-  /** While open, when it closes unanswered: the next deadline, `gameweek`'s at `at`; or, made in the
-   *  trade deadline's gameweek, once that gameweek's last match is over, a time nobody knows ahead,
-   *  so `at` is null (#1492). Null while no deadline is known, and once accepted. */
-  closes: v.union(
-    v.object({ gameweek: v.number(), at: v.union(v.number(), v.null()) }),
-    v.null(),
-  ),
+  /** While open, when it closes unanswered (tradeShut.ts's `offerClose`); null once accepted. */
+  closes: offerClose,
   /** Who would review it once accepted, or reviews it now; null for nobody. */
   reviewer: v.union(screenReviewer, v.null()),
 });
@@ -63,6 +61,8 @@ const heldOffer = v.object({
   madeAt: v.number(),
   /** Null while it is open; once accepted, when its review ends. */
   reviewEndsAt: v.union(v.number(), v.null()),
+  /** A pick trade's draft, whose start closes it, in review too (S04.4); null for players. */
+  draft: draftCloses,
   /** The league's squad limits the manager's own squad would be pushed past by it, newly or
    *  further, which warn only (spec/08, as an assignment's, spec/15). */
   warnings: v.array(squadWarning),
@@ -149,8 +149,9 @@ export const ofMyTeam = query({
 
     const shownTeams = await teamsShown(ctx, mine, teams, { squads, heldBy, picksOf, positioned, positionsOf, clubOf });
     const myOffers = offers.filter((offer) => isInTrade(offer, mine._id));
-    const shownOffers = await offersShown(ctx, mine, teams, myOffers, { myCodes, myLimitsNow, limitsBroken, positionsOf, clubOf });
-    const phases = await phasesShown(ctx, league, teams, myOffers, deadlines, hour);
+    const draft = await draftOf(ctx, leagueId);
+    const shownOffers = await offersShown(ctx, mine, teams, myOffers, { myCodes, myLimitsNow, limitsBroken, positionsOf, clubOf, draft });
+    const phases = await phasesShown(ctx, league, teams, myOffers, deadlines, hour, draft);
     const shown = (code: number) => tradedShown(ctx, code, positionsOf, clubOf);
     // A season begins on an hour's start (time.ts's `seasonStartAt`), so the hour's is its minutes'.
     const closed = await closedOffersOf(ctx, mine._id, teams, hour, shown);

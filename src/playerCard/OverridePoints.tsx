@@ -8,12 +8,14 @@ import { useChoiceAmong } from "../shared/useChoiceAmong";
 import type { PlayerCard, PlayerCardSeam } from "./seam";
 import {
   cancelOverrideWords,
+  forTeamWords,
   OVERRIDE_TITLE,
   overriddenDoneWords,
   overrideHint,
   overrideLabels,
   overrideMatchWords,
   overrideRemovedWords,
+  overrideWholeWords,
   overrideWords,
   removeOverrideWords,
 } from "./words";
@@ -23,6 +25,8 @@ const ID_PREFIX = "override";
 const MATCH_ID = `${ID_PREFIX}-match`;
 /** The hint, what an override does, describes the points box. */
 const HINT_ID = `${ID_PREFIX}-hint`;
+/** What the points typed replace, and what his team gets from him now (#4443), describes it too. */
+const WHOLE_ID = `${ID_PREFIX}-whole`;
 
 /** The card's override (spec/14, Changes and corrections; #32), for whoever runs the league: one of
  *  his matches this season, his points there and why. Shut until asked for, and again on Cancel;
@@ -44,7 +48,13 @@ export function OverridePoints({ leagueId, card, selected, seam }: { leagueId: I
   if (fixtureCode === undefined) return null;
   const picked = fixtureCode;
   const unfilled = points === "" || reason.trim() === "";
-  const overridden = (card.matches.find((match) => match.fixtureCode === picked)?.override ?? null) !== null;
+  const pickedMatch = card.matches.find((match) => match.fixtureCode === picked);
+  const overridden = (pickedMatch?.override ?? null) !== null;
+  // What the points typed replace whole: his base, role and instructions points for his team now.
+  const forTeam =
+    pickedMatch?.forTeam === undefined || card.ownerTeamName === null
+      ? null
+      : forTeamWords(card.ownerTeamName, pickedMatch.forTeam, [...(pickedMatch.role === undefined ? [] : [pickedMatch.role]), ...(pickedMatch.instructions ?? [])]);
 
   /** Shuts the form, forgetting what was typed and said. */
   function shut() {
@@ -96,6 +106,9 @@ export function OverridePoints({ leagueId, card, selected, seam }: { leagueId: I
                 </option>
               ))}
             </select>
+            <p id={WHOLE_ID} className="text-muted">
+              {forTeam === null ? overrideWholeWords : `${overrideWholeWords} ${forTeam}`}
+            </p>
             <OverrideFields
               idPrefix={ID_PREFIX}
               labels={overrideLabels}
@@ -104,7 +117,7 @@ export function OverridePoints({ leagueId, card, selected, seam }: { leagueId: I
               onPoints={setPoints}
               reason={reason}
               onReason={setReason}
-              describedBy={HINT_ID}
+              describedBy={`${WHOLE_ID} ${HINT_ID}`}
             />
             <div className="flex flex-wrap gap-3">
               <button type="submit" disabled={unfilled || change.busy} className={unfilled ? "action-idle" : "action"}>

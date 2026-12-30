@@ -37,7 +37,7 @@ describe("resending an invite in a full league", () => {
   test("an invite to take over a vacated team is still resent (#4117)", async () => {
     const [annsTeam] = await addManagers(t, leagueId, [ANN, BOB, CAT, DAN]);
     const commissioner = await asCommissioner(t);
-    await commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
+    await commissioner.mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam });
     const inviteId = await invite(t, leagueId, EVE, annsTeam);
     await everyJobRuns(t);
     const before = emailsTo(sent, EVE).length;
@@ -50,7 +50,7 @@ describe("resending an invite in a full league", () => {
   test("an invite to a team another invitee has since taken over is refused, and no email goes (#4211)", async () => {
     const [annsTeam] = await addManagers(t, leagueId, [ANN, BOB, CAT, DAN]);
     const commissioner = await asCommissioner(t);
-    await commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
+    await commissioner.mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam });
     await invite(t, leagueId, EVE, annsTeam);
     const faysInvite = await invite(t, leagueId, FAY, annsTeam);
     await openLastLinkTo(t, sent, EVE);

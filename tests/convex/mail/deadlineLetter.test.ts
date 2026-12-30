@@ -6,7 +6,7 @@ import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { draftStarted, LIVE_DRAFT_ROUNDS } from "../../support/convex/draft.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { actingAs, addManager, ANN, BOB, CAT, COMMISSIONER, DAN, freshLeague, teamName } from "../../support/convex/leagues.harness";
-import { breakHistory, FOUR_FOUR_TWO, holdSquad, passNextDeadline, STARTERS } from "../../support/convex/lineupSquad.harness";
+import { breakHistory, FOUR_FOUR_TWO, holdSquad, leavesLeague, passNextDeadline, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { NEXT } from "../../support/convex/waivers.harness";
 import { tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 import { ADMIN, fakeResend } from "../../support/convex/signIn.harness";
@@ -64,11 +64,20 @@ test("S16.9: a starter gone from the football data counts as an empty slot, and 
   expect(letter.needsYou).toBe(true);
 });
 
+test("S12.4 S16.9: a starter who has left the Premier League counts as out, and the letter needs him (#4402)", async () => {
+  await leavesLeague(w.t, STARTERS[0]);
+  await w.deadlineLettersDue();
+
+  const [letter] = await deadlineLettersOf(ANN);
+  expect(letter.body).toBe("Lineup set, 1 out in your eleven."); // one-home-ok: the test pins what the letter says
+  expect(letter.needsYou).toBe(true);
+});
+
 test("S16.8: a manager who leaves before the deadline is no longer needed: his letter stays in All, with no countdown", async () => {
   await w.deadlineLettersDue();
   expect((await deadlineLettersOf(BOB))[0]).toMatchObject({ needsYou: true, locks: expect.any(Number) });
 
-  await (await actingAs(w.t, BOB)).mutation(api.leagues.teams.leave, { leagueId: w.leagueId });
+  await (await actingAs(w.t, BOB)).mutation(api.leagues.teamLeaving.leave, { leagueId: w.leagueId });
 
   expect(await deadlineLettersOf(BOB)).toEqual([expect.objectContaining({ needsYou: false, locks: null })]);
   // Whoever still runs his team is told as ever.
@@ -203,7 +212,7 @@ test("S16.14: a league that drafts inside the 24 hours before a deadline gets it
 });
 
 const bobsTeamTakenOver = async () => {
-  await (await actingAs(w.t, BOB)).mutation(api.leagues.teams.leave, { leagueId: w.leagueId });
+  await (await actingAs(w.t, BOB)).mutation(api.leagues.teamLeaving.leave, { leagueId: w.leagueId });
   await addManager(w.t, w.leagueId, DAN, w.bobsTeam);
 };
 

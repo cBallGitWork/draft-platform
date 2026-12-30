@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { HeldTrades } from "../../../convex/trades/tradeScreen";
+import type { TeamWarnings } from "../../../convex/trades/tradeSquads";
 import type {
   PlayerFigures,
   ClosedOffer,
@@ -28,24 +29,28 @@ export const SAKA: TradedPlayer = {
   name: "Saka",
   position: "W",
   club: ARSENAL,
+  gone: false,
 };
 export const RICE: TradedPlayer = {
   code: 1002,
   name: "Rice",
   position: "CDM",
   club: ARSENAL,
+  gone: false,
 };
 export const PALMER: TradedPlayer = {
   code: 1003,
   name: "Palmer",
   position: "CAM",
   club: CHELSEA,
+  gone: false,
 };
 export const JAMES: TradedPlayer = {
   code: 1004,
   name: "James",
   position: "FB",
   club: CHELSEA,
+  gone: false,
 };
 
 export const MY_TEAM = "team-1" as Id<"teams">;
@@ -66,6 +71,9 @@ export const screenTeam = (
   ...rest,
 });
 
+/** The id the fake server gives an offer or counter it makes. */
+export const SENT_OFFER = "sent-1" as Id<"tradeOffers">;
+
 /** An offer from Team 2 to Team 1, Palmer for Saka, open until gameweek 10's deadline, unless `rest` says. */
 export const screenOffer = (rest: Partial<ScreenOffer> = {}): ScreenOffer => ({
   offerId: "offer-1" as Id<"tradeOffers">,
@@ -82,6 +90,7 @@ export const screenOffer = (rest: Partial<ScreenOffer> = {}): ScreenOffer => ({
   closes: { gameweek: 10, at: DEADLINE },
   reviewer: "commissioner",
   reviewEndsAt: null,
+  draft: null,
   warnings: [],
   ...rest,
 });
@@ -153,6 +162,7 @@ export const tradeToReview = (rest: Partial<TradeToReview> = {}): TradeToReview 
   picks: null,
   note: null,
   reviewEndsAt: Date.parse("2026-11-11T09:40:00Z"),
+  draft: null,
   yours: "block",
   ...rest,
 });
@@ -164,6 +174,8 @@ export type TradesData = {
   reviews?: TradeToReview[];
   /** What the men on both squads have scored; undefined while it loads. */
   figures?: PlayerFigures[];
+  /** The squad limits each side would break with these ticks; none unless a test says. */
+  tickWarnings?: (toTeamId: Id<"teams">, ticks: { gives: readonly number[]; gets: readonly number[] }) => TeamWarnings;
   loading?: boolean;
   refusal?: string | null;
 };
@@ -172,12 +184,13 @@ export function fakeTrades({
   view = quietTrades,
   reviews = [],
   figures,
+  tickWarnings = () => [],
   loading = false,
   refusal = null,
 }: TradesData = {}) {
   const changes = {
-    offer: vi.fn<TradeChanges["offer"]>(async () => refusal),
-    counter: vi.fn<TradeChanges["counter"]>(async () => refusal),
+    offer: vi.fn<TradeChanges["offer"]>(async () => refusal ?? { offerId: SENT_OFFER }),
+    counter: vi.fn<TradeChanges["counter"]>(async () => refusal ?? { offerId: SENT_OFFER }),
     accept: vi.fn<TradeChanges["accept"]>(async () => refusal),
     reject: vi.fn<TradeChanges["reject"]>(async () => refusal),
     withdraw: vi.fn<TradeChanges["withdraw"]>(async () => refusal),
@@ -203,6 +216,9 @@ export function fakeTrades({
       act(() => listeners.forEach((listener) => listener()));
     },
     useSquadFigures: vi.fn<TradesSeam["useSquadFigures"]>(() => (loading ? undefined : figures)),
+    useTickWarnings: vi.fn<TradesSeam["useTickWarnings"]>((_, toTeamId, ticks) =>
+      loading || toTeamId === null ? undefined : tickWarnings(toTeamId, ticks),
+    ),
     useReviews: vi.fn<TradesSeam["useReviews"]>(() =>
       loading ? undefined : reviews,
     ),

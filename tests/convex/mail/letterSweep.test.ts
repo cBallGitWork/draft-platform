@@ -30,7 +30,9 @@ import { tradeLeague } from "../../support/convex/trades.harness";
 //
 // The admin's changes outside any league aren't swept here: a patch to the site's scoring files
 // its own letter to every manager (siteScoring tests); a match moved files one in
-// each league whose points it changes (matchMoveLetters tests); a position correction files none, as its
+// each league whose points it changes (matchMoveLetters tests), as do a match stat set or cleared, a goal
+// moved, made an own goal or given back, the winning goal ticked and a dubious goal's assist settled
+// another way than the rules had it (statEditLetters tests); a position correction files none, as its
 // warning tells managers already (spec/15, The admin); the site's settings, club colours,
 // feedback, the draft ranking and a player's availability change no league's score, squad or who
 // runs a team.
@@ -114,7 +116,7 @@ const SWEPT: Record<string, Sweep<World>> = {
   "leagues/leagues:stepDown": sweep({ world: joiningLeague, onlyBy: COMMISSIONER, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.stepDown, { leagueId }) }),
   "leagues/leagues:handOnSetUp": sweep({ world: setUpLeague, onlyBy: COMMISSIONER, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.handOnSetUp, { leagueId, email: NEWCOMER }) }),
   "leagues/teams:addManager": sweep({ world: joiningLeague, onlyBy: ADMIN, change: ({ leagueId }, by) => by.mutation(api.leagues.teams.addManager, { leagueId, email: NEWCOMER }) }),
-  "leagues/teams:removeManager": sweep({ world: joiningLeague, change: ({ leagueId, annsTeam }, by) => by.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam }) }),
+  "leagues/teamLeaving:removeManager": sweep({ world: joiningLeague, change: ({ leagueId, annsTeam }, by) => by.mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam }) }),
   // A league being deleted is hidden from its managers, so only its commissioner hears (spec/13, Deleting).
   "leagues/leagueDeletion:deleteLeague": sweep({ world: joiningLeague, told: [COMMISSIONER], change: ({ leagueId }, by) => by.mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId }) }),
   "joining/invites:send": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.joining.invites.send, { leagueId, email: NEWCOMER }) }),

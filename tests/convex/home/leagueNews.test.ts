@@ -95,6 +95,15 @@ describe("the moves", () => {
     expect((await read({ teamId: teams[1].teamId, kind: "playerAssigned" })).moves).toEqual([]);
   });
 
+  test("S12.5: an undone draft pick is its own move, who left, found by its kind and not as a release (#4518)", async () => {
+    await file(1, { kind: "playerDrafted", ...onTeam(1) });
+    await file(2, { kind: "pickUndone", ...onTeam(1) });
+    await file(3, { kind: "playerReleased", ...onTeam(2, RICE) }, COMMISSIONER);
+
+    expect(summary(await read({ kind: "pickUndone" }))).toEqual([{ kind: "pickUndone", teamName: teamNumbered(2), joined: null, left: "Saka", fromTeamName: null }]);
+    expect(summary(await read({ kind: "playerReleased" })).map((move) => move.left)).toEqual(["Rice"]);
+  });
+
   test("a trade that went through is one row, never its players' moves, found by either team and by its kind (#1491)", async () => {
     const gives = { players: [SAKA], picks: [] };
     const gets = { players: [RICE], picks: [{ round: 2, teamId: teams[1].teamId, teamName: teams[1].teamName }] };

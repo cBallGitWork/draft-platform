@@ -51,7 +51,7 @@ export type MyTeamData = TacticsData & {
 };
 
 /** A league's waivers with nobody's claims open to doubt: drafted, out of the lock, no runs. */
-export const NO_WAIVERS: WaiversView = { type: "reverseStandings", teams: [], drafted: true, runs: [], locked: false, windowOpen: false, windowShuts: null, resetsAfter: null, delayed: false };
+export const NO_WAIVERS: WaiversView = { type: "reverseStandings", teams: [], drafted: true, runs: [], locked: false, windowOpen: false, windowShuts: null, resetsAfter: null, tableAfter: null, delayed: false };
 
 /** Mail with no letters, none unread and nothing needing the manager (My team's and Home's). */
 export const NO_MAIL: LatestMail = { letters: [], unread: 0, unreadLetters: [], needsYou: [] };

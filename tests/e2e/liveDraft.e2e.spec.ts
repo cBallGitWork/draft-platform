@@ -12,7 +12,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import { UP_NEXT_EMAIL_OVER_MS } from "../../convex/draft/draftLetters";
-import { UP_NEXT_SUBJECT } from "../../convex/mail/draftLetterWords";
+import { upNextEmailSubject } from "../../convex/mail/draftLetterWords";
 import { SEEDED_MANAGERS } from "../../convex/e2e/seed";
 import { MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import {
@@ -33,7 +33,7 @@ import {
 import { COMMISSIONER_SQUADS_PATH, DRAFT_PATH } from "../../src/frame/menu";
 import { MANAGER_TITLE, noManagerWords, removeWords, squadTableLabel, TEAMS_TITLE } from "../../src/squads/words";
 import { boardOn, expectHisPick, expectOnTheClock, inDraftRoom, pressDraft, secondsLeft, selectFirstPlayer, setPickClock, startedDraft } from "../support/e2eDraft";
-import { caughtEmails, freshPage, newSeed, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
+import { caughtEmails, type E2ESeed, freshPage, newSeed, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
 
 /** The journey's pick clock: long enough for a pick, its undo and the pick again, short enough to run out. */
 const JOURNEY_CLOCK_SECONDS = 30;
@@ -101,8 +101,8 @@ test("J3, S04.29, S04.28, S04.19: four managers draft live: a pick shows on ever
   await select(first, PICKED);
   await pressDraft(first, PICKED);
   for (const page of everyone) await expect(boardOn(page).getByText(PICKED)).toHaveCount(1, { timeout: WAIT_MS });
-  // The Draft button is Undo for those 10 seconds, its time left under it.
-  await first.getByRole("button", { name: undoMyPickWords }).click();
+  // The Draft button is Undo, naming him, for those 10 seconds, its time left under it.
+  await first.getByRole("button", { name: undoMyPickWords(PICKED) }).click();
   for (const page of everyone) await expect(boardOn(page).getByText(PICKED)).toHaveCount(0, { timeout: WAIT_MS });
   await expectHisPick(first, 1);
   await select(first, PICKED);
@@ -208,9 +208,11 @@ test("spec/11: \"you're up next\" goes by email on a clock over 10 minutes, and 
     await setPickClock(runner, pickSeconds);
     await runner.getByRole("button", { name: startNowWords }).click({ timeout: WAIT_MS });
     await expectOnTheClock(runner, 1);
-    return seed.managers[0];
+    return seed;
   };
-  const upNextTo = async (email: string) => (await caughtEmails(request)).filter(({ to, subject }) => [to].flat().includes(email) && subject === UP_NEXT_SUBJECT);
+  // The subject names the league and ends in the time it was sent.
+  const upNextTo = async ({ managers: [email], leagueName }: E2ESeed) =>
+    (await caughtEmails(request)).filter(({ to, subject }) => [to].flat().includes(email) && subject.startsWith(upNextEmailSubject(leagueName)));
 
   const onTen = await startedOn(tenMinutes);
   const overTen = await startedOn(tenMinutes + 1);

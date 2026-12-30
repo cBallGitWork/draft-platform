@@ -9,6 +9,7 @@ import {
   anyMatchWords,
   bookingLimitColumns,
   bookingLimitLabel,
+  bookingLimitsOvertakenWords,
   bookingLimitsTitle,
   noBookingLimitsWords,
   removeBookingLimitLabel,
@@ -40,12 +41,18 @@ export function BookingLimits({ seam }: { seam: AdminSeam }) {
 
 function CompetitionLimits({ held: { competition, name, limits }, seam }: { held: CompetitionBookingLimits; seam: AdminSeam }) {
   const saving = useSave();
-  const [typed, setTyped] = useState(() => limits.map(typedOf));
+  // His rows and the live set he started them from; untouched, the rows follow the live set (#4356).
+  const [edit, setEdit] = useState<{ from: readonly BookingLimit[]; typed: TypedLimit[] } | null>(null);
+  const live = limits.map(typedOf);
+  const typed = edit?.typed ?? live;
+  const setTyped = (change: (now: TypedLimit[]) => TypedLimit[]) => setEdit((now) => ({ from: now?.from ?? limits, typed: change(now?.typed ?? live) }));
   const type = (row: number, column: keyof TypedLimit, value: string) => setTyped((now) => now.map((limit, i) => (i === row ? { ...limit, [column]: value } : limit)));
   const wanted = typed.map(limitOf);
-  const unchanged = JSON.stringify(wanted) === JSON.stringify(limits.map(typedOf).map(limitOf));
+  const unchanged = JSON.stringify(wanted) === JSON.stringify(live.map(limitOf));
+  const overtaken = edit !== null && JSON.stringify(edit.from) !== JSON.stringify(limits);
+  const send = () => (overtaken ? Promise.resolve(bookingLimitsOvertakenWords) : seam.saveBookingLimits(competition, wanted));
   return (
-    <form onSubmit={(event) => saving.save(event, () => seam.saveBookingLimits(competition, wanted))} className="overflow-x-auto border-t border-panel-rule">
+    <form onSubmit={(event) => saving.save(event, send, () => setEdit(null))} className="overflow-x-auto border-t border-panel-rule">
       <h3 className="px-3 py-1 font-semibold">{name}</h3>
       {typed.length > 0 && (
         <table aria-label={name} className="w-full border-collapse">

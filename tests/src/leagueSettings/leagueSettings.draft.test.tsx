@@ -2,7 +2,7 @@
 // auto-pick and where undrafted players go, saved with the rest; and the draft order, saved a move or a random draw at a time,
 // with no switch between random and the commissioner's (Craig, 4 Nov 2026, on #1089: "Drop it").
 
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { draftOrderRefusals } from "../../../convex/draft/draftOrder";
@@ -14,6 +14,8 @@ import {
   blankPickClockWords,
   clearDraftStartWords,
   draftStartChangedWords,
+  draftOverFixedWords,
+  draftOverOrderWords,
   draftStartedFixedWords,
   draftStartLabel,
   draftStartSavedWords,
@@ -32,7 +34,7 @@ import {
   undraftedWords,
 } from "../../../src/leagueSettings/words";
 import { REVISION, TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
-import { box, fill, FIRST_SETTINGS, openedOn, radio, save, saveButton, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
+import { box, dateBox, fill, FIRST_SETTINGS, openedOn, radio, save, saveButton, savedSettings, typeDate } from "../../support/src/leagueSettingsScreen.harness";
 import { league } from "../../support/src/shell.harness";
 import { CHANGES_FROM } from "../../support/src/scoring.harness";
 
@@ -126,9 +128,7 @@ describe("the draft's start date (#1476)", () => {
   /** Sat 15 Aug 2037 at 19:00 in the viewer's own zone, as the date box holds it. */
   const SATURDAY = "2037-08-15T19:00";
   const SUNDAY = "2037-08-16T19:00";
-  const dateBox = () => screen.getByLabelText(draftStartLabel) as HTMLInputElement;
   const clearButton = () => screen.queryByRole("button", { name: clearDraftStartWords });
-  const typeDate = (value: string) => fireEvent.change(dateBox(), { target: { value } });
   const setFor = (value: string) => ({ draftStart: { startsAt: new Date(value).getTime(), started: false } });
 
   it("shows the date set, in the viewer's own zone, with Clear; with none, an empty box and no Clear", async () => {
@@ -308,6 +308,14 @@ describe("the draft's start date (#1476)", () => {
     expect(screen.getByText(draftStartedFixedWords)).toBeTruthy();
     expect(screen.queryByLabelText(draftStartLabel)).toBeNull();
   });
+
+  it("once the draft is over, says so, with no box (#4537)", async () => {
+    await openedOn("draft", { draftStart: { startsAt: null, started: true, over: true } });
+
+    expect(screen.getByText(draftOverFixedWords)).toBeTruthy();
+    expect(screen.queryByText(draftStartedFixedWords)).toBeNull();
+    expect(screen.queryByLabelText(draftStartLabel)).toBeNull();
+  });
 });
 
 describe("the commissioner's draft order (#1087)", () => {
@@ -379,6 +387,14 @@ describe("the commissioner's draft order (#1087)", () => {
     expect(within(orderPanel()!).getByText(draftStartedWords)).toBeTruthy();
     expect(within(orderPanel()!).queryByRole("button")).toBeNull();
     expect((screen.getByRole("checkbox", { name: iPickLabel(pique.name) }) as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("once the draft is over, says so, with the order still fixed (#4537)", async () => {
+    await openedOn("draftOrder", { draftOver: true });
+
+    expect(within(orderPanel()!).getByText(draftOverOrderWords)).toBeTruthy();
+    expect(within(orderPanel()!).queryByText(draftStartedWords)).toBeNull();
+    expect(within(orderPanel()!).queryByRole("button")).toBeNull();
   });
 
   it("offers no draw with one team or none", async () => {

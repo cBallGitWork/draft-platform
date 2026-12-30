@@ -20,8 +20,9 @@ import {
 // and points (Craig, 6 Nov 2026: "Everyone sees the whole order"), the caller's own marked; then
 // the next runs, in the viewer's own zone, and when free agency opens.
 
-/** A row of either panel: the picture's 28px on the desk. */
-const ROW = `${PANEL_FACT_ROW} lg:h-row lg:items-center lg:py-0`;
+/** A row of either panel: the picture's 28px on the desk, growing where its words wrap, as Free
+ *  agents' note does in a gameweek's lock, so they never run over the row above (#4525). */
+const ROW = `${PANEL_FACT_ROW} lg:min-h-row lg:items-center lg:py-0`;
 
 /** The order, its plate naming its type; `type`, where given, is a change League settings hasn't
  *  saved yet, whose note it previews: the order itself is today's either way. */
@@ -40,7 +41,7 @@ export function WaiverOrderPanel({ waivers, type = waivers.type }: { waivers: Wa
           </li>
         ))}
       </ol>
-      <p className="border-t border-panel-rule px-3 py-2 text-muted">{waiverOrderNote(type, waivers.resetsAfter)}</p>
+      <p className="border-t border-panel-rule px-3 py-2 text-muted">{waiverOrderNote(type, waivers.resetsAfter, waivers.locked ? waivers.tableAfter : undefined)}</p>
     </Panel>
   );
 }
@@ -79,7 +80,7 @@ export function RunsPanel({ waivers, claims = [] }: { waivers: WaiversView; clai
           );
         })}
         <li className={ROW}>
-          <span className="grow">{freeAgentsWords}</span>
+          <span className="grow whitespace-nowrap">{freeAgentsWords}</span>
           <span className="text-soft">{window}</span>
         </li>
       </ul>

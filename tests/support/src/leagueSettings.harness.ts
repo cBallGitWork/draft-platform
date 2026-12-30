@@ -30,14 +30,20 @@ export const TEAMS_IN_ORDER: TeamInOrder[] = ["Saka Potatoes", "Kroos Control", 
  *  keeps them on their way (undefined). `teamOrder` is the draft order, TEAMS_IN_ORDER by default; `draftStarted` fixes it. */
 export type LeagueSettingsData = {
   /** The settings; the season always has PL_GAMEWEEKS gameweeks, and the presets are the first
-   *  rules' unless `presetNames` says. */
-  view?: Omit<SettingsView, "seasonGameweeks" | "presetNames">;
+   *  rules' unless `presetNames` says; a change counts for the draft at once in no part unless
+   *  `draftParts` says (#4450); the first rules are from CHANGES_FROM, so signings take a squad
+   *  change at once, unless `firstRulesFrom` says (#4646). */
+  view?: Omit<SettingsView, "seasonGameweeks" | "presetNames" | "draftParts" | "firstRulesFrom">;
   presetNames?: string[];
+  draftParts?: string[];
+  firstRulesFrom?: number;
   /** Every trade in review in the league: none unless a test says. */
   tradesInReview?: TradeInReview[];
   loading?: boolean;
   teamOrder?: TeamInOrder[];
   draftStarted?: boolean;
+  /** Every pick made, so the draft is over (and so started): not unless a test says. */
+  draftOver?: boolean;
   waivers?: WaiversView;
   /** Every team's pending claims, which a commissioner with no team sees: none by default. */
   claims?: PendingClaim[];
@@ -45,7 +51,7 @@ export type LeagueSettingsData = {
   claimsLoading?: boolean;
   /** The scoring start and the ticked gameweeks: none set and none ticked unless a test says. */
   scoringStart?: ScoringStartView;
-  /** The draft's start: no date, not started and no rounds (no squad size), with TEAMS_IN_ORDER's teams, unless a test says. */
+  /** The draft's start: no date, not started, not over and no rounds (no squad size), with TEAMS_IN_ORDER's teams, unless a test says. */
   draftStart?: Partial<DraftStart>;
   /** The league's gameweeks, for the Gameweeks widget: none unless a test says. */
   gameweeks?: LeagueGameweek[];
@@ -67,6 +73,7 @@ export function fakeLeagueSettings({
   loading = false,
   teamOrder = TEAMS_IN_ORDER,
   draftStarted = false,
+  draftOver = false,
   waivers = NO_WAIVERS,
   claims = [],
   claimsLoading = false,
@@ -74,14 +81,16 @@ export function fakeLeagueSettings({
   draftStart = {},
   gameweeks = [],
   presetNames = FIRST_RULES.presets.map(({ name }) => name),
+  draftParts = [],
+  firstRulesFrom = CHANGES_FROM,
   tradesInReview = [],
   runners = RUNNERS,
 }: LeagueSettingsData = {}) {
-  const draft = serverStore<DraftStart>({ startsAt: null, started: false, rounds: null, teams: TEAMS_IN_ORDER.length, ...draftStart });
+  const draft = serverStore<DraftStart>({ startsAt: null, started: false, over: false, rounds: null, teams: TEAMS_IN_ORDER.length, ...draftStart });
   return {
-    useSettings: vi.fn<LeagueSettingsSeam["useSettings"]>(() => (loading ? undefined : { ...view, seasonGameweeks: PL_GAMEWEEKS, presetNames })),
+    useSettings: vi.fn<LeagueSettingsSeam["useSettings"]>(() => (loading ? undefined : { ...view, seasonGameweeks: PL_GAMEWEEKS, presetNames, draftParts, firstRulesFrom })),
     save: vi.fn<LeagueSettingsSeam["save"]>(async () => CHANGES_FROM),
-    useTeamOrder: vi.fn<LeagueSettingsSeam["useTeamOrder"]>(() => ({ teams: teamOrder, started: draftStarted })),
+    useTeamOrder: vi.fn<LeagueSettingsSeam["useTeamOrder"]>(() => ({ teams: teamOrder, started: draftStarted || draftOver, over: draftOver })),
     saveTeamOrder: vi.fn<LeagueSettingsSeam["saveTeamOrder"]>(async () => null),
     drawTeamOrder: vi.fn<LeagueSettingsSeam["drawTeamOrder"]>(async () => null),
     markForCommissioner: vi.fn<LeagueSettingsSeam["markForCommissioner"]>(async () => null),

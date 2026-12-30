@@ -103,7 +103,7 @@ describe("running it passes on (#3613)", () => {
   const FIRST_TO_JOIN = MANAGERS[1];
   const runsIt = async () => (await leagueRow(t, leagueId))?.setUpBy;
   const handOn = async (from: string, email: string) => (await actingAs(t, from)).mutation(api.leagues.leagues.handOnSetUp, { leagueId, email });
-  const leaves = async (email: string) => (await actingAs(t, email)).mutation(api.leagues.teams.leave, { leagueId });
+  const leaves = async (email: string) => (await actingAs(t, email)).mutation(api.leagues.teamLeaving.leave, { leagueId });
   const letter = (email: string, replaced: string) => ({
     subject: `${displayNameOf(email)} runs the league now`, // one-home-ok: pins the exact words a manager reads
     body: `${displayNameOf(email)} takes over from ${displayNameOf(replaced)}, and runs the league until the draft starts.`, // one-home-ok: pins the exact words a manager reads
@@ -121,7 +121,7 @@ describe("running it passes on (#3613)", () => {
 
   test("S01.11, S01.12 the same once he is removed", async () => {
     const team = (await teamsIn(t, leagueId)).find(({ managerEmail }) => managerEmail === SET_UP_BY)!;
-    await (await actingAs(t, ADMIN)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: team._id });
+    await (await actingAs(t, ADMIN)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: team._id });
 
     await expectRefused(setMaxTeams(SET_UP_BY, TEST_LEAGUE_TEAMS + 1), refusals.notRunner);
     expect(await runsIt()).toBe(FIRST_TO_JOIN);

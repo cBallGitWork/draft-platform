@@ -11,8 +11,11 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { COMMISSIONER_PATH, COMMISSIONER_SETTINGS_PATH, DRAFT_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import { weeklySeason } from "../../../src/gameweeks/weeklySeason";
 import { GAMEWEEKS_SHOWN } from "../../../src/leagueSettings/SettingsWidgets";
+import { stateWords } from "../../../src/draft/words";
 import {
+  draftBegunWords,
   draftOrderLinkWords,
+  draftOverWords,
   draftRoomWords,
   draftWidgetTitle,
   editGameweeksWords,
@@ -22,6 +25,7 @@ import {
   noScoresWords,
   notUsedWords,
   presetsWidgetTitle,
+  reviewEndsAtWords,
   roundTwoWidgetTitle,
   scoringStartsWords,
   RULES_TITLE,
@@ -29,6 +33,9 @@ import {
   tradesLinkWords,
 } from "../../../src/leagueSettings/words";
 import { TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
+import type { DraftCloses } from "../../../convex/trades/draftCloses";
+import { reviewClosesWords } from "../../../src/shared/trade/words";
+import { whenWords } from "../../../src/shared/when/words";
 import { notSetWords } from "../../../src/shared/words";
 import { openedOn, openedSettings, openTab, RULES_PAGE } from "../../support/src/leagueSettingsScreen.harness";
 import { adminSeeing, commissioned, league, managerIn, openApp } from "../../support/src/shell.harness";
@@ -83,6 +90,17 @@ describe("The draft widget (#2503)", () => {
     expect(facts.getAllByRole("definition").map((value) => value.textContent)).toEqual([notSetWords, "15", "120", "8"]);
   });
 
+  it("S04.18: shows a running draft's start as Started (#4537)", async () => {
+    await openedOn("draft", { draftStart: { started: true, rounds: 15, teams: 8 } });
+    expect(within(widget(draftWidgetTitle)).getAllByRole("definition")[0].textContent).toBe(draftBegunWords);
+  });
+
+  it("S04.18: shows a finished draft's start as Over, the draft room's word (#4537)", async () => {
+    await openedOn("draft", { draftStart: { started: true, over: true, rounds: 15, teams: 8 } });
+    expect(within(widget(draftWidgetTitle)).getAllByRole("definition")[0].textContent).toBe(draftOverWords);
+    expect(draftOverWords).toBe(stateWords.over);
+  });
+
   it("S04.18: with no squad size limit, shows no rounds and no picks", async () => {
     await openedOn("draft", { draftStart: { rounds: null, teams: 8 } });
 
@@ -106,11 +124,12 @@ describe("The draft widget (#2503)", () => {
   });
 });
 
-const inReview = (offerId: string, opens: boolean) => ({
+const inReview = (offerId: string, opens: boolean, draft: DraftCloses = null) => ({
   offerId: offerId as Id<"tradeOffers">,
   fromTeamName: "Kroos Control",
   toTeamName: "Rovers XI",
   reviewEndsAt: Date.now() + HOUR_MS,
+  draft,
   opens,
 });
 
@@ -126,6 +145,22 @@ describe("the In review widget (#2504)", () => {
     expect(within(rows[0]).getByRole("link").getAttribute("href")).toBe(`${TRADES_PATH}?offer=offer-1`);
     expect(within(rows[1]).queryByRole("link")).toBeNull();
     expect(within(widget(inReviewWidgetTitle)).getByRole("link", { name: tradesLinkWords }).getAttribute("href")).toBe(TRADES_PATH);
+  });
+
+  it("S04.4: a pick trade ends at the draft's start when that comes first, and may with no date set (#4506)", async () => {
+    const shown = [inReview("offer-1", true), inReview("offer-2", true, { startsAt: null }), inReview("offer-3", true)];
+    const endsAt = shown[0].reviewEndsAt;
+    const startsAt = endsAt - HOUR_MS / 2;
+    shown[0].draft = { startsAt };
+    await openedOn("trades", { tradesInReview: shown });
+
+    const [dated, unset, players] = within(widget(inReviewWidgetTitle)).getAllByRole("listitem").map((row) => row.textContent ?? "");
+    const endsWords = reviewEndsAtWords(whenWords(endsAt));
+    expect(dated).toContain(reviewEndsAtWords(whenWords(startsAt)));
+    expect(dated).not.toContain(endsWords);
+    expect(unset).toContain(reviewEndsAtWords(reviewClosesWords(endsAt, { startsAt: null }).row));
+    expect(unset.endsWith(endsWords)).toBe(false);
+    expect(players.endsWith(endsWords)).toBe(true);
   });
 
   it("S08.30: with none in review, says so and still links to Trades", async () => {

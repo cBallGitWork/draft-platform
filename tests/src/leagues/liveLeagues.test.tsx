@@ -21,7 +21,7 @@ vi.mock("convex/react", async () =>
       "leagues/leagueDeletion:deleteLeague": deleteLeague,
       "leagues/leagueDeletion:undo": undo,
       "leagues/lastLeague:switchTo": switchTo,
-      "leagues/teams:leave": leave,
+      "leagues/teamLeaving:leave": leave,
     },
   }),
 );

@@ -34,6 +34,7 @@ const traded = ({ code, name, positions, club }: ListedPlayer): TradedPlayer => 
   code,
   name,
   position: positions[0],
+  gone: false,
   club: club.shortName === "MCI" ? { ...club, name: "Manchester City" } : club,
 });
 const squadOf = (teamName: string) => previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === teamName).map(traded);
@@ -92,6 +93,7 @@ const offer = (
   closes: CLOSES,
   reviewer: "commissioner",
   reviewEndsAt: null,
+  draft: null,
   warnings: [],
   ...rest,
 });
@@ -171,6 +173,7 @@ const toReview: TradeToReview[] = [
     picks: null,
     note: "Need a left-back.",
     reviewEndsAt: now + 15 * HOUR_MS,
+    draft: null,
     yours: "block",
   },
 ];
@@ -210,11 +213,17 @@ const teamNameOf = (teamId: Id<"teams">) => view.teams.find((each) => each.teamI
 
 /** The changes, kept for the visit as the server would make them (spec/08 Trades). */
 const changes: TradeChanges = {
-  offer: previewSaves(async (_leagueId, toTeamId, terms) => changed({ offers: [...view.offers, sent(teamNameOf(toTeamId), terms)] })),
+  offer: previewSaves(async (_leagueId, toTeamId, terms) => {
+    const made = sent(teamNameOf(toTeamId), terms);
+    changed({ offers: [...view.offers, made] });
+    return { offerId: made.offerId };
+  }),
   counter: previewSaves(async (_leagueId, offerId, terms) => {
     const { fromTeamName } = view.offers.find((each) => each.offerId === offerId)!;
     const answered = closing(offerId, "countered");
-    return changed({ ...answered, offers: [...answered.offers, sent(fromTeamName, terms)] });
+    const made = sent(fromTeamName, terms);
+    changed({ ...answered, offers: [...answered.offers, made] });
+    return { offerId: made.offerId };
   }),
   // Accepted, it goes to the commissioner, who has 24 hours to block it (spec/08).
   accept: previewSaves(async (_leagueId, offerId) =>
@@ -233,6 +242,20 @@ export const previewTrades: TradesSeam = {
     const { seasonPoints, form } = previewSeasonOf(code);
     return { code, seasonPoints, form };
   }),
+  useTickWarnings: (_, toTeamId, ticks) => (toTeamId === null ? undefined : previewTickWarnings(toTeamId, ticks)),
   useReviews: () => toReview,
   useTradeChanges: () => changes,
 };
+
+/** The preview's warnings for the ticks: only a squad pushed past the squad maximum, which the
+ *  server would warn of with the rest (tradeSquads.ts). */
+function previewTickWarnings(toTeamId: Id<"teams">, { gives, gets }: { gives: readonly number[]; gets: readonly number[] }) {
+  const side = (teamId: Id<"teams">, out: readonly number[], into: readonly number[]) => {
+    const team = view.teams.find((each) => each.teamId === teamId);
+    const players = (team?.players.length ?? 0) - out.length + into.length;
+    const maximum = view.squadMaximum;
+    const over = maximum !== null && players > maximum && players > (team?.players.length ?? 0);
+    return { teamId, teamName: team?.teamName ?? "", warnings: over ? [{ kind: "overMaximum" as const, players, maximum }] : [] };
+  };
+  return [side(view.myTeamId, gives, gets), side(toTeamId, gets, gives)];
+}

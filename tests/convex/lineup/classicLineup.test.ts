@@ -7,7 +7,7 @@ import { checkLeagueRules } from "../../../convex/rules/leagueRulesCheck";
 import { rulesWith } from "../../support/convex/leagueRules.harness";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { openLimits } from "../../support/convex/lineup.harness";
-import { FIRST, SECOND, THIRD, OTHER_STRIKER, LEFT_MIDFIELDER, STRIKER, fourFourTwo, plays } from "../../support/convex/autoSubs.harness";
+import { FIRST, SECOND, THIRD, KEEPER, LEFT_BACK, OTHER_STRIKER, LEFT_MIDFIELDER, STRIKER, fourFourTwo, plays } from "../../support/convex/autoSubs.harness";
 
 // Classic mode's lineup (spec/22, The lineup): no formation, cell or role, only each starter's line
 // inside the league's line limits, and an auto-sub that keeps them.
@@ -138,6 +138,51 @@ describe("a classic league's auto-subs", () => {
     const result = subbedIn({ lineup, mode }, []);
     expect(result.substitutions).toEqual([]);
     expect(result.unfilled).toEqual([STRIKER]);
+  });
+
+  describe("S05.5 a keeper is replaced only by a keeper and never comes on for an outfield player, even where GK's most is 2", () => {
+    const twoInGoal = { ...lineLimitsOf({}), GK: { minimum: 1, maximum: 2 } };
+    const keeperThenStriker = () => classic(["GK", "FWD"], [], twoInGoal);
+    const cameOn = (result: ReturnType<typeof subbedIn>) => result.substitutions.map(({ off, on }) => [off, on]);
+
+    test("S05.5 a striker who didn't play is covered by the striker behind the bench keeper", () => {
+      expect(cameOn(subbedIn(keeperThenStriker(), [STRIKER]))).toEqual([[STRIKER, SECOND]]);
+    });
+
+    test("S05.5 a striker who left the squad is covered by the striker behind the bench keeper", () => {
+      const { lineup, mode } = keeperThenStriker();
+      const held = { ...lineup, starters: lineup.starters.filter(({ playerCode }) => playerCode !== STRIKER) };
+      const vacated = lineup.starters.filter(({ playerCode }) => playerCode === STRIKER);
+      expect(cameOn(autoSubs(held, NO_POSITIONS, plays(held, []), { ...openLimits(), mode }, vacated))).toEqual([[STRIKER, SECOND]]);
+    });
+
+    test("S05.5 a striker who lost his line is covered by the striker behind the bench keeper", () => {
+      expect(cameOn(subbedIn(classic(["GK", "FWD"], [[STRIKER, null]], twoInGoal), []))).toEqual([[STRIKER, SECOND]]);
+    });
+
+    test("S05.5 a keeper who didn't play is still covered by the bench keeper, never the striker before him", () => {
+      expect(cameOn(subbedIn(keeperThenStriker(), [KEEPER]))).toEqual([[KEEPER, FIRST]]);
+      expect(cameOn(subbedIn(classic(["FWD", "GK"], [], twoInGoal), [KEEPER]))).toEqual([[KEEPER, SECOND]]);
+    });
+  });
+
+  test("S22.11 a defender who lost his line in a back three is covered by the bench defender behind a midfielder, never left at two", () => {
+    // 3-4-3: 2 to 4 DEF, 5 moved to FWD; then 2 loses his line.
+    const backThree: [number, Line | null][] = [[5, "FWD"], [LEFT_BACK, null]];
+    expect(subbedIn(classic(["CM", "DEF"], backThree), []).substitutions.map(({ off, on }) => [off, on])).toEqual([[LEFT_BACK, SECOND]]);
+  });
+
+  test("S22.12 a defender who lost his line in a back three, with a bench of only a midfielder, leaves his slot empty", () => {
+    const result = subbedIn(classic(["CM"], [[5, "FWD"], [LEFT_BACK, null]]), []);
+    expect(result.substitutions).toEqual([]);
+    expect(result.unfilled).toEqual([LEFT_BACK]);
+  });
+
+  test("S22.11 a man who lost his line in an eleven a rules change left outside the limits is still covered by a sub who makes it no worse", () => {
+    // A back four with DEF's most cut to 3 since: the midfielder comes on for the striker, the defender would add a fifth.
+    const backThreeAtMost = { ...lineLimitsOf({}), DEF: { minimum: 3, maximum: 3 } };
+    const result = subbedIn(classic(["DEF", "CM"], [[STRIKER, null]], backThreeAtMost), []);
+    expect(result.substitutions.map(({ off, on }) => [off, on])).toEqual([[STRIKER, SECOND]]);
   });
 
   test("S22.23 a bench player whose line the caller never gave throws, even with no sub needed: only null says he has none", () => {

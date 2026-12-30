@@ -5,6 +5,7 @@ import { teamColours } from "../shared/teamColours";
 import { signInReply } from "../signIn/signInReplies";
 import { competition } from "./footballData";
 import { joiningEvents } from "./joining";
+import { matchEvents } from "./matchStats";
 import { managerOfTeam, replaced } from "./people";
 import { squadEvents } from "./squads";
 
@@ -40,10 +41,6 @@ const unemailedDeletionFields = {
 
 // Leagues (#24, spec/13). People are known by their email, trimmed and lower-cased, so a
 // commissioner or manager can be named before they have an account; the admin is ADMIN_EMAIL.
-
-/** What the feed calls a match that counts as never played (spec/05 S05.6, S05.70). */
-export const feedCalled = v.union(v.literal("abandoned"), v.literal("awarded"));
-export type FeedCalled = Infer<typeof feedCalled>;
 
 /** A letter to the whole league, as league home pins it (spec/12). */
 export const pinnedLetter = v.object({ at: v.number(), from: v.string(), subject: v.string(), body: v.string() });
@@ -143,11 +140,17 @@ export const leagueEvent = v.union(
    *  before the scoring became the site's (#354) may name "scoring" too, with `categories`, the
    *  scoring categories whose rules changed, by full name, and `wholePointsOnly`, its new value
    *  when it was switched; both absent when they didn't change, and from events before #30.
-   *  `was` and `now` are leagueSettingsPart.ts's `settingsChanged` (#3798), absent before it. */
+   *  `was` and `now` are leagueSettingsPart.ts's `settingsChanged` (#3798), absent before it.
+   *  `forDraft` names those of `changed` that count for the league's draft at once, not from
+   *  `fromGameweek` (leagueSettingsPart.ts's `draftPartsAt`; #4450): absent when none do.
+   *  `signingsWait` says its squad rules, though this draft's at once, reach signings only from
+   *  `fromGameweek` (`signingsWaitFor`; #4646): absent when they reach them at once. */
   v.object({
     kind: v.literal("rulesChanged"),
     fromGameweek: v.number(),
     changed: v.array(v.string()),
+    forDraft: v.optional(v.array(v.string())),
+    signingsWait: v.optional(v.literal(true)),
     categories: v.optional(v.array(v.string())),
     wholePointsOnly: v.optional(v.boolean()),
     was: v.optional(settingsChangeShape),
@@ -194,28 +197,7 @@ export const leagueEvent = v.union(
     to: v.number(),
     reason: v.union(v.string(), v.null()),
   }),
-  /** The admin marked a Premier League match abandoned, or took the mark back (`abandoned` false;
-   *  #904, spec/05 S05.46, S05.47), or the feed marked it, `called` what it called it (S05.6, S05.70)
-   *  and `by` then the admin's, who didn't: `overridesRemoved` names each man whose override in it
-   *  the mark deleted in this league, none on taking it back. */
-  v.object({
-    kind: v.literal("matchAbandoned"),
-    fixtureCode: v.number(),
-    matchName: v.string(),
-    gameweek: v.number(),
-    abandoned: v.boolean(),
-    called: v.optional(feedCalled),
-    overridesRemoved: v.array(v.string()),
-  }),
-  /** The admin moved a played match to another gameweek, or cleared his move (spec/07 S07.9), which
-   *  changes points in this league: null for no gameweek. */
-  v.object({
-    kind: v.literal("matchMoved"),
-    fixtureCode: v.number(),
-    matchName: v.string(),
-    from: v.union(v.number(), v.null()),
-    to: v.union(v.number(), v.null()),
-  }),
+  ...matchEvents,
   /** A commissioner's fixture edit (spec/09, Fixture edits; #1208): `swapped` the two sides moved
    *  between two games in the gameweek, and `games` those two games after, each side by name and
    *  the league's average as null. */
@@ -294,9 +276,10 @@ export const leagueTables = {
     /** Absent while it waits for its vote. */
     decision: v.optional(v.union(v.literal("approved"), v.literal("refused"))),
     /** Its league vote, on an ask made since the vote: when it ends, its scheduled end, and who
-     *  voted each way, which nobody else reads before the result (S01.8). */
+     *  voted each way, which nobody else reads before the result (S01.8), and whom its letter went
+     *  to, so a later voter gets it once (#4353; absent on a vote started before it was kept). */
     vote: v.optional(
-      v.object({ endsAt: v.number(), scheduledId: v.id("_scheduled_functions"), for: v.array(v.string()), against: v.array(v.string()) }),
+      v.object({ endsAt: v.number(), scheduledId: v.id("_scheduled_functions"), for: v.array(v.string()), against: v.array(v.string()), asked: v.optional(v.array(v.string())) }),
     ),
   })
     .index("by_leagueId_and_decision", ["leagueId", "decision"])

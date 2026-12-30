@@ -1,9 +1,9 @@
 import { aNewTeamWords } from "../joining/joiningShared";
 import { andListWords } from "../shared/moments";
 import { autoTeamSwitchedWords } from "../lineup/autoTeamWords";
-import type { LeagueEvent } from "../schema";
+import type { LeagueEvent, StatEdit } from "../schema";
 import { overrideLetterWords } from "./overrideLetterWords";
-import { rulesChangedBody } from "../rules/rulesLetterWords";
+import { rulesChangedBody, rulesChangedSubject } from "../rules/rulesLetterWords";
 import { afterDropWords, claimedBody, letGoBody, pickedUpBody, wonBidWords } from "./waiverLetterWords";
 import { personMark } from "../shared/siteMark";
 import type { TellMoment } from "./letterMoments";
@@ -53,6 +53,8 @@ export const askDroppedLetter: Words = {
 };
 /** The subject of the letter naming `email` the league's commissioner, however the role came. */
 export const commissionerSubject = (email: string) => `${displayNameOf(email)} is the commissioner`;
+/** A letter's subject as Mail draws it in another league than `leagueName`, the one it came from (S16.21). */
+export const fromLeagueSubject = (leagueName: string, subject: string) => `${leagueName}: ${subject}`;
 const joinedSubject = ({ email, teamName }: { email: string; teamName: string }) => `${displayNameOf(email)} joined as manager of ${teamName}`;
 
 /** The letter reporting `event`, done by `who`, telling any time with `tell`, in the reader's zone. */
@@ -145,6 +147,9 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
     case "playerDrafted":
       // Mail doesn't report each pick (Craig, 4 Nov 2026, on #1091), so its event is filed with no letter.
       throw new Error(`A ${event.kind} event files no letter: Mail doesn't report draft picks`);
+    case "pickUndone":
+      // A manager's own undo tells no one, and the commissioner's sends its own letter (#1458).
+      throw new Error(`A ${event.kind} event files no letter: the commissioner's undo sends its own`);
     case "playerMoved":
       return {
         subject: `${event.playerName} moved to ${event.teamName}`,
@@ -173,7 +178,7 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
       throw new Error(`A ${event.kind} event files no letter: the trade letter says it`);
     case "rulesChanged":
       return {
-        subject: `The league's rules change from gameweek ${event.fromGameweek}`,
+        subject: rulesChangedSubject(event),
         body: rulesChangedBody(event, who),
       };
     case "pointsOverridden":
@@ -188,7 +193,27 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
       return abandonedWords(event, who);
     case "matchMoved":
       return movedWords(event, who);
+    case "matchStatsEdited":
+      return statsEditedWords(event, who);
   }
+}
+
+/** What the admin did to the match's stats, as a letter's subject and its opening say it (#4445). */
+const STAT_EDITS: Record<StatEdit, { subject: string; did: string }> = {
+  statSet: { subject: "a player's stats changed", did: "changed a player's stats in" },
+  statCleared: { subject: "a player's stats changed back", did: "put a player's stats back to the official figures in" },
+  goalMoved: { subject: "a goal changed scorer", did: "gave a goal to a different scorer in" },
+  ownGoalMade: { subject: "a goal is now an own goal", did: "changed a goal to an own goal in" },
+  goalGivenBack: { subject: "a goal went back to its scorer", did: "gave a goal back to its original scorer in" },
+  winningGoalTicked: { subject: "the winning goal changed", did: "changed the winning goal in" },
+  assistSettled: { subject: "an assist was settled", did: "settled who got the assist for a goal in" },
+};
+
+/** "The admin gave a goal to a different scorer in Arsenal v Hull, gameweek 6. Points change for
+ *  Saka and Havertz." (spec/15, The admin; #4445). */
+function statsEditedWords({ matchName, gameweek, edit, players }: Extract<LeagueEvent, { kind: "matchStatsEdited" }>, who: string): Words {
+  const { subject, did } = STAT_EDITS[edit];
+  return { subject: `${matchName}: ${subject}`, body: `${who} ${did} ${matchName}, gameweek ${gameweek}. Points change for ${andListWords(players)}.` };
 }
 
 /** "The admin marked Arsenal v Coventry, gameweek 6, abandoned. ...", or that it was abandoned or

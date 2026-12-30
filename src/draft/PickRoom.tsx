@@ -2,11 +2,12 @@ import { type ReactNode, useMemo, useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { cardOpensAt } from "../../convex/playerCard/cardPoints";
 import type { ListedPlayer } from "../scouting/seam";
+import { useKeptView } from "../shared/keptView";
 import { AutoPickPanel } from "./AutoPickPanel";
 import { pickInRoundOf } from "./board";
-import { pausedAtOf, type OnTheClock, type UndoWindow } from "./ClockLeft";
+import { pausedAtOf, type OnTheClock } from "./ClockLeft";
 import { DraftPlayers, type WhyNot } from "./DraftPlayers";
-import { PickPanel, type YourSquad, type YourTurn } from "./PickPanel";
+import { PickPanel, type YourSquad, type YourTurn, type YourUndo } from "./PickPanel";
 import { QueuePanel } from "./QueuePanel";
 import type { DraftBoard, DraftSeam, DraftState } from "./seam";
 import { slotWords } from "./words";
@@ -35,11 +36,13 @@ function yourTurn(draft: DraftState, board: DraftBoard, onTheClock: OnTheClock |
 }
 
 /** The 10 seconds the reader has to undo the last pick, made by him himself (#1458): until the
- *  next clock starts or, after the last pick, the draft ends; null for no such pick. */
-function yourUndo(draft: DraftState, board: DraftBoard): UndoWindow | null {
+ *  next clock starts or, after the last pick, the draft ends, with the man it takes back, the
+ *  board's last pick (#4521); null for no such pick. */
+function yourUndo(draft: DraftState, board: DraftBoard): YourUndo | null {
   if (board.yourTeamId === null || (draft.status !== "live" && draft.status !== "ending") || draft.ownPickBy !== board.yourTeamId) return null;
-  if (draft.status === "ending") return { until: draft.endsAt, pausedAt: draft.pausedAt };
-  return { until: draft.clock.startsAt, pausedAt: draft.clock.pausedAt };
+  const name = board.picks.at(-1)?.player?.name ?? null;
+  if (draft.status === "ending") return { until: draft.endsAt, pausedAt: draft.pausedAt, name };
+  return { until: draft.clock.startsAt, pausedAt: draft.clock.pausedAt, name };
 }
 
 /** How many players the reader's picks so far hold, of `player`'s main position and of his club too. */
@@ -80,7 +83,7 @@ export function PickRoom({
   board: DraftBoard;
   onTheClock: OnTheClock | null;
   /** The column's foot: the commissioner's panel, for whoever runs the league, given the selected
-   *  player, whom his Pick for takes, and how to let him go once picked. */
+   *  player, whom his Pick for takes, and what to do once he is picked: let him go and empty Find. */
   children?: (selected: ListedPlayer | null, unselect: () => void) => ReactNode;
 }) {
   const greyed = seam.useGreyedOut(leagueId);
@@ -89,8 +92,15 @@ export function PickRoom({
   const lists = seam.useLists(leagueId);
   const changes = seam.useDraftChanges();
   const listChanges = seam.useListChanges();
-  const [chosen, setSelected] = useState<ListedPlayer | null>(null);
+  // The man he had selected when he left for a player's card, when he comes Back (#4462): his row
+  // as it read then, so one drafted since says "On <team>" (`selectedNow`).
+  const { kept, keep } = useKeptView<ListedPlayer | null>("draftSelected");
+  const [chosen, setSelected] = useState<ListedPlayer | null>(kept ?? null);
+  keep(chosen);
   const selected = chosen === null ? null : selectedNow(chosen, draft, board);
+  // Each pick made here, his own or the commissioner's Pick for, empties Find, whose name has gone (#4526).
+  const [picksMade, setPicksMade] = useState(0);
+  const picked = () => setPicksMade((made) => made + 1);
   const whyNot: WhyNot = useMemo(() => new Map((greyed ?? []).map(({ code, reason }) => [code, reason])), [greyed]);
   const queue = useMemo(() => (lists?.queue ?? []).map(({ code }) => code), [lists]);
   const figureOf = useMemo(() => new Map((figures?.players ?? []).map((figure) => [figure.code, figure])), [figures]);
@@ -106,6 +116,7 @@ export function PickRoom({
         queue={queue}
         selected={selected}
         select={setSelected}
+        picksMade={picksMade}
       />
       <div className="flex min-w-0 grow basis-draft-widgets flex-col gap-2 lg:shrink-0 lg:grow-0">
         {selected !== null && (
@@ -125,6 +136,7 @@ export function PickRoom({
               lists={draft.status === "over" ? null : lists}
               listChanges={listChanges}
               close={() => setSelected(null)}
+              picked={picked}
             />
           </div>
         )}
@@ -134,7 +146,10 @@ export function PickRoom({
             <AutoPickPanel leagueId={leagueId} board={board} teams={draft.order.length} seam={seam} />
           </>
         )}
-        {children?.(selected, () => setSelected(null))}
+        {children?.(selected, () => {
+          setSelected(null);
+          picked();
+        })}
       </div>
     </div>
   );

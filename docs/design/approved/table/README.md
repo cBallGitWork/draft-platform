@@ -28,7 +28,8 @@ Route: `/table`, checked on `/table?preview=manager`.
   Fixtures groups a gameweek's games by competition.
 - The Form column stays on the table (the approved form chips, the last five, oldest first).
 - Fixture edits wait for the commissioner screens (spec/09, by August per spec/15).
-- A team row doesn't open a team panel. Position-change arrows are not wanted.
+- A team row doesn't open a team panel. Position-change arrows are not wanted. Since 29 Dec 2026 a
+  team's name opens that team's own page instead (spec/12 S12.68).
 - Until a league has a cup, the Cup tab is an empty bracket of outlined placeholders, with no made-up
   teams or scores. Since 27 Dec 2026 the built site hides the tab instead (see Placeholders; spec/12
   S12.64).
@@ -61,6 +62,9 @@ for splitting teams level on points. Their organisation, never their colours.
 - **Fixtures:** ◄ GW ► steps through the gameweeks the league plays. Each score opens its matchup,
   and is underlined only under the pointer or with focus. A gameweek not yet played shows "v". With
   a cup that gameweek, its games follow under their own head.
+- **A team's name,** in the table and in Fixtures: opens that team's page (spec/12 S12.68; Craig, 29
+  Dec 2026). League average opens nothing. While the commissioner can swap a gameweek's fixtures,
+  its names are the swap's buttons instead.
 - **The Cup's bracket:** each round heads its column with its gameweek. In each tie the winner is
   white and the loser grey, and screen readers hear "won" or "lost". A played tie opens its matchup.
 

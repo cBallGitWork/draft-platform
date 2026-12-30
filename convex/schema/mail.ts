@@ -46,6 +46,9 @@ export const letterFields = {
   /** On the day's letter for who joined and whose Away mode changed (S16.18): its UK day (`ukDayOf`)
    *  and all it tells so far, which that day's next news joins; absent on every other letter. */
   daily: v.optional(v.object({ day: v.number(), news: v.array(dailyNews) })),
+  /** On the copy to someone its news takes out of its league, such as a manager removed: it shows
+   *  in the Mail of whichever league they have picked (S16.21); absent on every other. */
+  takenOut: v.optional(v.literal(true)),
   /** When `to` opened it; absent while unread. */
   readAt: v.optional(v.number()),
 };
@@ -59,6 +62,8 @@ export const mailTables = {
     .index("by_to_and_leagueId_and_day", ["to", "leagueId", "daily.day"])
     // Someone's newest letter of one kind in a league, such as the colours one still waiting (S12.33).
     .index("by_to_and_leagueId_and_kind_and_at", ["to", "leagueId", "kind", "at"])
+    // Someone's letters saying they were taken out of a league (S16.21).
+    .index("by_to_and_takenOut_and_at", ["to", "takenOut", "at"])
     .index("by_leagueId", ["leagueId"])
     // A team's deadline letter for a gameweek (mail/deadlineLetter.ts, S16.15).
     .index("by_teamId_and_gameweek", ["deadline.teamId", "deadline.gameweek"]),

@@ -29,6 +29,13 @@ export const PREVIEW_CLASSIC_KEY = "classic";
  *  once, as the preview loads, as its limits are. */
 export const previewRules: LeagueRules = new URLSearchParams(globalThis.location?.search ?? "").has(PREVIEW_CLASSIC_KEY) ? { ...FIRST_RULES, classic: true } : FIRST_RULES;
 
+/** The address's search key that puts the preview's waivers in a gameweek's lock, between its
+ *  deadline and its last match, where Bids settle's words run longest (#4525): `?preview=manager&locked`. */
+export const PREVIEW_LOCKED_KEY = "locked";
+
+/** Whether the preview's waivers are in the lock. Read once, as the preview loads, as its limits are. */
+export const previewLocked = new URLSearchParams(globalThis.location?.search ?? "").has(PREVIEW_LOCKED_KEY);
+
 /** The Pro League's name at the limits: as long as a league's name may be. */
 export const limitsLeagueName = "Tim Hortons Premier Pro League";
 /** Its teams at the limits: as many as a league may hold, each name as long as a team's may be. */

@@ -6,6 +6,7 @@ import type { TradeRules } from "../../../convex/rules/leagueRulesShape";
 import { offerRefusals } from "../../../convex/trades/tradeOffers";
 import { pickTradeRefusals } from "../../../convex/trades/tradePicks";
 import { REVIEW_MS } from "../../../convex/trades/tradeLimits";
+import { HOUR_MS } from "../../../convex/shared/time";
 import { ARSENAL, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
 import { COMMISSIONER, eventsIn, lettersTo, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
@@ -242,5 +243,53 @@ describe("closing pick offers", () => {
     vi.setSystemTime(Date.now() + REVIEW_MS);
     await t.mutation(internal.trades.tradeReview.finish, { offerId: inReview.offerId });
     expect(await onTheClock()).toEqual({ pick: 1, teamId: ann });
+  });
+
+  test("the letters and the Trades screen name the draft's start when it comes before the deadline and the review's end (S04.4)", async () => {
+    await tradesAre({ review: "veto", deadline: null });
+    const startsAt = Date.now() + HOUR_MS;
+    await (await as(COMMISSIONER)).mutation(api.draft.draftStart.setStart, { leagueId, startsAt });
+    const open = await offerPicks(ANN, bob, pickOf(ann, 1), pickOf(bob, 1));
+    const inReview = await offerPicks(CAT, ann, pickOf(cat, 2), pickOf(ann, 2));
+    await accept(ANN, inReview.offerId);
+
+    const { offers: shown } = await tradesOf(await as(ANN), leagueId);
+    expect(shown.find(({ offerId }) => offerId === open.offerId)?.closes).toEqual({ draftStartsAt: startsAt });
+    expect(shown.find(({ offerId }) => offerId === inReview.offerId)?.draft).toEqual({ startsAt });
+    const bodies = (await lettersTo(t, ANN)).map(({ body }) => body);
+    expect(bodies).toContainEqual(expect.stringContaining("If nobody answers, it closes when the draft starts on ")); // one-home-ok: pins the exact words a manager reads
+    expect(bodies).toContainEqual(expect.stringMatching(/If nobody stops it, the picks move then\. But the draft starts first, on .+\. That closes the trade without the picks moving\./));
+    expect(bodies.some((body) => body.includes("the players move"))).toBe(false); // one-home-ok: pins the exact words a manager reads
+  });
+
+  test("S04.4: the reviewer's To review and League settings' In review carry the pick trade's draft, as its managers' own read does (#4506)", async () => {
+    await tradesAre({ review: "veto", deadline: null });
+    const startsAt = Date.now() + HOUR_MS;
+    await (await as(COMMISSIONER)).mutation(api.draft.draftStart.setStart, { leagueId, startsAt });
+    const inReview = await offerPicks(CAT, ann, pickOf(cat, 2), pickOf(ann, 2));
+    await accept(ANN, inReview.offerId);
+
+    const commissioner = await as(COMMISSIONER);
+    expect(await commissioner.query(api.trades.reviewScreen.toReview, { leagueId })).toEqual([expect.objectContaining({ offerId: inReview.offerId, draft: { startsAt } })]);
+    expect(await commissioner.query(api.trades.reviewScreen.inLeague, { leagueId })).toEqual([expect.objectContaining({ offerId: inReview.offerId, draft: { startsAt } })]);
+  });
+
+  test("S04.4: with no date set, To review and In review carry a draft with none set (#4506)", async () => {
+    await tradesAre({ review: "veto", deadline: null });
+    const inReview = await offerPicks(ANN, bob, pickOf(ann, 1), pickOf(bob, 1));
+    await accept(BOB, inReview.offerId);
+
+    const commissioner = await as(COMMISSIONER);
+    expect((await commissioner.query(api.trades.reviewScreen.toReview, { leagueId }))[0].draft).toEqual({ startsAt: null });
+    expect((await commissioner.query(api.trades.reviewScreen.inLeague, { leagueId }))[0].draft).toEqual({ startsAt: null });
+  });
+
+  test("with no date set, the review letters say the draft's start closes it if that comes first (S04.4)", async () => {
+    await tradesAre({ review: "veto", deadline: null });
+    const inReview = await offerPicks(ANN, bob, pickOf(ann, 1), pickOf(bob, 1));
+    await accept(BOB, inReview.offerId);
+    const bodies = (await lettersTo(t, BOB)).map(({ body }) => body);
+    expect(bodies).toContainEqual(expect.stringContaining("If the draft starts first, that closes the trade without the picks moving.")); // one-home-ok: pins the exact words a manager reads
+    expect((await tradesOf(await as(BOB), leagueId)).offers[0].draft).toEqual({ startsAt: null });
   });
 });

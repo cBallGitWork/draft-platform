@@ -24,6 +24,19 @@ export function dubiousGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<
   );
 }
 
+/** The most hand-set figures one match holds: a handful of stats for each of its eighty men, with
+ *  room. More throws, never a silent cut. */
+const HAND_SET_MOST = 400;
+
+/** Every figure the admin set by hand in the match (stats/handSetStats.ts lays them over its reads). */
+export function handSetOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchStatEdits">[]> {
+  return takeAllOrThrow(
+    ctx.db.query("matchStatEdits").withIndex("by_fixtureCode_and_playerCode_and_stat", (q) => q.eq("fixtureCode", fixtureCode)),
+    HAND_SET_MOST,
+    `Match ${fixtureCode} holds more than ${HAND_SET_MOST} hand-set figures, so some would be written over`,
+  );
+}
+
 /** The abandoned mark on the match, the admin's or the feed's, or null with none (#904; match/abandonedMatches.ts). */
 export function abandonedOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"abandonedMatches"> | null> {
   return ctx.db
@@ -41,6 +54,20 @@ export function statusOf(ctx: QueryCtx, fixtureCode: number) {
     .query("matchStatsStatus")
     .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
     .unique();
+}
+
+/** The match's live tick's compact row (livePrints.ts), or null while it has none: before its first
+ *  live write, and from full time on. */
+export function livePrintsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"liveMatchPrints"> | null> {
+  return ctx.db
+    .query("liveMatchPrints")
+    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .unique();
+}
+
+/** Whether the match's records are live ones no season row counts yet: full time counts them. */
+export async function countedNowhere(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
+  return (await livePrintsOf(ctx, fixtureCode)) !== null;
 }
 
 /** Whether the match's stats are locked: final, no read changes them. */

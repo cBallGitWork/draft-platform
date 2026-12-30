@@ -31,6 +31,7 @@ import {
   queueListLabel,
   shortlistAddedWords,
   takeControlBackWords,
+  takenWords,
   takeOffLabel,
   turnOnAutoPickWords,
 } from "../../../src/draft/words";
@@ -81,6 +82,24 @@ describe("the queue", () => {
     expect(rows[1].textContent).toBe(`⠿2WMitomaARS${goneWords}✕`);
     expect(rows[1].className).toContain("text-muted");
     expect(rows[0].className).not.toContain("text-muted");
+  });
+
+  it("S04.25: keeps a drafted player in his place, greyed out and naming his team, and counts only the men still free (#4448)", async () => {
+    openDraft({ lists: { ...LISTS, queue: [{ ...FERNANDES, ownerTeamName: "Team 1" }, MITOMA, KUDUS] } });
+    const panel = await queuePanel();
+    expect(within(panel).getByText(queueAside(2))).toBeTruthy();
+    const rows = await queueRows();
+    expect(rows[0].textContent).toBe(`⠿1WB. FernandesARS${takenWords("Team 1")}✕`);
+    expect(rows[0].className).toContain("text-muted");
+    expect(within(rows[0]).getByText("B. Fernandes").className).not.toContain("font-semibold");
+    expect(rows[1].className).not.toContain("text-muted");
+    expect(within(rows[1]).getByText("Mitoma").className).toContain("font-semibold");
+  });
+
+  it("S04.25: names the team that drafted a player on the do-not-draft list (#4448)", async () => {
+    openDraft({ lists: { ...LISTS, doNotDraft: [{ ...RODON, ownerTeamName: "Team 3" }] } });
+    const list = within(await queuePanel()).getByRole("list", { name: doNotDraftListLabel });
+    expect(within(list).getByText(takenWords("Team 3"))).toBeTruthy();
   });
 
   it("says when it is empty", async () => {

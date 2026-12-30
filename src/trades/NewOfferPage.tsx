@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { TRADES_PATH } from "../frame/menu";
 import { useChange } from "../shared/useChange";
 import { NoTeam } from "../ui/NoTeam";
 import {
@@ -15,8 +14,9 @@ import {
   PanelNote,
   Problem,
 } from "../ui/Panel";
-import { NoteBox, PartnerPicker } from "./OfferControls";
-import { Fact, OfferSide } from "../ui/OfferParts";
+import { NoteBox, noteFits, PartnerPicker } from "./OfferControls";
+import { sentOfferLink } from "./paths";
+import { OfferSide } from "../ui/OfferParts";
 import {
   askedOf,
   counterOf,
@@ -33,6 +33,7 @@ import { shutTo } from "../../convex/trades/tradeShutWords";
 import { PicksTable } from "./PicksTable";
 import type { ScreenTeam, TradeChanges, TradesSeam, TradesView } from "./seam";
 import { SquadTable } from "./SquadTable";
+import { SquadsAfter } from "./SquadsAfter";
 import {
   clearWords,
   pickEachWords,
@@ -40,7 +41,6 @@ import {
   sendCounterWords,
   sendOfferWords,
   shutWords,
-  squadAfterWords,
   squadCountWords,
   theirSquadWords,
   tickToOfferWords,
@@ -131,7 +131,7 @@ function NewOffer({
   /** Where the half-made offer is kept while the manager is on another page (#4178). */
   keptAs: string;
 }) {
-  const { kept, keep, drop } = useKeptOffer(keptAs);
+  const { kept, keep, drop } = useKeptOffer(keptAs, start !== null);
   // A counter stays one once its offer closes on screen, so the server refuses it rather than it
   // going as a new offer (#1437), and once it closes while the manager is on another page (#4303).
   const [counter] = useState(kept !== undefined ? kept.counter : counterNow);
@@ -162,15 +162,17 @@ function NewOffer({
   const send = async () => {
     if (partner === null) return;
     const terms = { ...ticks.terms, note: note.trim() === "" ? null : note };
-    const sent = await change.run(() =>
-      counter === null
-        ? changes.offer(leagueId, partner.teamId, terms)
-        : changes.counter(leagueId, counter.offerId, terms),
+    // Trades opens on the offer just sent, whatever else is open (#4515).
+    await change.run(
+      () =>
+        counter === null
+          ? changes.offer(leagueId, partner.teamId, terms)
+          : changes.counter(leagueId, counter.offerId, terms),
+      ({ offerId }) => {
+        drop();
+        void navigate(sentOfferLink(offerId));
+      },
     );
-    if (sent) {
-      drop();
-      void navigate({ to: TRADES_PATH });
-    }
   };
 
   const picked = (team: ScreenTeam | null, codes: readonly number[]) =>
@@ -183,7 +185,7 @@ function NewOffer({
     ? picksOnly ? pickEachWords : tickToOfferWords
     : !ticked && partner !== null && ticks.onePickOnly ? pickEachWords : null;
   const canSend =
-    ticked && partner !== null && !shutTo(view.shut, ticks.terms.picks !== undefined) && !mine.onAutoTeam;
+    ticked && partner !== null && !shutTo(view.shut, ticks.terms.picks !== undefined) && !mine.onAutoTeam && noteFits(note);
   return (
     <PageSection title={TRADES_TITLE} className={PAGE_STACK}>
       {view.shut !== null && <Notice>{shutWords[view.shut]}</Notice>}
@@ -254,22 +256,16 @@ function NewOffer({
             pick={pickNamed(mine, ticks.givePick)}
           />
           <NoteBox note={note} setNote={setNote} />
-          <dl className="grid grid-cols-facts">
-            <Fact label={yourSquadWords}>
-              {squadAfterWords(
-                mine.players.length - gives.length + gets.length,
-                view.squadMaximum,
-              )}
-            </Fact>
-            {partner !== null && (
-              <Fact label={theirSquadWords}>
-                {squadAfterWords(
-                  partner.players.length - gets.length + gives.length,
-                  view.squadMaximum,
-                )}
-              </Fact>
-            )}
-          </dl>
+          <SquadsAfter
+            leagueId={leagueId}
+            seam={seam}
+            mine={mine}
+            partner={partner}
+            squadMaximum={view.squadMaximum}
+            gives={gives}
+            gets={gets}
+            picksTicked={givePick !== null || getPick !== null}
+          />
           <div className={PANEL_BODY}>
             <Problem problem={change.problem} />
             {tickLine !== null && <p className="text-muted">{tickLine}</p>}

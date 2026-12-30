@@ -2,7 +2,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AREAS } from "../../convex/lineup/pitch";
-import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
+import { draftShareOf, type LeagueSettings } from "../../convex/rules/leagueSettingsPart";
 import { LINE_NAMES } from "../../convex/shared/lineNames";
 import { COMMISSIONER_PATH } from "../frame/menu";
 import { BackToLeagues } from "../leagues/LeagueLinks";
@@ -159,14 +159,26 @@ function Editor({
   const rulesEdits = useRulesEdits(view, (settings, revision) => seam.save(league.leagueId, settings, revision), blankRefusal);
   const { draft, edit } = rulesEdits;
   const start = useDraftStartEdit(league.leagueId, seam);
-  const edits = withDraftStart(rulesEdits, start);
+  // What of the edits, the start date's among them, counts for the league's draft at once, and of
+  // the last save (#4450).
+  const forDraft = draftShareOf(view.part, draft, !start.unchanged, view.draftParts, { fromGameweek: rulesEdits.changesFrom, firstFrom: view.firstRulesFrom });
+  const [savedForDraft, setSavedForDraft] = useState(forDraft);
+  const edits = withDraftStart(rulesEdits, start, () => setSavedForDraft(forDraft));
   const leagueDraft = useLeagueDraft();
   // Read-only, every setting shows with nothing to edit, its controls muted (S03.12; Craig, 10 Dec
   // 2026, on #3149).
   // The League tab saves through its own changes, and lays out its own two columns (LeaguePanel.tsx);
   // its draft is held here too, so it is kept as the tabs switch (#4168).
   if (tab === "league") return <LeagueTab league={league} seam={seam} draft={leagueDraft} foot={foot} />;
-  const bar = editable && <SaveBar draft={edits} notSaved savedWords={savedWords} savedNote={start.saved && edits.unchanged ? draftStartSavedWords : null} />;
+  const bar = editable && (
+    <SaveBar
+      draft={edits}
+      notSaved
+      forDraft={forDraft}
+      savedWords={(gameweek) => savedWords(gameweek, savedForDraft)}
+      savedNote={start.saved && edits.unchanged ? draftStartSavedWords : null}
+    />
+  );
   return (
     <div ref={rulesEdits.area} className="grid items-start gap-2 lg:grid-cols-table">
       <fieldset disabled={!editable} className={`${PAGE_STACK} min-w-0 ${editable ? "" : "read-only-controls"}`}>
@@ -194,8 +206,9 @@ function Editor({
 /** The bar's edits: the settings and the draft's start date, saved together (Craig, 11 Nov 2026, on
  *  #1476). The date goes first, as its own change, not a rules row: a refused date, said beside its
  *  box, stops the save; a refused settings save, said in the bar, leaves the date saved. A date
- *  saved alone is said in the bar, not an earlier settings save's gameweek (#1780). */
-function withDraftStart(rulesEdits: RulesEdits<LeagueSettings>, start: DraftStartEdit): RulesEdits<LeagueSettings> {
+ *  saved alone is said in the bar, not an earlier settings save's gameweek (#1780). `saving` is
+ *  told as the settings' save starts. */
+function withDraftStart(rulesEdits: RulesEdits<LeagueSettings>, start: DraftStartEdit, saving: () => void): RulesEdits<LeagueSettings> {
   return {
     ...rulesEdits,
     unchanged: rulesEdits.unchanged && start.unchanged,
@@ -208,6 +221,7 @@ function withDraftStart(rulesEdits: RulesEdits<LeagueSettings>, start: DraftStar
     async saveDraft() {
       if (!start.unchanged && !(await start.save())) return;
       if (rulesEdits.unchanged) return;
+      saving();
       await rulesEdits.saveDraft();
       start.forgetSaved();
     },

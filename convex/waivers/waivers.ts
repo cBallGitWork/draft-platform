@@ -16,6 +16,7 @@ import { claimedName, claimsOf } from "./claimRows";
 import { unownedOnWaivers, waiverRowOf } from "./onWaivers";
 import type { RunAhead } from "./runsAhead";
 import { waiversOpenFor } from "./waiverLock";
+import { dropLockedWords } from "./waiverLockWords";
 import { waiverOrderRow } from "./orderSwitch";
 import { dropAndTell } from "./waiverPlayers";
 
@@ -32,7 +33,7 @@ import { dropAndTell } from "./waiverPlayers";
 export const dropRefusals = {
   /** spec/08 (Craig, 8 Nov 2026, #1326): nothing moves before the draft is over, nor while it is live. */
   notDrafted: "Free agency and waivers open once the league's draft is over.",
-  locked: "Players can't be dropped from the deadline until the gameweek's last match is over.",
+  locked: dropLockedWords,
   notYours: (name: string) => `${name} isn't in your squad.`,
   /** spec/08 (Craig, 6 Nov 2026, on #383): a player in a trade under review is held. */
   held: (name: string) => `${name} is in a trade under review, so he can't be dropped until it finishes.`,
@@ -91,8 +92,10 @@ const cardAction = v.union(
   /** Nothing to do: he is on another team or, on none, has left the Premier League, or the caller
    *  runs no team in the league. */
   v.object({ kind: v.literal("none") }),
-  /** He is in the caller's squad. */
-  v.object({ kind: v.literal("drop") }),
+  /** He is in the caller's squad: when he was picked up as a free agent, if he was (`pickedUpAt`, the
+   *  churn rule's), and whether he has left the Premier League, so the browser can say where a drop
+   *  would send him at its minute (runsAhead.ts `dropGoesAt`, #4516). */
+  v.object({ kind: v.literal("drop"), pickedUpAt: v.union(v.number(), v.null()), gone: v.boolean() }),
   /** On waivers, from when a run may take him. The run that can first take him moves with the
    *  clock, which this query doesn't take, so the browser works it out at its minute from
    *  waiverClock.ts's `clockOf` and adds it (`CardAction`, #2008), with that run's bid order.
@@ -116,10 +119,17 @@ export type HeldCardAction = Infer<typeof cardAction>;
 /** The card's action as the screens show it: on waivers, `firstRun` is the run that can first take
  *  him, still to come, and the gameweek whose lock it may fall in (runsAhead.ts `firstRunTaking`),
  *  or null with no run times set; `closed`, whether bids on him have closed until it is made (`bidsClosedAt`); `order`, the bid order that run settles by (`orderAt`); `wonBid`, whether a bid the caller's team won still holds it at
- *  the back of the order. */
+ *  the back of the order. `shut`, on a drop, claim or pickup, whether it is the waiver lock, from the
+ *  deadline until the gameweek's last match is over (spec/08), so none can be made; left out, it isn't. */
 export type CardAction =
-  | Exclude<HeldCardAction, { kind: "claim" }>
-  | (Omit<Extract<HeldCardAction, { kind: "claim" }>, "claimableFrom" | "won"> & { firstRun: RunAhead | null; closed: boolean; order: WaiverOrderType; wonBid: boolean });
+  | Extract<HeldCardAction, { kind: "none" | "held" }>
+  | ({ kind: "drop"; goes: DropGoes } & Shut)
+  | (Extract<HeldCardAction, { kind: "pickUp" }> & Shut)
+  | (Omit<Extract<HeldCardAction, { kind: "claim" }>, "claimableFrom" | "won"> & Shut & { firstRun: RunAhead | null; closed: boolean; order: WaiverOrderType; wonBid: boolean });
+type Shut = { shut?: boolean };
+/** Where a drop sends him: onto waivers, straight back to the free agents, or to nobody, as he has
+ *  left the Premier League (runsAhead.ts `dropGoesAt`). */
+export type DropGoes = "waivers" | "freeAgent" | "gone";
 
 /** What the player card offers the caller on this player (spec/12, the player card's actions;
  *  spec/08): drop him from his own squad, claim him off waivers or pick him up as a free agent,
@@ -133,7 +143,7 @@ export const cardActionOn = query({
     const player = await playerByCode(ctx, playerCode);
     if (!team || player === null) return { kind: "none" };
     const place = await placeOf(ctx, leagueId, playerCode);
-    if (place !== null) return { kind: place.teamId === team._id ? "drop" : "none" };
+    if (place !== null) return place.teamId === team._id ? { kind: "drop", pickedUpAt: place.pickedUpAt ?? null, gone: hasLeft(player) } : { kind: "none" };
     // One who has left the Premier League is no free agent, and a bid on him is refused even while he
     // is still on waivers: nothing to do (#1469, S15.3).
     if (hasLeft(player)) return { kind: "none" };

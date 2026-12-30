@@ -96,6 +96,11 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   "or find a legal formatin with 2 defenders"; then, 1 Nov 2026, on which shapes: "just the first
   that works from our preset list"; #866). Only if none fits does a slot stay empty: it
   scores nothing, and never makes the lineup illegal or switches the auto team on. `S05.49`
+- A slot the manager saves empty because nobody left could play it follows the same rule: it scores
+  nothing, never makes the lineup illegal and never switches the auto team on, at the deadline or on
+  Tactics, until a man on the bench can play there; from then on it counts as any other empty slot
+  (Craig, 29 Dec 2026, on #4266: "Yes, build them all", to letting the lineup stand and keeping the
+  auto team off until someone on the bench can play there). `S05.94`
 - A player with no position can't be started, in any league, and auto-subs never bring him on: "A
   player can't be available for selection by anyone until he has a position" (Craig, 2 Dec 2026,
   #2801). Already in a squad, "he stays in the squad, on the bench. He can't be started, auto-subs
@@ -144,6 +149,10 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
 - After Best XI, a line under the toolbar lists who came in and who dropped out until the next move,
   "In: Saka, Rice. Out: Bogle, Palmer.", or says nobody did (Craig, 24 Dec 2026: "Yes, build and
   ship"). `S05.77`
+- Best XI pressed again straight after Best XI, when nothing changes, leaves that line as it was,
+  still saying who came in and who dropped out (Craig, 29 Dec 2026: "Yes file all", to "the second
+  press wipes the line saying who came in and who went out, and just says 'No changes'. I'd keep the
+  line up."). `S05.96`
 - After a change of formation, the same line says who came in and who dropped out, in Best XI's
   words, beside anything it says about instructions: a 4-2-3-1 that benches Gross says "Out:
   Gross." (Craig, 24 Dec 2026, on #3799: "file them"). `S05.80`
@@ -551,26 +560,35 @@ From Craig, 1 Nov 2026.
   (Craig, 24 Dec 2026: "Yes, build it"). In a classic league he goes in whenever the eleven still
   makes a valid formation, whatever line he plays: playing 4-4-2, drop a defender for a striker and
   it becomes 3-4-3 with the striker in. If he can't go in, he goes to the end of the bench and the
-  first sub comes in, picked as auto-subs pick; if no sub can come in legally, the slot stays empty
+  first sub comes in, picked as auto-subs pick but a fit man before an injured one (`S05.95`); if no
+  sub can come in legally, the slot stays empty
   (Craig, 24 Dec 2026, on #3710: "id imagine its easier to just replace him in the line up if it
   makes a valid formation", "and if not, just use the first ordered sub"; "Yes, build it", "with
   the first sub coming in for normal leagues too"). `S05.76`
 - A starter traded away is handled the same way: the man who came in takes his slot if he fits it
   (in a classic league, if the eleven still makes a valid formation); if not, he goes to the end of
-  the bench and the first sub comes in; if no sub fits, the slot stays empty. A saved line-up never
+  the bench and the first sub comes in, a fit man before an injured one (`S05.95`); if no sub fits,
+  the slot stays empty. A saved line-up never
   names a player the team no longer holds, and a gameweek already begun keeps the eleven it locked
   (Craig, 24 Dec 2026, on #3518: "The same as signings", "Yes, build them"). `S05.78`
 - A starter dropped with nobody signed for him hands his slot to the first sub at once, picked as
-  auto-subs pick; if no sub can come in legally, the slot stays empty. Drop Gordon from your eleven
+  auto-subs pick but a fit man before an injured one (`S05.95`); if no sub can come in legally, the
+  slot stays empty. Drop Gordon from your eleven
   and your first sub who fits is in it before you leave the page. Dropping a man on the bench
   changes nothing in the eleven, and a gameweek already begun keeps the eleven it locked (Craig,
   24 Dec 2026, on #3784: "just get a sub to take his spot"). `S05.79`
 - A starter the commissioner releases, or moves to another team, is handled as a drop: the first
-  sub comes in at once, picked as auto-subs pick; if no sub fits, the slot stays empty. A man on the
-  bench leaving changes nothing in the eleven, and a gameweek already begun keeps the eleven it
-  locked. The same in a classic league, by its own rule for a valid eleven (Craig, 29 Dec 2026, on
+  sub comes in at once, picked as auto-subs pick but a fit man before an injured one (`S05.95`); if
+  no sub fits, the slot stays empty. The team's manager is told who came in (`S16.22`), or that
+  nobody did (`S16.23`). A man on the bench leaving changes nothing in the eleven, and a gameweek
+  already begun keeps the eleven it locked. The same in a classic league, by its own rule for a
+  valid eleven (Craig, 29 Dec 2026, on
   #4294: "Yes" to "The commissioner releases one of your starters. Does your first sub come in, as
   he does after a trade?"). `S05.92`
+- When a starter leaves a team and a sub comes in for him, an injured sub, one with the red cross
+  (`S05.59`), is passed over for a fit one who can play the slot. The injured one comes in only if no fit
+  sub can play it (Craig, 29 Dec 2026: "Yes, build them", to "When a starter leaves your team, should
+  an injured sub be passed over for a fit one?"). `S05.95`
 
 ## Auto-subs
 

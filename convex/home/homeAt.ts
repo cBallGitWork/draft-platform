@@ -7,6 +7,7 @@ import { LIVE_WINDOW_MS } from "../football/feed/dueMatches";
 import { groupedBy } from "../shared/groupedBy";
 import { DAY_MS, HOUR_MS } from "../shared/time";
 import type { HeldLeagueHome, LeagueHome } from "./leagueHome";
+import { londonDay } from "../shared/moments";
 import { matchdayAt } from "./matchday";
 import type { FlaggedStarter, HeldYourGameweek, YourGameweek } from "./yourGameweek";
 
@@ -47,6 +48,11 @@ export type HomeClock = {
  *  than that would leave its first day's lines out, while staying open. */
 export const NEAR_BEFORE_MS = DAY_MS + LIVE_WINDOW_MS;
 
+/** How far past a minute the UK day it is in may run: a clocks-back day is 25 hours. `clockOf` sends
+ *  the matches this far past its `beforeMs`, so a late kickoff is there to hold its day open from
+ *  the early one (#4436). */
+export const SAME_DAY_AFTER_MS = DAY_MS + HOUR_MS;
+
 /** The hour `clockOf` is asked for at `now`: the start of the hour it is in. */
 export const clockHourOf = (now: number): number => now - (now % HOUR_MS);
 
@@ -60,10 +66,13 @@ export function clockAt({ gameweeks, margins, matches }: HeldClock, now: number)
 }
 
 /** The matchday open at `now`, or null while none is. Judged on the matches kicking off near `now`,
- *  not this gameweek's: a gameweek's first matchday opens hours before its first kickoff, while its
- *  deadline, and so the head-to-heads shown, may still be to come. */
+ *  and every other on a UK day one of them is on, not this gameweek's: a gameweek's first matchday
+ *  opens hours before its first kickoff, while its deadline, and so the head-to-heads shown, may
+ *  still be to come; and a day is one window however far apart its matches (#387, #4436). */
 function matchdayOpen(matches: HeldClock["matches"], margins: HeldClock["margins"], now: number): HomeClock["matchday"] {
-  const near = matches.filter(({ kickoff }) => kickoff > now - NEAR_BEFORE_MS - margins.afterMs && kickoff <= now + margins.beforeMs);
+  const isNear = ({ kickoff }: { kickoff: number }) => kickoff > now - NEAR_BEFORE_MS - margins.afterMs && kickoff <= now + margins.beforeMs;
+  const nearDays = new Set(matches.filter(isNear).map(({ kickoff }) => londonDay(kickoff)));
+  const near = matches.filter(({ kickoff }) => nearDays.has(londonDay(kickoff)));
   const byGameweek = groupedBy(near, ({ gameweek }) => gameweek);
   for (const [gameweek, fixtures] of [...byGameweek].toSorted(([one], [other]) => one - other)) {
     const open = matchdayAt(fixtures, margins, now);
@@ -78,13 +87,29 @@ export type HeldMatchday = { gameweek: number; commentary: HeldHomeCommentary } 
 /** League home at `now`, from `ofLeague`'s read and the open matchday's, its lineup's flagged
  *  starters those not yet kicked off (`flaggedStartersAt`). */
 export function leagueHomeAt(held: HeldLeagueHome, matchday: HeldMatchday, now: number): LeagueHome {
-  const { recap, yours, ...home } = held;
+  const { recap, yours, nextDeadlines, ...home } = held;
   return {
     ...home,
+    nextDeadline: nextDeadlineAt(nextDeadlines, home.stage, now),
     yours: yours === null ? null : yoursAt(yours, held.deadline, now),
     matchday: matchday === null ? null : { gameweek: matchday.gameweek, commentary: commentaryAt(matchday.commentary, now) },
     recap: recap === null ? null : recapAt(recap, now),
   };
+}
+
+/** The strip's next deadline at `now`, from `ofLeague`'s: one before the gameweek shown still to come,
+ *  as before the league's first has begun (#4504); else the first after it still to come, ticked or
+ *  not (S12.22, S13.16, #4427), or the next played once all have passed. */
+function nextDeadlineAt(deadlines: HeldLeagueHome["nextDeadlines"], stage: HeldLeagueHome["stage"], now: number): LeagueHome["nextDeadline"] {
+  const shown = stage.kind === "season" ? stage.gameweek : null;
+  const isEarlier = ({ gameweek }: { gameweek: number }) => shown !== null && gameweek < shown;
+  const later = deadlines.filter((each) => !isEarlier(each));
+  return (
+    deadlines.find((each) => isEarlier(each) && each.deadline !== null && !isLocked(each.deadline, now)) ??
+    nextByDeadlines(later, ({ deadline }) => deadline, now) ??
+    later.at(-1) ??
+    null
+  );
 }
 
 /** His panels at `now`, the strip's Your lineup this gameweek's (S12.16) until its `deadline` has

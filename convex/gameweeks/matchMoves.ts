@@ -4,12 +4,12 @@ import type { Doc } from "../_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { hasBegun } from "../gameweekScorer/gameweekScores";
 import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
-import { lineupsInGameweek } from "../lineup/lineups";
+import { deadlineLineupsOf, matchOwnersOf } from "../match/matchOwners";
 import { recordEvent } from "../mail/letters";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague, takeShown } from "../shared/cappedRead";
 import { byKickoff, fixtureByCode, gameweekFixtures, matchName } from "../football/matches/fixtures";
-import { adminOf, refuse, teamsOf } from "../shared/leagueAccess";
+import { adminOf, refuse } from "../shared/leagueAccess";
 import { clubsByCode, type Clubs } from "../football/clubs/players";
 import { scoreOf } from "../football/matches/matchScores";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
@@ -18,6 +18,7 @@ import { matchRecordsOf } from "../stats/matchRecordReads";
 import { repriceMatches } from "../stats/seasonPointsMoves";
 import { followKickoffs } from "../scoring/patchKickoffs";
 import { recordPassedDeadlines } from "./deadlineRecorder";
+import { takeBackPassed } from "./moveTakeBack";
 import type { ScheduledMatch } from "./deadline";
 import { keepGameweekKickoffs } from "./gameweekKickoffs";
 import { leagueDeadlinesIn, scheduledMatches } from "./leagueDeadlines";
@@ -87,6 +88,8 @@ export const move = mutation({
     await repriceMatches(ctx, [match]);
     // A waiting patch follows its gameweek's first kickoff (patchKickoffs.ts, #901).
     await followKickoffs(ctx, now);
+    // His move taken back takes back what only it made pass in the gameweek the match leaves (#4441).
+    if (held !== null && match.gameweek !== null) await takeBackPassed(ctx, match.gameweek, held.movedAt, now);
     // Before a deadline the move puts in the past is recorded, when it would no longer read as moved.
     const warnings = to === null ? [] : await deadlineWarnings(ctx, to, before, now);
     // Recorded again, so the deadline alarm is set for the deadline moved, or it is recorded now
@@ -130,12 +133,9 @@ export const tellLeague = internalMutation({
   handler: async (ctx, { leagueId, fixtureCode, matchName, from, to, by, playerCodes }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null) return null;
-    const played = new Set(playerCodes);
-    const teamIds = (await teamsOf(ctx, leagueId)).map(({ _id }) => _id);
     for (const gameweek of [from, to]) {
       if (gameweek === null || !(await hasBegun(ctx, league, gameweek))) continue;
-      const lineups = [...(await lineupsInGameweek(ctx, leagueId, teamIds, gameweek)).values()];
-      if (!lineups.some(({ starters, bench }) => bench.some((code) => played.has(code)) || starters.some(({ playerCode }) => played.has(playerCode)))) continue;
+      if ((await matchOwnersOf(ctx, leagueId, await deadlineLineupsOf(ctx, leagueId, gameweek), playerCodes)).size === 0) continue;
       await recordEvent(ctx, leagueId, by, { kind: "matchMoved", fixtureCode, matchName, from, to });
       break;
     }
@@ -206,6 +206,44 @@ export const log = query({
   },
 });
 
+/** Each league whose deadline for `gameweek` the matches `after` put somewhere other than `before`
+ *  do, by name, with where they put it. */
+async function changedDeadlines(ctx: QueryCtx, gameweek: number, before: readonly ScheduledMatch[], after: readonly ScheduledMatch[]) {
+  const changed: { name: string; is: number }[] = [];
+  for (const league of await everyLeague(ctx, "so a moved match's deadline warnings would leave some out")) {
+    const was = (await leagueDeadlinesIn(ctx, league._id, before)).get(gameweek) ?? null;
+    const is = (await leagueDeadlinesIn(ctx, league._id, after)).get(gameweek) ?? null;
+    if (is !== null && is !== was) changed.push({ name: league.name, is });
+  }
+  return changed;
+}
+
+/** The leagues, by name, where moving the match to `gameweek`, or with null undoing his move,
+ *  would pass the deadline of the gameweek it goes to at once, locking every lineup in it: what he
+ *  is asked first (#4441). None where it locks nothing. */
+export const moveLocks = query({
+  args: { fixtureCode: v.number(), gameweek: v.union(v.number(), v.null()) },
+  returns: v.object({ leagues: v.array(v.string()) }),
+  handler: async (ctx, { fixtureCode, gameweek }) => {
+    await adminOf(ctx);
+    const match = (await fixtureByCode(ctx, fixtureCode)) ?? refuse(matchMoveRefusals.noMatch);
+    const to = gameweek ?? (await unmovedOf(ctx, match));
+    if (to === null || to === match.gameweek || match.kickoff === null) return { leagues: [] };
+    const before = await scheduledMatches(ctx);
+    // Its kickoff in the gameweek it goes to: the first kickoff, all a deadline reads, as the move would leave it.
+    const after = [...before, { gameweek: to, kickoff: match.kickoff }];
+    const now = Date.now();
+    return { leagues: (await changedDeadlines(ctx, to, before, after)).flatMap(({ name, is }) => (is <= now ? [name] : [])) };
+  },
+});
+
+/** The gameweek the window rule gives the match, his move set aside: where the last sync put it
+ *  while unmoved, and kept on his move once moved. */
+async function unmovedOf(ctx: QueryCtx, match: Doc<"fixtures">): Promise<number | null> {
+  const held = await moveOf(ctx, match.code);
+  return held === null ? match.gameweek : held.unmoved;
+}
+
 /** The warnings for `gameweek`'s deadline in each league where the move changed it: now already
  *  past, or before the gameweek before's last kickoff. */
 async function deadlineWarnings(ctx: MutationCtx, gameweek: number, before: readonly ScheduledMatch[], now: number): Promise<string[]> {
@@ -215,12 +253,9 @@ async function deadlineWarnings(ctx: MutationCtx, gameweek: number, before: read
   const lastKickoffBefore = Math.max(...after.flatMap((match) => (match.gameweek === gameweek - 1 && match.kickoff !== null ? [match.kickoff] : [])));
   const past: string[] = [];
   const early: string[] = [];
-  for (const league of await everyLeague(ctx, "so a moved match's deadline warnings would leave some out")) {
-    const was = (await leagueDeadlinesIn(ctx, league._id, before)).get(gameweek) ?? null;
-    const is = (await leagueDeadlinesIn(ctx, league._id, after)).get(gameweek) ?? null;
-    if (is === null || is === was) continue;
-    if (is <= now) past.push(league.name);
-    else if (is < lastKickoffBefore) early.push(league.name);
+  for (const { name, is } of await changedDeadlines(ctx, gameweek, before, after)) {
+    if (is <= now) past.push(name);
+    else if (is < lastKickoffBefore) early.push(name);
   }
   return [
     ...(past.length > 0 ? [matchMoveWarnings.past(gameweek, past)] : []),

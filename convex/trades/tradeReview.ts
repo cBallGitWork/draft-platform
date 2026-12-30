@@ -22,6 +22,7 @@ import { managerOf, memberOf, refuse, teamIn } from "../shared/leagueAccess";
 import { joinAnother } from "../squads/joinSquad";
 import { placeOf } from "../squads/squadPlace";
 import { closeOffersHolding, endOffer } from "./tradeClose";
+import { draftClosesFor } from "./tradeShut";
 import { leagueOf, managersOf, teamsOfTrade, tradedName, tradedSideOf, tradeSenderOf, tradeWordsOf } from "./tradeWords";
 import { REVIEW_MS } from "./tradeLimits";
 import { movePicks } from "./tradePicks";
@@ -66,15 +67,16 @@ export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, d
   }
   const endsAt = Date.now() + REVIEW_MS;
   const scheduledId = await ctx.scheduler.runAt(endsAt, internal.trades.tradeReview.finish, { offerId: offer._id });
-  await ctx.db.patch("tradeOffers", offer._id, { review: { acceptedBy, endsAt, scheduledId, reviewer: storedReviewer(review) } });
+  await ctx.db.patch("tradeOffers", offer._id, { review: { acceptedBy, endsAt, scheduledId, reviewer: storedReviewer(review, reviewers) } });
   const words = await tradeWordsOf(ctx, offer);
   const link = { offer: offer._id };
-  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), (tell) => acceptedLetter(words, named(review), endsAt, tell), {
+  const draft = await draftClosesFor(ctx, offer);
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), (tell) => acceptedLetter(words, named(review), endsAt, draft, tell), {
     readBy: acceptedBy,
     link,
     sender: await tradeSenderOf(ctx, league, offer, acceptedBy),
   });
-  await fileLetter(ctx, league, "trade", reviewers, (tell) => reviewLetter(words, review, endsAt, tell), { link });
+  await fileLetter(ctx, league, "trade", reviewers, (tell) => reviewLetter(words, review, endsAt, draft, tell), { link });
 }
 
 /** The player in the trade no longer on his side's team, if one is. */

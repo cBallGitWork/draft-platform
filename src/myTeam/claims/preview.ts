@@ -9,7 +9,7 @@ import { londonHour, londonOffset } from "../../../convex/shared/moments";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { DATE_DAYS } from "../../../convex/waivers/waiverTimes";
 import { previewManOf } from "../../scouting/movedMen/preview";
-import { previewSays, previewTeamNames } from "../../shared/preview";
+import { previewGameweek, previewLocked, previewSays, previewTeamNames } from "../../shared/preview";
 import { previewLeagueTable } from "../../table/preview";
 import { previewIdOf, previewSeason } from "../../shared/previewDraw";
 import { PREVIEW_GAMEWEEK } from "../tactics/preview";
@@ -60,6 +60,7 @@ const claims: PendingClaim[] = [
   claimOf(4, otherTeam, wissa, konsa, firstRun),
 ];
 
+const resetsAfter = previewLocked ? previewGameweek : PREVIEW_GAMEWEEK;
 const waivers: WaiversView = {
   type: "reverseStandings",
   // The table preview's places and points, bottom first, so the order agrees with the table (#1969).
@@ -68,10 +69,13 @@ const waivers: WaiversView = {
     .toReversed(),
   drafted: true,
   runs: [firstRun, secondRun].map((at) => ({ at, skippedIf: null })),
-  locked: false,
+  // In the lock where the address asks (#4525): the preview's gameweek is on, so bids wait on its last match.
+  locked: previewLocked,
   windowOpen: false,
   windowShuts: { gameweek: PREVIEW_GAMEWEEK, at: deadline },
-  resetsAfter: PREVIEW_GAMEWEEK,
+  resetsAfter,
+  // The preview's table is the one the gameweek before left.
+  tableAfter: resetsAfter - 1,
   delayed: false,
 };
 

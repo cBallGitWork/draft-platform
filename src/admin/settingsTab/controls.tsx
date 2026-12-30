@@ -7,18 +7,33 @@ import { saveWords, settingsSavedWords } from "./words";
 
 // The Settings tab's form pieces, which each of its panels saves with.
 
-/** A panel's save, and whether the last one was made. */
+/** A panel's save, and whether the last one was made; `onSaved` runs once it is. */
 export function useSave() {
   const change = useChange();
   const [saved, setSaved] = useState(false);
   return {
     ...change,
     saved,
-    save(event: FormEvent<HTMLFormElement>, send: () => Change) {
+    save(event: FormEvent<HTMLFormElement>, send: () => Change, onSaved?: () => void) {
       event.preventDefault();
       setSaved(false);
-      void change.run(send).then(setSaved);
+      void change.run(send).then((made) => {
+        setSaved(made);
+        if (made) onSaved?.();
+      });
     },
+  };
+}
+
+/** A panel's boxes, what he changed laid over the live values: a box he hasn't touched follows the
+ *  live value, so a save never puts back one changed elsewhere since the panel opened (#4356).
+ *  `forget` drops his changes once they are saved. */
+export function useEdits<Values extends Record<string, unknown>>(live: Values) {
+  const [edits, setEdits] = useState<Partial<Values>>({});
+  return {
+    values: { ...live, ...edits },
+    edit: <Name extends keyof Values>(name: Name, value: Values[Name]) => setEdits((now) => ({ ...now, [name]: value })),
+    forget: () => setEdits({}),
   };
 }
 

@@ -31,8 +31,8 @@ test("its recap asks home/recaps:ofGameweek with the league and the gameweek, an
 });
 
 const now = 1_000_000;
-const { matchday: _matchday, recap: _recap, ...quietRead } = quietHome;
-const heldHome = { ...quietRead, recap: null };
+const { matchday: _matchday, recap: _recap, nextDeadline: _nextDeadline, ...quietRead } = quietHome;
+const heldHome = { ...quietRead, recap: null, nextDeadlines: [] };
 
 /** What home/homeClock:clockOf sends for `gameweek`, begun, with `open`'s matches kicking off now. */
 const timesAt = (gameweek: number, open: number[] = []) => ({

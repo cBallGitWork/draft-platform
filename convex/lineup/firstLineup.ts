@@ -1,9 +1,12 @@
 // The lineup a team holds before its manager saves one (spec/05, The pitch; #637, #836): "you
-// don't save to create, you save to edit". Pure functions; lineups.ts stores what they pick.
+// don't save to create, you save to edit", and the slot a draft pick takes in one saved mid-draft
+// (#4401). Pure functions; lineups.ts and draftPickLineup.ts store what they pick.
 
 import { FIRST_PRESETS, type Preset } from "./presets";
-import { byPitchOrder, cellKey, playsCell, playsOwnPosition, sameCell, type Cell } from "./pitch";
-import { lineupProblems, type PlayerPositions, type RulesInMode } from "./lineup";
+import { ALL_CELLS, byPitchOrder, cellKey, LINE_OF_AREA, playsCell, playsOwnPosition, sameCell, withinShape, type Cell } from "./pitch";
+import type { Position } from "../positions/positionTables";
+import { lineupProblems, STARTER_COUNT, type ClassicLineup, type PlayerPositions, type RulesInMode } from "./lineup";
+import { LINE_NAMES, type Line } from "../shared/lineNames";
 import { isRole, offersRole } from "./roles";
 import { droppedStarter } from "../shared/bestRole";
 import type { RoleStars } from "../shared/starsShape";
@@ -34,8 +37,9 @@ export interface FirstLineupRules extends RulesInMode {
  *  the deepest open 4-4-2 slot of his own position, else the deepest he can play (`S05.89`), so a
  *  later pick never moves an earlier one; with none open, or no positions yet, or kept there (`keptOnBench`), he goes on the bench in pick order.
  *  If that leaves a slot empty, or the league's limits refuse it, it is the first of the league's
- *  presets the squad fills completely within them instead. If none does, the 4-4-2 stands as it is:
- *  an empty slot scores nothing. `rules` is null for a league with no rules yet, which has only the
+ *  presets the squad fills completely within them instead; in classic mode, which has no presets,
+ *  the eleven filled in pick order within the line limits (spec/22 `S22.8`). If none does, the
+ *  4-4-2 stands as it is: an empty slot scores nothing. `rules` is null for a league with no rules yet, which has only the
  *  4-4-2. In classic mode each eleven is judged on its lines, and a player with none stays on the
  *  bench (spec/22 `S22.21`). Until the draft is built, the order players joined the squad stands in
  *  for the order they were picked. */
@@ -46,7 +50,7 @@ export function firstLineup(
   keptOnBench: ReadonlySet<number> = new Set(),
 ): FirstLineup {
   const mode = rules?.mode;
-  const benched = mode?.classic ? new Set([...keptOnBench, ...pickOrder.filter((playerCode) => !mode.lines.has(playerCode))]) : keptOnBench;
+  const benched = mode?.classic ? new Set([...keptOnBench, ...pickOrder.filter((playerCode) => (mode.lines.get(playerCode) ?? null) === null)]) : keptOnBench;
   const fourFourTwo = placedInPickOrder(FIRST_CELLS, pickOrder, positions, benched, () => true);
   if (rules === null) return fourFourTwo;
   // A slot empty is a problem too, short of eleven. A role isn't: each is given after, one he may
@@ -55,6 +59,10 @@ export function firstLineup(
   if (stands(fourFourTwo)) return fourFourTwo;
   for (const { cells } of rules.presets) {
     const filled = filledInPickOrder(cells, pickOrder, positions, benched);
+    if (filled !== null && stands(filled)) return filled;
+  }
+  if (mode?.classic) {
+    const filled = filledInLines(pickOrder, positions, mode, benched);
     if (filled !== null && stands(filled)) return filled;
   }
   return fourFourTwo;
@@ -101,6 +109,21 @@ export function keptOnBenchOf(held: FirstLineup, pickOrder: readonly number[], p
   );
 }
 
+/** The slot a draft pick takes in a lineup its manager has saved (spec/05 `S05.49`; #4401, #4495):
+ *  in the first of `shapes`, in order, that the `starters` still stand in and that has a slot open
+ *  he plays, the deepest of his own position there, else the deepest he plays (`S05.89`), so
+ *  nobody the manager placed moves and one striker never locks the team into the one shape with a
+ *  wide striker's slot; null for none, when he goes on the bench. */
+export function openSlotFor(positions: readonly Position[], starters: readonly Cell[], shapes: readonly (readonly Cell[])[]): Cell | null {
+  for (const shape of shapes) {
+    if (!withinShape(starters, shape)) continue;
+    const open = ALL_CELLS.filter((cell) => !starters.some((starter) => sameCell(starter, cell)) && shape.some((each) => sameCell(each, cell)));
+    const cell = open.find((each) => playsOwnPosition(positions, each)) ?? open.find((each) => playsCell(positions, each));
+    if (cell !== undefined) return cell;
+  }
+  return null;
+}
+
 /** The picks placed in turn, each into the deepest open cell that still lets the later picks fill
  *  every cell, so the shape is filled whenever the squad can fill it; null when it can't. */
 function filledInPickOrder(
@@ -114,6 +137,57 @@ function filledInPickOrder(
   const stillFillable = (open: readonly Cell[], laterPicks: readonly number[]) =>
     canFill(open, laterPicks.filter((playerCode) => playable.includes(playerCode)), positions);
   return placedInPickOrder(cells, pickOrder, positions, keptOnBench, stillFillable);
+}
+
+/** A classic squad's eleven in pick order (spec/22 `S22.8`): each pick starts while the picks after
+ *  him can still make it up inside every line's limits, the rest on the bench in pick order; null
+ *  when the squad can't field eleven. Only a starter's line counts in classic mode, so each takes
+ *  the deepest free cell of his line he plays, else the first of his line, else any. */
+function filledInLines(
+  pickOrder: readonly number[],
+  positions: PlayerPositions,
+  { lines, lineLimits }: ClassicLineup,
+  keptOnBench: ReadonlySet<number>,
+): FirstLineup | null {
+  const lineOfPick = (playerCode: number) => (keptOnBench.has(playerCode) ? null : (lines.get(playerCode) ?? null));
+  const counts = new Map<Line, number>();
+  const fits = (laterPicks: readonly number[]) => {
+    const left = STARTER_COUNT - [...counts.values()].reduce((sum, count) => sum + count, 0);
+    let fewest = 0;
+    let most = 0;
+    for (const line of LINE_NAMES) {
+      const held = counts.get(line) ?? 0;
+      const fewestMore = Math.max(0, lineLimits[line].minimum - held);
+      const mostMore = Math.min(lineLimits[line].maximum - held, laterPicks.filter((playerCode) => lineOfPick(playerCode) === line).length);
+      if (fewestMore > mostMore) return false;
+      fewest += fewestMore;
+      most += mostMore;
+    }
+    return fewest <= left && left <= most;
+  };
+  if (!fits(pickOrder)) return null;
+  const starting: { playerCode: number; line: Line }[] = [];
+  const bench: number[] = [];
+  pickOrder.forEach((playerCode, index) => {
+    const line = lineOfPick(playerCode);
+    if (line !== null) {
+      counts.set(line, (counts.get(line) ?? 0) + 1);
+      if (fits(pickOrder.slice(index + 1))) {
+        starting.push({ playerCode, line });
+        return;
+      }
+      counts.set(line, counts.get(line)! - 1);
+    }
+    bench.push(playerCode);
+  });
+  let free = [...ALL_CELLS];
+  const starters = starting.map(({ playerCode, line }) => {
+    const ofLine = free.filter((cell) => LINE_OF_AREA[cell.area] === line);
+    const cell = ofLine.find((each) => playsCell(positions.get(playerCode) ?? [], each)) ?? ofLine[0] ?? free[0];
+    free = free.filter((other) => other !== cell);
+    return { playerCode, area: cell.area, lane: cell.lane };
+  });
+  return { starters: starters.toSorted(byPitchOrder), bench };
 }
 
 /** Each pick in turn into the deepest open cell of his own position, else the deepest he plays

@@ -12,6 +12,7 @@ import type { PlayedMatch, PlayerCard } from "../../../src/playerCard/seam";
 import { previewGameMode } from "../../../src/shared/preview";
 import {
   cancelOverrideWords,
+  forTeamWords,
   OVERRIDE_TITLE,
   overriddenDoneWords,
   overriddenWasWords,
@@ -20,6 +21,7 @@ import {
   overrideLabels,
   overrideMatchWords,
   overrideRemovedWords,
+  overrideWholeWords,
   overrideWords,
   removeOverrideWords,
   SEASON_TITLE,
@@ -50,6 +52,7 @@ const MATCH: PlayedMatch = {
   version: null,
   override: null,
   provisional: false,
+  live: false,
 };
 const EARLIER: PlayedMatch = { ...MATCH, fixtureCode: 31, gameweek: 3, home: COVENTRY, away: ARSENAL };
 const SAKA: PlayerCard = {
@@ -175,7 +178,24 @@ describe("overriding", () => {
   it("describes the points box by the hint, for screen readers", async () => {
     openCard(managerIn(commissioned));
     await userEvent.click(await screen.findByRole("button", { name: OVERRIDE_TITLE }));
-    expect(descriptionOf(screen.getByLabelText(overrideLabels.points))).toBe(overrideHint);
+    expect(descriptionOf(screen.getByLabelText(overrideLabels.points))).toBe(`${overrideWholeWords} ${overrideHint}`);
+  });
+
+  it("S14.2: says, before saving, that the points are his whole score, and what his team gets from him now, role and instruction named (#4443)", async () => {
+    const role = { name: "Inside forward", points: 2, sides: [] };
+    const instruction = { name: "Gung-ho", points: 1, sides: [] };
+    const started: PlayedMatch = { ...MATCH, role, instructions: [instruction], forTeam: 10 };
+    const app = openCard(managerIn(commissioned), { cards: [{ ...SAKA, matches: [started, EARLIER] }] });
+    await userEvent.click(await screen.findByRole("button", { name: OVERRIDE_TITLE }));
+
+    const forTeam = forTeamWords(SAKA.ownerTeamName!, 10, [role, instruction]);
+    expect(forTeam).toBe("Saka Potatoes get 10 from him now, including Inside forward +2 and Gung-ho +1.");
+    expect(descriptionOf(screen.getByLabelText(overrideLabels.points))).toBe(`${overrideWholeWords} ${forTeam} ${overrideHint}`);
+    expect(app.playerCard.override).not.toHaveBeenCalled();
+
+    // A match his team didn't count him in says only that the points are his whole score.
+    await userEvent.selectOptions(screen.getByLabelText(overrideLabels.match), overrideMatchWords(3, "COV", "ARS"));
+    expect(descriptionOf(screen.getByLabelText(overrideLabels.points))).toBe(`${overrideWholeWords} ${overrideHint}`);
   });
 
   it("says why the server refused, and keeps what was typed", async () => {

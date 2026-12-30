@@ -28,12 +28,16 @@ const view = {
   changesFrom: PREVIEW_CHANGES_FROM,
   seasonGameweeks: previewSeasonGameweeks,
   presetNames: FIRST_RULES.presets.map(({ name }) => name),
+  // As the picture draws it: a change applies from its gameweek alone (#4450).
+  draftParts: [],
+  firstRulesFrom: PREVIEW_CHANGES_FROM,
 };
 /** The teams have no manager yet, and the commissioner picks for one, as the picture draws it. */
 const PREVIEW_PICKED_FOR = 6;
 const teamOrder = {
   teams: previewTeamNames.map((name, place) => ({ teamId: previewIdOf(name), name, commissionerPicks: place === PREVIEW_PICKED_FOR })),
   started: false,
+  over: false,
 };
 /** The gameweeks screen's made-up season, begun, scoring from the start the gameweeks screen shows. */
 const scoringStart = {
@@ -43,7 +47,7 @@ const scoringStart = {
 };
 
 /** The draft waiting for the commissioner, with no date set, its rounds the first rules' squad. */
-const draftStart = { startsAt: null, started: false, rounds: view.part.squadMaximum, teams: teamOrder.teams.length };
+const draftStart = { startsAt: null, started: false, over: false, rounds: view.part.squadMaximum, teams: teamOrder.teams.length };
 
 /** One trade in review between two other teams, ending tomorrow: the commissioner's to review. */
 const tradesInReview = [
@@ -52,6 +56,7 @@ const tradesInReview = [
     fromTeamName: previewTeamNames[1],
     toTeamName: previewTeamNames[4],
     reviewEndsAt: Date.now() + 20 * HOUR_MS,
+    draft: null,
     opens: true,
   },
 ];

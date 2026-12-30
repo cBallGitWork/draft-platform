@@ -12,21 +12,24 @@ import { signInToJoinWords } from "../../../src/joining/words";
 import { ERROR_PAGE_TITLE, readFailedWords, retryWords, signOutWords } from "../../../src/frame/words";
 import { READ_FAILED_LOG } from "../../../src/frame/ReadFailed";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
-import { LINK_CHECK_FAILED_LOG, LiveApp, takeLinkCode } from "../../../src/app/liveApp";
+import { convexAuthKey, LINK_CHECK_FAILED_LOG, LiveApp, takeLinkCode } from "../../../src/app/liveApp";
 import { NO_CONVEX_URL } from "../../../src/shared/words";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
 import { askFailedWords, linkProblemWords, replyWords, signInWords, waitingWords } from "../../../src/signIn/words";
 
 const convex = vi.hoisted(() => ({
   auth: { isLoading: false, isAuthenticated: false },
+  /** Set, Convex Auth's session is read from where the browser keeps it, as the real provider does. */
+  authFromStore: null as (() => { isLoading: boolean; isAuthenticated: boolean }) | null,
   account: undefined as
     | { email: string; isAdmin: boolean; inLeague: boolean; leagues: []; switchableLeagueIds: []; currentLeagueId: null }
     | null
     | undefined,
-  signIn: vi.fn(),
+  redeem: vi.fn(),
   signOut: vi.fn(async () => {}),
   ask: vi.fn(),
   recordZone: vi.fn(async () => null),
+  serverNow: vi.fn(async () => Date.now()),
   unreadFails: null as Error | null,
 }));
 
@@ -55,20 +58,38 @@ vi.mock("convex/react", async () => {
       mutations: {
         "signIn/timeZone:recordZone": convex.recordZone,
         // The server's time, asked once as the app opens: this machine's own (S04.24).
-        "release/serverTime:now": async () => Date.now(),
+        "release/serverTime:now": convex.serverNow,
       },
       actions: {
         "signIn/signInLinks:ask": convex.ask,
       },
     }),
-    ConvexReactClient: class {},
-    useConvexAuth: () => convex.auth,
+    ConvexReactClient: class {
+      url: string;
+      constructor(url: string) {
+        this.url = url;
+      }
+    },
+    useConvexAuth: () => convex.authFromStore?.() ?? convex.auth,
   };
 });
 vi.mock("@convex-dev/auth/react", () => ({
   ConvexAuthProvider: ({ children }: { children: React.ReactNode }) => children,
-  useAuthActions: () => ({ signIn: convex.signIn, signOut: convex.signOut }),
+  useAuthActions: () => ({ signOut: convex.signOut }),
 }));
+// A link's code is redeemed over HTTP, signed in as nobody, before the session is read (#4628).
+vi.mock("convex/browser", async (original) => ({
+  ...(await original<typeof import("convex/browser")>()),
+  ConvexHttpClient: class {
+    action(_redeem: unknown, args: unknown) {
+      return convex.redeem(args);
+    }
+  },
+}));
+
+/** What redeeming a link answers when it signs in, and when its code is used or expired. */
+const signsIn = { tokens: { token: "new-token", refreshToken: "new-refresh" } };
+const noSession = { tokens: null };
 
 /** A signed-in manager's account before joining any league. */
 const inNoLeague: NonNullable<typeof convex.account> = {
@@ -80,11 +101,16 @@ const inNoLeague: NonNullable<typeof convex.account> = {
   currentLeagueId: null,
 };
 
+const CONVEX_URL = "https://deployment.example.com";
+
 beforeEach(() => {
-  vi.stubEnv("VITE_CONVEX_URL", "https://deployment.example.com");
+  vi.stubEnv("VITE_CONVEX_URL", CONVEX_URL);
   convex.auth = { isLoading: false, isAuthenticated: false };
+  convex.authFromStore = null;
   convex.account = undefined;
   convex.unreadFails = null;
+  window.localStorage.clear();
+  convex.serverNow.mockImplementation(async () => Date.now());
 });
 /** Opens the app at `address`, as main.tsx does, in React's development checks. */
 function openAt(address: string) {
@@ -105,16 +131,31 @@ test("a link's code is taken out of the address, leaving the rest of it", () => 
 });
 
 test("opened from a link, the app redeems its code once, though React runs a first effect twice", async () => {
-  convex.signIn.mockResolvedValue({ signingIn: true });
+  convex.redeem.mockResolvedValue(signsIn);
 
   await act(async () => openAt("/?code=link-code"));
 
-  expect(convex.signIn).toHaveBeenCalledOnce();
-  expect(convex.signIn).toHaveBeenCalledWith(undefined, { code: "link-code" });
+  expect(convex.redeem).toHaveBeenCalledOnce();
+  expect(convex.redeem).toHaveBeenCalledWith({ params: { code: "link-code" } });
+});
+
+test("S13.20 #4578 #4628: a link is checked before the session is read, so the queries are first asked after the invite's join", async () => {
+  convex.auth = { isLoading: false, isAuthenticated: true };
+  convex.account = inNoLeague;
+  let redeemed = (_: unknown) => {};
+  convex.redeem.mockImplementation(() => new Promise((resolve) => (redeemed = resolve)));
+
+  await act(async () => openAt("/?code=link-code"));
+
+  expect(screen.getByRole("status").textContent).toBe(waitingWords.checkingLink);
+  expect(convex.recordZone).not.toHaveBeenCalled();
+  await act(async () => redeemed(signsIn));
+  expect(screen.queryByText(waitingWords.checkingLink)).toBeNull();
+  expect(convex.recordZone).toHaveBeenCalled();
 });
 
 test("opened from a used or expired link, the app shows the sign-in page saying it has expired", async () => {
-  convex.signIn.mockResolvedValue({ signingIn: false });
+  convex.redeem.mockResolvedValue(noSession);
 
   openAt("/?code=used-code");
 
@@ -123,7 +164,7 @@ test("opened from a used or expired link, the app shows the sign-in page saying 
 });
 
 test("an expired link that led to a league's invite link keeps the way back to it (#73)", async () => {
-  convex.signIn.mockResolvedValue({ signingIn: false });
+  convex.redeem.mockResolvedValue(noSession);
 
   openAt("/join/the-token?code=used-code");
 
@@ -134,7 +175,7 @@ test("an expired link that led to a league's invite link keeps the way back to i
 });
 
 test("a link that can't be checked says so, and the error is logged", async () => {
-  convex.signIn.mockRejectedValue(new Error("network down"));
+  convex.redeem.mockRejectedValue(new Error("network down"));
   const logged = silenceConsoleError();
 
   openAt("/?code=some-code");
@@ -144,7 +185,7 @@ test("a link that can't be checked says so, and the error is logged", async () =
 });
 
 test("LG-023 S02.2: a link opened while the server can't be reached says so, and opened again once it can, it still signs in", async () => {
-  convex.signIn.mockRejectedValueOnce(new Error("network down")).mockResolvedValueOnce({ signingIn: true });
+  convex.redeem.mockRejectedValueOnce(new Error("network down")).mockResolvedValueOnce(signsIn);
   silenceConsoleError();
   openAt("/?code=fresh-code");
   expect((await screen.findByRole("alert")).textContent).toBe(linkProblemWords.unchecked);
@@ -152,8 +193,26 @@ test("LG-023 S02.2: a link opened while the server can't be reached says so, and
 
   await act(async () => openAt("/?code=fresh-code"));
 
-  expect(convex.signIn).toHaveBeenNthCalledWith(2, undefined, { code: "fresh-code" });
+  expect(convex.redeem).toHaveBeenNthCalledWith(2, { params: { code: "fresh-code" } });
   expect(screen.queryByText(linkProblemWords.unchecked)).toBeNull();
+});
+
+test.each([
+  ["is used or expired", async () => noSession, linkProblemWords.expired],
+  ["can't be checked", async () => Promise.reject(new Error("network down")), linkProblemWords.unchecked],
+])("S02.7 #4682: an invite's link that %s, opened while signed in, shows the sign-in page saying so, to send a new one", async (_, redeem, words) => {
+  const held = convexAuthKey(CONVEX_URL, "JWT");
+  window.localStorage.setItem(held, "ann-token");
+  convex.authFromStore = () => ({ isLoading: false, isAuthenticated: window.localStorage.getItem(held) !== null });
+  convex.account = inNoLeague;
+  convex.redeem.mockImplementation(redeem);
+  silenceConsoleError();
+
+  openAt("/invited/the-invite?code=dead");
+
+  expect((await screen.findByRole("alert")).textContent).toBe(words);
+  expect(window.location.pathname).toBe(SIGN_IN_PATH);
+  expect(screen.getByRole("button", { name: signInWords.send })).toBeTruthy();
 });
 
 test("signed in, in no league, the app opens on the leagues page", async () => {

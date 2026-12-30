@@ -40,7 +40,7 @@ it("names a panel by its title plate, a level-2 heading, keeping the panel groun
   expect(panel.className).toBe("bg-panel min-w-0 grow-2");
   const heading = screen.getByRole("heading", { level: 2, name: "Squad" });
   expect(panel.getAttribute("aria-labelledby")).toBe(heading.id);
-  expect(heading.className).toBe("text-lead font-bold");
+  expect(heading.className).toBe("min-w-0 text-lead font-bold");
   expect(heading.parentElement?.className).toBe(PANEL_PLATE);
   expect(panel.textContent).toBe("SquadA row");
 });
@@ -52,8 +52,8 @@ it("sets a panel's title in the second face when it names a team, with or withou
       <Panel title="Kroos Control" namesTeam aside={<span>11 of 11</span>} />
     </>,
   );
-  expect(screen.getByRole("heading", { level: 2, name: "Saka Potatoes" }).className).toBe("text-lead display-face");
-  expect(screen.getByRole("heading", { level: 2, name: "Kroos Control" }).className).toBe("text-lead display-face");
+  expect(screen.getByRole("heading", { level: 2, name: "Saka Potatoes" }).className).toBe("min-w-0 text-lead display-face");
+  expect(screen.getByRole("heading", { level: 2, name: "Kroos Control" }).className).toBe("min-w-0 text-lead display-face");
 });
 
 it("puts a panel's aside at the plate's far end, and gives two panels their own ids", () => {
@@ -64,7 +64,7 @@ it("puts a panel's aside at the plate's far end, and gives two panels their own 
     </>,
   );
   const heading = screen.getByRole("heading", { level: 2, name: "Tactics" });
-  expect(heading.className).toBe("text-lead font-bold");
+  expect(heading.className).toBe("min-w-0 text-lead font-bold");
   expect(heading.parentElement?.className).toBe(PANEL_PLATE);
   expect(heading.parentElement?.textContent).toBe("Tactics11 starting");
   expect(screen.getByRole("region", { name: "Tactics" }).className).toBe("bg-panel");

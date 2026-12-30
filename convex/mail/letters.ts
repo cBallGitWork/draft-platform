@@ -68,6 +68,9 @@ type LetterExtras = {
   daily?: Doc<"letters">["daily"];
   /** Filed though the league is being deleted: the letter saying so alone. */
   whileDeleted?: boolean;
+  /** Those it takes out of the league: their copies show in whichever league's Mail they pick,
+   *  with no link, which would open that league, not this one (S16.21). */
+  takenOut?: readonly string[];
 };
 
 /** Files `letter`, of `kind`, in the league's name to each of `to`, once each. In a league being
@@ -79,13 +82,14 @@ export async function fileLetter(
   kind: LetterKind,
   to: readonly string[],
   letter: Written,
-  { readBy, link, sender, askToRun = false, askVote, deadline, daily, whileDeleted = false }: LetterExtras = {},
+  { readBy, link, sender, askToRun = false, askVote, deadline, daily, whileDeleted = false, takenOut = [] }: LetterExtras = {},
 ): Promise<void> {
   if (!leagueOpens(league) && !whileDeleted) return;
   const at = Date.now();
   const copy = filed(letter);
   const linkTo = link ?? kindLink(kind);
   for (const email of new Set(to)) {
+    const out = takenOut.includes(email);
     await ctx.db.insert("letters", {
       to: email,
       leagueId: league._id,
@@ -93,7 +97,8 @@ export async function fileLetter(
       at,
       kind,
       ...copy,
-      ...(linkTo === undefined ? {} : { link: linkTo }),
+      ...(linkTo === undefined || out ? {} : { link: linkTo }),
+      ...(out ? { takenOut: true as const } : {}),
       ...(sender === undefined ? {} : { sender }),
       ...(askToRun ? { askToRun: true as const } : {}),
       ...(askVote === undefined ? {} : { askVote }),
@@ -178,9 +183,10 @@ function takenOut(event: LeagueEvent): string[] {
       return event.replaced === null ? [] : [event.replaced];
     case "commissionerSteppedDown":
       return [event.replaced];
-    // Whoever runs a league with no commissioner may have no team in it (S01.2).
+    // Whoever runs a league with no commissioner may have no team in it (S01.2); the one handed it
+    // is told too (`alsoTold`), but isn't taken out.
     case "setUpRolePassed":
-      return [event.replaced, event.email];
+      return [event.replaced];
     case "coCommissionerRemoved":
     case "managerRemoved":
     case "managerLeft":
@@ -203,6 +209,7 @@ function takenOut(event: LeagueEvent): string[] {
     case "rulesChanged":
     case "playerAssigned":
     case "playerDrafted":
+    case "pickUndone":
     case "playerMoved":
     case "playerReleased":
     case "playerDropped":
@@ -218,6 +225,7 @@ function takenOut(event: LeagueEvent): string[] {
     case "autoTeamSwitched":
     case "matchAbandoned":
     case "matchMoved":
+    case "matchStatsEdited":
       return [];
   }
 }
@@ -238,6 +246,7 @@ function kindOf(event: LeagueEvent): LetterKind {
     case "tradeMade":
       return "trade";
     case "playerDrafted":
+    case "pickUndone":
       return "draft";
     case "playerLostFromData":
       return "assigned";
@@ -273,6 +282,7 @@ function kindOf(event: LeagueEvent): LetterKind {
     case "fixturesSwapped":
     case "matchAbandoned":
     case "matchMoved":
+    case "matchStatsEdited":
       return "commissioner";
   }
 }
@@ -329,11 +339,14 @@ async function fileEventLetter(
 ): Promise<void> {
   const league = await ctx.db.get("leagues", leagueId);
   if (!league) throw new Error(`League ${leagueId} doesn't exist, so its ${event.kind} letter can't be filed`);
-  const to = only ?? [...(await wholeLeague(ctx, league)), ...takenOut(event)];
+  const whole = await wholeLeague(ctx, league);
+  const out = takenOut(event).filter((email) => !whole.includes(email));
+  const alsoTold = event.kind === "setUpRolePassed" ? [event.email] : [];
+  const to = only ?? [...whole, ...out, ...alsoTold];
   const who = bylineOf(by);
   const sender = await eventSender(ctx, league, by, event);
   const letter = (tell: TellMoment) => eventLetter(event, who, tell);
-  const extras = { readBy: unread ? undefined : by, link: eventLink(event, league), sender };
+  const extras = { readBy: unread ? undefined : by, link: eventLink(event, league), sender, takenOut: out };
   const news = await dailyNewsOf(ctx, event);
   if (news !== null) await fileDaily(ctx, league, kindOf(event), to, letter, news, extras);
   else await fileLetter(ctx, league, kindOf(event), to, letter, { ...extras, whileDeleted: event.kind === "deletionStarted" });

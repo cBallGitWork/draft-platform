@@ -2,8 +2,8 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { namedCodes } from "../lineup/lineup";
 import { lineupsInGameweek } from "../lineup/lineups";
-import { statusOf } from "../stats/matchRecordReads";
-import { teamOverridesIn } from "./heldMatches";
+import { isAbandoned, statusOf } from "../stats/matchRecordReads";
+import { noMinutesByHandIn, teamOverridesIn } from "./heldMatches";
 import { rulesIn, type GameweekInputs, type LeagueReads } from "./teamGameweek";
 import { keptAtDeadline } from "../stars/deadlineStars";
 import type { MovesSinceOf } from "../squads/squadPlace";
@@ -41,8 +41,10 @@ export async function squadInputs(
     fixtures.map(async (fixture) => ({
       fixture,
       status: await statusOf(ctx, fixture.code),
+      abandoned: await isAbandoned(ctx, fixture.code),
       records: inMatch(fixture.code, (row) => row.records),
       overrides: inMatch(fixture.code, (row) => row.overrides),
+      noMinutesByHand: await noMinutesByHandIn(ctx, fixture.code),
     })),
   );
   return {

@@ -145,6 +145,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - Auto-pick is a pick made for a manager by the draft, not by him (Craig, 2 Nov 2026).
 - It takes the best player left in his queue; when the queue is out, the best in the admin's
   ranking. It skips anyone greyed out or on his do-not-draft list.
+- It also skips an injured man, one with the red cross (`S05.59`), unless he is in the queue (Craig,
+  29 Dec 2026: "Yes, build them", to "Should auto-pick skip injured men unless they're in your
+  queue?"). A doubtful or suspended man is picked as before. `S04.46`
 - The draft room calls a timeout, a pick whose clock ran out, a missed pick: its Auto-pick panel
   reads "Missed picks 1 of 2", never "Timeouts" (Craig, 24 Dec 2026, on #3344: "Missed picks").
   `S04.37`
@@ -166,9 +169,11 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - A manager can turn auto-pick on himself, before the draft or during it. Then the pick on his
   clock and every later one are made at once, and his timeout count stays as it is (Craig, 5 Nov
   2026, on #1100: "Build all, take recs"). `S04.28`
-- An auto-pick shows "auto" in its cell on the board for the whole league, and his panel says "On
-  auto-pick: your last pick, 4.03, was made for you" with a Take control back button (Craig, 5 Nov
-  2026, on #1100). `S04.29`
+- An auto-pick shows "auto" in its cell on the board for the whole league (Craig, 5 Nov 2026, on
+  #1100). While a manager is on auto-pick, a notice at the top of the draft room tells him so, whether
+  his next pick is still his, and the last one made for him, with a Take control back button; it takes
+  the place of his Auto-pick panel (Craig, 29 Dec 2026: "Yes, build it", replacing the panel's own
+  line). `S04.29`
 - A team with no manager, which the commissioner hasn't taken on, is auto-picked at once, and the
   next team's clock starts after the 10-second gap (Craig, 4 Nov 2026, on #1091).
 - When a manager leaves or is removed while his team's pick is on the clock, the pick is made for
@@ -250,6 +255,14 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - The 10-second undo is only for a pick the manager made himself, not an auto-pick or a
   commissioner's pick, and the draft ends after the last pick's 10 seconds (Craig, 4 Nov 2026, on
   #1090: "ok").
+- On the desk, the clock and whose turn it is stay at the top of the window as a manager scrolls, with
+  the players list's tabs, Find and column heads under them, and the selected player's Draft button
+  stays in reach beside the list (Craig, 29 Dec 2026: "Yes, build it"). `S04.47`
+- While the draft is live, the draft room tells a manager which areas his squad is still short of the
+  league's minimum in, and by how many: "You still need 2 goalkeepers, 3 defenders". It counts under
+  the squad rules the draft started under, each drafted player at the positions he had then
+  (`S04.27`), and one who plays two areas in whichever helps. It goes once every minimum is met
+  (Craig, 29 Dec 2026: "Yes, build it"). `S04.48`
 - Its player list is Scouting's players list (`spec/19`). It opens on a short overview, with a way
   into the other stats: "dont overblow it, maybe a easy to see view first, and section to allow
   user to deepdive, dont want it overwhelming on launch" (Craig, 4 Nov 2026). It shows no upcoming
@@ -304,6 +317,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - "comish can also make any pick for any team (incase a manger hops on a flight or something)":
   whenever a team is on the clock, managed or not, the commissioner can make its pick, filed as
   his (Craig, 5 Nov 2026, on #1095).
+- The commissioner can put one absent manager's team on auto-pick while the draft runs, without
+  changing the league's setting. The manager takes control back himself, as from any auto-pick
+  (Craig, 29 Dec 2026: "Yes, build them", to "Can the commissioner put one no-show on auto-pick?").
+  `S04.45`
 - Undo and pick-for both work while paused; the draft stays paused and the next clock starts on
   resume. The pick an undo puts back gets its full clock, starting at once, and auto-pick waits
   until it runs out, even for a team that would be picked for at once. The draft room has its own
@@ -312,6 +329,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   unpaused. The commissioner can mark and unmark "I'll pick for this one" until the start; a
   manager joining the team takes the mark off (Craig, 5 Nov 2026, on #1095, "all recommendations").
   `S04.44`
+- In League settings' Draft order, the "I'll pick" column shows only while a team has no manager.
+  When every team has one, it is hidden (Craig, 29 Dec 2026: "Yes file all", to "I'd hide it until
+  a team has none"). `S04.49`
 
 ## After the draft
 

@@ -9,7 +9,7 @@ import type { LeagueRules, TradeRules } from "../rules/leagueRulesShape";
 import type { tradeReviewer } from "../schema/trades";
 import { isAdmin, teamsOf } from "../shared/leagueAccess";
 import { leagueOffers } from "./tradeClose";
-import { tradeRulesOnceBegun } from "./tradeShut";
+import { draftClosesFor, tradeRulesOnceBegun } from "./tradeShut";
 import { isInTrade, leagueOf, managersOf, tradeWordsOf, type TradeTeams } from "./tradeWords";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 
@@ -87,9 +87,10 @@ export function inReviewAmong(league: Doc<"leagues">, offers: readonly Doc<"trad
   return offers.flatMap((offer) => (offer.review === undefined ? [] : [{ offer, reviewer: namedReviewer(league, offer.review.reviewer) }]));
 }
 
-/** The review as the offer keeps it: a vote starts with nobody against. */
-export function storedReviewer(review: ReviewWords): Infer<typeof tradeReviewer> {
-  return review.kind === "veto" ? review : { kind: "vote", against: [] };
+/** The review as the offer keeps it: a vote starts with nobody against, and with `reviewers` its
+ *  voters asked. */
+export function storedReviewer(review: ReviewWords, reviewers: string[]): Infer<typeof tradeReviewer> {
+  return review.kind === "veto" ? review : { kind: "vote", against: [], asked: reviewers };
 }
 
 /** Who gets the review letter: the vetoer, or under a vote the managers who may vote. */
@@ -119,10 +120,32 @@ export async function passReviews(ctx: MutationCtx, leagueId: Id<"leagues">): Pr
     const by = vetoerAmong(league, await managersOf(ctx, offer));
     if (by === review.reviewer.by) continue;
     const now = reviewOf(by);
-    await ctx.db.patch("tradeOffers", offer._id, { review: { ...review, reviewer: storedReviewer(now) } });
-    const words = await tradeWordsOf(ctx, offer);
-    await fileLetter(ctx, league, "trade", await reviewersOf(ctx, offer, now), (tell) => reviewLetter(words, now, review.endsAt, tell), {
-      link: { offer: offer._id },
-    });
+    const reviewers = await reviewersOf(ctx, offer, now);
+    await ctx.db.patch("tradeOffers", offer._id, { review: { ...review, reviewer: storedReviewer(now, reviewers) } });
+    await fileReviewLetter(ctx, league, offer, now, review.endsAt, reviewers);
+  }
+}
+
+/** The letter asking `reviewers` to review the trade by `endsAt`, linking to it. */
+async function fileReviewLetter(ctx: MutationCtx, league: Doc<"leagues">, offer: Doc<"tradeOffers">, review: ReviewWords, endsAt: number, reviewers: string[]) {
+  const words = await tradeWordsOf(ctx, offer);
+  const draft = await draftClosesFor(ctx, offer);
+  await fileLetter(ctx, league, "trade", reviewers, (tell) => reviewLetter(words, review, endsAt, draft, tell), { link: { offer: offer._id } });
+}
+
+/** Someone may have become a voter on a trade under a league vote, by switching Away mode off or
+ *  taking a team, which raises the majority that blocks it: each such voter not yet sent its vote
+ *  letter is sent it, once, with the time left (spec/08 Trades; #4449). A vote started before it
+ *  kept whom it asked sends nobody more. */
+export async function askLateTradeVoters(ctx: MutationCtx, league: Doc<"leagues">): Promise<void> {
+  for (const offer of await leagueOffers(ctx, league._id)) {
+    const { review } = offer;
+    const reviewer = review?.reviewer;
+    if (review === undefined || reviewer?.kind !== "vote" || reviewer.asked === undefined) continue;
+    const { asked } = reviewer;
+    const late = (await votersOn(ctx, offer)).filter((email) => !asked.includes(email));
+    if (late.length === 0) continue;
+    await ctx.db.patch("tradeOffers", offer._id, { review: { ...review, reviewer: { ...reviewer, asked: [...asked, ...late] } } });
+    await fileReviewLetter(ctx, league, offer, { kind: "vote" }, review.endsAt, late);
   }
 }

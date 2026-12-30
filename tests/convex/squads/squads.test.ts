@@ -5,7 +5,7 @@ import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { MOST_IN_SQUAD } from "../../../convex/leagues/leagueLimits";
 import { NO_AREA_MINIMUMS, rulesWith } from "../../support/convex/leagueRules.harness";
-import { ADMIN, COMMISSIONER, CO_COMMISSIONER, actingAs, addManager, addManagers, adminCreatesLeague, eventsIn, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, DAN, TEAM_2, freshLeague } from "../../support/convex/leagues.harness";
+import { ADMIN, COMMISSIONER, CO_COMMISSIONER, actingAs, addManagers, adminCreatesLeague, eventsIn, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, DAN, TEAM_2, freshLeague } from "../../support/convex/leagues.harness";
 import { ARSENAL, CHELSEA, GONE, UNHELD, insertClubs, insertDroppedPlayer, insertSetPositions } from "../../support/convex/footballRows.harness";
 import { squadRefusals } from "../../../convex/squads/squads";
 import { squadCodes as joinOrder } from "../../../convex/squads/squadPlace";
@@ -78,7 +78,7 @@ test("#31 Done: four teams of 15 can be filled, and each squad says it's over th
 test("each squad names its manager and its auto team, and whether its manager switched it on (spec/09)", async () => {
   await (await actingAs(t, ANN)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: teams[0], on: true });
   await (await actingAs(t, COMMISSIONER)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: teams[1], on: true });
-  await (await actingAs(t, CAT)).mutation(api.leagues.teams.leave, { leagueId });
+  await (await actingAs(t, CAT)).mutation(api.leagues.teamLeaving.leave, { leagueId });
   const squads = await (await as(COMMISSIONER)).squads();
   expect(squads.map(({ managerEmail, autoTeam }) => [managerEmail, autoTeam])).toEqual([
     [ANN, { on: true, endsAfter: null, byManager: true }],
@@ -91,7 +91,7 @@ test("each squad names its manager and its auto team, and whether its manager sw
 test("each squad gives its manager's display name, to anyone in the league, and the most players the rules let it hold (S25.12)", async () => {
   await setSquadRules({ size: { minimum: 11, maximum: 14 }, minimumByArea: null, maxPerClub: null });
   await (await actingAs(t, ANN)).mutation(api.signIn.displayName.change, { name: "Annie" });
-  await (await actingAs(t, CAT)).mutation(api.leagues.teams.leave, { leagueId });
+  await (await actingAs(t, CAT)).mutation(api.leagues.teamLeaving.leave, { leagueId });
   const squads = await (await as(BOB)).squads();
   expect(squads.map(({ managerName, squadMaximum }) => [managerName, squadMaximum])).toEqual([
     ["Annie", 14],
@@ -253,35 +253,6 @@ describe("squad limits warn, never block", () => {
     await setSquadRules({ size: null, minimumByArea: null, maxPerClub: null });
     await (await as(COMMISSIONER)).assign(SAKA, teams[0]);
     expect((await (await as(COMMISSIONER)).squads())[0].warnings).toEqual([]);
-  });
-});
-
-describe("finding a player", () => {
-  test("by name, with his team in this league, never one who has left", async () => {
-    const commissioner = await as(COMMISSIONER);
-    await commissioner.assign(SAKA, teams[0]);
-    expect(await commissioner.find("Saka")).toEqual([{ code: SAKA, name: "Saka", fullName: "Bukayo Saka", teamName: teamNumbered(1) }]);
-    expect(await commissioner.find("Gone")).toEqual([]);
-    expect(await commissioner.find("  ")).toEqual([]);
-  });
-
-  test("a squad row naming a team outside the league is an error, never a free agent", async () => {
-    const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Another league");
-    const outsider = await addManager(t, otherLeague, ANN);
-    await t.run(async (ctx) => {
-      await ctx.db.insert("squadPlayers", { leagueId, teamId: outsider, playerCode: SAKA });
-    });
-    await expect((await as(COMMISSIONER)).find("Saka")).rejects.toThrow(`player ${SAKA} is owned by team ${outsider}, which isn't in league ${leagueId}`);
-  });
-
-  test("those who have left never crowd out one still here", async () => {
-    await t.run(async (ctx) => {
-      for (let i = 0; i < 30; i += 1) {
-        await ctx.db.insert("players", { code: 3000 + i, name: "Smith", fullName: `Gone Smith ${i}`, clubCode: ARSENAL.code, droppedAt: Date.now() });
-      }
-      await ctx.db.insert("players", { code: 4000, name: "Smith", fullName: "Here Smith", clubCode: ARSENAL.code });
-    });
-    expect((await (await as(COMMISSIONER)).find("Smith")).map((player) => player.code)).toEqual([4000]);
   });
 });
 

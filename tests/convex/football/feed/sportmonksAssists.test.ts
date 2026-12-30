@@ -78,7 +78,7 @@ describe("spec/24's assist rules, one example each", () => {
     });
 
     const scramble = (...under: string[]) =>
-      only(assistMatch([[10, "Kevin Nisbet", HOME], [11, "Findlay Marshall", HOME]], ["Aberdeen", "Dundee"], { minute: 51, playerId: 10 }, [[51, "Goal! Kevin Nisbet scores, making it 2-0.", true], ...under.map((text): [number, string] => [51, text])]));
+      only(assistMatch([[10, "Kevin Nisbet", HOME], [11, "Findlay Marshall", HOME], [20, "Lyall Cameron", AWAY]], ["Aberdeen", "Dundee"], { minute: 51, playerId: 10 }, [[51, "Goal! Kevin Nisbet scores, making it 2-0.", true], ...under.map((text): [number, string] => [51, text])]));
     const HIS_OWN = "Kevin Nisbet takes a right-footed shot, but it hits the post.";
     const HIS_MATES = "Findlay Marshall's left-footed shot is saved.";
     const SCORED = "Kevin Nisbet takes a shot with his head and scores a goal.";
@@ -94,6 +94,16 @@ describe("spec/24's assist rules, one example each", () => {
     test("ends at the goal's own shot, and goes back no further than a corner", () => {
       expect(scramble(HIS_OWN, SCORED, HIS_MATES)).toMatchObject({ assisterId: null, rule: ASSIST_RULE.firstChance });
       expect(scramble(HIS_MATES, "Corner awarded.", HIS_OWN, SCORED)).toMatchObject({ assisterId: null, rule: ASSIST_RULE.firstChance });
+    });
+
+    test.each([
+      ["an offside", "Kevin Nisbet from Aberdeen is caught offside."],
+      ["a foul", "Foul by Lyall Cameron (Dundee)."],
+      ["a free kick", "Kevin Nisbet from Aberdeen earns a free kick."],
+      ["the other side's shot", "Attempt missed. Lyall Cameron (Dundee) right footed shot from outside the box is too high."],
+    ])("S24.4, S24.8: goes back no further than %s under the goal line either (#4501)", (_, stop) => {
+      expect(scramble(HIS_MATES, stop, SCORED)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
+      expect(scramble(HIS_MATES, stop, HIS_OWN, SCORED)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.firstChance, settled: false });
     });
 
     test("wins over a shot from the minute before", () => {
@@ -122,6 +132,16 @@ describe("spec/24's assist rules, one example each", () => {
       [33, "Goal! Manchester United 1, Sunderland 0. Bruno Fernandes (Manchester United) converts the penalty with a right footed shot.", true],
     ]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.handball, settled: true });
+  });
+
+  test("S24.6, S24.14: a handball at a corner never gives the shot the corner came from it; dubious", () => {
+    const read = assistMatch([[10, "Bukayo Saka", HOME], [11, "Kai Havertz", HOME], [20, "James Garner", AWAY]], ["Arsenal", "Everton"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 33, playerId: 10 }, [
+      [30, "Attempt blocked. Kai Havertz (Arsenal) left footed shot from the centre of the box is blocked."],
+      [30, "Corner, Arsenal. Conceded by James Garner."],
+      [31, "Penalty conceded by James Garner (Everton) with a hand ball in the penalty area."],
+      [33, "Goal! Arsenal 1, Everton 0. Bukayo Saka (Arsenal) converts the penalty with a left footed shot.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
   });
 
   test("S24.10: a man who wins a penalty and takes it himself gets no assist, settled", () => {
@@ -177,6 +197,39 @@ describe("spec/24's assist rules, one example each", () => {
       [12, "Goal! Kilmarnock 0, Aberdeen 1. Kevin Nisbet (Aberdeen) right footed shot from outside the box to the top left corner from a direct free kick.", true],
     ]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 21, rule: ASSIST_RULE.freeKickWon, settled: true });
+  });
+
+  const HANDBALL_PENALTY: [number, string, boolean?][] = [
+    [31, "Penalty conceded by James Garner (Everton) with a hand ball in the penalty area."],
+    [33, "Goal! Arsenal 1, Everton 0. Bukayo Saka (Arsenal) converts the penalty with a left footed shot.", true],
+  ];
+  const penaltyAfter = (between: [number, string][]) =>
+    assistMatch([[10, "Bukayo Saka", HOME], [11, "Kai Havertz", HOME], [20, "James Garner", AWAY]], ["Arsenal", "Everton"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 33, playerId: 10 }, [
+      [30, "Attempt saved. Kai Havertz (Arsenal) left footed shot from the centre of the box is saved."],
+      ...between,
+      ...HANDBALL_PENALTY,
+    ]);
+
+  test.each([
+    ["an offside", "Offside, Arsenal. Kai Havertz is caught offside."],
+    ["a foul", "Foul by James Garner (Everton)."],
+    ["a free kick", "Kai Havertz (Arsenal) wins a free kick in the attacking half."],
+    ["the other side's shot", "Attempt missed. James Garner (Everton) right footed shot from outside the box misses to the left."],
+  ])("S24.6, S24.14: a handball penalty never gives a shot from before %s; dubious (#4497)", (_stop, line) => {
+    expect(only(penaltyAfter([[31, line]]))).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
+  });
+
+  test("S24.6: the penalty's own handball, posted beside it, is no stop: the shot that hit the hand still gives it (#4497)", () => {
+    expect(only(penaltyAfter([[31, "Hand ball by James Garner (Everton)."]]))).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.handball, settled: true });
+  });
+
+  test("S24.25, S24.14: a direct free kick for a handball never goes to the man fouled for an earlier one; dubious", () => {
+    const read = assistMatch([[10, "Bukayo Saka", HOME], [11, "Kai Havertz", HOME], [20, "James Garner", AWAY]], ["Arsenal", "Everton"], { minute: 59, playerId: 10, info: "Free Kick" }, [
+      [56, "Kai Havertz (Arsenal) wins a free kick in the attacking half."],
+      [58, "Hand ball by James Garner (Everton)."],
+      [59, "Goal! Arsenal 1, Everton 0. Bukayo Saka (Arsenal) left footed shot from outside the box to the top left corner from a direct free kick.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
   });
 
   test("S24.3, S24.25: a free kick played short before the goal still follows the last pass", () => {

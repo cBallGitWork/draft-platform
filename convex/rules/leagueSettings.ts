@@ -5,7 +5,9 @@ import { refuse } from "../shared/leagueAccess";
 import { changeLatest, editorView, editorViewOf, revisionShape } from "./leagueRules";
 import { isClassic } from "./gameMode";
 import type { LeagueRules } from "./leagueRulesShape";
-import { leagueSettingsOf, leagueSettingsShape, type LeagueSettings } from "./leagueSettingsPart";
+import { draftPartsAt, leagueSettingsOf, leagueSettingsShape, type LeagueSettings } from "./leagueSettingsPart";
+import { draftStageOf } from "../draft/draftRow";
+import { firstFromOf, historyOf } from "./rulesHistory";
 
 // League settings (Craig, 22 Oct 2026), read and saved: the part of the rules leagueSettingsPart.ts
 // says, as any part of the rules is.
@@ -19,10 +21,13 @@ export const settingsRefusals = {
 /** The league's settings as League settings edits them, as `editorView` reads them, with how many
  *  gameweeks the season has, the latest a trade deadline can be (#1618). It takes no minute: the
  *  screen judges the gameweek a change takes effect from at its own (#2008). And the league's
- *  formation presets by name, which it shows but doesn't edit (#2504). */
+ *  formation presets by name, which it shows but doesn't edit (#2504). And the parts of the rules a
+ *  change would count for the league's draft at once, not from that gameweek (`draftPartsAt`; #4450),
+ *  and the gameweek its first rules are from, for the screen to judge whether a squad change
+ *  waits for signings (`signingsWaitFor`; #4646). */
 export const settings = query({
   args: { leagueId: v.id("leagues") },
-  returns: v.object({ ...editorViewOf(leagueSettingsShape).fields, seasonGameweeks: v.number(), presetNames: v.array(v.string()) }),
+  returns: v.object({ ...editorViewOf(leagueSettingsShape).fields, seasonGameweeks: v.number(), presetNames: v.array(v.string()), draftParts: v.array(v.string()), firstRulesFrom: v.number() }),
   handler: async (ctx, { leagueId }) => {
     const { part: rules, ...view } = await editorView(ctx, leagueId, (latest) => latest);
     return {
@@ -30,6 +35,8 @@ export const settings = query({
       part: leagueSettingsOf(rules),
       seasonGameweeks: await seasonGameweekCount(ctx),
       presetNames: rules.presets.map(({ name }) => name),
+      draftParts: draftPartsAt(await draftStageOf(ctx, leagueId)),
+      firstRulesFrom: firstFromOf(await historyOf(ctx, leagueId), leagueId),
     };
   },
 });

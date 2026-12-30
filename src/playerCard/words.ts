@@ -3,8 +3,10 @@
 import { assistWords } from "../../convex/football/matches/commentary";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import { shownPosition } from "../../convex/positions/positionTables";
+import { hoursWords } from "../../convex/shared/time";
+import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import type { FirstRun } from "../myTeam/claims/words";
-import { bottomBidsFirstWords, figureWords, placeWords, SEASON_POINTS_WORDS, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
+import { bottomBidsFirstWords, figureWords, placeWords, SEASON_POINTS_WORDS, signedWords, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
 import { noMatchWords, versusWords } from "../shared/match/words";
 import { afterLastMatchWords, gameweekColumn, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
 
@@ -107,6 +109,12 @@ export const noFixturesWords = "No dated fixtures ahead.";
 export { cancelWords as cancelOverrideWords } from "../shared/controls/words";
 export { overriddenDoneWords, overriddenWords, overrideFailedWords, overrideHint, overrideLabels, overrideWords, removeOverrideFailedWords, removeOverrideWords } from "../shared/match/words";
 export const OVERRIDE_TITLE = "Override points";
+/** Beside the points box: the points typed are his whole score in the match, replacing his role's
+ *  and instructions' lines too, and what his team gets from him now (#4443, spec/14 S14.2). */
+export const overrideWholeWords = "Type his whole score for the match. It replaces his role and team instruction points too, so count them in.";
+export const forTeamWords = (team: string, points: number, parts: readonly { name: string; points: number }[]) =>
+  `${team} get ${figureWords(points)} from him now` +
+  (parts.length === 0 ? "." : `, including ${parts.map(({ name, points: moved }) => `${name} ${signedWords(moved)}`).join(" and ")}.`);
 export const overrideMatchWords = (gameweek: number | null, home: string, away: string) =>
   `${gameweek === null ? "" : `${gameweekWords(gameweek)}: `}${home} ${versusWords} ${away}`;
 /** Taking the override off the match picked (#903, spec/14 S14.5). */
@@ -116,6 +124,13 @@ export const overrideRemovedWords = "Override removed. His scored points are bac
  *  a free agent pickup is a signing (SPEC.md Glossary, Craig, 18 Nov 2026). */
 export const dropWords = "Drop";
 export const confirmDropWords = (name: string) => `Drop ${name}?`;
+/** After the question, where the drop sends him (#4516, spec/08): on waivers for at least 24 hours,
+ *  or, signed and dropped with no deadline in between, straight back to the free agents. One who has
+ *  left the Premier League goes to nobody, so gets no line. */
+export const dropGoesWords = {
+  waivers: `He'll be released and open to bids for at least ${hoursWords(WAIVER_MS)}.`,
+  freeAgent: "He goes straight back to the free agents.",
+} as const;
 export const keepWords = "Keep him";
 export const claimWords = "Bid";
 export const pickUpWords = "Sign";
@@ -123,6 +138,8 @@ export const pickUpWords = "Sign";
 export { undraftedHeldWords } from "../../convex/waivers/undraftedWords";
 /** There too, once bids on him have closed and until they settle (S08.39). */
 export { bidsClosedWords } from "../../convex/waivers/bidsClosedWords";
+/** Where Bid, Sign or Drop would be, from the deadline until the gameweek's last match is over (spec/08). */
+export { bidsLockedWords, dropLockedWords, signLockedWords } from "../../convex/waivers/waiverLockWords";
 /** With a bid or a signing, who he names to go (spec/08). */
 export const whoGoesLabel = "Drop";
 export { chooseDropWords, dropNobodyWords } from "../shared/words";

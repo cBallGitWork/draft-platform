@@ -6,6 +6,7 @@ import { snakeOrder } from "../../convex/draft/snakeOrder";
 import { DRAFT_PATH, TRADES_PATH } from "../frame/menu";
 import { offerLink } from "../trades/paths";
 import { gameweekShort, whenWords } from "../shared/when/words";
+import { reviewClosesWords } from "../shared/trade/words";
 import { noFigureWords, notSetWords } from "../shared/words";
 import { useNowEachMinute } from "../shared/useMinute";
 import { Loading, Panel, PANEL_FACT_ROW } from "../ui/Panel";
@@ -13,6 +14,7 @@ import type { LeagueSettingsSeam } from "./seam";
 import {
   draftBegunWords,
   draftOrderLinkWords,
+  draftOverWords,
   draftPicksLabel,
   draftRoomWords,
   draftRoundsLabel,
@@ -107,7 +109,7 @@ export function DraftWidget({
 }) {
   const draft = seam.useDraftStart(leagueId);
   if (draft === undefined) return <Loading>{draftStartLoadingWords}</Loading>;
-  const starts = draft.started ? draftBegunWords : draft.startsAt === null ? notSetWords : whenWords(draft.startsAt);
+  const starts = draft.over ? draftOverWords : draft.started ? draftBegunWords : draft.startsAt === null ? notSetWords : whenWords(draft.startsAt);
   const facts = [
     [draftStartLabel, starts],
     [draftRoundsLabel, draft.rounds ?? noFigureWords],
@@ -148,7 +150,7 @@ export function InReviewWidget({ leagueId, seam, inCurrentLeague }: { leagueId: 
     <Panel title={inReviewWidgetTitle}>
       <ul>
         {trades.length === 0 && <li className={`${PANEL_FACT_ROW} text-muted`}>{noneInReviewWords}</li>}
-        {trades.map(({ offerId, fromTeamName, toTeamName, reviewEndsAt, opens }) => {
+        {trades.map(({ offerId, fromTeamName, toTeamName, reviewEndsAt, draft, opens }) => {
           const between = tradeInReviewWords(fromTeamName, toTeamName);
           return (
             <li key={offerId} className={PANEL_FACT_ROW}>
@@ -161,7 +163,7 @@ export function InReviewWidget({ leagueId, seam, inCurrentLeague }: { leagueId: 
                   between
                 )}
               </span>
-              <span>{reviewEndsAtWords(whenWords(reviewEndsAt))}</span>
+              <span>{reviewEndsAtWords(reviewClosesWords(reviewEndsAt, draft).row)}</span>
             </li>
           );
         })}

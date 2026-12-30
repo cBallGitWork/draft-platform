@@ -17,6 +17,7 @@ import { DRAFT_PATH } from "../../../src/frame/menu";
 import type { RoomFigures } from "../../../src/draft/seam";
 import {
   addToQueueWords,
+  COMMISSIONER_TITLE,
   DO_NOT_DRAFT_TITLE,
   draftColumns,
   draftPlayerWords,
@@ -30,6 +31,7 @@ import {
   notLegalWords,
   onTheRankingWords,
   pausedPickWords,
+  pickForWords,
   PLAYERS_TITLE,
   positionTabsLabel,
   queueMarkWords,
@@ -41,11 +43,11 @@ import {
   yourSquadWords,
 } from "../../../src/draft/words";
 import { columns } from "../../../src/scouting/words";
-import { flagWords, POSITION_NAMES } from "../../../src/shared/words";
+import { flagWords, POSITION_NAMES, scoredGroupWords } from "../../../src/shared/words";
 import { columnHeadName, sortByLabel } from "../../../src/shared/controls/words";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 import { draftOrder, emptyBoard, liveDraft, waitingDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
-import { manager, openApp } from "../../support/src/shell.harness";
+import { commissioner, manager, openApp, panel } from "../../support/src/shell.harness";
 const listed = (code: number, name: string, ownerTeamName: string | null = null, club = ARSENAL, positions: ListedPlayer["positions"] = ["W"]): ListedPlayer => ({
   code,
   name,
@@ -111,6 +113,16 @@ describe("the players list", () => {
     expect(within(await list()).getByText(listedCountWords(2, true))).toBeTruthy();
   });
 
+  it("still lists and counts every man no team holds once the draft is over, those on waivers too, but neither a drafted man nor one with no position (S04.34, #4512)", async () => {
+    const waiving = { onWaivers: { firstRun: null } };
+    const unplaced = { ...listed(6, "Nobody"), ...waiving, positioned: false };
+    const after = [SAKA, RICE, PALMER].map((player) => ({ ...player, ...waiving }));
+    const figures = { ...FIGURES, players: [...FIGURES.players, figure(unplaced.code, 5, null)] };
+    openApp(DRAFT_PATH, manager, { draft: { players: [...after, ODEGAARD, unplaced], draft: { status: "over", startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6 }, figures } });
+    expect(await rowNames()).toEqual([PALMER.name, SAKA.name, RICE.name]);
+    expect(within(await list()).getByText(listedCountWords(3, true))).toBeTruthy();
+  });
+
   it("keeps a player the team can't take in his place, saying why, his position chip greyed too", async () => {
     openDraft({ draft: draftAt(true), greyed: [{ code: RICE.code, reason: "clubFull" }] });
     const rows = within(await list()).getAllByRole("row").slice(1);
@@ -164,6 +176,40 @@ describe("the players list", () => {
     expect(await rowNames()).toEqual([RICE.name]);
   });
 
+  describe("Find, once a pick is made (#4526)", () => {
+    const findBox = async () => within(await list()).getByLabelText(findLabel) as HTMLInputElement;
+    const wTab = async () => within(within(await list()).getByRole("group", { name: positionTabsLabel })).getByRole("button", { name: shownPosition("W") });
+    /** On the W tab, finds Saka, selects him and picks him with `pick`. */
+    const findAndPick = async (pick: () => Promise<void>) => {
+      await userEvent.click(await wTab());
+      await userEvent.type(await findBox(), SAKA.name);
+      await open(SAKA.name);
+      await pick();
+    };
+
+    it("empties after the reader's own pick, the position tab kept", async () => {
+      openDraft({ draft: draftAt(true), figures: FIGURES });
+      await findAndPick(() => userEvent.click(draftButton(SAKA.name)));
+      expect((await findBox()).value).toBe("");
+      expect((await wTab()).getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("stays when the server refuses the pick", async () => {
+      openDraft({ draft: draftAt(true), figures: FIGURES, pickAnswer: "Too late" });
+      await findAndPick(() => userEvent.click(draftButton(SAKA.name)));
+      expect((await findBox()).value).toBe(SAKA.name);
+    });
+
+    it("empties after the commissioner's Pick for, and stays when the server refuses it", async () => {
+      for (const refusal of [undefined, "Too late"]) {
+        openApp(DRAFT_PATH, commissioner, { draft: { players, draft: draftAt(true), figures: FIGURES, refusal } });
+        await findAndPick(async () => userEvent.click(within(await panel(COMMISSIONER_TITLE)).getByRole("button", { name: pickForWords(draftOrder[1].name) })));
+        expect((await findBox()).value).toBe(refusal === undefined ? "" : SAKA.name);
+        cleanup();
+      }
+    });
+  });
+
   it("marks each player in the reader's queue with his place in it", async () => {
     openDraft({ draft: draftAt(true), figures: FIGURES, queue: [SAKA.code, PALMER.code] });
     const rows = within(await list()).getAllByRole("row").slice(1);
@@ -185,6 +231,21 @@ describe("the players list", () => {
     await userEvent.selectOptions(within(await list()).getByLabelText(statsLabel), goals.stat);
     expect(head({ short: goals.shortCode, long: goals.name })).toBeTruthy();
     expect(within(within(screen.getByRole("region", { name: PLAYERS_TITLE })).getByRole("table")).queryByRole("columnheader", { name: columnHeadName(draftColumns.appearances) })).toBeNull();
+  });
+
+  it("leads the stat box with the stats the site's set scores, in its order, and a site's own stat picked shows and sorts the list (S19.5, #910)", async () => {
+    const OWN = { stat: "league:involvements", name: "Involvements", shortCode: "INV" };
+    const [GOALS, ASSISTS] = ["goals_scored", "assists"].map((key) => STAT_CATALOGUE.find((each) => each.stat === key)!);
+    const totals = { [SAKA.code]: { [OWN.stat]: 1.5 }, [PALMER.code]: { [OWN.stat]: 3 } };
+    openDraft({ draft: draftAt(true), figures: FIGURES, scouting: { ownStats: [OWN], scored: [GOALS.stat, OWN.stat, ASSISTS.stat], totals } });
+    const box = within(await list()).getByLabelText(statsLabel);
+    const first = within(box).getAllByRole("group")[0];
+    expect(first.getAttribute("label")).toBe(scoredGroupWords);
+    expect(within(first).getAllByRole("option").map((option) => option.textContent)).toEqual([GOALS.name, OWN.name, ASSISTS.name]);
+
+    await userEvent.selectOptions(box, OWN.stat);
+    expect(head({ short: OWN.shortCode, long: OWN.name })).toBeTruthy();
+    expect((await rowNames()).slice(0, 2)).toEqual([PALMER.name, SAKA.name]);
   });
 });
 

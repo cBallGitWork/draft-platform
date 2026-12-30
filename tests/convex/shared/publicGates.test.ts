@@ -60,15 +60,13 @@ beforeEach(async () => {
       ...changesTo({ admin: caller, ann: caller, commissioner: caller }, rows),
       "admin/feeds:feeds": () => caller.query(api.admin.feeds.feeds, {}),
       "admin/feeds:owed": () => caller.query(api.admin.feeds.owed, { now }),
-      "admin/matchStatEdits:clearStat": () =>
-        caller.mutation(api.admin.matchStatEdits.clearStat, { fixtureCode: SOME_CODE, playerCode: SOME_CODE, stat: "minutes" }),
       "admin/matchStatEdits:giveGoalBack": () => caller.mutation(api.admin.matchStatEdits.giveGoalBack, { fixtureCode: SOME_CODE, eventId: SOME_CODE }),
       "admin/matchStatEdits:makeOwnGoal": () =>
         caller.mutation(api.admin.matchStatEdits.makeOwnGoal, { fixtureCode: SOME_CODE, eventId: SOME_CODE, playerCode: SOME_CODE }),
       "admin/matchStatEdits:moveGoal": () =>
         caller.mutation(api.admin.matchStatEdits.moveGoal, { fixtureCode: SOME_CODE, eventId: SOME_CODE, playerCode: SOME_CODE }),
-      "admin/matchStatEdits:setStat": () =>
-        caller.mutation(api.admin.matchStatEdits.setStat, { fixtureCode: SOME_CODE, playerCode: SOME_CODE, stat: "minutes", value: 90 }),
+      "admin/matchStatEdits:saveStats": () =>
+        caller.mutation(api.admin.matchStatEdits.saveStats, { fixtureCode: SOME_CODE, playerCode: SOME_CODE, figures: [{ stat: "minutes", value: 90 }] }),
       "admin/matchStatEdits:tickWinningGoal": () => caller.mutation(api.admin.matchStatEdits.tickWinningGoal, { fixtureCode: SOME_CODE, eventId: SOME_CODE }),
       "admin/matchStatReads:matchOf": () => caller.query(api.admin.matchStatReads.matchOf, { fixtureCode: SOME_CODE }),
       "admin/matchStatReads:playerStatsOf": () =>
@@ -96,6 +94,7 @@ beforeEach(async () => {
       "balanceLab/balanceLabRun:run": () => caller.action(api.balanceLab.balanceLabRun.run, { draftSavedAt: now }),
       "draft/draftBoard:inMenu": () => caller.query(api.draft.draftBoard.inMenu, { leagueId }),
       "draft/draftBoard:ofLeague": () => caller.query(api.draft.draftBoard.ofLeague, { leagueId }),
+      "draft/draftBoard:yourPickNow": () => caller.query(api.draft.draftBoard.yourPickNow, { leagueId }),
       "draft/draftLists:mine": () => caller.query(api.draft.draftLists.mine, { leagueId }),
       "draft/draftCommissioner:panel": () => caller.query(api.draft.draftCommissioner.panel, { leagueId }),
       "draft/draftOrder:teamOrder": () => caller.query(api.draft.draftOrder.teamOrder, { leagueId }),
@@ -122,6 +121,7 @@ beforeEach(async () => {
       "gameweeks/matchMoves:gameweekMatches": () => caller.query(api.gameweeks.matchMoves.gameweekMatches, { gameweek: 1 }),
       "gameweeks/matchMoves:log": () => caller.query(api.gameweeks.matchMoves.log, {}),
       "gameweeks/matchMoves:move": () => caller.mutation(api.gameweeks.matchMoves.move, { fixtureCode: SOME_CODE, gameweek: null }),
+      "gameweeks/matchMoves:moveLocks": () => caller.query(api.gameweeks.matchMoves.moveLocks, { fixtureCode: SOME_CODE, gameweek: null }),
       "gameweeks/scoringStart:ofLeague": () => caller.query(api.gameweeks.scoringStart.ofLeague, { leagueId }),
       "guide/entryTexts:entryText": () => caller.query(api.guide.entryTexts.entryText, { entry: { entryId } }),
       "guide/guide:addEntry": () => caller.mutation(api.guide.guide.addEntry, { sectionId, title: "Runs", text: "A run is…" }),
@@ -160,8 +160,8 @@ beforeEach(async () => {
       "lineup/roleCard:forSlot": () =>
         caller.query(api.lineup.roleCard.forSlot, { leagueId, playerCode: SOME_CODE, cell: { area: "goalkeeper", lane: "centre" }, formation: [], hour: now }),
       "lineup/autoTeam:ofMyTeam": () => caller.query(api.lineup.autoTeam.ofMyTeam, { leagueId }),
-      "leagues/teams:ofTeam": () => caller.query(api.leagues.teams.ofTeam, { leagueId, teamId: rows.annsTeam._id }),
-      "leagues/teams:ofMyTeam": () => caller.query(api.leagues.teams.ofMyTeam, { leagueId }),
+      "leagues/teamSettings:ofTeam": () => caller.query(api.leagues.teamSettings.ofTeam, { leagueId, teamId: rows.annsTeam._id }),
+      "leagues/teamSettings:ofMyTeam": () => caller.query(api.leagues.teamSettings.ofMyTeam, { leagueId }),
       "leagues/leagueRunners:runners": () => caller.query(api.leagues.leagueRunners.runners, { leagueId }),
       "lineup/savedPlans:mine": () => caller.query(api.lineup.savedPlans.mine, { leagueId }),
       "lineup/tactics:ofMyTeam":() => caller.query(api.lineup.tactics.ofMyTeam, { leagueId, hour: now }),
@@ -240,6 +240,7 @@ beforeEach(async () => {
       "trades/reviewScreen:toReview": () => caller.query(api.trades.reviewScreen.toReview, { leagueId }),
       "trades/squadFigures:ofTeam": () => caller.query(api.trades.squadFigures.ofTeam, { leagueId, teamId: rows.otherTeam._id }),
       "trades/tradeScreen:ofMyTeam": () => caller.query(api.trades.tradeScreen.ofMyTeam, { leagueId, hour: now }),
+      "trades/tradeSquads:ofTicks": () => caller.query(api.trades.tradeSquads.ofTicks, { leagueId, toTeamId: rows.otherTeam._id, gives: [], gets: [] }),
       "waivers/waiverClaims:countMine": () => caller.query(api.waivers.waiverClaims.countMine, { leagueId }),
       "waivers/waiverClaims:pending": () => caller.query(api.waivers.waiverClaims.pending, { leagueId }),
       "waivers/waiverClock:clockOf": () => caller.query(api.waivers.waiverClock.clockOf, { leagueId, hour: now }),
@@ -253,7 +254,7 @@ beforeEach(async () => {
 });
 
 const isNothing = (answer: unknown) =>
-  answer === null || answer === 0 || (Array.isArray(answer) && answer.length === 0);
+  answer === null || answer === 0 || answer === false || (Array.isArray(answer) && answer.length === 0);
 
 /** What the call got: the gate's refusal, nothing, or let in. */
 async function outcomeOf(call: () => Promise<unknown>): Promise<string> {

@@ -9,7 +9,8 @@ import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import type { Lineup } from "../../../convex/lineup/lineup";
 import { lineupInGameweek, pickFirstLineupAgain } from "../../../convex/lineup/lineups";
-import { heldCell, positionOfSlot } from "../../../convex/lineup/pitch";
+import { heldCell, LINE_OF_AREA, positionOfSlot } from "../../../convex/lineup/pitch";
+import type { Line } from "../../../convex/shared/lineNames";
 import type { Position } from "../../../convex/positions/positionTables";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { insertPlayers, PALMER as PALMER_ROW, RICE as RICE_ROW, SAKA as SAKA_ROW } from "./footballRows.harness";
@@ -28,6 +29,14 @@ export const { lineup: FOUR_FOUR_TWO } = filledLineup(presetNamed("4-4-2"));
 export const STARTER_POSITIONS = new Map<number, Position[]>(FOUR_FOUR_TWO.starters.map((starter) => [starter.playerCode, [positionOfSlot(heldCell(starter))]]));
 export const STARTERS = FOUR_FOUR_TWO.starters.map(({ playerCode }) => playerCode);
 export const SQUAD = [...STARTERS, ...FOUR_FOUR_TWO.bench];
+/** Each 4-4-2 starter's line in a classic league, his slot's area's (spec/22 `S22.5`). */
+export const lineInFourFourTwo = (playerCode: number): Line => LINE_OF_AREA[heldCell(FOUR_FOUR_TWO.starters.find((starter) => starter.playerCode === playerCode)!).area];
+/** `lineup` with each starter set on the line `lineOf` gives him, as a classic league's row holds
+ *  it (spec/22 `S22.6`). */
+export const setOnLines = (lineup: Lineup, lineOf: (playerCode: number) => Line = lineInFourFourTwo): Lineup => ({
+  ...lineup,
+  starters: lineup.starters.map((starter) => ({ ...starter, line: lineOf(starter.playerCode) })),
+});
 /** The lineup with its bench reversed: another lineup of the same squad. */
 export const REVERSED_BENCH: Lineup = { ...FOUR_FOUR_TWO, bench: FOUR_FOUR_TWO.bench.toReversed() };
 /** A player in the Premier League on no team in the league. */
@@ -115,6 +124,14 @@ export const availabilityIs = (t: TestConvex, code: number, availability: Availa
   t.run(async (ctx) => {
     const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
     await ctx.db.patch("players", player._id, { availability, availabilityReason, sidelineKind });
+  });
+
+/** The player has left the Premier League: the football sync stopped sending him, so his row is
+ *  only marked dropped, his club and last flag kept (spec/12 `S12.4`). */
+export const leavesLeague = (t: TestConvex, code: number) =>
+  t.run(async (ctx) => {
+    const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+    await ctx.db.patch("players", player._id, { droppedAt: Date.now() });
   });
 
 /** The team's squad history broken: a move onto it filed now, of a player who isn't in its squad, so

@@ -80,21 +80,21 @@ describe("setting a team's colours", () => {
   test("S12.32: its manager sets one, two or three, and the same colour may fill two", async () => {
     const ann = await actingAs(t, ANN);
     for (const colours of [["red"], ["red", "white"], ["red", "red", "black"]] satisfies TeamColour[][]) {
-      await ann.mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours });
+      await ann.mutation(api.leagues.teamSettings.setColours, { teamId: annsTeam, colours });
       expect(await coloursOf(annsTeam)).toEqual(colours);
     }
   });
 
   test(`S12.32: none, or more than ${TEAM_COLOURS_MOST}, is refused`, async () => {
     const ann = await actingAs(t, ANN);
-    await expectRefused(ann.mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: [] }), refusals.colourCount);
+    await expectRefused(ann.mutation(api.leagues.teamSettings.setColours, { teamId: annsTeam, colours: [] }), refusals.colourCount);
     const four: TeamColour[] = ["red", "white", "black", "navy"];
-    await expectRefused(ann.mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: four }), refusals.colourCount);
+    await expectRefused(ann.mutation(api.leagues.teamSettings.setColours, { teamId: annsTeam, colours: four }), refusals.colourCount);
   });
 
   test("S12.25: its page reads them, his own team's header and another manager's view of it alike", async () => {
     const colours: TeamColour[] = ["navy", "white", "red"];
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamSettings.setColours, { teamId: annsTeam, colours });
     expect((await accountOf(t, ANN)).leagues).toMatchObject([{ leagueId, teamColours: colours }]);
     expect((await (await actingAs(t, BOB)).query(api.squads.otherSquad.ofTeam, { leagueId, teamId: annsTeam })).colours).toEqual(colours);
   });
@@ -102,59 +102,59 @@ describe("setting a team's colours", () => {
   test("S12.32: a colour off the palette is refused", async () => {
     const before = await coloursOf(annsTeam);
     const offPalette = ["red", "lime"] as TeamColour[];
-    await expect((await actingAs(t, ANN)).mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: offPalette })).rejects.toThrow(/lime/);
+    await expect((await actingAs(t, ANN)).mutation(api.leagues.teamSettings.setColours, { teamId: annsTeam, colours: offPalette })).rejects.toThrow(/lime/);
     expect(await coloursOf(annsTeam)).toEqual(before);
   });
 
   test("S12.33: a new team's random colours aren't chosen until saved, and saving them unchanged counts", async () => {
     const ann = await actingAs(t, ANN);
-    const before = await ann.query(api.leagues.teams.ofMyTeam, { leagueId });
+    const before = await ann.query(api.leagues.teamSettings.ofMyTeam, { leagueId });
     expect(before).toMatchObject({ teamId: annsTeam, coloursChosen: false, colours: await coloursOf(annsTeam) });
-    await ann.mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: before.colours });
-    expect((await ann.query(api.leagues.teams.ofMyTeam, { leagueId })).coloursChosen).toBe(true);
+    await ann.mutation(api.leagues.teamSettings.setColours, { teamId: annsTeam, colours: before.colours });
+    expect((await ann.query(api.leagues.teamSettings.ofMyTeam, { leagueId })).coloursChosen).toBe(true);
   });
 
   test("S12.33: the admin saving a team's colours leaves its manager still to pick them, and never undoes his picking", async () => {
     const [admin, ann] = [await actingAs(t, ADMIN), await actingAs(t, ANN)];
-    const read = () => ann.query(api.leagues.teams.ofMyTeam, { leagueId });
-    await admin.mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: ["navy"] });
+    const read = () => ann.query(api.leagues.teamSettings.ofMyTeam, { leagueId });
+    await admin.mutation(api.leagues.teamSettings.setColours, { teamId: annsTeam, colours: ["navy"] });
     expect(await read()).toMatchObject({ colours: ["navy"], coloursChosen: false });
-    await ann.mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: ["navy"] });
-    await admin.mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: ["red"] });
+    await ann.mutation(api.leagues.teamSettings.setColours, { teamId: annsTeam, colours: ["navy"] });
+    await admin.mutation(api.leagues.teamSettings.setColours, { teamId: annsTeam, colours: ["red"] });
     expect(await read()).toMatchObject({ colours: ["red"], coloursChosen: true });
   });
 
   test("S12.33: a team handed to a new manager keeps its colours, and he is asked to choose them again", async () => {
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: ["navy", "white"] });
-    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamSettings.setColours, { teamId: annsTeam, colours: ["navy", "white"] });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam });
     await addManager(t, leagueId, CAT, annsTeam);
-    expect(await (await actingAs(t, CAT)).query(api.leagues.teams.ofMyTeam, { leagueId })).toMatchObject({ colours: ["navy", "white"], coloursChosen: false });
+    expect(await (await actingAs(t, CAT)).query(api.leagues.teamSettings.ofMyTeam, { leagueId })).toMatchObject({ colours: ["navy", "white"], coloursChosen: false });
   });
 
   test("S12.32: the Settings tab reads its own name and the league's other teams' names", async () => {
-    const settings = await (await actingAs(t, ANN)).query(api.leagues.teams.ofMyTeam, { leagueId });
+    const settings = await (await actingAs(t, ANN)).query(api.leagues.teamSettings.ofMyTeam, { leagueId });
     const names = (await teamsIn(t, leagueId)).map((team) => team.name);
     expect([settings.name, ...settings.others.map(({ name }) => name)].sort()).toEqual(names.sort());
   });
 
   test("S12.32: another manager, or the commissioner, can't set them; the admin can", async () => {
     for (const email of [BOB, COMMISSIONER]) {
-      await expectRefused((await actingAs(t, email)).mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: ["navy"] }), refusals.notManager);
+      await expectRefused((await actingAs(t, email)).mutation(api.leagues.teamSettings.setColours, { teamId: annsTeam, colours: ["navy"] }), refusals.notManager);
     }
-    await (await actingAs(t, ADMIN)).mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: ["navy"] });
+    await (await actingAs(t, ADMIN)).mutation(api.leagues.teamSettings.setColours, { teamId: annsTeam, colours: ["navy"] });
     expect(await coloursOf(annsTeam)).toEqual(["navy"]);
   });
 
   test("S12.32: the admin reads any team's to edit them, and its manager its own; nobody else, and only in its own league", async () => {
-    const read = async (email: string, inLeague = leagueId) => (await actingAs(t, email)).query(api.leagues.teams.ofTeam, { leagueId: inLeague, teamId: annsTeam });
-    const settings = await (await actingAs(t, ANN)).query(api.leagues.teams.ofMyTeam, { leagueId });
+    const read = async (email: string, inLeague = leagueId) => (await actingAs(t, email)).query(api.leagues.teamSettings.ofTeam, { leagueId: inLeague, teamId: annsTeam });
+    const settings = await (await actingAs(t, ANN)).query(api.leagues.teamSettings.ofMyTeam, { leagueId });
     for (const email of [ADMIN, ANN]) expect(await read(email)).toEqual(settings);
     for (const email of [BOB, COMMISSIONER]) await expectRefused(read(email), refusals.notManager);
     await expectRefused(read(ADMIN, await adminCreatesLeague(t, undefined, "Another league")), refusals.noTeam);
   });
 
   test("S12.27: they hold the other teams' colours, for the Preview's matchup", async () => {
-    const { others } = await (await actingAs(t, ANN)).query(api.leagues.teams.ofMyTeam, { leagueId });
+    const { others } = await (await actingAs(t, ANN)).query(api.leagues.teamSettings.ofMyTeam, { leagueId });
     const teams = (await teamsIn(t, leagueId)).filter((team) => team._id !== annsTeam);
     expect(others).toEqual(teams.map(({ name, colours }) => ({ name, colours })));
   });

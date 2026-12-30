@@ -89,9 +89,13 @@ describe("what stops an eleven standing", () => {
     expect(issueOf(outfielders)).toBe("A man short, no keeper");
   });
 
-  it("S05.49 is nothing for a keeper's slot nobody left in the squad can fill", () => {
+  it("S05.49 S05.94 is nothing for a keeper's slot nobody left in the squad can fill", () => {
     const noKeeper = new Map([...members].filter(([, { positions }]) => !positions.includes("GK")));
     expect(standingIssue({ ...lineup, starters: outfielders, bench: [] }, noKeeper, FIRST_RULES.areaLimits)).toBeNull();
+  });
+
+  it("S05.94 says no keeper once a benched keeper can fill the slot saved empty", () => {
+    expect(standingIssue(benchedBut(outfielders), members, FIRST_RULES.areaLimits)).toBe(SHORT);
   });
 
   it("ends the men's line before an area's", () => {

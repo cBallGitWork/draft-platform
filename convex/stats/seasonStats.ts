@@ -12,7 +12,7 @@ import { playerRecords } from "./seasonRecords";
 import { addStats, sumStats, type Stats } from "./statTotals";
 import { readOnce } from "../shared/readOnce";
 import { keepScoutingPlayer, keepScoutingPlayers } from "../scouting/scoutingPlayers";
-import { countedNowhere } from "./livePrints";
+import { countedNowhere } from "./matchRecordReads";
 
 // Each player's season totals (#373, the playerSeasonStats table): his match records added up, so
 // Scouting can sort every player by any stat with one small row a player, where adding up a

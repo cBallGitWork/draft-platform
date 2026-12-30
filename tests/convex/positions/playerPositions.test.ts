@@ -265,6 +265,20 @@ describe("finding a player to correct (#87)", () => {
     expect(await admin.query(api.positions.playerPositions.find, { text: "Kelleher" })).toEqual([]);
   });
 
+  test("S15.20 by his name folded to plain letters, short or full: Ødegaard is found by 'Odegaard', 'odeg' and 'Ødegaard', and each typed word may start any of his, whatever the hyphen or apostrophe (#4508)", async () => {
+    const t = await synced();
+    const admin = await asAdmin(t);
+    const club = await t.run(async (ctx) => (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", PLAYER.kelleher)).unique())!.clubCode);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("players", { code: 5100, name: "Ødegaard", fullName: "Martin Ødegaard", clubCode: club, competition: PREMIER_LEAGUE });
+      await ctx.db.insert("players", { code: 5101, name: "Dewsbury-Hall", fullName: "Kiernan Dewsbury-Hall", clubCode: club, competition: PREMIER_LEAGUE });
+      await ctx.db.insert("players", { code: 5102, name: "O'Brien", fullName: "Jake O'Brien", clubCode: club, competition: PREMIER_LEAGUE });
+    });
+    const found = async (text: string) => (await admin.query(api.positions.playerPositions.find, { text })).map(({ code }) => code);
+    const typed = [[5100, ["Odegaard", "odeg", "Ødegaard"]], [5101, ["Dewsbury Hall", "Dewsbury-Hall", "Kiernan Hall"]], [5102, ["O'Brien", "O’Brien"]]] as const;
+    for (const [code, texts] of typed) for (const text of texts) expect(await found(text)).toEqual([code]);
+  });
+
   test("the queue carries the clubs, by name, and how starts count", async () => {
     const t = await synced();
     await t.run(async (ctx) => {

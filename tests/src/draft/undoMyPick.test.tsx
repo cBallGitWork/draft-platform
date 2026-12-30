@@ -16,7 +16,7 @@ import type { DraftState } from "../../../src/draft/seam";
 import { closePanelLabel, draftPlayerWords, PLAYERS_TITLE, selectLabel, undoMyPickWords } from "../../../src/draft/words";
 import { JUST_CHANGED_MS } from "../../../src/shared/useJustChanged";
 import { ARSENAL } from "../../support/convex/footballRows.harness";
-import { draftOrder, liveDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
+import { draftOrder, emptyBoard, liveDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
 
 const SAKA: ListedPlayer = {
@@ -56,25 +56,36 @@ const openDraft = async (data: DraftData) => {
   await userEvent.click(within(await screen.findByRole("region", { name: PLAYERS_TITLE })).getByRole("button", { name: selectLabel(SAKA.name) }));
   return app;
 };
-const undoButton = () => screen.queryByRole("button", { name: new RegExp(`^${undoMyPickWords}`) });
+/** The board after the reader's pick 2, Guéhi, or one the football data has since lost (`lost`). */
+const guehiPicked = (lost = false) => ({
+  ...emptyBoard,
+  picks: [{ pick: 2, teamId: YOUR_TEAM, auto: false, player: lost ? null : { code: 2, name: "Guéhi", clubShortName: "CRY", position: "W" as const } }],
+});
+const undoButton = () => screen.queryByRole("button", { name: new RegExp(`^${undoMyPickWords(null)}`) });
 
 describe("the Undo button", () => {
   // The clock stands still, so a slow run shows the time left it was given.
   beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
   afterEach(() => vi.useRealTimers());
 
+  // On another man's panel, it names the man it takes back (#4521).
   it("takes the Draft button's place, with the time left, and undoes the reader's own pick", async () => {
-    const app = await openDraft({ draft: afterPick(7 * SECOND_MS) });
-    const button = undoButton()!;
-    expect(button.textContent).toBe("Undo0:07 left");
+    const app = await openDraft({ draft: afterPick(7 * SECOND_MS), board: guehiPicked() });
+    const button = screen.getByRole("button", { name: /^Undo Guéhi/ });
+    expect(button.textContent).toBe("Undo Guéhi0:07 left");
     expect(screen.queryByRole("button", { name: draftPlayerWords(SAKA.name) })).toBeNull();
     await userEvent.click(button);
     expect(app.draft.changes.undoMyPick).toHaveBeenCalledWith(expect.anything());
   });
 
   it("stands still while the draft is paused", async () => {
-    await openDraft({ draft: afterPick(4 * SECOND_MS, YOUR_TEAM, true) });
-    expect(undoButton()!.textContent).toBe("Undo0:04 left");
+    await openDraft({ draft: afterPick(4 * SECOND_MS, YOUR_TEAM, true), board: guehiPicked() });
+    expect(undoButton()!.textContent).toBe("Undo Guéhi0:04 left");
+  });
+
+  it("stays a bare Undo when the football data has lost the man", async () => {
+    await openDraft({ draft: afterPick(7 * SECOND_MS), board: guehiPicked(true) });
+    expect(undoButton()!.textContent).toBe("Undo0:07 left");
   });
 
   it("isn't there once the 10 seconds are up", async () => {
@@ -92,8 +103,8 @@ describe("the Undo button", () => {
 
   it("runs on after the last pick, until the draft ends", async () => {
     const ending: DraftState = { status: "ending", startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6, endsAt: Date.now() + 5 * SECOND_MS, pausedAt: undefined, ownPickBy: YOUR_TEAM };
-    await openDraft({ draft: ending });
-    expect(undoButton()!.textContent).toBe("Undo0:05 left");
+    await openDraft({ draft: ending, board: guehiPicked() });
+    expect(undoButton()!.textContent).toBe("Undo Guéhi0:05 left");
   });
 
   it("shows everyone else neither Undo nor Draft while the draft ends", async () => {

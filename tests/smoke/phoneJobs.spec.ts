@@ -1,13 +1,17 @@
 // A manager's weekly jobs on a phone, 390 wide, on the dev server's preview (#2879): set a lineup,
-// make a waiver claim, read a matchup, read Mail. After every step the page still fits the window
+// make a waiver claim, read a matchup (whose second pitch, and an empty breakdown), read Mail. After every step the page still fits the window
 // sideways and has no tap under the tap size, the checks builtScreens.spec.ts makes only as each
 // screen opens (S12.14: the whole of WCAG 2.1 AA, its reflow among it). Fails on any console or
 // page error (errorsTest.ts).
 
 import { expect, type Page } from "@playwright/test";
-import { MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH } from "../../src/frame/menu";
-import { closeBreakdownLabel, openBreakdownLabel } from "../../src/matchup/words";
+import { BOARD_TITLE } from "../../src/draft/words";
+import { DRAFT_PATH, MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH } from "../../src/frame/menu";
+import { closeBreakdownLabel, LINEUP_TITLE, openBreakdownLabel } from "../../src/matchup/words";
+import { nothingEarnedWords } from "../../src/shared/match/words";
+import { previewOpponent } from "../../src/shared/previewDraw";
 import { LETTERS_TITLE } from "../../src/mail/words";
+import { previewLongSenderName, previewLongSenderSubject } from "../../src/mail/preview";
 import { savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
 import { playerCardPath } from "../../src/playerCard/paths";
 import { previewMatch } from "../../src/competition/matchPreview";
@@ -63,6 +67,31 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
     await expectFitsThePhone(page);
   });
 
+  // S12.14: on a phone the second pitch is a screen below the teams' names, so its heading names
+  // its team in place of "Line-up" (#4530).
+  test("S12.14: heads the opponent's line-up with his team's name on the phone", async ({ page }) => {
+    await page.goto(previewUrl(MATCHUP_PATH, "manager"));
+    const heading = page.getByRole("heading", { name: previewOpponent, exact: true });
+    await expect(heading.getByText(previewOpponent, { exact: true })).toBeVisible();
+    expect((await heading.getByText(previewOpponent, { exact: true }).boundingBox())!.width).toBeGreaterThan(1);
+    await expect(heading.getByText(LINEUP_TITLE)).toBeHidden();
+    await expectFitsThePhone(page);
+  });
+
+  // S12.14: a man who scored nothing has "No category earned him points." across the panel on one
+  // line, never one word to a line down its left side (#4530); Henderson sits on the bench unused.
+  test("S12.14: puts the line for a man who earned nothing on one line on the phone", async ({ page }) => {
+    await page.goto(previewUrl(`${MATCHUP_PATH}?minute=final`, "manager"));
+    await page.getByRole("button", { name: openBreakdownLabel("Henderson"), exact: true }).first().click();
+    const lines = await page.getByText(nothingEarnedWords).evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+    });
+    expect(lines).toBe(1);
+    await expectFitsThePhone(page);
+  });
+
   // S10.8: a match's Player stats tab, its stats then its points; each club's table scrolls sideways
   // in its own panel, never the page (#3006: the random clicker found the page 648 wide at 602).
   test("S10.8 S12.14: reads a match's Player stats on the phone", async ({ page }) => {
@@ -75,6 +104,19 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
     await expectFitsThePhone(page);
   });
 
+  // S12.14: the draft board's ten teams keep a width that holds a chip and a name, the board sliding
+  // sideways in its own box, never the page (#4522: "Haalaı", "Pickfo", chopped mid-letter).
+  test("S12.14: reads every name on the ten-team draft board on the phone", async ({ page }) => {
+    await page.goto(previewUrl(DRAFT_PATH, "manager"));
+    const board = page.getByRole("region", { name: BOARD_TITLE, exact: true });
+    for (const name of ["Pedro Porro", "João Pedro"]) await expect(board.getByText(name, { exact: true })).toBeVisible();
+    const names = board.locator("td > span.flex > span");
+    expect(await names.count()).toBeGreaterThan(0);
+    const cut = await names.evaluateAll((spans) => spans.filter((span) => span.scrollWidth > span.clientWidth).map((span) => span.textContent));
+    expect(cut).toEqual([]);
+    await expectFitsThePhone(page);
+  });
+
   // S16.3: Mail split All | Needs you | Unread, a letter opened from the list.
   test("S16.3 S12.14: opens a letter in Mail on the phone", async ({ page }) => {
     await page.goto(previewUrl(MAIL_PATH, "manager"));
@@ -83,6 +125,20 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
     const first = letters.getByRole("button").first();
     await first.click();
     await expect(first).toHaveAttribute("aria-current", "true");
+    await expectFitsThePhone(page);
+  });
+
+  // S16.11: a sender's name is the front of his email, so a long one is normal; cut short, it
+  // leaves the kind and the whole date on the open letter's plate (#4532).
+  test("S16.11 S12.14: a letter from a long-named sender keeps its date on the phone", async ({ page }) => {
+    expect(previewLongSenderName.length).toBeGreaterThanOrEqual(25);
+    await page.goto(previewUrl(MAIL_PATH, "manager"));
+    await page.getByRole("region", { name: LETTERS_TITLE }).getByRole("button").filter({ hasText: previewLongSenderSubject }).click();
+    const open = page.getByRole("region", { name: new RegExp(previewLongSenderName) });
+    await expect(open).toBeVisible();
+    const panel = (await open.boundingBox())!;
+    const date = (await open.locator("time").first().boundingBox())!;
+    expect(date.x + date.width).toBeLessThanOrEqual(panel.x + panel.width);
     await expectFitsThePhone(page);
   });
 });

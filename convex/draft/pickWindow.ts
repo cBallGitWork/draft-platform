@@ -3,7 +3,8 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx } from "../_generated/server";
 import { startAfterDraft } from "../gameweeks/scoringStart";
-import { pickFirstLineupAgain, saveFirstLineup } from "../lineup/lineups";
+import { saveFirstLineup } from "../lineup/lineups";
+import { takeOutUndonePick } from "../lineup/draftPickLineup";
 import { fileEvent } from "../mail/letters";
 import { refuse, managerOf, teamIn, teamsOf } from "../shared/leagueAccess";
 import { heldPlayerByCode } from "../football/clubs/players";
@@ -25,7 +26,7 @@ import { draftOf, lastPickIn, undoWindowOpen } from "./draftRow";
 // pick back the same way.
 
 /** The draft's last pick taken back: its player leaves the squad, free to pick again, filed as
- *  released by `by`, and its team's first lineup is picked again. Returns its team and player. The
+ *  undone by `by`, and its team's lineup lets go of him (`takeOutUndonePick`). Returns its team and player. The
  *  caller puts the pick back on the clock. */
 export async function takeBackPick(ctx: MutationCtx, leagueId: Id<"leagues">, last: Doc<"draftPicks">, by: string): Promise<{ team: Doc<"teams">; player: Doc<"players"> }> {
   const team = await teamIn(ctx, leagueId, last.teamId);
@@ -34,8 +35,8 @@ export async function takeBackPick(ctx: MutationCtx, leagueId: Id<"leagues">, la
   if (place?.teamId !== last.teamId) throw new Error(`League ${leagueId}'s pick ${last.pick} put player ${last.playerCode} on team ${last.teamId}, but he isn't in its squad`);
   await ctx.db.delete("squadPlayers", place._id);
   await ctx.db.delete("draftPicks", last._id);
-  await fileEvent(ctx, leagueId, by, { kind: "playerReleased", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name });
-  await pickFirstLineupAgain(ctx, leagueId, team._id);
+  await fileEvent(ctx, leagueId, by, { kind: "pickUndone", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name });
+  await takeOutUndonePick(ctx, leagueId, team._id, last.playerCode);
   return { team, player };
 }
 

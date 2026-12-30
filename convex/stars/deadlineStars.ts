@@ -2,8 +2,8 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { heldFixtures } from "../gameweekScorer/heldMatches";
-import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
+import { leagueFixtures } from "../gameweekScorer/heldMatches";
+import { finishedSeasonOf, passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { namedCodes } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
 import { playerPositionsNow, positionsNow, type PositionsNow } from "../positions/playerPositions";
@@ -148,7 +148,7 @@ export const keepMissing = internalMutation({
       if (latest === null || latest.recordedAt >= recordedBefore) continue;
       if ((await teamsNotKept(ctx, league._id, latest.gameweek)).length === 0) continue;
       const asked = { leagueId: league._id, gameweek: latest.gameweek };
-      if (await anyLocked(ctx, latest.gameweek)) await ctx.scheduler.runAfter(0, internal.stars.deadlineStars.rebuildLeague, { ...asked, cursor: null, priced: [] });
+      if (await anyLocked(ctx, league._id, latest.gameweek)) await ctx.scheduler.runAfter(0, internal.stars.deadlineStars.rebuildLeague, { ...asked, cursor: null, priced: [] });
       else await ctx.scheduler.runAfter(0, internal.stars.deadlineStars.storeLeague, asked);
     }
     return null;
@@ -173,7 +173,7 @@ export const rebuildLeague = internalMutation({
     await keepTeams(ctx, leagueId, gameweek, async (deadline) => {
       const set = await siteScoringAt(ctx, deadline);
       const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
-      const season = await heldFixturesSeason(ctx);
+      const season = (await finishedSeasonOf(ctx, leagueId)) ?? (await heldFixturesSeason(ctx));
       if (season === null) throw new Error("No match held has a kickoff, so there is no season to rate");
       const kickoffOf = kickoffReader(ctx);
       const heldThen = lockedBy(ctx, deadline);
@@ -204,9 +204,10 @@ function lockedBy(ctx: QueryCtx, deadline: number): (fixtureCode: number, kickof
   return async (fixtureCode, kickoff) => ((await lockedAt(fixtureCode)) ?? kickoff) <= deadline;
 }
 
-/** Whether any of the gameweek's matches has locked, after which stars may have moved. */
-async function anyLocked(ctx: QueryCtx, gameweek: number): Promise<boolean> {
-  for (const fixture of await heldFixtures(ctx, gameweek)) if (await isLocked(ctx, fixture.code)) return true;
+/** Whether any of the gameweek's matches as the league plays it has locked, after which stars may
+ *  have moved: a finished league's own, never a later season's of the same number (#4385). */
+async function anyLocked(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek: number): Promise<boolean> {
+  for (const fixture of await (await leagueFixtures(ctx, leagueId))(gameweek)) if (await isLocked(ctx, fixture.code)) return true;
   return false;
 }
 

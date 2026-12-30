@@ -1,7 +1,9 @@
 import { describe, expect, test, vi } from "vitest";
 import { leagueDeadlineOf } from "../../../convex/gameweeks/leagueDeadlines";
-import { DAY_MS } from "../../../convex/shared/time";
-import { draftStarted } from "../../support/convex/draft.harness";
+import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
+import { EVERTON_CLUB, HULL_CITY } from "../../support/convex/matchStats.harness";
+import { MADE_UP_CODES } from "../../support/convex/test.harness";
+import { draftStarted, SHORT_PICK_MS, SHORT_PICK_SECONDS } from "../../support/convex/draft.harness";
 import { fullTimeRecords, lockMatch } from "../../support/convex/gameweekScoresMatch.harness";
 import { DEADLINE, GAMEWEEK, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
@@ -45,11 +47,32 @@ describe("S12.22 the stage league home reads", () => {
     expect(await stageOf(league)).toEqual({ kind: "draft", startsAt: null });
   });
 
-  test("while the draft is live, the draft and when it started", async () => {
+  test("S12.22 while the draft is live, the draft live, never the time it started", async () => {
     const league = await freshLeague({ managers: [ANN] });
     await draftStarted(league.t, league.leagueId, league.teams, 15);
-    const draft = await league.t.run((ctx) => ctx.db.query("drafts").unique());
-    expect(await stageOf(league)).toEqual({ kind: "draft", startsAt: draft!.started!.at });
+    expect(await stageOf(league)).toEqual({ kind: "drafting", state: "live" });
+  });
+
+  /** The live draft's clock set to `clock`, as draftClock.ts writes it. */
+  async function withClock(clock: { closing?: true; paused?: { at: number; pickSeconds: number } }) {
+    const league = await freshLeague({ managers: [ANN] });
+    await draftStarted(league.t, league.leagueId, league.teams, 15);
+    await league.t.run(async (ctx) => {
+      const draft = (await ctx.db.query("drafts").unique())!;
+      await ctx.db.patch("drafts", draft._id, { clock: { pick: 1, startsAt: Date.now(), endsAt: Date.now() + SHORT_PICK_MS, ...clock } });
+    });
+    return league;
+  }
+
+  const paused = () => ({ at: Date.now(), pickSeconds: SHORT_PICK_SECONDS });
+
+  test("S12.22 while the commissioner has the draft paused, the draft paused", async () => {
+    expect(await stageOf(await withClock({ paused: paused() }))).toEqual({ kind: "drafting", state: "paused" });
+  });
+
+  test("S12.22 in the 10 seconds after the last pick, the draft ending, or paused while he pauses it", async () => {
+    expect(await stageOf(await withClock({ closing: true }))).toEqual({ kind: "drafting", state: "ending" });
+    expect(await stageOf(await withClock({ closing: true, paused: paused() }))).toEqual({ kind: "drafting", state: "paused" });
   });
 
   /** The scores league with its draft over and gameweek 6 the last it plays, at its kickoff. */
@@ -119,6 +142,59 @@ describe("S12.22 the stage league home reads", () => {
     const following = home.stage.gameweek + 1;
     const deadline = await league.t.run(async (ctx) => (await leagueDeadlineOf(ctx, league.leagueId))(following));
     expect(home.nextDeadline).toEqual({ gameweek: following, deadline });
+  });
+
+  test("S12.22 S13.16 with the following gameweek unticked, its deadline, then the next played one's once it passes", async () => {
+    const league = await scoresLeague();
+    await draftStarted(league.t, league.leagueId, [league.annsTeam, league.bobsTeam]);
+    // Gameweek 6 has begun; 7, a week on, is unticked; 8 is a week after that.
+    const [unticked, played] = [GAMEWEEK + 1, GAMEWEEK + 2];
+    const deadlineIn = (gameweek: number) => DEADLINE + (gameweek - GAMEWEEK) * WEEK_MS;
+    await league.t.run(async (ctx) => {
+      await ctx.db.patch("leagues", league.leagueId, { unusedGameweeks: [unticked] });
+      for (const gameweek of [unticked, played]) {
+        await ctx.db.insert("fixtures", { code: MADE_UP_CODES + gameweek, gameweek, homeClubCode: HULL_CITY.code, awayClubCode: EVERTON_CLUB.code, kickoff: LEAGUE_KICKOFF + (gameweek - GAMEWEEK) * WEEK_MS });
+      }
+    });
+    const caller = await actingAs(league.t, COMMISSIONER);
+    const before = await leagueHomeOf(caller, league.leagueId, DEADLINE + DAY_MS);
+    expect(before.thisGameweek?.gameweek).toBe(GAMEWEEK);
+    expect(before.nextDeadline).toEqual({ gameweek: unticked, deadline: deadlineIn(unticked) });
+    const after = await leagueHomeOf(caller, league.leagueId, deadlineIn(unticked) + DAY_MS);
+    expect(after.thisGameweek?.gameweek).toBe(GAMEWEEK);
+    expect(after.nextDeadline).toEqual({ gameweek: played, deadline: deadlineIn(played) });
+  });
+
+  // Gameweek 6 has begun and scoring starts in 8: 7 and 8 each kick off a week after the one before.
+  async function scoringFromEight({ untickSeven = false, totalPoints = false } = {}) {
+    const league = await scoresLeague();
+    await draftStarted(league.t, league.leagueId, [league.annsTeam, league.bobsTeam]);
+    const [skipped, first] = [GAMEWEEK + 1, GAMEWEEK + 2];
+    await league.t.run(async (ctx) => {
+      await ctx.db.patch("leagues", league.leagueId, { scoringStart: first, ...(untickSeven ? { unusedGameweeks: [skipped] } : {}) });
+      for (const gameweek of [skipped, first]) {
+        await ctx.db.insert("fixtures", { code: MADE_UP_CODES + gameweek, gameweek, homeClubCode: HULL_CITY.code, awayClubCode: EVERTON_CLUB.code, kickoff: LEAGUE_KICKOFF + (gameweek - GAMEWEEK) * WEEK_MS });
+      }
+    });
+    if (totalPoints) await changeEveryRules(league.t, league.leagueId, (rules) => ({ ...rules, format: "totalPoints" }));
+    return { league, skipped, first };
+  }
+  const deadlineIn = (gameweek: number) => DEADLINE + (gameweek - GAMEWEEK) * WEEK_MS;
+
+  test.each([
+    { case: "", options: {} },
+    { case: " with that gameweek unticked", options: { untickSeven: true } },
+    { case: " in total points", options: { totalPoints: true } },
+  ])("S12.22 S13.16 before the first scored gameweek has begun, the deadline of the one before it to come first$case, then the first scored one's", async ({ options }) => {
+    const { league, skipped, first } = await scoringFromEight(options);
+    const caller = await actingAs(league.t, COMMISSIONER);
+    const before = await leagueHomeOf(caller, league.leagueId, DEADLINE + DAY_MS);
+    expect(before.stage).toEqual({ kind: "season", gameweek: first });
+    expect(before.nextDeadline).toEqual({ gameweek: skipped, deadline: deadlineIn(skipped) });
+    const after = await leagueHomeOf(caller, league.leagueId, deadlineIn(skipped) + DAY_MS);
+    expect(after.stage).toEqual({ kind: "season", gameweek: first });
+    expect(after.deadline).toBe(deadlineIn(first));
+    expect(after.nextDeadline?.gameweek).toBeGreaterThan(first);
   });
 
   test("in the last gameweek the league plays, no next deadline", async () => {

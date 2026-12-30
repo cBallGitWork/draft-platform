@@ -816,15 +816,7 @@
         }
       ],
       "stagedDbIndexes": [],
-      "searchIndexes": [
-        {
-          "indexDescriptor": "search_fullName",
-          "searchField": "fullName",
-          "filterFields": [
-            "droppedAt"
-          ]
-        }
-      ],
+      "searchIndexes": [],
       "stagedSearchIndexes": [],
       "vectorIndexes": [],
       "stagedVectorIndexes": [],
@@ -928,6 +920,12 @@
             "optional": true
           },
           "lineupSeason": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "clubSince": {
             "fieldType": {
               "type": "number"
             },
@@ -1228,6 +1226,12 @@
                     "type": "number"
                   },
                   "optional": false
+                },
+                "points": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": true
                 }
               }
             },
@@ -3248,6 +3252,13 @@
               "value": {
                 "type": "number"
               }
+            },
+            "optional": true
+          },
+          "beforeFullTime": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
             },
             "optional": true
           }
@@ -6032,6 +6043,22 @@
                       },
                       "optional": false
                     },
+                    "forDraft": {
+                      "fieldType": {
+                        "type": "array",
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "optional": true
+                    },
+                    "signingsWait": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": true
+                      },
+                      "optional": true
+                    },
                     "categories": {
                       "fieldType": {
                         "type": "array",
@@ -7265,6 +7292,43 @@
                     "kind": {
                       "fieldType": {
                         "type": "literal",
+                        "value": "pickUndone"
+                      },
+                      "optional": false
+                    },
+                    "playerCode": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "playerName": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "teamId": {
+                      "fieldType": {
+                        "type": "id",
+                        "tableName": "teams"
+                      },
+                      "optional": false
+                    },
+                    "teamName": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "kind": {
+                      "fieldType": {
+                        "type": "literal",
                         "value": "playerMoved"
                       },
                       "optional": false
@@ -8176,6 +8240,81 @@
                     "kind": {
                       "fieldType": {
                         "type": "literal",
+                        "value": "matchStatsEdited"
+                      },
+                      "optional": false
+                    },
+                    "fixtureCode": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "matchName": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "gameweek": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "edit": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "literal",
+                            "value": "statSet"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "statCleared"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "goalMoved"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "ownGoalMade"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "goalGivenBack"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "winningGoalTicked"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "assistSettled"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    },
+                    "players": {
+                      "fieldType": {
+                        "type": "array",
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "kind": {
+                      "fieldType": {
+                        "type": "literal",
                         "value": "fixturesSwapped"
                       },
                       "optional": false
@@ -8560,6 +8699,15 @@
                     }
                   },
                   "optional": false
+                },
+                "asked": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": true
                 }
               }
             },
@@ -8886,6 +9034,14 @@
             "to",
             "leagueId",
             "kind",
+            "at"
+          ]
+        },
+        {
+          "indexDescriptor": "by_to_and_takenOut_and_at",
+          "fields": [
+            "to",
+            "takenOut",
             "at"
           ]
         },
@@ -9500,6 +9656,13 @@
                   "optional": false
                 }
               }
+            },
+            "optional": true
+          },
+          "takenOut": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
             },
             "optional": true
           },
@@ -29578,6 +29741,34 @@
                       "type": "string"
                     },
                     "optional": true
+                  },
+                  "line": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "literal",
+                          "value": "GK"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "DEF"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "CM"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "AM"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "FWD"
+                        }
+                      ]
+                    },
+                    "optional": true
                   }
                 }
               }
@@ -31882,6 +32073,15 @@
                               }
                             },
                             "optional": false
+                          },
+                          "asked": {
+                            "fieldType": {
+                              "type": "array",
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "optional": true
                           }
                         }
                       }

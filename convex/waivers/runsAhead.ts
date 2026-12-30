@@ -1,12 +1,12 @@
 import { v, type Infer } from "convex/values";
-import { begunBy, earliestOf, isLocked, latestBegun, latestOf, nextDeadline, type LeagueDeadlines } from "../gameweeks/deadline";
+import { begunBy, deadlinePassedSince, earliestOf, isLocked, latestBegun, latestOf, nextDeadline, type LeagueDeadlines } from "../gameweeks/deadline";
 import { turnsInHour } from "../gameweeks/hourAnswers";
 import { deadlineMapOf, gameweekDeadline } from "../gameweeks/nextGameweek";
 import { WAIVER_ORDERS, waiverRulesShape, type LeagueRules, type WaiverOrderType } from "../rules/leagueRulesShape";
 import { HOUR_MS, startOfMinute } from "../shared/time";
 import type { HeldPendingClaim, PendingClaim } from "./waiverClaims";
 import type { HeldWaivers, WaiversView } from "./waiverOrder";
-import type { CardAction, HeldCardAction } from "./waivers";
+import type { CardAction, DropGoes, HeldCardAction } from "./waivers";
 import { FIRST_RUN_WITHIN_MS, firstRunFrom, latestRunAt } from "./waiverTimes";
 
 // The waiver runs still to come, and whether each may fall in a gameweek's lock (#1467, #1488).
@@ -213,7 +213,7 @@ export function windowOpenAt(deadlines: LeagueDeadlines, madeAt: number | null, 
 /** The league's waivers as Claims shows them at `now` (#2008), from what waiverOrder.ts's
  *  `ofLeague` sent for `now`'s hour: the order as the latest gameweek ended at `now` left it, the
  *  next runs and the free agent window. */
-export function waiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: number): WaiversView {
+export function waiversAt({ orders, madeAt, clock, scoringStart, ...held }: HeldWaivers, now: number): WaiversView {
   const deadlines = deadlineMapOf(clock.gameweeks);
   const ended = endedAt(deadlines, clock.underWay, now);
   const teams = orders.find((order) => order.ended === ended)?.teams;
@@ -236,6 +236,9 @@ export function waiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: 
     windowOpen: open,
     windowShuts: waitedDeadline === null ? next : nextDeadline(deadlines, waitedDeadline),
     resetsAfter: underWay ?? next?.gameweek ?? null,
+    // The latest of the season's gameweeks ended, never the league's own: one before its scoring
+    // start left everyone on 0.
+    tableAfter: ended === null || (scoringStart !== null && ended < scoringStart) ? null : ended,
   };
 }
 
@@ -252,15 +255,35 @@ export function claimsDueAt(held: readonly Pick<HeldPendingClaim, "claimableFrom
   return held.filter(({ claimableFrom }) => claimableFrom === null || claimableFrom <= now).length;
 }
 
-/** The player card's action as the screens show it: a claim with the run that can first take him,
+/** Whether a drop at `now` sends him straight back to the free agents, never onto waivers: the churn
+ *  rule, a free agent picked up at `pickedUpAt` with no deadline passed since (spec/08). Only his
+ *  pickup sets `pickedUpAt`, so a man who came by trade or a commissioner's move goes on waivers
+ *  (S08.6). Pure, so the drop and the card's line before it judge alike (#4516). */
+export function churnedAt(deadlines: LeagueDeadlines, pickedUpAt: number | null | undefined, now: number): boolean {
+  return pickedUpAt !== null && pickedUpAt !== undefined && !deadlinePassedSince(deadlines, pickedUpAt, now);
+}
+
+/** Where a drop at `now` sends him (#4516): onto waivers, back to the free agents (`churnedAt`) or,
+ *  once he has left the Premier League, to nobody. Pure. */
+function dropGoesAt({ pickedUpAt, gone }: Extract<HeldCardAction, { kind: "drop" }>, deadlines: LeagueDeadlines, now: number): DropGoes {
+  if (gone) return "gone";
+  return churnedAt(deadlines, pickedUpAt, now) ? "freeAgent" : "waivers";
+}
+
+/** The player card's action as the screens show it: a drop, claim or pickup shut while a gameweek
+ *  is under way at `now`, the waiver lock (#4511), a drop with where it sends him (`dropGoesAt`); a claim with the run that can first take him,
  *  and whether a bid the caller's team won still holds it at the back at `now`, judged from
  *  `clockOf`'s times: under rotating for good, under reverse table order until a gameweek ends, as
  *  waiverOrder.ts's `winnersNow` counts winners (#2648). The bid order is that run's (`orderAt`). */
 export function cardActionAt(held: HeldCardAction, clock: HeldWaiverClock, now: number): CardAction {
-  if (held.kind !== "claim") return held;
+  if (held.kind === "none" || held.kind === "held") return held;
+  const deadlines = deadlineMapOf(clock.gameweeks);
+  const shut = underWayAt(deadlines, clock.underWay, now) !== null;
+  if (held.kind === "drop") return { kind: "drop", shut, goes: dropGoesAt(held, deadlines, now) };
+  if (held.kind === "pickUp") return { ...held, shut };
   const { claimableFrom, won, ...claim } = held;
   const firstRun = firstRunsAt(clock, now)(claimableFrom);
   const order = orderAt(clock, firstRun?.at ?? now);
-  const wonBid = won !== null && (order === "rotating" || won.gameweek === endedAt(deadlineMapOf(clock.gameweeks), clock.underWay, now));
-  return { ...claim, firstRun, closed: bidsClosedAt(firstRun, now), order, wonBid };
+  const wonBid = won !== null && (order === "rotating" || won.gameweek === endedAt(deadlines, clock.underWay, now));
+  return { ...claim, shut, firstRun, closed: bidsClosedAt(firstRun, now), order, wonBid };
 }

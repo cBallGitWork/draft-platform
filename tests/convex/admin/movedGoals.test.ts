@@ -77,7 +77,7 @@ test("S07.17, S07.18: his move stands through every later read, and giving it ba
 
 test("S07.17, S07.18: a goal moved off a man whose goals the admin typed leaves his typed figure standing through the next read, and the goal still reaches the other man", async () => {
   const [scorer, keeper] = await goals();
-  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.setStat, { fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, stat: "goals_scored", value: scorer! + 2 });
+  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.saveStats, { fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, figures: [{ stat: "goals_scored", value: scorer! + 2 }] });
   await moveTo(HULL_KEEPER);
   await elapse(t, 0);
   expect(await goals()).toEqual([scorer! + 2, keeper! + 1]);
@@ -86,7 +86,7 @@ test("S07.17, S07.18: a goal moved off a man whose goals the admin typed leaves 
   expect(await goals()).toEqual([scorer! + 2, keeper! + 1]);
 
   // Clearing his figure gives him the feed's goals less the one moved, so the match's tally holds.
-  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.clearStat, { fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, stat: "goals_scored" });
+  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.saveStats, { fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, figures: [{ stat: "goals_scored", value: null }] });
   expect(await goals()).toEqual([scorer! - 1, keeper! + 1]);
 });
 

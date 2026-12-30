@@ -5,10 +5,12 @@ import {
   bidsWord,
   countdownWords,
   draftBoxLabel,
+  draftStateWords,
   figureWords,
   firstRunShort,
   flaggedStarterWords,
   gapWords,
+  lineupBoxLabel,
   lineupNotSetWords,
   lineupSetWords,
   locksLabel,
@@ -30,12 +32,14 @@ import {
 export function DeadlineStrip({ home, now }: { home: LeagueHome; now: number }) {
   const first = firstBox(home, now);
   if (first === null) return null;
-  const [, lineup, claims, table] = stripBoxes(first.label);
+  const [, yourLineup, claims, table] = stripBoxes(first.label);
+  const shown = home.yours?.lineup ?? null;
+  const lineup = shown !== null && first.gameweek !== null && shown.gameweek !== first.gameweek ? lineupBoxLabel(shown.gameweek) : yourLineup;
   return (
     <ul aria-label={stripLabel} className="flex flex-wrap border border-panel-edge bg-ground">
       <Box label={first.label}>{first.value}</Box>
       <Box label={lineup}>
-        <Lineup lineup={home.yours?.lineup ?? null} />
+        <Lineup lineup={shown} />
       </Box>
       <Box label={claims}>
         <Claims yours={home.yours} now={now} />
@@ -56,19 +60,22 @@ function Box({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** The first box, saying where the season stands (S12.22): the draft and when it starts until it is
+/** The first box, saying where the season stands (S12.22): the draft and when it starts, then Live, Paused or Ending, as the draft room says it, until it is
  *  over, then the next deadline with its countdown: this gameweek's until it passes, then the next
- *  one's, as My team's header (Craig, 19 Nov 2026, on #2694), in total points too (Craig, 19 Nov
+ *  one's, and before the league's first gameweek has begun, an earlier one's still to come first
+ *  (#4504), as My team's header (Craig, 19 Nov 2026, on #2694), in total points too (Craig, 19 Nov
  *  2026, on #2716); "Season over" once the last is final. Null with no gameweek in the season, as
- *  with fewer than two teams in head-to-head: no strip. */
-function firstBox({ stage, deadline, nextDeadline }: LeagueHome, now: number): { label: string; value: ReactNode } | null {
-  if (stage.kind === "draft") return { label: draftBoxLabel, value: <When at={stage.startsAt} now={now} /> };
-  if (stage.kind === "over") return { label: seasonBoxLabel, value: seasonOverWords };
+ *  with fewer than two teams in head-to-head: no strip. With the gameweek it counts down to, null on
+ *  the draft or the season over, which Your line-up's label is judged against (#4533). */
+function firstBox({ stage, deadline, nextDeadline }: LeagueHome, now: number): { label: string; value: ReactNode; gameweek: number | null } | null {
+  if (stage.kind === "draft") return { label: draftBoxLabel, value: <When at={stage.startsAt} now={now} />, gameweek: null };
+  if (stage.kind === "drafting") return { label: draftBoxLabel, value: draftStateWords[stage.state], gameweek: null };
+  if (stage.kind === "over") return { label: seasonBoxLabel, value: seasonOverWords, gameweek: null };
   if (stage.gameweek === null) return null;
-  if (deadline !== null && deadline <= now && nextDeadline !== null) {
-    return { label: locksLabel(nextDeadline.gameweek), value: <When at={nextDeadline.deadline} now={now} /> };
+  if (nextDeadline !== null && (nextDeadline.gameweek < stage.gameweek || (deadline !== null && deadline <= now))) {
+    return { label: locksLabel(nextDeadline.gameweek), value: <When at={nextDeadline.deadline} now={now} />, gameweek: nextDeadline.gameweek };
   }
-  return { label: locksLabel(stage.gameweek), value: <When at={deadline} now={now} /> };
+  return { label: locksLabel(stage.gameweek), value: <When at={deadline} now={now} />, gameweek: stage.gameweek };
 }
 
 /** A day and time, with how long is left while it is to come; "—" with none. */

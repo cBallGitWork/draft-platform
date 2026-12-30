@@ -11,16 +11,15 @@ import { managerOf, playerOrRefuse, refuse, teamIn } from "../shared/leagueAcces
 import { unmarked } from "../shared/typedText";
 import { positionedIn } from "../positions/playerLines";
 import { placeOf } from "../squads/squadPlace";
-import { squadWarning } from "../squads/squads";
 import { closeOffer, deadlinePassed, endOffer, heldInReview, leagueOffers } from "./tradeClose";
 import { managersOf, playersIn, tradedName, tradeSenderOf, tradeWordsOf } from "./tradeWords";
 import { startReview } from "./tradeReview";
-import { tradeWarnings } from "./tradeSquads";
-import { NOTE_MOST, OFFERS_PER_TEAM_MOST } from "./tradeLimits";
+import { teamWarnings, tradeWarnings } from "./tradeSquads";
+import { NOTE_MOST, noteTooLongWords, OFFERS_PER_TEAM_MOST } from "./tradeLimits";
 import { samePick } from "../draft/snakeOrder";
 import { checkPicks, checkPicksFree, type TradePicks } from "./tradePicks";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
-import { offerCloses, tradeDeadlineInForce, tradesShut } from "./tradeShut";
+import { draftClosesFor, offerCloses, tradeDeadlineInForce, tradesShut } from "./tradeShut";
 import { shutTo, shutWords } from "./tradeShutWords";
 
 // A trade's offer (spec/08 Trades; #383): a manager offers another any mix of players on either
@@ -37,7 +36,7 @@ export const offerRefusals = {
   noPlayers: "Put at least one player in the trade.",
   twice: "A player is in the trade twice.",
   notOnTeam: (playerName: string, teamName: string) => `${playerName} isn't in ${teamName}'s squad.`,
-  noteTooLong: `A note is up to ${NOTE_MOST} characters.`,
+  noteTooLong: noteTooLongWords,
   noteOneLine: "A note is one line.",
   notYours: "That offer isn't to you.",
   notYoursToWithdraw: "That offer isn't one you made.",
@@ -47,8 +46,6 @@ export const offerRefusals = {
   alreadyOffered: (teamName: string) => `You've already offered ${teamName} this trade.`,
   tooMany: `You have ${OFFERS_PER_TEAM_MOST} offers open, the most a team can: withdraw one before making another.`,
 };
-
-const teamWarnings = v.array(v.object({ teamId: v.id("teams"), teamName: v.string(), warnings: v.array(squadWarning) }));
 
 const offerArgs = {
   leagueId: v.id("leagues"),
@@ -152,9 +149,8 @@ async function makeOffer(
   // The trade cron looks at the league's offers again, so this one closes at its time (#1998).
   await checkSoon(ctx, league._id, ["offers"]);
   const words = await tradeWordsOf(ctx, offer);
-  const closes = offerCloses(deadlines, now, await tradeDeadlineInForce(ctx, league._id, deadlines, now));
-  const lastMatchOf = closes !== null && closes.at === null ? closes.gameweek : null;
-  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerLetter(words, bylineOf(by), countered, lastMatchOf), {
+  const closes = offerCloses(deadlines, now, await tradeDeadlineInForce(ctx, league._id, deadlines, now), await draftClosesFor(ctx, offer));
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), (tell) => offerLetter(words, bylineOf(by), countered, closes, tell), {
     readBy: by,
     link: { offer: offerId },
     sender: await tradeSenderOf(ctx, league, offer, by),

@@ -54,8 +54,19 @@ export interface ScoutBrief extends PlayerFlag {
   stars: readonly { area: string; role: string; stars: Stars }[];
   /** The team's starters as its lineup stands: each slot's position and role. Empty with none. */
   shape: readonly BriefSlot[];
-  /** This season's matches he was in, newest first, with his base points at each position. */
-  matches: readonly { opponent: string; home: boolean; minutes: number | null; points: readonly { position: string | null; total: number | null }[] }[];
+  /** This season's matches he played in, newest first: each one's gameweek, whether he started
+   *  (null while his whole record hasn't arrived), and his base points at each position. */
+  matches: readonly {
+    gameweek: number | null;
+    opponent: string;
+    home: boolean;
+    started: boolean | null;
+    minutes: number | null;
+    points: readonly { position: string | null; total: number | null }[];
+  }[];
+  /** How many of his club's finished matches in a row he has had no minutes in, NO_MINUTES with
+   *  none this season, null while his club has finished none (notPlaying.ts's `clubMatchesMissed`). */
+  missedInARow: number | typeof NO_MINUTES | null;
   /** His club's next matches, soonest first. */
   fixtures: readonly { opponent: string; home: boolean; gameweek: number | null }[];
 }
@@ -78,6 +89,16 @@ const CLASSIC_BRIEF = "This league plays no formations, roles or role stars: eac
 
 const starsWords = (stars: Stars) => (stars === NO_DATA ? "no matches yet" : stars === UNSURE ? "too few matches to rate" : `${stars} stars`);
 const venue = (home: boolean) => (home ? "home" : "away");
+const gameweekWords = (gameweek: number | null) => (gameweek === null ? "unscheduled" : `GW${gameweek}`);
+const startWords = (started: boolean | null) => (started === null ? "" : started ? "started, " : "came on, ");
+/** The brief's line on how many of his club's finished matches in a row he has had no minutes in. */
+export const missedWords = (missed: number) =>
+  missed === 0 ? "He played in his club's last finished match." : missed === 1 ? "He didn't play in his club's last finished match." : `He hasn't played in his club's last ${missed} finished matches.`;
+/** What a brief's `missedInARow` holds for a man with no Premier League minutes this season: his
+ *  club's matches aren't counted, as he may have joined after them (#4584). */
+export const NO_MINUTES = "noMinutesThisSeason";
+/** The brief's line on him, in place of `missedWords`. */
+export const NO_MINUTES_WORDS = "He hasn't played a Premier League minute this season.";
 
 /** The facts a report is written from, as plain lines for Claude, in a league that plays `mode`:
  *  its role stars only where the league shows stars, and its slots' roles only where it scores them
@@ -90,17 +111,18 @@ export function reportPrompt(brief: ScoutBrief, mode: Pick<GameMode, "classic" |
     `Next match: ${brief.availability}${brief.availabilityReason === null ? "" : ` (${brief.availabilityReason})`}.`,
     ...(mode.showsStars ? ["Role stars: " + (brief.stars.map((each) => `${each.role} (${each.area}) ${starsWords(each.stars)}`).join("; ") || "none") + "."] : []),
     (mode.classic ? "Manager's starters by position: " : "Manager's formation: ") + (brief.shape.length === 0 ? "no lineup set yet" : brief.shape.map(slotWords).join(", ")) + ".",
-    "This season's matches, newest first:",
+    "Matches he was left out of or an unused sub in aren't listed. This season's matches he played in, newest first:",
     ...(brief.matches.length === 0
       ? ["none"]
       : brief.matches.map((match) => {
           const points = match.points.map((each) => `${each.total ?? "not yet scored"}${each.position === null ? "" : ` at ${shownPosition(each.position)}`}`).join(", ");
-          return `- v ${match.opponent} (${venue(match.home)}): ${match.minutes ?? "unknown"} minutes, ${points || "no points"}`;
+          return `- ${gameweekWords(match.gameweek)} v ${match.opponent} (${venue(match.home)}): ${startWords(match.started)}${match.minutes ?? "unknown"} minutes, ${points || "no points"}`;
         })),
+    ...(brief.missedInARow === null ? [] : [brief.missedInARow === NO_MINUTES ? NO_MINUTES_WORDS : missedWords(brief.missedInARow)]),
     "Fixtures ahead:",
     ...(brief.fixtures.length === 0
       ? ["none known"]
-      : brief.fixtures.map((fixture) => `- ${fixture.gameweek === null ? "unscheduled" : `GW${fixture.gameweek}`}: ${fixture.opponent} (${venue(fixture.home)})`)),
+      : brief.fixtures.map((fixture) => `- ${gameweekWords(fixture.gameweek)}: ${fixture.opponent} (${venue(fixture.home)})`)),
   ];
   return lines.join("\n");
 }

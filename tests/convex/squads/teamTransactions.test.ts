@@ -107,6 +107,50 @@ describe("the transactions", () => {
     ]);
   });
 
+  test("S15.3: carry whether a released player had left the Premier League", async () => {
+    await t.run(async (ctx) => {
+      const onTeam = { teamId: annTeam, teamName: teamNumbered(1) };
+      const filed = (at: number, event: Doc<"leagueEvents">["event"]) => ctx.db.insert("leagueEvents", { leagueId, at, by: COMMISSIONER, event });
+      const at = Date.now();
+      await filed(at, { kind: "playerReleased", playerCode: SAKA, playerName: "Saka", ...onTeam, toWaivers: true });
+      await filed(at + MINUTE_MS, { kind: "playerReleased", playerCode: RICE, playerName: "Rice", ...onTeam, toWaivers: true, gone: true });
+    });
+    expect((await read()).transactions.map((move) => move.kind !== "traded" && [move.playerName, move.gone])).toEqual([
+      ["Rice", true],
+      ["Saka", false],
+    ]);
+  });
+
+  test("S15.21: carry whether a release put him out for bids, an event filed before 24 Dec 2026 counting as free agency", async () => {
+    await t.run(async (ctx) => {
+      const onTeam = { teamId: annTeam, teamName: teamNumbered(1) };
+      const filed = (at: number, event: Doc<"leagueEvents">["event"]) => ctx.db.insert("leagueEvents", { leagueId, at, by: COMMISSIONER, event });
+      const at = Date.now();
+      await filed(at, { kind: "playerReleased", playerCode: SAKA, playerName: "Saka", ...onTeam });
+      await filed(at + MINUTE_MS, { kind: "playerReleased", playerCode: RICE, playerName: "Rice", ...onTeam, toWaivers: false });
+      await filed(at + 2 * MINUTE_MS, { kind: "playerReleased", playerCode: SAKA, playerName: "Saka", ...onTeam, toWaivers: true });
+    });
+    expect((await read()).transactions.map((move) => move.kind !== "traded" && [move.playerName, move.toWaivers])).toEqual([
+      ["Saka", true],
+      ["Rice", false],
+      ["Saka", false],
+    ]);
+  });
+
+  test("S12.5: list an undone draft pick as undone, never released, by whoever undid it (#4518)", async () => {
+    await t.run(async (ctx) => {
+      const onTeam = { teamId: annTeam, teamName: teamNumbered(1) };
+      const filed = (at: number, by: string, event: Doc<"leagueEvents">["event"]) => ctx.db.insert("leagueEvents", { leagueId, at, by, event });
+      const at = Date.now();
+      await filed(at, ANN, { kind: "pickUndone", playerCode: SAKA, playerName: "Saka", ...onTeam });
+      await filed(at + MINUTE_MS, COMMISSIONER, { kind: "pickUndone", playerCode: RICE, playerName: "Rice", ...onTeam });
+    });
+    expect((await read()).transactions.map((move) => move.kind !== "traded" && [move.kind, move.playerName, move.by, move.yours])).toEqual([
+      ["undone", "Rice", startingName(COMMISSIONER), false],
+      ["undone", "Saka", startingName(ANN), true],
+    ]);
+  });
+
   test("name each player once, with his main position and club now, whoever went for whom, leaving out one the data has lost", async () => {
     const LOST = 987_654;
     await t.run(async (ctx) => {
@@ -122,8 +166,8 @@ describe("the transactions", () => {
     const { players } = await read();
     expect(players).toHaveLength(2);
     expect(players).toEqual(expect.arrayContaining([
-      { code: SAKA, name: "Saka", position: "W", club },
-      { code: RICE, name: "Rice", position: null, club },
+      { code: SAKA, name: "Saka", position: "W", club, gone: false },
+      { code: RICE, name: "Rice", position: null, club, gone: false },
     ]));
   });
 

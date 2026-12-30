@@ -88,6 +88,13 @@ const overWords = (period: Period) => (period === "season" ? "this season" : `ov
 /** How many players the filters keep. */
 export { playersCount as countWords } from "../shared/words";
 export const noneMatchWords = "No player matches these filters.";
+/** An empty Released or Free agents list with no position, club or name set, saying why it is
+ *  empty in place of `noneMatchWords` (#4524; spec/08, Waivers and free agency: a dropped player
+ *  goes on waivers, and a free agent nobody picks up goes back on them at the deadline, S08.13). */
+export const emptyListWords = {
+  onWaivers: "Nobody's up for bids. A dropped player shows here.",
+  freeAgents: `No free agents right now. Players nobody owns are up for bids under ${availabilityWords.onWaivers}.`,
+} as const satisfies Partial<Record<HeldByFilter, string>>;
 
 /** In the owner column, a player on waivers and when bids on him first settle, in the viewer's
  *  own zone (Craig, 6 Nov 2026, on #1200): "Released, Thu 6pm"; "Released, bids closed Thu 6pm" once

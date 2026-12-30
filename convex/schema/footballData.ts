@@ -145,6 +145,11 @@ export const droppedAt = v.optional(v.number());
  *  squad has sent, and taken off one it sends later. */
 const lineupSeason = v.optional(v.number());
 
+/** When the football sync first held a man at his club now, once the season had begun: set when
+ *  his club changes, or when he first comes to the league mid-season (#4503). Absent on a man held
+ *  at his club from before then, there all along. */
+const clubSince = v.optional(v.number());
+
 /** The competition a row is for, by Sportmonks' league id: the Premier League's, 8, on every
  *  football row and league for now (spec/20 S20.39). Absent only on a row held from before it;
  *  the fresh start empties those (S20.39). */
@@ -174,14 +179,13 @@ export const footballTables = {
     .index("by_code", ["code"])
     .index("by_droppedAt", ["droppedAt"])
     .index("by_competition", ["competition"]),
-  players: defineTable(playerRecord.extend({ droppedAt, competition, lineupSeason }))
+  players: defineTable(playerRecord.extend({ droppedAt, competition, lineupSeason, clubSince }))
     .index("by_code", ["code"])
     .index("by_clubCode_and_droppedAt", ["clubCode", "droppedAt"])
     .index("by_droppedAt", ["droppedAt"])
     // Only the men out or doubtful, for the marks on Scouting's list (scouting/besideList.ts).
     .index("by_droppedAt_and_availability", ["droppedAt", "availability"])
-    .index("by_competition", ["competition"])
-    .searchIndex("search_fullName", { searchField: "fullName", filterFields: ["droppedAt"] }),
+    .index("by_competition", ["competition"]),
   fixtures: defineTable(
     fixtureRecord.extend({
       droppedAt,
@@ -212,14 +216,14 @@ export const footballTables = {
    *  `S18.2`, #3824), rewritten by each six-hourly read (feed/sportmonksStandings.ts). `season`
    *  is the year it starts. New with #3824, so every field it brought is set. The live tick rewrites
    *  it too while a match of the competition is being played (spec/18 `S18.4`, #3825): `provisional`
-   *  while one of them still is, and `gameweekStart` the club's place as the live gameweek began,
-   *  absent before any live read. */
+   *  while one of them still is, and `gameweekStart` the club's place and points as the live
+   *  gameweek began, absent before any live read (its points absent on one stamped before #4357). */
   clubStandings: defineTable(
     standingRecord.extend({
       competition: v.number(),
       season: v.number(),
       provisional: v.optional(v.boolean()),
-      gameweekStart: v.optional(v.object({ gameweek: v.number(), position: v.number() })),
+      gameweekStart: v.optional(v.object({ gameweek: v.number(), position: v.number(), points: v.optional(v.number()) })),
     }),
   ).index("by_competition_and_season_and_clubId", [
     "competition",

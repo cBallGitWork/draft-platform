@@ -71,7 +71,7 @@ describe("a trade in review while its league is frozen (#1493)", () => {
     await expectRefused(w.takeBack(CAT, offerId), refusals.beingDeleted);
     // The review's 24 hours are up while the league is frozen.
     await elapse(w.t, REVIEW_MS - HOUR_MS);
-    expect((await reviewOf())?.reviewer).toEqual({ kind: "vote", against: [CAT] });
+    expect((await reviewOf())?.reviewer).toEqual({ kind: "vote", against: [CAT], asked: [CAT] });
 
     await undo();
     const endsAt = (await reviewOf())!.endsAt;

@@ -19,7 +19,7 @@ import type { Position } from "../../convex/positions/positionTables";
 import type { SeasonGameweeks } from "../shared/openingGameweek";
 import type { Change } from "../shared/refusal";
 import type { Id } from "../../convex/_generated/dataModel";
-import type { FunctionReturnType } from "convex/server";
+import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import type { api } from "../../convex/_generated/api";
 import type { PlayerToRank } from "../../convex/draft/rankingFile";
 import type { DubiousGoalsSeam } from "./dubiousGoalsTab/seam";
@@ -88,10 +88,9 @@ export type AdminSeam = {
   /** One man's figures in a match, Sportmonks', worked out and his, live (a hook): undefined while
    *  they load (spec/07 S07.16, S07.17). */
   usePlayerMatchStats(fixtureCode: number, playerCode: number): PlayerMatchStats | undefined;
-  /** Sets his figure for a man's stat in a match, standing over every later read (spec/07 S07.17). */
-  setMatchStat(fixtureCode: number, playerCode: number, stat: string, value: number): Change;
-  /** Clears his figure: Sportmonks' or the worked-out one counts again (spec/07 S07.17). */
-  clearMatchStat(fixtureCode: number, playerCode: number, stat: string): Change;
+  /** Saves his figures for a man's stats in a match in one go, all of them or none: each stands over
+   *  every later read, or, null, is cleared, so Sportmonks' or the worked-out one counts again (spec/07 S07.17). */
+  saveMatchStats(fixtureCode: number, playerCode: number, figures: StatFigures): Change;
   /** Gives the goal to another man on its side who had been on by then (spec/07 S07.18). */
   moveGoal(fixtureCode: number, eventId: number, playerCode: number): Change;
   /** Makes the goal an own goal by a man on the other side who had been on by then (S07.18). */
@@ -103,6 +102,9 @@ export type AdminSeam = {
   /** Moves the match to `gameweek`, or with null clears his move (spec/07 `S07.9`): resolves with
    *  the warnings about the deadline it moved, or with the words saying why it was refused. */
   moveMatch(fixtureCode: number, gameweek: number | null): Promise<{ warnings: string[] } | string>;
+  /** The leagues where that move would pass the deadline of the gameweek it goes to at once, asked
+   *  before it is made (#4441), or the words saying why they can't be read. */
+  moveLocks(fixtureCode: number, gameweek: number | null): Promise<{ leagues: string[] } | string>;
   /** Whether this deployment has test mode on, live (a hook): undefined while it loads (spec/20
    *  S20.25). */
   useTestModeOn(): boolean | undefined;
@@ -141,4 +143,6 @@ export type TestLeagues = FunctionReturnType<typeof api.admin.testMode.leagues>;
 export type MatchMarks = FunctionReturnType<typeof api.admin.matchStatReads.tabMarks>;
 export type PlayedMatch = FunctionReturnType<typeof api.admin.matchStatReads.matchOf>;
 export type { FigureSource } from "../../convex/admin/matchStatReads";
+/** His figure for each stat he saves, null to clear it. */
+type StatFigures = FunctionArgs<typeof api.admin.matchStatEdits.saveStats>["figures"];
 export type PlayerMatchStats = FunctionReturnType<typeof api.admin.matchStatReads.playerStatsOf>;

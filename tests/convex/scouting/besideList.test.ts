@@ -5,6 +5,7 @@ import type { Availability } from "../../../convex/shared/playerAvailability";
 import { heldGameweeksSeason } from "../../../convex/gameweeks/seasonGameweeks";
 import { nextFixturesAt } from "../../../convex/scouting/nextFixturesAt";
 import { refusals } from "../../../convex/shared/leagueAccess";
+import { PLAYER_RECORDS_MOST } from "../../../convex/stats/matchRecords";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DAY_MS, HOUR_MS, MINUTE_MS, seasonStartYear } from "../../../convex/shared/time";
 import { ARSENAL, CHELSEA, COVENTRY, PALMER, RICE, SAKA, completeRecord } from "../../support/convex/footballRows.harness";
@@ -89,6 +90,16 @@ test("S05.60: a man who can play and has a game is sent one booking from a ban, 
   expect(await flagged()).toEqual([
     { playerCode: SAKA.code, availability: "available", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: null } },
   ]);
+});
+
+test("S05.60: an injured man with no yellows has no match records read for his flag", async () => {
+  await availabilityIs(t, PALMER.code, "out", "Knee Injury", "injury");
+  // More than a read of his season takes, so reading them would throw.
+  await t.run(async (ctx) => {
+    for (let index = 0; index <= PLAYER_RECORDS_MOST; index++) await ctx.db.insert("playerMatchStats", completeRecord(PALMER.code, 9000 + index, {}));
+  });
+  await keepEveryScoutingPlayer(t);
+  expect(await flagged()).toEqual([{ playerCode: PALMER.code, availability: "out", availabilityReason: "Knee Injury", sidelineKind: "injury", noGame: false, oneBookingAway: null }]);
 });
 
 describe("who has no game", () => {

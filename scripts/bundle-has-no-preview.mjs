@@ -42,7 +42,7 @@ const NEEDLES = {
   "src/home/preview.ts": "The trophy is up for grabs",
   "src/myTeam/preview.ts": null,
   "src/myTeam/claims/preview.ts": "preview-claim-",
-  "src/myTeam/tactics/preview.ts": "Verbruggen",
+  "src/myTeam/tactics/preview.ts": "Herrington",
   "src/patches/preview.ts": "preview-patch-",
   "src/playerCard/preview.ts": "The feed gave his assist to Odegaard",
   "src/competition/matchPreview.ts": "41' GOAL Enciso",

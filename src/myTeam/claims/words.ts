@@ -92,12 +92,20 @@ export const waiverOrderWords: Record<WaiverOrderType, string> = { reverseStandi
 /** A team's line in the waiver order: "8th," then its points (Craig, 10 Nov 2026: "dont need to say
  *  x in the table"). */
 export const tablePlaceWords = (place: number) => `${placeWords(place)}, `;
+/** Which table the order's places and points are from while a gameweek is on (#4527): the one the
+ *  last finished gameweek left, or, with none of the league's finished, the one before the first. */
+export const orderTableWords = (tableAfter: number | null) =>
+  tableAfter === null ? "Table before the first gameweek." : `Table after ${gameweekShort(tableAfter)}.`;
 /** Under the waiver order: how it works now, naming the gameweek whose end resets it (the one under
- *  way in the lock, else the next deadline's). */
-export const waiverOrderNote = (type: WaiverOrderType, resetsAfter: number | null) =>
-  type === "rotating"
-    ? "A team that signs a player goes to the back, and it never resets."
-    : `${bottomBidsFirstWords} Win a bid and you go to the back until ${resetsAfter === null ? "the gameweek" : gameweekShort(resetsAfter)} ends. Teams level on points go by the table's tie-breaks.`;
+ *  way in the lock, else the next deadline's); while a gameweek is on, `tableAfter` names the table
+ *  first (`orderTableWords`), and between gameweeks it is undefined. */
+export const waiverOrderNote = (type: WaiverOrderType, resetsAfter: number | null, tableAfter?: number | null) => {
+  const how =
+    type === "rotating"
+      ? "A team that wins a bid goes to the back, and the order never resets."
+      : `${bottomBidsFirstWords} Win a bid and you go to the back until ${resetsAfter === null ? "the gameweek" : gameweekShort(resetsAfter)} ends. Teams level on points go by the table's tie-breaks.`;
+  return tableAfter === undefined ? how : `${orderTableWords(tableAfter)} ${how}`;
+};
 export const waiverOrderLoadingWords = "Loading the bid order…";
 
 export const RUNS_TITLE = BIDS_SETTLE_TITLE;

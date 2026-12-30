@@ -116,10 +116,10 @@ async function loadMatches(ctx: ActionCtx, token: string, { competition, season:
       const called = raw === undefined || !inPremierLeague({ competition }) ? null : calledNeverPlayed(raw.state_id);
       if (called !== null) throw new Error(`${SPORTMONKS} calls it ${called}${past === undefined ? ", so it is left to late stats" : ""}`);
       if (raw !== undefined) await holdMen(ctx, competition, raw, readAt);
-      const { score, records } = await storeMatch(ctx, competition, fixtureCode, data, readAt);
+      const { score, records, goalsShort } = await storeMatch(ctx, competition, fixtureCode, data, readAt);
       if (records === null || score.state !== "fullTime") throw new Error(`${SPORTMONKS} has it as ${score.state}`);
       const { state } = await onPlayerStats(() =>
-        ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureCode, competition, readAt, records: records(), loading: true }),
+        ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureCode, competition, readAt, records: records(), goalsShort: goalsShort() !== null, loading: true }),
       );
       if (state !== "locked") throw new Error(`a man who played has no stats yet${past === undefined ? ", so late stats read it on" : ": run the load again to ask once more"}`);
     } catch (error: unknown) {

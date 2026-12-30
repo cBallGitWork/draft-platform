@@ -3,6 +3,9 @@ import type { Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { areaShape } from "../lineup/pitchShape";
 import { leaguePositionsNow } from "../positions/playerLines";
+import { cardSet } from "../playerCard/cardPoints";
+import { isClassic } from "../rules/gameMode";
+import { latestRules } from "../rules/rulesHistory";
 import { latestSiteScoring } from "../scoring/siteVersions";
 import { memberOf } from "../shared/leagueAccess";
 import { periodTotals } from "./period";
@@ -67,7 +70,8 @@ export const areaOf = query({
  *  with enough minutes to be ranked, weighed, and `unranked` every other with totals, his area left
  *  null. A stat neither the catalogue nor the site's set holds is refused. */
 export async function weigher(ctx: QueryCtx, leagueId: Id<"leagues">, stat: string | null, over: Period) {
-  const set = await latestSiteScoring(ctx);
+  // Classic's own set in a classic league, as the players list reads (`S22.13`).
+  const set = cardSet(await latestSiteScoring(ctx), isClassic(await latestRules(ctx, leagueId)));
   if (stat !== null) checkShownStat(stat, set.ownStats ?? []);
   const positionsOf = await leaguePositionsNow(ctx, leagueId);
   const { totals } = await periodTotals(ctx, over);

@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
-import { HOUR_MS } from "../../../convex/shared/time";
+import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { changeRulesTo, holdGameweeks, playUpTo, rulesWith, setUsed } from "../../support/convex/leagueRules.harness";
 import { actingAs, addManager, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, DAN, freshLeague, teamsIn } from "../../support/convex/leagues.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
@@ -124,6 +124,42 @@ describe("a gameweek begun with no head-to-head never gets fixtures (#282)", () 
     // begun (#275), but a league that did before then still holds such rules.
     await t.run((ctx) => ctx.db.insert("leagueRules", { leagueId, fromGameweek: PLAYED + 1, rules: rulesWith({ format: "headToHead" }) }));
     expect(await firstWithFixtures(leagueId)).toBe(PLAYED + 1);
+  });
+
+  describe("S03.1 head-to-head saved with a deadline already gone for gameweek 1, so the save counts from gameweek 2 (#4498)", () => {
+    const DAY_BEFORE = { deadline: { minutesBeforeFirstKickoff: 24 * 60 } };
+
+    /** Gameweek 1 keeps its 15-minute deadline and plays the fixtures shown before it, and the
+     *  season after it is drawn as it was. */
+    async function expectGameweekOnePlaysHeadToHead() {
+      const before = await read();
+      expect(before[0]).toMatchObject({ gameweek: 1 });
+      expect(before[0].fixtures.length).toBeGreaterThan(0);
+
+      vi.setSystemTime(firstKickoff - 30 * MINUTE_MS);
+      await recordPassed();
+      expect(await storedGameweeksOf(leagueId)).toEqual([]);
+
+      playUpTo(firstKickoff, 1);
+      await recordPassed();
+      expect(await storedGameweeksOf(leagueId)).toEqual([1]);
+      expect(await read()).toEqual(before);
+    }
+
+    test("S03.1 saved together, gameweek 1 plays head-to-head on its old deadline", async () => {
+      await changeRulesTo(t, leagueId, { format: "totalPoints" });
+      expect(await changeRulesTo(t, leagueId, DAY_BEFORE)).toBe(2);
+
+      await expectGameweekOnePlaysHeadToHead();
+    });
+
+    test("S03.1 the deadline saved first and the format after, gameweek 1 plays head-to-head on its old deadline", async () => {
+      await changeRulesTo(t, leagueId, { format: "totalPoints" });
+      expect(await changeRulesTo(t, leagueId, { format: "totalPoints", ...DAY_BEFORE })).toBe(2);
+      expect(await changeRulesTo(t, leagueId, DAY_BEFORE)).toBe(2);
+
+      await expectGameweekOnePlaysHeadToHead();
+    });
   });
 });
 

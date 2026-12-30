@@ -12,7 +12,8 @@ import type { HisFlag } from "../shared/words";
 import type { ListedPlayer, PlayersFilters, PlayersSort } from "../scouting/seam";
 import { columns, figureWords, noFigureWords, noneMatchWords, statLabel } from "../scouting/words";
 import { useLastLoaded } from "../shared/useLastLoaded";
-import { useListSort } from "../shared/useListSort";
+import { useKeptView } from "../shared/keptView";
+import { useListSort, type SortAndStat } from "../shared/useListSort";
 import { cellClassOf, ColumnHeads, type ColumnWords } from "../ui/ColumnHeads";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
@@ -52,9 +53,10 @@ import {
 // (Craig, 4 Nov 2026); one in the reader's queue says where. A row opens his panel beside the list
 // (PickPanel.tsx).
 
-/** The list asks Scouting for every player nobody has drafted, by name; the tab, Find and the
- *  column heads work on them here, as the figures they sort by are the draft room's own. */
-const UNDRAFTED: PlayersFilters = { availability: "freeAgents", position: null, clubCode: null };
+/** The list asks Scouting for every player, by name, and keeps those nobody has drafted, free
+ *  agents or, once the draft is over, on waivers (#4512); the tab, Find and the column heads work
+ *  on them here, as the figures they sort by are the draft room's own. */
+const EVERYONE: PlayersFilters = { availability: "all", position: null, clubCode: null };
 const BY_NAME: PlayersSort = { by: "name", descending: false };
 
 type Column = "positions" | RoomSortColumn;
@@ -75,6 +77,9 @@ const cellClasses = (column: Column) => `${cellClassOf(column === "positions" ||
 const FIND_ID = "draft-players-find";
 const STATS_ID = "draft-players-stats";
 
+/** The list's tab, Find, sort and stat as he left them for a player's card (keptView.tsx). */
+type KeptList = SortAndStat<RoomSortColumn> & { position: LeaguePosition | null; find: string };
+
 /** Why each greyed-out player can't be taken, by his code. */
 export type WhyNot = ReadonlyMap<number, GreyedPlayer["reason"]>;
 
@@ -88,6 +93,7 @@ export function DraftPlayers({
   queue,
   selected,
   select,
+  picksMade,
 }: {
   leagueId: Id<"leagues">;
   usePlayersList: DraftSeam["usePlayersList"];
@@ -101,16 +107,26 @@ export function DraftPlayers({
   queue: readonly number[];
   selected: ListedPlayer | null;
   select: (player: RoomPlayer) => void;
+  /** How many picks the room has made; each one empties Find, leaving the tab, sort and stat (#4526). */
+  picksMade: number;
 }) {
-  const [position, setPosition] = useState<LeaguePosition | null>(null);
-  const [find, setFind] = useState("");
-  const { sort, sortBy, stat, show } = useListSort<RoomSortColumn>(OPENING_SORT, FIRST_DESCENDING);
+  // As he left it for a player's card, when he comes Back (#4462).
+  const { kept: left, keep } = useKeptView<KeptList>("draftPlayers");
+  const [position, setPosition] = useState<LeaguePosition | null>(left?.position ?? null);
+  const [find, setFind] = useState(left?.find ?? "");
+  const [picksSeen, setPicksSeen] = useState(picksMade);
+  if (picksSeen !== picksMade) {
+    setPicksSeen(picksMade);
+    setFind("");
+  }
+  const { sort, sortBy, stat, show } = useListSort<RoomSortColumn>(OPENING_SORT, FIRST_DESCENDING, left);
+  keep({ position, find, sort, stat });
   // While a changed stat loads, the last list stays up.
-  const list = useLastLoaded(usePlayersList(leagueId, UNDRAFTED, BY_NAME, stat?.stat ?? null));
+  const list = useLastLoaded(usePlayersList(leagueId, EVERYONE, BY_NAME, stat?.stat ?? null));
   const shown: readonly Column[] = ["positions", "name", "rank", "lastSeasonPoints", ...(stat === null ? OVERVIEW_COLUMNS : (["stat"] as const))];
   const sortable = shown.filter((column): column is RoomSortColumn => column !== "positions");
   const queuePlace = new Map(queue.map((code, index) => [code, index + 1]));
-  const listed = list && figures && withFigures(list.players, figures.players);
+  const listed = list && figures && withFigures(list.players.filter(undrafted), figures.players);
   const players = listed && sortedPlayers(keptPlayers(listed, position, find), sort);
   const titleBar = (
     <span className="ml-3 flex grow flex-wrap items-center gap-x-3 lg:flex-nowrap">
@@ -120,7 +136,7 @@ export function DraftPlayers({
       </BesideLabel>
       <span className="ml-auto flex items-center gap-3">
         {listed && <span className="text-soft">{listedCountWords(listed.length, started)}</span>}
-        <StatBox id={STATS_ID} label={statsLabel} noneWords={overviewWords} stat={stat} show={show} look="button" />
+        <StatBox id={STATS_ID} label={statsLabel} noneWords={overviewWords} ownStats={list?.ownStats} scored={list?.scored} stat={stat} show={show} look="button" />
       </span>
     </span>
   );
@@ -169,6 +185,9 @@ const headsOf = (stat: CatalogueStat | null, lastSeason: number | null): Record<
   lastSeasonPoints: lastSeasonPointsColumn(lastSeason),
   stat: stat === null ? { short: statLabel, long: statLabel } : { short: stat.shortCode, long: stat.name },
 });
+
+/** Whether nobody has drafted the player and he has a position, so the list keeps him (S04.34). */
+const undrafted = ({ ownerTeamName, positioned }: ListedPlayer) => ownerTeamName === null && positioned;
 
 /** Why the reader's team can't take a player: the team that already has him, or the squad rule his
  *  pick would break; null when it can. */

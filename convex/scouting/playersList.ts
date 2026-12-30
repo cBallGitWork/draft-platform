@@ -18,9 +18,9 @@ import { listFigures, shownStat } from "./playersOrder";
 import { pointsPositions } from "../stats/seasonPoints";
 import { shownSeasonPoints } from "./shownSeasonPoints";
 import { withOwnStats } from "../scoring/ownStats";
-import { scoredStats } from "../scoring/scoringSet";
-import type { StoredScoringSet } from "../scoring/scoringSetShape";
-import { gameModeOf, gameModeShape } from "../rules/gameMode";
+import { scoredStats, type ScoringSet } from "../scoring/scoringSet";
+import { gameModeOf, gameModeShape, isClassic } from "../rules/gameMode";
+import { cardSet } from "../playerCard/cardPoints";
 import { seasonRules } from "../rules/rulesHistory";
 import { latestSiteScoring } from "../scoring/siteVersions";
 import { CATALOGUE_STATS } from "../scoring/statCatalogue";
@@ -39,7 +39,8 @@ import { waiverRowsIn } from "../waivers/waiverPlayers";
 // season total and sorted by (spec/19, "sortable by any stat"), read from the totals kept as
 // records are written (seasonStats.ts), for the newest season with any: last season's until the
 // new one's first match (#647). An own stat's total is worked out from those totals as a match's
-// is from its record (ownStats.ts), by the site's latest set, the one Player scoring shows.
+// is from its record (ownStats.ts), by the site's latest set, the one Player scoring shows, or by
+// classic's own in a classic league, as the stat race does (spec/22 `S22.13`, `S22.14`; #4455).
 // The figures, the shown stat and the Pts column follow the list's period (period.ts; #1028, story
 // 3): the season, or the last 4 or 6 finished gameweeks. His season points stay beside them, for
 // his panel.
@@ -113,7 +114,8 @@ export const offeredOwnStat = v.object({ stat: v.string(), name: v.string(), sho
 const playersList = v.object({
   /** Every club now, by name, for the club filter. */
   clubs: v.array(clubRecord),
-  /** The site's latest set's own stats, in its order, offered beside the catalogue's (#910). */
+  /** The site's latest set's own stats, in its order, offered beside the catalogue's (#910), or
+   *  classic's own in a classic league (`S22.13`). */
   ownStats: v.array(offeredOwnStat),
   /** The stats that set scores, by key (a catalogue stat's or an own stat's), in its order: the
    *  stat box's short list, above the rest (spec/19, `S19.5`). */
@@ -150,7 +152,8 @@ export const list = query({
   returns: playersList,
   handler: async (ctx, { leagueId, clubCode, stat, period = DEFAULT_PERIOD, keep }): Promise<ListedRows> => {
     await memberOf(ctx, leagueId);
-    const set = await latestSiteScoring(ctx);
+    const rules = (await seasonRules(ctx, leagueId)).latest;
+    const set = cardSet(await latestSiteScoring(ctx), isClassic(rules));
     const ownStats = (set.ownStats ?? []).map(({ stat, name, shortCode }) => ({ stat, name, shortCode }));
     if (stat !== null) checkShownStat(stat, ownStats);
     const clubs = (await currentClubs(ctx)).sort((one, other) => one.name.localeCompare(other.name));
@@ -192,7 +195,7 @@ export const list = query({
       };
     };
     const rows = await Promise.all(players.map(rowOf));
-    const mode = gameModeOf((await seasonRules(ctx, leagueId)).latest);
+    const mode = gameModeOf(rules);
     const listed = { clubs: [...listedClubOf.values()], ownStats, scored: scoredStats(set), players: rows, pointsSeason: lastSeason, periodGameweeks: over?.gameweeks ?? [], mode };
     if (keep === undefined) return listed;
     const kept = rows.find(({ code }) => code === keep) ?? (await keptOutside(ctx, keep, listedClubOf, rowOf));
@@ -222,7 +225,7 @@ export function checkShownStat(stat: string, ownStats: readonly { stat: string }
 
 /** A player's season totals with the site's own stats worked out from them (ownStats.ts) when the
  *  shown stat is one; as they are otherwise, undefined for a player with none. */
-export function withOwnTotals(totals: Stats | undefined, stat: string | null, set: StoredScoringSet): Stats | undefined {
+export function withOwnTotals(totals: Stats | undefined, stat: string | null, set: ScoringSet): Stats | undefined {
   if (totals === undefined || stat === null || CATALOGUE_STATS.has(stat)) return totals;
   return withOwnStats(totals, set);
 }

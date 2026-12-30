@@ -1,4 +1,4 @@
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
@@ -36,7 +36,7 @@ export function LeagueSwitcher({
   leaveLeague: LeaguesSeam["leaveLeague"];
 }) {
   const [open, setOpen] = useState(false);
-  const followAddress = useFollowAddress();
+  useFollowLeague(session.signedIn ? session.currentLeagueId : null);
   const { busy: switching, problem, run, clear } = useChange();
   const listId = useId();
   const switcher = useRef<HTMLDivElement>(null);
@@ -85,7 +85,6 @@ export function LeagueSwitcher({
     // The picked choice goes with the list, so keyboard focus goes back to the toggle, as on Escape.
     setOpen(false);
     toggle.current?.focus();
-    followAddress(current.leagueId, leagueId);
   };
 
   return (
@@ -128,19 +127,27 @@ export function LeagueSwitcher({
   );
 }
 
-/** Takes a page whose address belongs to another league to the one picked, so the top bar and the
- *  page never name two (S16.1): the same page there, or League home from another team's page, as that
- *  team isn't in it. A matchup's team is in the league being left (`from`), so its address drops the
- *  team and which of its games, and opens the person's own. Any other page follows the current league
- *  by itself. The address is replaced, so Back doesn't return to the old league's page. */
-function useFollowAddress() {
+/** Takes a page whose address belongs to another league to the one in the top bar, so the two never
+ *  name two (S16.1), whenever either changes: a page reached by Back, opened by its address or switched
+ *  in this tab. A tab keeps its own league when another tab switches (`src/leagues/tabLeague.ts`,
+ *  #4456), so only those move it. The same page there, or League home from another
+ *  team's page, as that team isn't in it. A matchup's team is in the league just left (`from`), so on
+ *  a switch its address drops the team and which of its games, and opens the person's own. Any other
+ *  page follows the current league by itself. The address is replaced, so Back doesn't return to the
+ *  old league's page. */
+function useFollowLeague(picked: Id<"leagues"> | null) {
   const router = useRouter();
-  return (from: Id<"leagues">, picked: Id<"leagues">) => {
+  const shown = useRouterState({ select: (state) => state.resolvedLocation?.href });
+  const before = useRef(picked);
+  useEffect(() => {
+    const from = before.current;
+    before.current = picked;
+    if (picked === null) return;
     const page = router.state.matches.at(-1);
     const params: { leagueId?: string; teamId?: string } = page?.params ?? {};
     const search: { league?: string; team?: string } = page?.search ?? {};
     const named = params.leagueId ?? search.league ?? (search.team === undefined ? undefined : from);
-    if (named === undefined || named === picked) return;
+    if (named === undefined || named === null || named === picked) return;
     if (params.teamId !== undefined) return void router.navigate({ to: HOME_PATH, replace: true });
     void router.navigate({
       to: ".",
@@ -148,7 +155,7 @@ function useFollowAddress() {
       search: (kept) => ({ ...kept, league: search.league === undefined ? undefined : picked, team: undefined, game: undefined }),
       replace: true,
     });
-  };
+  }, [picked, shown, router]);
 }
 
 /** One of the person's leagues, with their team in it, or their part when they run none. */

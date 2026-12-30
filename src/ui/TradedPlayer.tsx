@@ -1,13 +1,14 @@
 import type { TradedPlayer as Player } from "../../convex/trades/tradedPlayers";
 import { PlayerCardLink } from "../playerCard/PlayerCardLink";
-import { nobodyWords } from "../shared/trade/words";
+import { goneWords, nobodyWords } from "../shared/trade/words";
 import { ClubMark, ClubShort } from "./ClubName";
 import { PositionChip } from "./PositionChip";
 
 // A player in a trade as Trades shows him: his position and club only, no points (the approved
 // picture's "1 pos club").
 
-/** His position's chip, his name and his club. `withMark` adds the club's mark, as a panel and a
+/** His position's chip, his name and his club, and the words saying he has left the Premier League
+ *  once he has (S12.4). `withMark` adds the club's mark, as a panel and a
  *  squad list draw it; a table's row keeps to the three letters. Given `leagueId`, his name opens
  *  his card there (#4163). */
 export function TradedPlayer({
@@ -33,6 +34,7 @@ export function TradedPlayer({
         {withMark && <ClubMark code={player.club.code} />}
         <ClubShort club={player.club} />
       </span>
+      {player.gone && <span className="text-event">{goneWords}</span>}
     </span>
   );
 }

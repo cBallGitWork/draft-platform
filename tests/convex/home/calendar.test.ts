@@ -37,10 +37,10 @@ test("a month lists each gameweek only as its deadline, the draft and the waiver
   ]);
 });
 
-test("a gameweek the league doesn't play has no deadline on its calendar (S12.24)", async () => {
+test("an unticked gameweek still has its deadline on the calendar, in time order, as it still shuts free agency (S12.24, S13.16)", async () => {
   await w.t.run((ctx) => ctx.db.patch("leagues", w.leagueId, { unusedGameweeks: [NEXT - 2] }));
-  const gameweeks = (await monthOf()).flatMap((event) => ("gameweek" in event ? [event.gameweek] : []));
-  expect(new Set(gameweeks)).toEqual(new Set([NEXT - 3, NEXT - 1, NEXT]));
+  const deadlines = (await monthOf()).filter(({ kind }) => kind === "deadline");
+  expect(deadlines).toEqual([gameweekOn(NEXT - 3, 5), gameweekOn(NEXT - 2, 12), gameweekOn(NEXT - 1, 19), gameweekOn(NEXT, 26)]);
 });
 
 test("a month before the league was made holds its gameweeks and no waiver runs (S12.24)", async () => {

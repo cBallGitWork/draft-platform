@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { api } from "../../convex/_generated/api";
 import { clockHourOf } from "../../convex/home/homeAt";
 import { tradesAt, tradesInHourAt } from "../../convex/trades/tradesAt";
-import { refusalOf } from "../shared/refusal";
+import { answerOf, refusalOf } from "../shared/refusal";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 import type { TradeChanges, TradesSeam } from "./seam";
@@ -26,6 +26,8 @@ export const liveTrades: TradesSeam = {
     return useLastLoaded(shown, leagueId);
   },
   useSquadFigures: (leagueId, teamId) => useQuery(api.trades.squadFigures.ofTeam, teamId === null ? "skip" : { leagueId, teamId }),
+  useTickWarnings: (leagueId, toTeamId, { gives, gets }) =>
+    useQuery(api.trades.tradeSquads.ofTicks, toTeamId === null ? "skip" : { leagueId, toTeamId, gives: [...gives], gets: [...gets] }),
   useReviews: (leagueId) =>
     useQuery(api.trades.reviewScreen.toReview, { leagueId }),
   useTradeChanges: function useTradeChanges() {
@@ -40,14 +42,14 @@ export const liveTrades: TradesSeam = {
     return useMemo<TradeChanges>(
       () => ({
         offer: (leagueId, toTeamId, terms) =>
-          refusalOf(
-            () => offer({ leagueId, toTeamId, ...terms }),
+          answerOf(
+            async () => ({ offerId: (await offer({ leagueId, toTeamId, ...terms })).offerId }),
             "Making a trade offer",
             tradeFailedWords,
           ),
         counter: (leagueId, offerId, terms) =>
-          refusalOf(
-            () => counter({ leagueId, offerId, ...terms }),
+          answerOf(
+            async () => ({ offerId: (await counter({ leagueId, offerId, ...terms })).offerId }),
             "Countering a trade offer",
             tradeFailedWords,
           ),

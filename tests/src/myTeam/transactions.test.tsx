@@ -23,7 +23,7 @@ import {
   transactionsTableLabel,
   TRANSACTIONS_TITLE,
 } from "../../../src/myTeam/words";
-import { noTeamWords, withTeamWords } from "../../../src/shared/words";
+import { leftLeagueWords, noTeamWords, withTeamWords } from "../../../src/shared/words";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { claimsLoadingWords, waiverOrderLoadingWords } from "../../../src/myTeam/claims/words";
 import { ARSENAL } from "../../support/convex/footballRows.harness";
@@ -127,7 +127,7 @@ describe("the transactions", () => {
       by: "bob@example.com",
       yours: false,
     };
-    openTransactions({ transactions: { transactions: [trade], players: [{ code: SAKA, name: "Saka", position: "W", club: ARSENAL }], cut: false } });
+    openTransactions({ transactions: { transactions: [trade], players: [{ code: SAKA, name: "Saka", position: "W", club: ARSENAL, gone: false }], cut: false } });
     await screen.findByRole("table");
 
     const [row] = rows();
@@ -149,10 +149,37 @@ describe("the transactions", () => {
     expect(rows()).toHaveLength(3);
   });
 
+  it("S15.21: says a release after the draft put him out for bids, and one before it sent him to free agency", async () => {
+    const releases = [{ ...transaction("released"), toWaivers: true }, { ...transaction("released"), toWaivers: false }];
+    openTransactions({ transactions: { transactions: releases, players: [], cut: false } });
+    await screen.findByRole("table");
+    expect(rows().map((row) => row.cells[4].textContent)).toEqual(["commish@example.com, out for bids", "commish@example.com, to free agency"]);
+  });
+
+  it("S15.3: says a released player has left the Premier League, not that he is out for bids", async () => {
+    const releases = [{ ...transaction("released"), toWaivers: true, gone: true }, { ...transaction("released"), toWaivers: true }];
+    openTransactions({ transactions: { transactions: releases, players: [], cut: false } });
+    await screen.findByRole("table");
+    expect(rows().map((row) => row.cells[4].textContent)).toEqual([`commish@example.com. ${leftLeagueWords}`, "commish@example.com, out for bids"]);
+  });
+
   it("lists a draft pick as drafted, by whoever made it, and not under By commissioner", async () => {
     openTransactions({ transactions: { transactions: [{ ...transaction("drafted"), yours: true }], players: [], cut: false } });
     await screen.findByRole("table");
     expect(rows().map(cells)).toEqual([[dateWords(AT), "Drafted", "Saka", "", "You"]]);
+
+    await userEvent.click(screen.getByRole("radio", { name: historyShowWords.assigned }));
+    expect(screen.getByText(noneShownWords)).toBeTruthy();
+  });
+
+  it("S12.5: lists an undone draft pick as Pick undone under All, by whoever undid it, and not under By commissioner (#4518)", async () => {
+    const undone = [{ ...transaction("undone"), yours: true }, transaction("undone")];
+    openTransactions({ transactions: { transactions: undone, players: [], cut: false } });
+    await screen.findByRole("table");
+    expect(rows().map(cells)).toEqual([
+      [dateWords(AT), transactionKindWords.undone, "", "Saka", "You"],
+      [dateWords(AT), transactionKindWords.undone, "", "Saka", "commish@example.com"],
+    ]);
 
     await userEvent.click(screen.getByRole("radio", { name: historyShowWords.assigned }));
     expect(screen.getByText(noneShownWords)).toBeTruthy();

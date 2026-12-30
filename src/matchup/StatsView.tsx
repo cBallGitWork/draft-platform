@@ -31,7 +31,7 @@ import {
 // total, then a row a man, starters then the bench greyed and not counted, a sub who came on and
 // the man he replaced each as the pitch has them (SidePitch.tsx). It opens lean: his
 // position, his name and club, his minutes (a live man's minute in cyan, the day for one yet to
-// play), how he scored in words and his points. The Every stat switch shows the full table
+// play who has played none), how he scored in words and his points. The Every stat switch shows the full table
 // instead: a column for each stat someone in the matchup scored by its short code (spec/14
 // S14.30), his role's points and his total. Men run in pitch order while anyone is still to
 // finish, highest points first once the gameweek is over. A row's name opens his breakdown, as his
@@ -146,13 +146,13 @@ export function StatsView({ sides, stats, scoresRoles, picking, heading }: { sid
   );
 }
 
-/** His minutes: his match's clock while it is on, the day before it, his minutes once over, summed
- *  over a double gameweek's matches; a dash with none. */
+/** His minutes: his match's clock while it is on, his minutes once over, summed over a double
+ *  gameweek's matches; the day while he is yet to play and has played none, else a dash. */
 function minutesOf({ status, breakdown }: TileMan): { words: string; live: boolean } {
   if (status.kind === "playing") return { words: statusText(status), live: true };
-  if (status.kind === "yetToPlay") return { words: badgeText(status), live: false };
   const played = breakdown.flatMap(({ minutes }) => (minutes === null ? [] : [minutes]));
-  return { words: played.length === 0 ? noFigureWords : figureWords(played.reduce((sum, each) => sum + each, 0)), live: false };
+  if (played.length > 0) return { words: figureWords(played.reduce((sum, each) => sum + each, 0)), live: false };
+  return { words: status.kind === "yetToPlay" ? badgeText(status) : noFigureWords, live: false };
 }
 
 /** Each stat besides his minutes that earned or cost him points in the matches his points count, in
@@ -183,8 +183,9 @@ function ManRow({ man, stats, scoresRoles, instructed, picking }: { man: TileMan
   const minutes = minutesOf(man);
   const role = roleOf(man);
   const instructions = instructionsOf(man);
-  // A man yet to play is greyed but for his chip, as nothing of his counts yet (the approved picture).
-  const greyed = !counts || status.kind === "yetToPlay";
+  // A man yet to play with no points yet is greyed but for his chip (the approved picture); one with
+  // points from a double gameweek's first match has them counting, as his tile shows.
+  const greyed = !counts || (status.kind === "yetToPlay" && points === null);
   const figure = greyed ? "" : "text-figure";
   const how = stats === null ? howHeScoredWords(scoredStatsOf(man), { role, instructions }) : null;
   return (

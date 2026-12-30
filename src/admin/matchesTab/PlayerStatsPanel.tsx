@@ -47,24 +47,17 @@ function Stats({ seam, fixtureCode, playerCode, name, figures }: { seam: AdminSe
   const columns = statColumns(rows.some(({ workedOut }) => workedOut !== null));
   const editable = !figures.locked;
 
-  /** Each changed figure set, or cleared where he emptied its box; the first refused stops the rest. */
-  async function save() {
-    for (const { stat } of changed) {
-      const text = typed[stat].trim();
-      const refused = text === "" ? await seam.clearMatchStat(fixtureCode, playerCode, stat) : await seam.setMatchStat(fixtureCode, playerCode, stat, Number(text));
-      if (refused !== null) return refused;
-    }
-    return null;
-  }
+  /** Every changed figure saved together, one whose box he emptied cleared; one refused, none is. */
   async function saveAll() {
-    if (await change.run(save)) {
+    const figures = changed.map(({ stat }) => ({ stat, value: typed[stat].trim() === "" ? null : Number(typed[stat]) }));
+    if (await change.run(() => seam.saveMatchStats(fixtureCode, playerCode, figures))) {
       setTyped({});
       setAdded([]);
     }
   }
   /** Sportmonks' figure taken in one press: his is cleared (S07.17). */
   function take(stat: string) {
-    void change.run(() => seam.clearMatchStat(fixtureCode, playerCode, stat)).then((made) => {
+    void change.run(() => seam.saveMatchStats(fixtureCode, playerCode, [{ stat, value: null }])).then((made) => {
       if (made) setTyped(({ [stat]: _taken, ...rest }) => rest);
     });
   }

@@ -1,12 +1,13 @@
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
-import { mutation, type QueryCtx } from "../_generated/server";
+import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { callerEmail, refuse, refusals } from "../shared/leagueAccess";
 import { leagueOpens } from "./leagueOpens";
 import { leaguesOf, type LeagueSummary } from "./myLeagues";
 
 // The league switcher (#76, spec/13, Several leagues): the app opens the league a person used
-// last. It is kept on the server, by email, so it follows them to every device.
+// last. It is kept on the server, by email, so it follows them to every device the next time the
+// app opens there; a tab already open keeps its own (src/leagues/tabLeague.ts, #4456).
 
 /** Having a part in a league is a role in it (`leaguesOf`), which the admin's override alone isn't. */
 const hasPart = (league: LeagueSummary) => league.roles.length > 0;
@@ -39,6 +40,14 @@ export async function currentLeagueOf(ctx: QueryCtx, email: string, leagues: rea
   return current?.leagueId ?? null;
 }
 
+/** Called before the person gains a part in another league (a team, or running or helping run
+ *  it): saves the one the app is in now, so the new league doesn't take over by sorting first by
+ *  name (#4349), nor a league saved before they left it come back (S13.20, #4509). */
+export async function keepCurrentLeague(ctx: MutationCtx, email: string): Promise<void> {
+  const current = await currentLeagueOf(ctx, email, (await leaguesOf(ctx, email)).leagues);
+  if (current !== null) await makeCurrent(ctx, email, current);
+}
+
 /** The person switches to one of the leagues their switcher lists, their `switchableLeagues`, which
  *  the app then opens until they switch again. Any other is refused: as being deleted when they
  *  may be in it and are shown that it is (`leaguesOf` shows it to its commissioner and the admin
@@ -54,9 +63,15 @@ export const switchTo = mutation({
       refuse(league && mayBeIn(league) && !leagueOpens(league) ? refusals.beingDeleted : refusals.notInLeague);
     }
 
-    const remembered = await rememberedRow(ctx, email);
-    if (!remembered) await ctx.db.insert("lastLeagues", { email, leagueId });
-    else if (remembered.leagueId !== leagueId) await ctx.db.patch("lastLeagues", remembered._id, { leagueId });
+    await makeCurrent(ctx, email, leagueId);
     return null;
   },
 });
+
+/** Makes `leagueId` the league the app opens for `email` until they switch again: `switchTo`'s
+ *  write, taking up an invite's (S13.20) and `keepCurrentLeague`'s. */
+export async function makeCurrent(ctx: MutationCtx, email: string, leagueId: Id<"leagues">): Promise<void> {
+  const remembered = await rememberedRow(ctx, email);
+  if (!remembered) await ctx.db.insert("lastLeagues", { email, leagueId });
+  else if (remembered.leagueId !== leagueId) await ctx.db.patch("lastLeagues", remembered._id, { leagueId });
+}

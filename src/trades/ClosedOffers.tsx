@@ -29,11 +29,6 @@ const CELL = cellClassOf(true);
 /** How many show before Older: Claude's call, the picture drawing three. */
 export const CLOSED_FIRST = 5;
 
-/** Whether the manager's own team is the one that closed it: a rejection or a counter is the other
- *  team's answer, a withdrawal the offering team's. */
-const youActed = (offer: ClosedOffer, myTeamId: Id<"teams">) =>
-  offer.why === "withdrawn" ? offer.fromTeamId === myTeamId : offer.toTeamId === myTeamId;
-
 type PastTrade = Pick<ClosedOffer, "fromTeamId" | "fromTeamName" | "toTeamId" | "toTeamName" | "gives" | "gets" | "picks">;
 
 /** A panel of trades this season, newest first, from the manager's side: who with, what he got
@@ -132,7 +127,7 @@ export function ClosedOffers({
       trades={closed}
       more={more}
       keyOf={(offer) => offer.closedId}
-      cellsOf={(offer) => [closedWhyWords(offer.why, youActed(offer, myTeamId)), dateWords(offer.closedAt)]}
+      cellsOf={(offer) => [closedWhyWords(offer), dateWords(offer.closedAt)]}
       leagueId={leagueId}
       myTeamId={myTeamId}
     />

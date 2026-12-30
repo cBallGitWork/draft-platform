@@ -202,7 +202,7 @@ function PanelTitle({
   const Heading = pageTitle ? "h1" : "h2";
   return (
     <div className={level ? `${PANEL_PLATE} lg:h-subtab` : PANEL_PLATE}>
-      <Heading id={id} className={`text-lead ${titleClasses}${level ? " flex min-w-0 items-center self-stretch" : ""}`}>
+      <Heading id={id} className={`min-w-0 text-lead ${titleClasses}${level ? " flex items-center self-stretch" : ""}`}>
         {children}
       </Heading>
       {beside !== undefined && <span className="grow text-soft">{beside}</span>}

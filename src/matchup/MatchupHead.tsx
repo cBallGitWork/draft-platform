@@ -123,10 +123,13 @@ export function Fixture({ team, opponent }: { team: { teamName: string; colours:
 }
 
 /** How many of the men standing for a team have played, are on and are still to play; none for the
- *  league's average. */
+ *  league's average. A starter whose matches are over with nobody to come on for him didn't play,
+ *  his slot scoring nothing (S05.49), so he isn't counted (#4530). */
 function Standing({ side }: { side: MatchupSide }) {
   if (side.kind !== "team") return null;
-  const kinds = onPitch(side).map(({ status }) => status.kind);
+  const kinds = onPitch(side)
+    .filter(({ autoSub }) => autoSub?.kind !== "unreplaced")
+    .map(({ status }) => status.kind);
   const count = (kind: string) => kinds.filter((each) => each === kind).length;
   return (
     <p className="text-soft">

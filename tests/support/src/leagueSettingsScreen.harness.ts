@@ -1,14 +1,14 @@
 // League settings opened and worked as whoever runs the league would, by role and name, for its
 // screen tests (leagueSettings.harness.ts is its fake seam).
 
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { leagueSettingsOf, type LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
 import { COMMISSIONER_SETTINGS_PATH } from "../../../src/frame/menu";
 import { commissionerMenuWords } from "../../../src/frame/words";
 import { rulesPath } from "../../../src/leagueSettings/paths";
-import { settingsTabWords, type SettingsTab } from "../../../src/leagueSettings/words";
+import { draftStartLabel, settingsTabWords, type SettingsTab } from "../../../src/leagueSettings/words";
 import { saveWords } from "../../../src/rules/words";
 import type { LeagueSettingsData } from "./leagueSettings.harness";
 import { commissioner, league, openApp } from "./shell.harness";
@@ -48,6 +48,9 @@ export async function fill(name: string, text: string) {
   await userEvent.clear(box(name));
   if (text !== "") await userEvent.type(box(name), text);
 }
+/** The draft's start date box, and a date typed in it as the box holds it: "2037-08-15T19:00". */
+export const dateBox = () => screen.getByLabelText(draftStartLabel) as HTMLInputElement;
+export const typeDate = (value: string) => fireEvent.change(dateBox(), { target: { value } });
 export const saveButton = () => screen.getByRole("button", { name: saveWords }) as HTMLButtonElement;
 export const save = () => userEvent.click(saveButton());
 /** The settings the first save sent the fake server. */

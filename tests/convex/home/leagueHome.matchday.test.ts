@@ -106,3 +106,10 @@ test("S20.26: gameweeks played one after another in a day, as test mode plays th
   });
   expect((await homeAt(league, LEAGUE_FULL_TIME_READ))?.thisGameweek?.gameweek).toBe(GAMEWEEK);
 });
+
+test("spec/12 matchday mode: a day stays open from its early match to its late one, however long the gap, through clockOf (#4436)", async () => {
+  const { league } = await leagueWithLines();
+  // 23:00 the same UK day, so on its own its window would open only at 20:00.
+  await league.t.run((ctx) => ctx.db.insert("fixtures", { code: MADE_UP_CODES, gameweek: GAMEWEEK, homeClubCode: EVERTON, awayClubCode: HULL, kickoff: LEAGUE_KICKOFF + 8 * HOUR_MS }));
+  expect((await homeAt(league, LEAGUE_FULL_TIME_READ + 2 * HOUR_MS + 30 * MINUTE_MS))!.matchday?.gameweek).toBe(GAMEWEEK);
+});

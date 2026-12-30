@@ -66,14 +66,13 @@ let sign in, and sent a link if they have no account. A commissioner adds manage
 maximum and the co-commissioner have no screen yet, so they are run from the CLI as the person
 allowed to, by their `_id` in the `users` table (without `--identity` the server refuses), as
 removing a manager still can be:
-`npx convex run leagues/teams:removeManager '{"leagueId":"…","teamId":"…"}' --identity '{"subject":"<their _id>|cli"}'`.
+`npx convex run leagues/teamLeaving:removeManager '{"leagueId":"…","teamId":"…"}' --identity '{"subject":"<their _id>|cli"}'`.
 The admin alone names a team's manager directly, the same way with the admin's `_id`:
 `npx convex run leagues/teams:addManager '{"leagueId":"…","email":"someone@example.com"}' --identity '{"subject":"<admin's _id>|cli"}'`
 (add `"teamId"` to hand them a vacated team).
-A Premier League club's points deduction has no screen yet either: the admin sets the club's total
-points this season, by FPL's club `code`, the same way, and `"points":null` goes back to its
-results' total:
-`npx convex run football/competitionTable/clubPointsOverrides:set '{"clubCode":11,"points":4}' --identity '{"subject":"<admin's _id>|cli"}'`.
+A Premier League club's points deduction is set on the League points panel of the admin
+dashboard's **Clubs** tab: the admin sets the club's total points this season, and **Go back**
+returns it to Sportmonks' own total.
 
 The admin moves a match to another gameweek on his dashboard's Move a match panel, which also
 lists his moves. From the command line he moves it by the match's `code`, the same way, and `"gameweek":null` clears the move, back to the gameweek its kickoff
@@ -357,6 +356,7 @@ scoring ones refuse while one is):
 | Run | What it does | Staging |
 |---|---|---|
 | `migrations/deadlineDefaultBackfill:moveDeadlinesToDefault` | deadlines on FPL's 90 minutes move to our 15 | none to move |
+| `migrations/defaultsUpToDate:bringDefaultsUpToDate` | the defaults a new league copies move off Tuesday 23:00 waivers and get every formation | not run |
 | `migrations/everyTieBreak:addEveryTieBreak` | every league, and the defaults, get all three tie-breaks | run 24 Dec 2026 |
 | `migrations/teamColoursBackfill:giveTeamsColours` | a team with no colours gets a pair | run 24 Dec 2026 |
 | `migrations/letterNameMarks:markOldLetterNames` | names in old letters follow a changed name | none to mark |
@@ -370,7 +370,7 @@ scoring ones refuse while one is):
 | `leagues/waitingAsksToVotes:everyLeague` | an ask to be commissioner still waiting for the admin becomes a league vote | none waiting |
 | `positions/positionSettingsMove:moveToPlatformSettings` | the positions settings move in with the site's other settings | none to move |
 | `migrations/guideFirstEntries:addFirstEntries` | the Guide's first entries go in, Tactics included | run 24 Dec 2026 |
-| `migrations/guideDraftedTexts:bringUpToDate` | Guide entries still on old drafted words get today's; one the admin rewrote stays | not yet |
+| `migrations/guideDraftedTexts:bringUpToDate` | Guide entries still on old drafted words get today's; one the admin rewrote stays | run 29 Dec 2026 |
 
 Live has had none of them checked: its turn is the fresh start's last step. Once both sites have run
 one, delete its file and its test.

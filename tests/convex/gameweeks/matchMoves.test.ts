@@ -5,11 +5,13 @@ import { api, internal } from "../../../convex/_generated/api";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { matchMoveRefusals, matchMoveWarnings } from "../../../convex/gameweeks/matchMoves";
 import { noSuchGameweek } from "../../../convex/gameweeks/usedGameweeks";
+import { nextOpenGameweek } from "../../../convex/gameweeks/saveGameweek";
+import type { Id } from "../../../convex/_generated/dataModel";
 import type { fixtureRecord } from "../../../convex/schema";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS, HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import { deadlineBefore } from "../../support/convex/deadlineRecorder.harness";
-import { actingAs, adminCreatesLeague, LEAGUE_NAME, OUTSIDER } from "../../support/convex/leagues.harness";
+import { actingAs, addManager, adminCreatesLeague, LEAGUE_NAME, OUTSIDER } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
 import { expectRefused, pendingJobs, type TestConvex } from "../../support/convex/test.harness";
@@ -193,4 +195,67 @@ test("a gameweek's match that has kicked off is listed with its clubs and score"
   await t.run((ctx) => writeScore(ctx, { fixtureCode: 151, competition: PREMIER_LEAGUE, readBy: "live", readAt: startOf(15) + HOUR_MS, state: "live", homeGoals: 2, awayGoals: 1, minutes: 60 }));
   const matches = await (await asAdmin(t)).query(api.gameweeks.matchMoves.gameweekMatches, { gameweek: 15 });
   expect(matches.map(({ score }) => score)).toEqual([{ home: "Arsenal", homeGoals: 2, away: "Spurs", awayGoals: 1 }, null]);
+});
+
+/** What says gameweeks have begun: the passed deadlines, the first kickoffs recorded, and the
+ *  gameweeks of the deadline letters kept as locked; and the gameweek a save now goes to. */
+const begun = (leagueId: Id<"leagues">) =>
+  t.run(async (ctx) => ({
+    passed: (await ctx.db.query("passedDeadlines").collect()).map(({ gameweek }) => gameweek).sort((a, b) => a - b),
+    started: (await ctx.db.query("gameweekStarts").collect()).map(({ gameweek }) => gameweek).sort((a, b) => a - b),
+    locked: (await ctx.db.query("letters").collect()).flatMap(({ deadline }) => (deadline?.stood === undefined ? [] : [deadline.gameweek])),
+    savesTo: await nextOpenGameweek(ctx, leagueId, Date.now()),
+  }));
+
+test("S07.9 a played match moved from 14 to 15 and the move undone opens 15 again: no deadline or start held for it, its letter unlocked, a save lands in 15", async () => {
+  const leagueId = await adminCreatesLeague(t);
+  vi.setSystemTime(startOf(14) + HOUR_MS);
+  const teamId = await addManager(t, leagueId, OUTSIDER);
+  await move(141, 15);
+  await t.run(async (ctx) => {
+    const deadline = { gameweek: 15, at: deadlineBefore(startOf(14)), teamId, stood: { empty: 0, doubts: 0, out: 0 } };
+    await ctx.db.insert("letters", { to: OUTSIDER, leagueId, at: Date.now(), kind: "deadline", subject: "Gameweek 15", body: "", deadline });
+  });
+  expect(await begun(leagueId)).toMatchObject({ passed: [12, 13, 14, 15], savesTo: 16 });
+
+  await move(141, null);
+  expect(await begun(leagueId)).toEqual({ passed: [12, 13, 14], started: [12, 13, 14], locked: [], savesTo: 15 });
+});
+
+test("S07.9 a deadline the move made pass before it really came is taken back on undo, and recorded again at its own", async () => {
+  const leagueId = await adminCreatesLeague(t);
+  vi.setSystemTime(startOf(14) - DAY_MS);
+  await move(141, 15);
+  vi.setSystemTime(startOf(14) + HOUR_MS);
+  await upsertSent();
+  expect((await begun(leagueId)).passed).toContain(15);
+
+  await move(141, null);
+  expect(await begun(leagueId)).toMatchObject({ passed: [12, 13, 14], savesTo: 15 });
+  expect(await pendingJobs(t, internal.gameweeks.deadlineRecorder.recordDueDeadlines)).toEqual([expect.objectContaining({ scheduledTime: deadlineBefore(startOf(15)) })]);
+});
+
+const moveLocks = async (fixtureCode: number, gameweek: number | null) =>
+  (await asAdmin(t)).query(api.gameweeks.matchMoves.moveLocks, { fixtureCode, gameweek });
+
+test("S07.9 he is told first which leagues a move would lock at once, and none for a move whose deadline is still to come", async () => {
+  await adminCreatesLeague(t);
+  vi.setSystemTime(startOf(14) + HOUR_MS);
+
+  expect(await moveLocks(141, 15)).toEqual({ leagues: [LEAGUE_NAME] });
+  expect(await moveLocks(151, 16)).toEqual({ leagues: [] });
+  // Moving it back into a gameweek already begun locks nothing new.
+  await move(141, 15);
+  expect(await moveLocks(141, null)).toEqual({ leagues: [] });
+});
+
+test("S05.25 undoing a move keeps a deadline that has passed at its own time: the match taken out of 14 leaves 14 begun", async () => {
+  const leagueId = await adminCreatesLeague(t);
+  vi.setSystemTime(startOf(14) - DAY_MS);
+  await move(151, 14);
+  vi.setSystemTime(startOf(14) + HOUR_MS);
+  await upsertSent();
+
+  await move(151, null);
+  expect(await begun(leagueId)).toMatchObject({ passed: [12, 13, 14], started: [12, 13, 14], savesTo: 15 });
 });

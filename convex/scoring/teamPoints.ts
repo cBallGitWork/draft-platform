@@ -22,6 +22,9 @@ export interface PlayerMatch {
   /** A commissioner's override of his points in the match (spec/14, #32): his total there in
    *  place of the record's, its categories still shown as the record has them. */
   override?: number;
+  /** The match counts as never played (abandoned or awarded, spec/05 S05.6, S05.70): it never
+   *  counts, nor is his best match. */
+  neverPlayed?: true;
 }
 
 /** Each player's matches in the gameweek, one per fixture his club plays: none in a blank
@@ -158,7 +161,7 @@ function pricedAt(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, at
   const playerMatches = input.matches.get(playerCode);
   if (playerMatches === undefined) throw new Error(`player ${playerCode} has no entry in the gameweek's matches`);
   const matches = playerMatches.map((match) => {
-    const scored = scoreMatch(match.record, input.set, at, playing, team);
+    const scored = { ...scoreMatch(match.record, input.set, at, playing, team), ...(match.neverPlayed && { neverPlayed: true as const }) };
     // An override is the match's whole score: no role or instruction line shows beside a total it isn't in.
     if (match.override === undefined) return scored;
     const { role: _overridden, instructions: _alsoOverridden, ...rest } = scored;

@@ -8,8 +8,7 @@ import { timeOfDayWords, whenWords } from "../shared/when/words";
 import type { DraftList } from "./seam";
 
 /** The page's title, its menu tab's too, and the state beside it. */
-export { DRAFT_TITLE } from "../shared/words";
-export const stateWords = { waiting: "Not started", live: "Live", paused: "Paused", ending: "Ending", over: "Over" } as const;
+export { DRAFT_TITLE, stateWords } from "../shared/words";
 export const loadingWords = "Loading the draft…";
 /** Beside the state while the pick on the clock is back on its full clock after the site was down
  *  (Craig, 14 Nov 2026, on #2204; S04.22). */
@@ -185,8 +184,9 @@ export const draftPlayerWords = (name: string) => `Draft ${name}`;
 export const pickLeftWords = (slot: string) => `Pick ${slot}, `;
 export const leftSuffixWords = " left";
 /** The Draft button for the 10 seconds after the reader's own pick (spec/04, The draft room;
- *  #1458): "Undo", and under it "0:07 left". */
-export const undoMyPickWords = "Undo";
+ *  #1458), naming the man it takes back: "Undo Guéhi", and under it "0:08 left"; "Undo" when the
+ *  football data has lost him (#4521). */
+export const undoMyPickWords = (name: string | null) => (name === null ? "Undo" : `Undo ${name}`);
 export { DRAFT_PAUSED_SUBJECT as pausedPickWords } from "../../convex/mail/draftLetterWords";
 export const takenWords = (teamName: string) => `On ${teamName}`;
 export const playsHead = "Plays";
@@ -225,6 +225,8 @@ export const stopPickingForWords = (team: string) => `Stop picking for ${team}`;
 export const pickForWords = (team: string) => `Pick for ${team}`;
 /** Why the team on the clock can't take the selected player: "Rice for Saka Potatoes: Club full". */
 export const pickForWhyNotWords = (player: string, team: string, why: string) => `${player} for ${team}: ${why}`;
+/** In the same place, with no player selected for Pick for to take. */
+export const pickForNobodyWords = "Choose a player from the list first";
 export const unmanagedWords = (team: string) => `${team} has no manager. It's on auto-pick unless you pick for it`;
 export const youPickForWords = (team: string) => `You pick for ${team}. If its clock runs out, auto-pick takes over`;
 /** With when it was made in a slow draft, null in a quick one: "…took Gordon NEW, 4.02, at 9.14am". */

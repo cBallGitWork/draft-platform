@@ -84,6 +84,15 @@ describe("the moves", () => {
     expect(within(await screen.findByRole("combobox", { name: kindFilterLabel })).getByRole("option", { name: "Drafted" })).toBeTruthy();
   });
 
+  it("S12.5: lists an undone draft pick as its own kind, never removed by the commissioner, and filters by it (#4518)", async () => {
+    const undone = newsMove(1_000, "Team 2", { kind: "pickUndone", joined: null, left: newsPlayer(4, "Ajayi") });
+    const app = openNews({ news: () => ({ ...quietNews, moves: [undone] }) });
+    const [row] = await rows();
+    expect(within(row).getAllByRole("cell").map((cell) => cell.textContent).slice(1)).toEqual([chipWords(newsKindWords.pickUndone), "", "Ajayi", ""]);
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: kindFilterLabel }), newsKindWords.pickUndone);
+    expect(app.home.useLeagueNews.mock.lastCall?.[1]).toEqual({ before: null, teamId: null, kind: "pickUndone" });
+  });
+
   it("Older moves reads the next page, below the last move shown", async () => {
     const app = openNews({ news: pages });
     await userEvent.click(await screen.findByRole("button", { name: olderMovesWords }));

@@ -144,7 +144,7 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
       {
         title: "Trades and trade review",
         term: "tradeReview",
-        text: "Offer any mix of players and picks to another team. They can accept, turn it down or send a counter-offer.\n\nYour league can let the commissioner stop a trade, or let the other managers vote to stop it. See [League settings]. An accepted trade sits In review until the review period ends, then goes through.",
+        text: "Before your draft starts, you can trade one pick for one pick, and nothing else. Once the draft is over, you trade players for players. The other team can accept, turn it down or send a counter-offer.\n\nYour league can let the commissioner stop a trade, or let the other managers vote to stop it. See [League settings]. An accepted trade sits In review until the review period ends, then goes through.",
       },
     ],
   },
@@ -157,7 +157,7 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
       },
       {
         title: "Leaders",
-        text: "Leaders shows who leads a stat over the period you pick, such as the whole season or each player's last five matches.",
+        text: "Leaders ranks your league's teams by their season total in the stat you pick. To see how players have done lately, use the Players tab and pick a Period.",
       },
     ],
   },
@@ -169,7 +169,7 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
         term: "statPoints",        text: "Stat points are what a player earns under the site's scoring for what he does: so many for a goal, an assist or a clean sheet, as in Fantasy Premier League. Add his role points for his total in the match.\n\nThe Table page's [Scoring] tab shows which stats count in your league and what each is worth.",
       },
       {
-        title: "Scoring changes",        text: "Any change to the site's scoring is announced seven days before it starts, saying what changes and why.\n\nThe Rule balance lab, in each change's notes, tests every role on real past matches. It shows whether any role scores too much or too little.",
+        title: "Scoring changes",        text: "A change to the site's scoring is announced seven days before it starts, saying what changes and why. A mistake in a value is fixed at once instead. The fix counts for the whole gameweek under way, including matches already played. Gameweeks already finished stay as they were.\n\nThe Rule balance lab, in each change's notes, tests every role on real past matches. It shows whether any role scores too much or too little.",
       },
     ],
   },

@@ -1,5 +1,7 @@
 import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
 import { andListWords, capitalised } from "../shared/moments";
+import { draftFirst, type DraftCloses } from "../trades/draftCloses";
+import type { OfferClose } from "../trades/tradeShut";
 import { shutWords } from "../trades/tradeShutWords";
 import type { TellMoment } from "./letterMoments";
 import type { Words } from "./letterShape";
@@ -30,19 +32,35 @@ function sides({ fromTeamName, toTeamName, gives, gets }: TradeWords): string {
   return `${fromTeamName} give ${nobody(gives)}; ${toTeamName} give ${nobody(gets)}.`;
 }
 
+/** "Rice for Mbeumo": what goes each way, the offering team's side first, so two offers between the
+ *  same teams can be told apart in Mail (#3798, #4517); a side giving nobody gives "nothing". */
+function swapWords({ gives, gets }: TradeWords): string {
+  const of = (players: readonly string[]) => (players.length === 0 ? "nothing" : andListWords(players));
+  return `${of(gives)} for ${of(gets)}`;
+}
+
 const noteWords = ({ note }: TradeWords) => (note === null ? "" : ` Note: "${note}"`);
 
-/** To both managers when an offer is made, or a counter that closes the one before it.
- *  `lastMatchOf` is the trade deadline's gameweek when the offer is made in it, so it closes once
- *  that gameweek's last match is over, not at the next deadline (S08.9, #1492); null otherwise. */
-export function offerLetter(trade: TradeWords, who: string, countered: boolean, lastMatchOf: number | null): Words {
+/** When an offer closes unanswered, as its letter says it: at the next deadline, or once the trade
+ *  deadline's gameweek's last match is over (S08.9, #1492); a pick trade when the draft starts, if
+ *  that comes first or no date is set (S04.4, #4451). */
+function offerClosesWords(closes: OfferClose, tell: TellMoment): string {
+  if (closes !== null && "draftStartsAt" in closes) {
+    return closes.draftStartsAt === null ? "when the draft starts" : `when the draft starts on ${tell(closes.draftStartsAt)}`;
+  }
+  const at = closes === null || closes.at !== null ? "at the next deadline" : `after gameweek ${closes.gameweek}'s last match`;
+  return closes?.orDraftStart === true ? `${at} or when the draft starts, whichever comes first` : at;
+}
+
+/** To both managers when an offer is made, or a counter that closes the one before it, saying when
+ *  it closes unanswered (`closes`, tradeShut.ts's `offerCloses`). */
+export function offerLetter(trade: TradeWords, who: string, countered: boolean, closes: OfferClose, tell: TellMoment): Words {
   const made = countered
     ? `${who} countered ${trade.toTeamName}'s offer for ${trade.fromTeamName}, which closes the old one. ${sides(trade)}`
     : `${who} offered ${trade.toTeamName} a trade for ${trade.fromTeamName}. ${sides(trade)}`;
-  const closes = lastMatchOf === null ? "at the next deadline" : `after gameweek ${lastMatchOf}'s last match`;
   return {
-    subject: `${trade.fromTeamName} offered ${trade.toTeamName} a trade`,
-    body: `${made}${noteWords(trade)} ${trade.toTeamName} can accept, reject or counter. If nobody answers, it closes ${closes}.`,
+    subject: `Trade offer: ${swapWords(trade)}`,
+    body: `${made}${noteWords(trade)} ${trade.toTeamName} can accept, reject or counter. If nobody answers, it closes ${offerClosesWords(closes, tell)}.`,
   };
 }
 
@@ -54,14 +72,8 @@ export type OfferClosed =
   | { why: "playerLeft"; playerName: string; teamName: string }
   | { why: "leftPremierLeague"; playerName: string };
 
-/** "Spurs FC's offer of Rice for Mbeumo is closed": its players name the offer, so two between the
- *  same teams can be told apart (#3798). */
-function closedSubject({ fromTeamName, gives, gets }: TradeWords): string {
-  const of = (players: readonly string[]) => (players.length === 0 ? "nothing" : andListWords(players));
-  return `${fromTeamName}'s offer of ${of(gives)} for ${of(gets)} is closed`;
-}
-
-/** To both managers when an offer closes unaccepted, saying why, its headline naming its players. */
+/** To both managers when an offer closes unaccepted, its headline saying so first, then naming its
+ *  players ("Offer closed: Rice for Mbeumo"); its text says whose it was and why. */
 export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words {
   const because = (() => {
     switch (closed.why) {
@@ -85,7 +97,7 @@ export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words
         return `Another trade took ${closed.pickName}.`;
     }
   })();
-  return { subject: closedSubject(trade), body: `${because} The offer was: ${sides(trade)}` };
+  return { subject: `Offer closed: ${swapWords(trade)}`, body: `${because} The offer was: ${sides(trade)}` };
 }
 
 /** To both managers when the draft starts and undoes their pick trade (#1457): `pickName`, one of
@@ -104,32 +116,44 @@ export function pickTradeUndoneLetter(trade: TradeWords, pickName: string, undon
 /** Who reviews an accepted trade, as its letters name them. */
 export type ReviewWords = { kind: "veto"; by: string } | { kind: "vote" };
 
-/** To both managers when an offer is accepted and goes into review, until `endsAt`. */
-export function acceptedLetter(trade: TradeWords, review: ReviewWords, endsAt: number, tell: TellMoment): Words {
+/** What a pick trade's review letters add when the draft's start, which closes it unmade (S04.4),
+ *  may come before its review ends at `endsAt` (#4451); nothing for a players' trade. */
+function draftStartWords(draft: DraftCloses, endsAt: number, tell: TellMoment): string {
+  const first = draftFirst(draft, endsAt);
+  if (first === null) return "";
+  if (first === "unset") return " If the draft starts first, that closes the trade without the picks moving.";
+  return ` But the draft starts first, on ${tell(first)}. That closes the trade without the picks moving.`;
+}
+
+/** To both managers when an offer is accepted and goes into review, until `endsAt`; `draft` a pick
+ *  trade's, whose start closes it (S04.4). */
+export function acceptedLetter(trade: TradeWords, review: ReviewWords, endsAt: number, draft: DraftCloses, tell: TellMoment): Words {
   const until = tell(endsAt);
   const who =
     review.kind === "veto"
       ? `${review.by} can stop it until ${until}.`
       : `The other managers can vote against it until ${until}. It's stopped only if most of them do.`;
+  const moved = draft === null ? "the players move" : "the picks move";
   return {
     subject: `${trade.toTeamName} accepted ${trade.fromTeamName}'s trade`,
-    body: `${sides(trade)} It's in review. ${who} If nobody stops it, the players move then.`,
+    body: `${sides(trade)} It's in review. ${who} If nobody stops it, ${moved} then.${draftStartWords(draft, endsAt, tell)}`,
   };
 }
 
 /** To whoever reviews an accepted trade: the one who may block it, or each manager who may vote
  *  against it (spec/08: "with Block in it", "with Against in it"; the button is now "Vote to stop
  *  this trade", Glossary, trade groups). */
-export function reviewLetter(trade: TradeWords, review: ReviewWords, endsAt: number, tell: TellMoment): Words {
+export function reviewLetter(trade: TradeWords, review: ReviewWords, endsAt: number, draft: DraftCloses, tell: TellMoment): Words {
   const until = tell(endsAt);
+  const draftStart = draftStartWords(draft, endsAt, tell);
   return review.kind === "veto"
     ? {
         subject: `Stop the trade between ${trade.fromTeamName} and ${trade.toTeamName}?`,
-        body: `${trade.toTeamName} accepted ${trade.fromTeamName}'s trade. ${sides(trade)} Press Vote to stop this trade by ${until}, or it goes through.`,
+        body: `${trade.toTeamName} accepted ${trade.fromTeamName}'s trade. ${sides(trade)} Press Vote to stop this trade by ${until}, or it goes through.${draftStart}`,
       }
     : {
         subject: `Vote on the trade between ${trade.fromTeamName} and ${trade.toTeamName}`,
-        body: `${trade.toTeamName} accepted ${trade.fromTeamName}'s trade. ${sides(trade)} Vote Against by ${until} if you think it shouldn't go through. It's stopped only if most of the managers still playing vote against it.`,
+        body: `${trade.toTeamName} accepted ${trade.fromTeamName}'s trade. ${sides(trade)} Vote Against by ${until} if you think it shouldn't go through. It's stopped only if most of the managers still playing vote against it.${draftStart}`,
       };
 }
 

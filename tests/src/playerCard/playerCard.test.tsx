@@ -241,7 +241,7 @@ describe("the card's head (#1027)", () => {
   });
 
   it("the manager's own player offers Drop alone", async () => {
-    openCard(SAKA, { ...HELD, actions: new Map([[SAKA.code, { kind: "drop" }]]) });
+    openCard(SAKA, { ...HELD, actions: new Map([[SAKA.code, { kind: "drop", goes: "waivers" }]]) });
     const head = await headOf();
     expect(head.getAllByRole("button").map((button) => button.textContent)).toEqual([backWords, dropWords]);
   });
