@@ -357,6 +357,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   - A league with no start set that has already scored a gameweek can't set one: its start is
     fixed, the same way a set start is fixed once its deadline passes: "Refuse it. Once a league
     has scored a gameweek its scoring start is fixed" (Craig, 11 Nov 2026, on #1588). `S04.12`
+- Ticking back, before its deadline, a gameweek whose untick moved the scoring start puts the start
+  back to that gameweek, unless the start has been set by hand since; the letter says scoring starts
+  there again, and when the start stays later it doesn't say the ticked gameweek counts: "Yes"
+  (Craig, 30 Dec 2026, on #4733). `S04.50`
 
 - In keeper and dynasty leagues, next season's draft is every player who was not kept, in the
   league's draft order.

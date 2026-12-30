@@ -30,7 +30,7 @@ test("every minute of the hours around a deadline judges the runs from its hour'
     w.t.run(async (ctx) => {
       const deadlines = await leagueDeadlines(ctx, w.leagueId);
       const runs = (await latestRules(ctx, w.leagueId)).waivers.runs;
-      const underWay = await underWayIn(ctx, deadlines, now);
+      const underWay = await underWayIn(ctx, w.leagueId, deadlines, now);
       return claimable.map((claimableFrom) => firstRunTaking(runs, deadlines, underWay, claimableFrom, now));
     });
   const skippedIfs = new Set<number | null>();
@@ -108,7 +108,7 @@ test("every minute of the hours around a deadline shows the waiver order, its ru
   const serverAt = (now: number) =>
     w.t.run(async (ctx) => {
       const deadlines = await leagueDeadlines(ctx, w.leagueId);
-      return { locked: await inWaiverLock(ctx, deadlines, now), windowOpen: await windowOpen(ctx, w.leagueId, deadlines, now) };
+      return { locked: await inWaiverLock(ctx, w.leagueId, deadlines, now), windowOpen: await windowOpen(ctx, w.leagueId, deadlines, now) };
     });
   const firstTeams = new Set<string>();
   const compareEachMinute = async () => {

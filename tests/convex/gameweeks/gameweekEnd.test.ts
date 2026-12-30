@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
-import { gameweekEnd } from "../../../convex/gameweeks/gameweekEnd";
+import { endFixtures, gameweekEnd } from "../../../convex/gameweeks/gameweekEnd";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
 import { fixtureByCode } from "../../../convex/football/matches/fixtures";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
@@ -19,11 +19,11 @@ beforeEach(async () => {
   await holdHullAndEverton(league);
 });
 
-const end = () => league.t.run((ctx) => gameweekEnd(ctx, GAMEWEEK));
-const waiversLocked = () => league.t.run(async (ctx) => inWaiverLock(ctx, await leagueDeadlines(ctx, league.leagueId), Date.now()));
+const end = () => league.t.run(async (ctx) => gameweekEnd(ctx, await endFixtures(ctx, league.leagueId), GAMEWEEK));
+const waiversLocked = () => league.t.run(async (ctx) => inWaiverLock(ctx, league.leagueId, await leagueDeadlines(ctx, league.leagueId), Date.now()));
 
 /** Whether a waiver run at `at`, made now, falls in the lock. */
-const runLocked = (at: number) => league.t.run(async (ctx) => runInWaiverLock(ctx, await leagueDeadlines(ctx, league.leagueId), Date.now(), at));
+const runLocked = (at: number) => league.t.run(async (ctx) => runInWaiverLock(ctx, league.leagueId, await leagueDeadlines(ctx, league.leagueId), Date.now(), at));
 
 /** The match is live an hour in, then abandoned: the feed reads it as not started from then on. */
 async function abandonedByTheFeed() {

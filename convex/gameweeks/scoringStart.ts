@@ -16,7 +16,8 @@ import { begunRefusal, isGameweek, isGameweekUsed, noKickoffRefusal, noSuchGamew
 // and have no head-to-head, and free agency and trades stay open through them, as through an
 // unticked gameweek (usedGameweeks.ts's `isGameweekScored`). He can set it any time until its
 // deadline, to any ticked gameweek not begun, and once its deadline passes it's fixed. Unticking
-// it moves it to the next ticked gameweek. A draft still running at its deadline moves it to the
+// it moves it to the next ticked gameweek, and ticking that gameweek back before its deadline moves
+// it back, unless it has been set by hand since (S04.50). A draft still running at its deadline moves it to the
 // next gameweek after the draft ends, and the commissioner is told. A league with none set scores
 // every ticked gameweek, as every league did before the rule, so no score moves; once it has scored
 // one, none set is fixed too, so a start can't wipe the gameweeks it has played (Craig, 11 Nov 2026,
@@ -86,7 +87,8 @@ export const setScoringStart = mutation({
     if (deadline === null) refuse(scoringStartRefusals.noDeadline(gameweek));
     if (isLocked(deadline, now)) refuse(scoringStartRefusals.begun(gameweek));
     if (league.scoringStart === gameweek) return null;
-    await ctx.db.patch("leagues", leagueId, { scoringStart: gameweek });
+    // Set by hand, so ticking back a gameweek whose untick moved the start no longer moves it (S04.50).
+    await ctx.db.patch("leagues", leagueId, { scoringStart: gameweek, startMovedOff: undefined });
     await recordEvent(ctx, leagueId, email, { kind: "scoringStartSet", from: league.scoringStart ?? null, to: gameweek });
     return null;
   },
@@ -98,6 +100,22 @@ export const setScoringStart = mutation({
 export function startAfterUntick(league: Pick<Doc<"leagues">, "unusedGameweeks" | "scoringStart">, gameweek: number, count: number): number | undefined | null {
   if (league.scoringStart !== gameweek) return league.scoringStart;
   return usedGameweeksOf(league, count).find((each) => each > gameweek) ?? null;
+}
+
+/** The scoring start once `gameweek` is ticked back: the gameweek itself when its untick moved the
+ *  start on and the start hasn't been set by hand since (S04.50), else the start as it is. */
+export function startAfterTick(league: Pick<Doc<"leagues">, "scoringStart" | "startMovedOff">, gameweek: number): number | undefined {
+  const movedOff = league.startMovedOff?.includes(gameweek) ?? false;
+  return movedOff && league.scoringStart !== undefined && gameweek < league.scoringStart ? gameweek : league.scoringStart;
+}
+
+/** The gameweeks whose untick moved the start on (S04.50), once `gameweek` is ticked (`used`) or
+ *  unticked and the start is `scoringStart`: an untick that moved it adds itself, a tick takes
+ *  itself off. Absent once there are none. */
+export function startMovedOffAfter(league: Pick<Doc<"leagues">, "scoringStart" | "startMovedOff">, gameweek: number, used: boolean, scoringStart: number | undefined): number[] | undefined {
+  const others = (league.startMovedOff ?? []).filter((each) => each !== gameweek);
+  const movedOff = used || scoringStart === league.scoringStart ? others : [...others, gameweek];
+  return movedOff.length === 0 ? undefined : movedOff;
 }
 
 /** A scoring start the draft's end moved, because the draft was still running at its deadline. */
