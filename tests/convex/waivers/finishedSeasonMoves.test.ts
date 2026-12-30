@@ -33,12 +33,13 @@ const nextSeasonLoads = (w: WaiverLeague) =>
   w.t.run(async (ctx) => {
     const held = await ctx.db.query("fixtures").collect();
     for (const fixture of held) await ctx.db.patch("fixtures", fixture._id, { droppedAt: Date.now() });
-    for (const fixture of held.filter(({ gameweek }) => gameweek === 1 || gameweek === PL_GAMEWEEKS)) {
-      await ctx.db.insert("fixtures", { code: NEXT_SEASON_CODES + fixture.gameweek, gameweek: fixture.gameweek, homeClubCode: 1, awayClubCode: 2, kickoff: fixture.kickoff! + 52 * WEEK_MS });
+    for (const gameweek of [1, PL_GAMEWEEKS]) {
+      const { kickoff } = held.find((fixture) => fixture.gameweek === gameweek)!;
+      await ctx.db.insert("fixtures", { code: NEXT_SEASON_CODES + gameweek, gameweek, homeClubCode: 1, awayClubCode: 2, kickoff: kickoff! + 52 * WEEK_MS });
     }
   });
 
-test("S08.14 S08.18: a finished league's bids, drops, signings and Run waivers now stay open once next season's matches load, its bid order as it was", async () => {
+test("S08.14 S08.18 S08.31: a finished league's bids, drops, signings and a run made now stay open once next season's matches load, its bid order as it was", async () => {
   const w = await waiverLeague();
   await seasonPlayedOut(w);
   await w.drop(ANN, ANNS_FIRST_DROP);

@@ -24,7 +24,7 @@ export async function latestEnded(ctx: QueryCtx, leagueId: Id<"leagues">, deadli
  *  at full time, or with no score read yet. A league with no deadline yet has no lock. */
 export async function inWaiverLock(ctx: QueryCtx, leagueId: Id<"leagues">, deadlines: LeagueDeadlines, now: number): Promise<boolean> {
   const gameweek = latestBegun(deadlines, now);
-  return gameweek !== null && (await gameweekUnderWay(ctx, await endFixtures(ctx, leagueId), gameweek));
+  return gameweek !== null && (await gameweekUnderWay(ctx, leagueId, gameweek));
 }
 
 /** The words a drop, pickup or claim is refused with before the draft is over and in the lock. */
