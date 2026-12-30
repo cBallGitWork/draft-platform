@@ -10,6 +10,7 @@ import { useChange } from "../shared/useChange";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { Loading, PANEL_BODY, Panel, Problem } from "../ui/Panel";
 import { isSlowDraft, pickInRoundOf, roundOf } from "./board";
+import { clockStartOf, useCountdown } from "./ClockLeft";
 import { DESK_ACTION, DESK_ACTION_IDLE } from "./deskAction";
 import { whyNotWords } from "./DraftPlayers";
 import type { CommissionerView, DraftBoard, DraftSeam, DraftState } from "./seam";
@@ -36,6 +37,7 @@ import {
   stopPickingForWords,
   undoLastWords,
   unmanagedWords,
+  waitWords,
   whilePausedWords,
   youPickForWords,
 } from "./words";
@@ -173,6 +175,8 @@ function LiveActions({
   // No team is on the clock in the 10 seconds after the last pick, so there is no one to pick for.
   const onTheClock = draft.status === "live" ? draft.onTheClock : null;
   const team = onTheClock?.name ?? null;
+  // Pick for waits, counting down, while the last pick can still be undone (S04.60).
+  const waitLeft = useCountdown(draft.status === "live" ? clockStartOf(draft.clock) : null);
   // None once the last pick is in, as the draft is over.
   const forAutoPick =
     onTheClock === null
@@ -192,8 +196,11 @@ function LiveActions({
           {undoLastWords}
         </Action>
         {team !== null && (
-          <Action disabled={busy || selected === null || greyed === undefined || whyNot !== null} onClick={() => selected !== null && pickFor(selected.code)}>
-            {pickForWords(team)}
+          <Action
+            disabled={busy || selected === null || greyed === undefined || whyNot !== null || waitLeft !== null}
+            onClick={() => selected !== null && pickFor(selected.code)}
+          >
+            {waitLeft === null ? pickForWords(team) : waitWords(pickForWords(team), waitLeft)}
           </Action>
         )}
         {forAutoPick.map(({ teamId, name }) => (
