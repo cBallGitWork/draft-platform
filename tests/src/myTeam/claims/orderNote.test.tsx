@@ -23,7 +23,7 @@ it("S08.18 while a gameweek is on, names the table its places and points are fro
 
 it("S08.18 while the league's first gameweek is on, says the places are from before it, never after GW0", async () => {
   const note = await orderNote({ ...NO_WAIVERS, locked: true, resetsAfter: 22, tableAfter: null });
-  expect(note).toMatch(/^Table as it stood before the first gameweek\. /);
+  expect(note).toMatch(/^Table before the first gameweek\. /);
   expect(note).not.toMatch(/GW0/);
 });
 

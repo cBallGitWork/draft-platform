@@ -95,7 +95,7 @@ export const tablePlaceWords = (place: number) => `${placeWords(place)}, `;
 /** Which table the order's places and points are from while a gameweek is on (#4527): the one the
  *  last finished gameweek left, or, with none of the league's finished, the one before the first. */
 export const orderTableWords = (tableAfter: number | null) =>
-  tableAfter === null ? "Table as it stood before the first gameweek." : `Table after ${gameweekShort(tableAfter)}.`;
+  tableAfter === null ? "Table before the first gameweek." : `Table after ${gameweekShort(tableAfter)}.`;
 /** Under the waiver order: how it works now, naming the gameweek whose end resets it (the one under
  *  way in the lock, else the next deadline's); while a gameweek is on, `tableAfter` names the table
  *  first (`orderTableWords`), and between gameweeks it is undefined. */
