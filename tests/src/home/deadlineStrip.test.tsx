@@ -169,16 +169,18 @@ describe("the title plate and the deadline strip", () => {
   });
 
   describe("S12.22 S12.16 Your line-up names its gameweek where the first box counts down to another's (#4533)", () => {
-    const passed = { stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekNine, deadline: Date.now() - DAY_MS, nextDeadline: { gameweek: 10, deadline: Date.now() + DAY_MS + 30 * MINUTE_MS } } as const;
+    /** Taken when each test runs, not when the file loads, so a slow run can't eat into the countdown (#4763). */
+    const passed = () => ({ stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekNine, deadline: Date.now() - DAY_MS, nextDeadline: { gameweek: 10, deadline: Date.now() + DAY_MS + 30 * MINUTE_MS } }) as const;
     const inGameweek = (gameweek: number) => ({ ...quietYours, lineup: { gameweek, set: true, flagged: [flagged("Dibling", "out")], lastKickoff: null } });
 
     it("locked with a starter still to come, the box keeps gameweek 9's line-up and says so beside GW10's deadline", async () => {
-      withHome({ ...passed, yours: inGameweek(9) });
-      expect((await boxes()).slice(0, 2)).toEqual([`${locksLabel(10)}${weekdayTimeWords(passed.nextDeadline.deadline)} in 1d 0h`, `${lineupBoxLabel(9)}Dibling out`]);
+      const now = passed();
+      withHome({ ...now, yours: inGameweek(9) });
+      expect((await boxes()).slice(0, 2)).toEqual([`${locksLabel(10)}${weekdayTimeWords(now.nextDeadline.deadline)} in 1d 0h`, `${lineupBoxLabel(9)}Dibling out`]);
     });
 
     it("once it has moved on to gameweek 10's line-up, the box reads Your line-up again", async () => {
-      withHome({ ...passed, yours: inGameweek(10) });
+      withHome({ ...passed(), yours: inGameweek(10) });
       expect((await boxes())[1]).toBe(`${stripBoxes(locksLabel(10))[1]}Dibling out`);
     });
 
