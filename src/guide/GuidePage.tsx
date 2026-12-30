@@ -5,6 +5,7 @@ import { SLOT_POSITIONS } from "../../convex/lineup/pitch";
 import { DEFAULT_ROLES, needsBackThree } from "../../convex/lineup/roles";
 import { LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
 import { foldedGlyph, openGlyph } from "../shared/controls/words";
+import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { emptyGuideWords, loadingGuideWords } from "../shared/guideWords";
 import { POSITION_NAMES, roleStatsWords } from "../shared/words";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
@@ -47,6 +48,8 @@ const ENTRY_ROW = `${ROW} aria-[current=page]:shadow-current-edge`;
 export function GuidePage({ seam, search, leagueId }: { seam: GuideSeam; search: GuideSearch; leagueId: string | null }) {
   const sections = seam.useSections();
   const [term, setTerm] = useState("");
+  // On a phone the open entry is under the section list, so one tapped there is scrolled to.
+  const [entryColumn, reveal] = useRevealOnPhone<HTMLDivElement>();
   if (sections === undefined) return <Loading className="p-2">{loadingGuideWords}</Loading>;
   const first = placesIn(sections)[0];
   const opened = entryOf(search) ?? (first === undefined ? null : keyOf(first.entry));
@@ -65,28 +68,31 @@ export function GuidePage({ seam, search, leagueId }: { seam: GuideSeam; search:
             />
           </div>
           {term.trim() === "" ? (
-            <SectionTree sections={sections} opened={opened} />
+            <SectionTree sections={sections} opened={opened} reveal={reveal} />
           ) : (
-            <SearchHits seam={seam} sections={sections} term={term.trim()} opened={opened} />
+            <SearchHits seam={seam} sections={sections} term={term.trim()} opened={opened} reveal={reveal} />
           )}
         </Panel>
-        {opened === null ? (
-          <Panel title={GUIDE_TITLE} className={LEAGUE_DESK_MAIN}>
-            <PanelNote>{emptyGuideWords}</PanelNote>
-          </Panel>
-        ) : (
-          <OpenEntry key={JSON.stringify(opened)} seam={seam} place={placeOf(sections, opened)} entry={opened} leagueId={leagueId} />
-        )}
+        <div ref={entryColumn} className={`min-w-0 ${LEAGUE_DESK_MAIN}`}>
+          {opened === null ? (
+            <Panel title={GUIDE_TITLE}>
+              <PanelNote>{emptyGuideWords}</PanelNote>
+            </Panel>
+          ) : (
+            <OpenEntry key={JSON.stringify(opened)} seam={seam} place={placeOf(sections, opened)} entry={opened} leagueId={leagueId} />
+          )}
+        </div>
       </div>
     </PageSection>
   );
 }
 
-/** A link opening `entry`, marked while it is open. */
-function EntryLink({ entry, opened, indent, children }: { entry: EntryKey; opened: EntryKey | null; indent: string; children: ReactNode }) {
+/** A link opening `entry`, marked while it is open; `reveal` scrolls to the entry on a phone, and
+ *  beside the list the page stays where it is. */
+function EntryLink({ entry, opened, indent, reveal, children }: { entry: EntryKey; opened: EntryKey | null; indent: string; reveal: () => void; children: ReactNode }) {
   const current = opened !== null && sameEntry(entry, opened);
   return (
-    <Link to={GUIDE_PATH} search={guideSearchFor(entry)} aria-current={current ? "page" : undefined} className={`${ENTRY_ROW} ${indent} ${current ? "font-semibold" : ""}`}>
+    <Link to={GUIDE_PATH} search={guideSearchFor(entry)} resetScroll={false} onClick={reveal} aria-current={current ? "page" : undefined} className={`${ENTRY_ROW} ${indent} ${current ? "font-semibold" : ""}`}>
       {children}
     </Link>
   );
@@ -104,7 +110,7 @@ function Fold({ open, toggle, look, children }: { open: boolean; toggle: () => v
 
 /** The sections, the open entry's unfolded; Tactics' formation entries in two folds of their own
  *  (S23.7), each where the admin put it among Tactics' entries (S23.21). */
-function SectionTree({ sections, opened }: { sections: readonly GuideSection[]; opened: EntryKey | null }) {
+function SectionTree({ sections, opened, reveal }: { sections: readonly GuideSection[]; opened: EntryKey | null; reveal: () => void }) {
   const openPlace = opened === null ? undefined : placeOf(sections, opened);
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => {
     const open = new Set<string>();
@@ -119,7 +125,7 @@ function SectionTree({ sections, opened }: { sections: readonly GuideSection[]; 
       return next;
     });
   const entryLink = (entry: Entry, indent: string) => (
-    <EntryLink key={JSON.stringify(keyOf(entry))} entry={keyOf(entry)} opened={opened} indent={indent}>
+    <EntryLink key={JSON.stringify(keyOf(entry))} entry={keyOf(entry)} opened={opened} indent={indent} reveal={reveal}>
       {entry.title}
     </EntryLink>
   );
@@ -151,7 +157,7 @@ function SectionTree({ sections, opened }: { sections: readonly GuideSection[]; 
  *  title holds it at the start of a word first, then those whose text does (S23.10, S23.20); a
  *  role's name finds the entry that lists the roles. The first opens by itself, once a term, so one he picks
  *  after stays open. */
-function SearchHits({ seam, sections, term, opened }: { seam: GuideSeam; sections: readonly GuideSection[]; term: string; opened: EntryKey | null }) {
+function SearchHits({ seam, sections, term, opened, reveal }: { seam: GuideSeam; sections: readonly GuideSection[]; term: string; opened: EntryKey | null; reveal: () => void }) {
   const textHits = seam.useTextHits(term);
   const byTitle = placesIn(sections).filter((place) => holdsAtWordStart(place.entry.title, term));
   const namesRole = SLOT_POSITIONS.some((position) => DEFAULT_ROLES[position].some(({ name }) => holdsAtWordStart(name, term)));
@@ -175,7 +181,7 @@ function SearchHits({ seam, sections, term, opened }: { seam: GuideSeam; section
       {hits.map(({ section, entry }) => {
         const key = keyOf(entry);
         return (
-          <EntryLink key={JSON.stringify(key)} entry={key} opened={opened} indent="py-1 pl-8">
+          <EntryLink key={JSON.stringify(key)} entry={key} opened={opened} indent="py-1 pl-8" reveal={reveal}>
             <span>
               <span className="block text-muted">{section.title}</span>
               {entry.title}
@@ -203,7 +209,7 @@ function OpenEntry({ seam, place, entry, leagueId }: { seam: GuideSeam; place: P
       </>
     );
   return (
-    <Panel title={title} className={LEAGUE_DESK_MAIN}>
+    <Panel title={title}>
       {place === undefined || text === null ? (
         <PanelNote>{goneWords}</PanelNote>
       ) : text === undefined ? (

@@ -2,7 +2,7 @@
 // random clicker (tests/clicker/) runs after each of its steps too: no error page and no sideways
 // scroll. The console and outside-request checks are errorsTest.ts's.
 
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { tapsUnderTapSize } from "../../../scripts/tap-targets.mjs";
 import { ERROR_PAGE_TITLE } from "../../../src/frame/words";
 
@@ -21,3 +21,6 @@ export async function expectTapsBigEnough(page: Page) {
   const { tapSize, small } = await page.evaluate(tapsUnderTapSize);
   expect(small, `taps under ${tapSize}px`).toEqual([]);
 }
+
+/** The opened panel's title is on the phone's screen straight after the tap (#4519). */
+export const expectTitleShown = (panel: Locator) => expect(panel.getByRole("heading").first()).toBeInViewport();

@@ -18,12 +18,13 @@ import { Filters } from "./Filters";
 import type { ReplacingSearch } from "./paths";
 import { PlayersTable, type ListSort, type ListSortColumn } from "./PlayersTable";
 import { SelectedPlayer } from "./SelectedPlayer";
-import type { BesideList, ListedPlayer, Period, PlayersFilters, PlayersList, ScoutingSeam } from "./seam";
+import { emptyWords, liveSelected } from "./listShown";
+import type { BesideList, ListedPlayer, Period, PlayersFilters, ScoutingSeam } from "./seam";
 import { OpenReport } from "./scouts/OpenReport";
 import { ScoutsPanel, type TeamReport } from "./scouts/ScoutsPanel";
 import { ShortlistPanel } from "./shortlist/ShortlistPanel";
 import { StatRaceTab } from "./StatRaceTab";
-import { emptyListWords, loadingWords, noneMatchWords, PLAYERS_TITLE, SCOUTING_TABS, SCOUTING_TITLE, scoutingTabsLabel, scoutingTabWords, type ScoutingTab } from "./words";
+import { loadingWords, PLAYERS_TITLE, SCOUTING_TABS, SCOUTING_TITLE, scoutingTabsLabel, scoutingTabWords, type ScoutingTab } from "./words";
 
 /** The list opens on free agents (the approved picture's README: "The list opens on free agents"), or
  *  on released players when there are none, as after a draft that puts the undrafted up for bids. */
@@ -51,28 +52,6 @@ const NO_COMPARE: Compare = { kind: "none" };
 /** The Players tab's list as he left it for a player's card (keptView.tsx). */
 type KeptList = SortAndStat<ListSortColumn> & { filters: PlayersFilters; period: Period; name: string; page: number };
 
-/** The selected player as the server now has him, whatever the filters keep (#1551), so a pickup,
- *  claim or drop that moves him out of the list still shows on his panel, with the list's period
- *  figures: the list's kept row, or his row in the list while the kept one is still another's. The
- *  row clicked stands in only until either loads; none once he has left the Premier League. A
- *  null kept is read as his only once his row is not in the list, since while a newly selected
- *  player's list loads the last one, kept for whoever was selected before, stays up. */
-function liveSelected(selected: ListedPlayer | null, list: PlayersList | undefined): ListedPlayer | null {
-  if (selected === null) return null;
-  if (list?.kept?.code === selected.code) return list.kept;
-  const listed = list?.players.find(({ code }) => code === selected.code);
-  if (listed !== undefined) return listed;
-  return list?.kept === null ? null : selected;
-}
-
-/** What an empty list says: why Released or Free agents is empty while no position, club or name
- *  is set (a name of only spaces finds everyone, as `namedPlayers` trims it), else that none match. */
-function emptyWords({ availability, position, clubCode }: PlayersFilters, name: string): string {
-  const unfiltered = position === null && clubCode === null && name.trim() === "";
-  const why: Partial<Record<PlayersFilters["availability"], string>> = emptyListWords;
-  return (unfiltered ? why[availability] : undefined) ?? noneMatchWords;
-}
-
 /** Scouting (spec/19), for anyone in the league, under Players and Leaders tabs on its title
  *  plate (the approved picture): the players, or every team's season totals in the stat race. */
 export function ScoutingPage({ league, seam, replacing: addressed = {} }: { league: LeagueSummary; seam: ScoutingSeam; replacing?: ReplacingSearch }) {
@@ -89,19 +68,26 @@ export function ScoutingPage({ league, seam, replacing: addressed = {} }: { leag
   // The report a letter's link names (#4137): the Scouts panel opens it once the team's reports
   // load, then never again, however often the Players tab draws afresh.
   const [linkedReport, setLinkedReport] = useState(replacing.report);
+  // A report Read on Leaders opens the Players tab scrolled to it on a phone; the tab chosen on its own isn't.
+  const [readOnLeaders, markReadOnLeaders] = useState(false);
   const readFromLeaders = (report: TeamReport) => {
     setReading(report);
+    markReadOnLeaders(true);
     choose("players");
+  };
+  const chooseTab = (chosen: ScoutingTab) => {
+    markReadOnLeaders(false);
+    choose(chosen);
   };
   const aside = (
     <>
-      <PlateTabs label={scoutingTabsLabel} tabs={SCOUTING_TABS} words={scoutingTabWords} chosen={tab} choose={choose} />
+      <PlateTabs label={scoutingTabsLabel} tabs={SCOUTING_TABS} words={scoutingTabWords} chosen={tab} choose={chooseTab} />
       {beside.season && <span className="self-center text-soft">{seasonLineWords(beside.season.startYear, beside.season.latest ?? undefined)}</span>}
     </>
   );
   return (
     <PageSection title={SCOUTING_TITLE} aside={aside} className={PAGE_STACK}>
-      {tab === "players" ? <PlayersTab league={league} seam={seam} replacing={replacing} beside={beside} reading={reading} read={setReading} linked={linkedReport} linkedOpened={() => setLinkedReport(undefined)} /> : <StatRaceTab league={league} seam={seam} read={readFromLeaders} />}
+      {tab === "players" ? <PlayersTab league={league} seam={seam} replacing={replacing} beside={beside} reading={reading} revealAtOpen={readOnLeaders} read={setReading} linked={linkedReport} linkedOpened={() => setLinkedReport(undefined)} /> : <StatRaceTab league={league} seam={seam} read={readFromLeaders} />}
     </PageSection>
   );
 }
@@ -119,6 +105,7 @@ function PlayersTab({
   replacing,
   beside,
   reading,
+  revealAtOpen,
   read,
   linked,
   linkedOpened,
@@ -129,6 +116,8 @@ function PlayersTab({
   replacing: ReplacingSearch;
   beside: BesideList;
   reading: TeamReport | null;
+  /** Whether `reading` was opened on Leaders, so the tab opens scrolled to it on a phone. */
+  revealAtOpen: boolean;
   /** Opens a scout's report in place of the selected player's panel, or closes it (null). */
   read: (report: TeamReport | null) => void;
   /** When the report a letter's link names was written, until it has opened (#4137). */
@@ -163,8 +152,9 @@ function PlayersTab({
   const [compare, setCompare] = useState(NO_COMPARE);
   const comparing = compare.kind === "pickingSecond";
   const comparison = seam.useComparison(league.leagueId, compare.kind === "two" ? compare.codes : null, stat?.stat ?? null, period);
-  // On a phone what a tap opens tops the column under the list, so it is scrolled to.
-  const [column, reveal] = useRevealOnPhone<HTMLDivElement>();
+  // On a phone what a tap opens tops the column under the list, so it is scrolled to once the list
+  // above it is drawn; a report Read on Leaders, as the tab opens.
+  const [column, reveal] = useRevealOnPhone<HTMLDivElement>({ ready: list !== undefined, atOpen: revealAtOpen });
   const compareTwo = (first: number, second: number, yours: boolean) => {
     setCompare({ kind: "two", codes: [first, second], yours });
     reveal();
