@@ -6,7 +6,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { ActionCtx } from "../../../convex/_generated/server";
-import { syncTable } from "../../../convex/football/matches/footballRows";
+import { syncTable } from "../../../convex/football/matches/droppedRows";
 import { mapSportmonks } from "../../../convex/football/feed/sportmonks";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
 import { heldGameweeksSeason, seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";

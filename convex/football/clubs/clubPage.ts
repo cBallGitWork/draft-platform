@@ -60,7 +60,7 @@ export const ofClub = query({
     // Between seasons last season's matches are still held after next season's clubs are (#4828), so
     // a club gone down is named as its held row last named it.
     const heldClub = clubsByCode(ctx);
-    const clubIn = (code: number): Promise<Club> => Promise.resolve(current.get(code) ?? heldClub(code));
+    const clubIn = async (code: number): Promise<Club> => current.get(code) ?? heldClub(code);
     const markedAt = await abandonedAt(ctx);
     const matches: HeldMatch[] = await Promise.all(
       scored.map(async ({ fixture, score }) => ({

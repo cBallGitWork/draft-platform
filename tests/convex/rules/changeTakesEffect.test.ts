@@ -16,7 +16,7 @@ import { FIRST_INSTRUCTIONS } from "../../../convex/lineup/instructions";
 import { pairRefusalWords } from "../../../convex/lineup/instructionsWords";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 import { pickUpRefusals } from "../../../convex/waivers/freeAgents";
-import { nextRunAt } from "../../../convex/waivers/runsAhead";
+import { nextRunAt } from "../../../convex/shared/runsAhead";
 import { firstRunFrom } from "../../../convex/waivers/waiverTimes";
 import { expectRefused } from "../../support/convex/test.harness";
 import { nameOf, passNextDeadline, SQUAD } from "../../support/convex/lineupSquad.harness";
