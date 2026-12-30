@@ -132,7 +132,7 @@ export async function tellPutOnAutoPick(ctx: MutationCtx, league: Doc<"leagues">
 
 /** Tells the commissioner (with none, everyone) the draft didn't start at its date, `startsAt`, for `refusal`. */
 export async function tellNotStarted(ctx: MutationCtx, league: Doc<"leagues">, startsAt: number, refusal: string): Promise<void> {
-  await fileCommissionerLetter(ctx, league, "draft", (tell) => draftNotStartedLetter(startsAt, refusal, tell), settingsLink(league));
+  await fileCommissionerLetter(ctx, league, "draft", (tell) => draftNotStartedLetter(startsAt, refusal, tell));
 }
 
 /** Sends the "you're up next" email, already counted, its `text` the letter's body, which the site's
