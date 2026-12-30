@@ -936,6 +936,12 @@
               "type": "number"
             },
             "optional": true
+          },
+          "arrivedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           }
         }
       }
