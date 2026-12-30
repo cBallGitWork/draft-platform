@@ -137,12 +137,17 @@ const standingsOn = async (ctx: QueryCtx, email: string, rows: readonly Doc<"let
 });
 type Standings = { asks: AskStandings; votes: AskVotes; deadlines: ReadonlyMap<Id<"letters">, DeadlineNow> };
 
-/** Who `row` is from, as `names` calls them now (#2969): with no sender stored, or a team gone, its
- *  writer, else by its kind the scout, the site or the league. */
+/** Who `row` is from, as `names` calls them now (#2969): a team, with the manager who sent it, or
+ *  its manager now on a letter filed before he was stored (#4647); with no sender stored, or a team
+ *  gone, its writer, else by its kind the scout, the site or the league. */
 function senderOf(row: Doc<"letters">, names: LetterNames): LetterSummary["sender"] {
   const sender = row.sender;
-  const team = sender !== undefined && "team" in sender ? names.teams.get(sender.team) : undefined;
-  if (team !== undefined) return { by: "team", ...team };
+  const fromTeam = sender !== undefined && "team" in sender ? sender : undefined;
+  const team = fromTeam === undefined ? undefined : names.teams.get(fromTeam.team);
+  if (fromTeam !== undefined && team !== undefined) {
+    const manager = fromTeam.manager === undefined ? team.manager : nameIn(names.senders, fromTeam.manager);
+    return { by: "team", name: team.name, manager };
+  }
   if (sender !== undefined && "runner" in sender) return { by: "person", name: nameIn(names.bylines, sender.runner), part: sender.part };
   if (row.from !== undefined) return { by: "person", name: nameIn(names.bylines, row.from), part: null };
   return { by: row.kind === "scout" ? "scout" : row.leagueId === undefined ? "site" : "league" };

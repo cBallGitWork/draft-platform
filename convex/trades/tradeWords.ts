@@ -98,7 +98,7 @@ export async function tradeSenderOf(
   if (by === undefined) return undefined;
   const { from, to } = await teamsOfTrade(ctx, offer);
   const team = [from, to].find((side) => side.managerEmail === by);
-  return team === undefined ? runnerSender(league, by) : { team: team._id };
+  return team === undefined ? runnerSender(league, by) : { team: team._id, manager: by };
 }
 
 /** The league, which a trade's letters are filed in the name of. */
