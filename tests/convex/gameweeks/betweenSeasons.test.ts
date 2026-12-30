@@ -107,7 +107,7 @@ test("S03.11: a change made between seasons is in force from next season's gamew
 
   vi.setSystemTime(NEXT_SEASON + DAY_MS);
   await recordDeadlines();
-  const later = structuredClone({ ...changed, waivers: { ...waivers, runs: [{ day: "saturday", hour: 9, minute: 0 }] } });
+  const later = rulesWith({ ...changed, waivers: { ...waivers, runs: [{ day: "saturday", hour: 9, minute: 0 }] } });
   expect(await changeRules(t, leagueId, later)).toBe(2);
   expect(await rulesIn(t, leagueId, 1)).toEqual(changed);
   expect(await rulesIn(t, leagueId, 2)).toEqual(later);
