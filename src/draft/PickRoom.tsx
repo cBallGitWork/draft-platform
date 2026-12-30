@@ -83,7 +83,7 @@ export function PickRoom({
   board: DraftBoard;
   onTheClock: OnTheClock | null;
   /** The column's foot: the commissioner's panel, for whoever runs the league, given the selected
-   *  player, whom his Pick for takes, and how to let him go once picked. */
+   *  player, whom his Pick for takes, and what to do once he is picked: let him go and empty Find. */
   children?: (selected: ListedPlayer | null, unselect: () => void) => ReactNode;
 }) {
   const greyed = seam.useGreyedOut(leagueId);
@@ -98,6 +98,9 @@ export function PickRoom({
   const [chosen, setSelected] = useState<ListedPlayer | null>(kept ?? null);
   keep(chosen);
   const selected = chosen === null ? null : selectedNow(chosen, draft, board);
+  // Each pick made here, his own or the commissioner's Pick for, empties Find, whose name has gone (#4526).
+  const [picksMade, setPicksMade] = useState(0);
+  const picked = () => setPicksMade((made) => made + 1);
   const whyNot: WhyNot = useMemo(() => new Map((greyed ?? []).map(({ code, reason }) => [code, reason])), [greyed]);
   const queue = useMemo(() => (lists?.queue ?? []).map(({ code }) => code), [lists]);
   const figureOf = useMemo(() => new Map((figures?.players ?? []).map((figure) => [figure.code, figure])), [figures]);
@@ -113,6 +116,7 @@ export function PickRoom({
         queue={queue}
         selected={selected}
         select={setSelected}
+        picksMade={picksMade}
       />
       <div className="flex min-w-0 grow basis-draft-widgets flex-col gap-2 lg:shrink-0 lg:grow-0">
         {selected !== null && (
@@ -132,6 +136,7 @@ export function PickRoom({
               lists={draft.status === "over" ? null : lists}
               listChanges={listChanges}
               close={() => setSelected(null)}
+              picked={picked}
             />
           </div>
         )}
@@ -141,7 +146,10 @@ export function PickRoom({
             <AutoPickPanel leagueId={leagueId} board={board} teams={draft.order.length} seam={seam} />
           </>
         )}
-        {children?.(selected, () => setSelected(null))}
+        {children?.(selected, () => {
+          setSelected(null);
+          picked();
+        })}
       </div>
     </div>
   );

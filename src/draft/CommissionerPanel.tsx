@@ -23,6 +23,7 @@ import {
   lostTeamWords,
   onlyYouWords,
   pauseWords,
+  pickForNobodyWords,
   pickForTeamWords,
   pickForWhyNotWords,
   pickForWords,
@@ -179,6 +180,7 @@ function LiveActions({
           </Action>
         )}
       </div>
+      {team !== null && selected === null && <p className="text-soft">{pickForNobodyWords}</p>}
       {team !== null && selected !== null && whyNot !== null && <p className="text-soft">{pickForWhyNotWords(selected.name, team, whyNot)}</p>}
       <LastPick draft={draft} board={board} />
     </>
