@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, changeRules, HELD_FIRST_RULES, holdGameweeks, holdGameweeksPastTheSeason, latestRules, moveFplDeadline, rulesIn, rulesRevision, rulesWith, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
-import { HOUR_MS } from "../../../convex/shared/time";
+import { HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import { changesFromAt } from "../../../convex/gameweeks/nextGameweek";
 import { rulesRefusals } from "../../../convex/rules/leagueRules";
 import { actingAs, adminCreatesLeague, ANN, COMMISSIONER, type TestConvex } from "../../support/convex/leagues.harness";
@@ -95,9 +95,11 @@ describe("a commissioner's change of deadline", () => {
     expect(await change(leagueId, rulesWith({ deadline: { minutesBeforeFirstKickoff: 30 } }))).toBe(9);
   });
 
-  test("S03.11 once the last gameweek has begun, a change isn't refused: it waits for next season", async () => {
-    await holdGameweeks(t, { next: PL_GAMEWEEKS + 1 });
+  test("S03.11 once a league that played the season has begun its last gameweek, a change isn't refused: it waits for next season", async () => {
+    await holdGameweeks(t, { next: PL_GAMEWEEKS });
     const leagueId = await adminCreatesLeague(t);
+    await t.run((ctx) => recordPassedDeadlines(ctx));
+    vi.setSystemTime(Date.now() + WEEK_MS);
 
     expect(await change(leagueId, rulesWith({ deadline: { minutesBeforeFirstKickoff: 30 } }))).toBe(PL_GAMEWEEKS + 1);
   });

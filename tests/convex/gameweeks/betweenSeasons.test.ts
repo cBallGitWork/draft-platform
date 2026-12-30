@@ -7,6 +7,7 @@ import { begunGameweeks } from "../../../convex/gameweekScorer/gameweekScores";
 import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
 import { insertRound, PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { freshLeague, leagueRow, type TestConvex } from "../../support/convex/leagues.harness";
+import { changeRules, HELD_FIRST_RULES, rulesIn, rulesWith } from "../../support/convex/leagueRules.harness";
 
 // A league made between seasons (#4732): last season's matches, all played, are still held when it
 // is made, and next season's load later in batches. While it has no season of its own, the recorder
@@ -87,6 +88,29 @@ test("once next season is held, it drafts and scores from gameweek 1: a lineup s
   await recordDeadlines();
   expect(await passedGameweeks()).toEqual([1]);
   expect(await begun()).toEqual([1]);
+});
+
+test("S03.11: a change made between seasons is in force from next season's gameweek 1, and one made once it has begun from the next deadline (#4836)", async () => {
+  const { squad, waivers } = HELD_FIRST_RULES;
+  const changed = rulesWith({
+    format: "totalPoints",
+    squad: { ...squad, size: { minimum: 11, maximum: squad.size!.maximum - 2 } },
+    waivers: { ...waivers, runs: [{ day: "friday", hour: 9, minute: 0 }] },
+  });
+  expect(await changeRules(t, leagueId, changed)).toBe(1);
+
+  await holdSeason(2027, NEXT_SEASON, NEXT_CODES);
+  await recordDeadlines();
+  await lastSeasonDropped();
+  await recordDeadlines();
+  expect(await rulesIn(t, leagueId, 1)).toEqual(changed);
+
+  vi.setSystemTime(NEXT_SEASON + DAY_MS);
+  await recordDeadlines();
+  const later = structuredClone({ ...changed, waivers: { ...waivers, runs: [{ day: "saturday", hour: 9, minute: 0 }] } });
+  expect(await changeRules(t, leagueId, later)).toBe(2);
+  expect(await rulesIn(t, leagueId, 1)).toEqual(changed);
+  expect(await rulesIn(t, leagueId, 2)).toEqual(later);
 });
 
 test("S13 Gameweeks: a league made mid-season still records the gameweeks it missed, which it sits out (#4732)", async () => {
