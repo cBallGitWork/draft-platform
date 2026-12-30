@@ -13,7 +13,8 @@ import { actingAs, ANN, COMMISSIONER, freshLeague, lettersTo, type TestConvex } 
 import { KEEPER_CELL } from "../../support/convex/lineup.harness";
 import { holdPlayers, holdSquad, NEXT, passNextDeadline, sent, SQUAD, SQUAD_CLUB, squadMoves } from "../../support/convex/lineupSquad.harness";
 import { tacticsOf } from "../../support/convex/screenReads.harness";
-import { elapse } from "../../support/convex/test.harness";
+import { elapse, expectRefused } from "../../support/convex/test.harness";
+import { lineupRefusals } from "../../../convex/lineup/lineupWords";
 
 // A slot its manager saves empty though no man ever stood in it (spec/05 `S05.94`; #4835): Ann's
 // squad was drafted with no keeper, so ten start her 4-4-2. She saves a new bench order with goal
@@ -42,9 +43,14 @@ const tenSavedWithGoalEmpty = async () => {
   await t.run((ctx) => saveFirstLineup(ctx, leagueId, annsTeam));
   const { starters, bench } = await annsLineup(NEXT);
   expect(starters).toHaveLength(10);
-  const lineup = { ...sent({ starters, bench: bench.toReversed() }), empty: [KEEPER_CELL] };
-  await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup });
+  await saveTen(bench.toReversed());
   return cellsIn(NEXT);
+};
+/** Ann's ten saved again with `bench` and the slots in `empty` sent empty, as Tactics sends them. */
+const saveTen = async (bench: readonly number[], empty: { area: string; lane: string }[] = [KEEPER_CELL]) => {
+  const starters = (await annsLineup(NEXT)).starters.filter((starter) => !(starter.playerCode < 0));
+  const lineup = { ...sent({ starters, bench: [...bench] }), empty };
+  return (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup });
 };
 const keeperSigned = async () => {
   await holdPlayers(t, [KEEPER]);
@@ -61,6 +67,21 @@ test("S05.94 a keeper signed for the slot saved empty goes in goal at the deadli
   await deadlinePasses();
 
   expect(await cellsIn(NEXT)).toEqual(new Map([...saved, [GOAL, KEEPER]]));
+});
+
+test("S05.94 a slot saved empty and sent empty again on the next save stays, and a keeper signed fills it at the deadline", async () => {
+  const saved = await tenSavedWithGoalEmpty();
+  await saveTen((await annsLineup(NEXT)).bench.toReversed());
+  await keeperSigned();
+  await deadlinePasses();
+
+  expect(await cellsIn(NEXT)).toEqual(new Map([...saved, [GOAL, KEEPER]]));
+});
+
+test("S05.94 a slot sent empty that isn't on the pitch is refused as no formation", async () => {
+  await tenSavedWithGoalEmpty();
+
+  await expectRefused(saveTen((await annsLineup(NEXT)).bench, [{ area: "stands", lane: "centre" }]), lineupRefusals.notAFormation);
 });
 
 test("S05.94 with nobody to fill the slot saved empty, the ten stand at the deadline and Away mode stays off", async () => {

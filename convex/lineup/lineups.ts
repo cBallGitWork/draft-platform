@@ -10,7 +10,7 @@ import { squadAt, squadCodes, squadMovesSince, type MovesSinceOf, type SquadMove
 import { lostPlayerName, playerNameOf } from "../football/clubs/players";
 import { line, placementShape } from "../schema";
 import { namedCodes, reconciled, withUnmovedSetAside, type LineupMode, type PlayerPositions } from "./lineup";
-import { gapsSaved, saveProblems } from "./emptySlots";
+import { cellsOnPitch, gapsSaved, saveProblems } from "./emptySlots";
 import { linesAsLeft, withLinesSet, withMovedLinesSetAside } from "./standing";
 import { firstLineup, keptOnBenchOf, withDroppedRoles } from "./firstLineup";
 import { lineupPlayersIn } from "../shared/lineupPlayers";
@@ -234,8 +234,9 @@ export const save = mutation({
     const lawful = (cells: readonly Cell[]) => heldShapesOf(existing).some((held) => inLawfulShape(cells, rules.presets, held));
     const cells = lineup.starters.map(heldCell);
     if (!classic && !lawful(cells)) refuse(lineupRefusals.notAFormation);
+    const empty = cellsOnPitch(lineup.empty ?? []) ?? refuse(lineupRefusals.notAFormation);
     // checkedSquad saw the lineup name the whole squad, so a starter of the row it doesn't is gone.
-    const gaps = gapsSaved(cells, namedCodes(lineup), existing?.starters ?? [], lineup.empty ?? [], { presets: rules.presets, classic, lawful });
+    const gaps = gapsSaved(cells, namedCodes(lineup), existing?.starters ?? [], empty, { presets: rules.presets, classic, lawful });
     checkInstructions(lineup, rules);
     const starters = await withRolesFixed(ctx, lineup.starters, positions, rules);
     checkClassic(lineup.classic, starters, rules);

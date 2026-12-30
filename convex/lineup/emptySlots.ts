@@ -3,7 +3,7 @@
 // Tactics screen all judge a gap by this file, so the three never differ (#4114). Pure.
 
 import { STARTER_COUNT, lineupProblems, type Lineup, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
-import { ALL_CELLS, heldCell, playsCell, sameCell, withinShape, type Cell } from "./pitch";
+import { ALL_CELLS, cellOf, playsCell, sameCell, withinShape, type Cell } from "./pitch";
 import { inLawfulShape, type Preset } from "./presets";
 import type { PlayerCode } from "../football/clubs/players";
 
@@ -77,11 +77,18 @@ export function gapsSaved<Starter extends Placement & Cell>(
   cells: readonly Cell[],
   named: readonly PlayerCode[],
   before: readonly Starter[],
-  empty: readonly { area: string; lane: string }[],
+  empty: readonly Cell[],
   shapes: { presets: readonly Preset[]; classic: boolean; lawful: (cells: readonly Cell[]) => boolean },
 ): (Placement & Cell)[] {
   const gone = gapsKept(cells, named, before.filter((starter) => !isEmptySlot(starter)), shapes);
   return [...gone, ...emptySlotsKept(empty, cells, gone, shapes)];
+}
+
+/** The slots the Tactics tab sent `empty`, as cells; null where one isn't on the pitch, so the save
+ *  refuses a side standing in no formation rather than throwing (#4835). */
+export function cellsOnPitch(empty: readonly { area: string; lane: string }[]): Cell[] | null {
+  const cells = empty.map(cellOf);
+  return cells.every((cell) => cell !== null) ? cells : null;
 }
 
 /** Of `empty`, the slots the Tactics tab saved with nobody in, those neither the starters' `cells`
@@ -89,13 +96,13 @@ export function gapsSaved<Starter extends Placement & Cell>(
  *  more than eleven or, outside a classic league, stand the side in no lawful shape. The save has
  *  already refused a gap a bench man could fill (`saveProblems`). */
 function emptySlotsKept(
-  empty: readonly { area: string; lane: string }[],
+  empty: readonly Cell[],
   cells: readonly Cell[],
   gaps: readonly Cell[],
   { lawful, classic }: { lawful: (cells: readonly Cell[]) => boolean; classic: boolean },
 ): (Cell & { playerCode: PlayerCode })[] {
   const held = [...cells, ...gaps];
-  const kept = empty.map(heldCell).filter((cell, index, all) => !held.some((each) => sameCell(each, cell)) && all.findIndex((each) => sameCell(each, cell)) === index);
+  const kept = empty.filter((cell, index, all) => !held.some((each) => sameCell(each, cell)) && all.findIndex((each) => sameCell(each, cell)) === index);
   if (kept.length === 0 || held.length + kept.length > STARTER_COUNT) return [];
   if (!classic && !lawful([...held, ...kept])) return [];
   return kept.map((cell, index) => ({ playerCode: emptySlotCode(index), ...cell }));
