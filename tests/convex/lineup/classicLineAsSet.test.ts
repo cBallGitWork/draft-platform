@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import type { Lineup } from "../../../convex/lineup/lineup";
 import { problemWords } from "../../../convex/lineup/lineupWords";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import type { Start } from "../../../convex/positions/positions";
 import type { Line } from "../../../convex/shared/lineNames";
+import { WEEK_MS } from "../../../convex/shared/time";
 import { setLines } from "../../support/convex/footballRows.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN, BOB, COMMISSIONER, freshLeague, lettersTo, type TestConvex } from "../../support/convex/leagues.harness";
@@ -179,5 +181,76 @@ describe.each(handovers)("S22.6 S06.7 the only FWD turns AM, then a CM %s and a 
     await deadlinePassesIn(w.t);
     expect(await codesNow()).toEqual(eleven);
     expect(await lettersTo(w.t, ANN)).toEqual(lettersBefore);
+  });
+});
+
+// A CM turns DEF, a DEF goes and an AM comes on as the turned man makes three DEF, then a line
+// changes back: the lines written after the swap must be ones the new eleven stands on (#4712).
+const [, OTHER_DEFENDER] = inArea("defence");
+const midfield = inArea("midfield");
+/** A January signing labelled Midfielder: CM at the save, DEF after his first start at the back. */
+const TURNED_DEFENDER = MADE_MIDFIELDER;
+/** Each second change, one start each way so the newest counts: the turned man back to CM, or another DEF to CM. */
+const turnsBack: [string, () => Promise<void>][] = [
+  ["the turned man goes back to CM", () => asFed(TURNED_DEFENDER, played(CENTRE_BACK, HOLDING), "Midfielder")],
+  ["another DEF moves to CM", () => asFed(OTHER_DEFENDER, played(CENTRE_BACK, HOLDING))],
+];
+/** Past the deadline of the gameweek after the last one passed. */
+const weekPasses = async () => {
+  vi.advanceTimersByTime(WEEK_MS);
+  await t.run((ctx) => recordPassedDeadlines(ctx));
+  vi.advanceTimersByTime(0);
+  await t.finishInProgressScheduledFunctions();
+};
+/** Each way the DEF's slot goes to the AM first on the bench, and the gameweek whose deadline comes next. */
+const slotsHandedOn: [string, () => Promise<number>][] = [
+  [
+    "S05.92 released by the commissioner",
+    async () => {
+      await (await squadMoves(t, leagueId, COMMISSIONER)).release(DROPPED_DEFENDER);
+      return NEXT;
+    },
+  ],
+  [
+    "S05.88 swapped out at the deadline in Away mode",
+    async () => {
+      await (await actingAs(t, ANN)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: annsTeam, on: true, endsAfter: NEXT });
+      await availabilityIs(t, DROPPED_DEFENDER, "out");
+      await deadlinePasses();
+      return NEXT + 1;
+    },
+  ],
+];
+const cases = slotsHandedOn.flatMap(([swap, swapped]) => turnsBack.map(([change, changes]) => [`${swap}, then ${change}`, swapped, changes] as const));
+
+describe.each(cases)("S22.6 S06.7 a CM turned DEF, then a DEF %s", (_, swapped, changes) => {
+  let gameweek: number;
+  beforeEach(async () => {
+    // GK, three DEF, the CM who turns DEF, three more CM, two AM and a FWD; an AM first on the bench.
+    const cms = midfield.slice(0, 3).map((code) => [code, "CM"] as const);
+    await t.run((ctx) => setLines(ctx, new Map<number, Line>([...cms, [midfield[3], "AM"], [SIGNING, "AM"], [MADE_MIDFIELD_STRIKER, "FWD"], [MOVED_OFF_DEFENCE, "AM"]])));
+    await asFed(TURNED_DEFENDER, [], "Midfielder");
+    expect(await annSaves(FOUR_FOUR_TWO)).toBe(NEXT);
+    await asFed(TURNED_DEFENDER, played(CENTRE_BACK), "Midfielder");
+    gameweek = await swapped();
+    expect(await startersOf(gameweek)).toContain(MOVED_OFF_DEFENCE);
+    expect(await startersOf(gameweek)).not.toContain(DROPPED_DEFENDER);
+    await changes();
+  });
+
+  test("S22.6 S06.7 a bench reorder still saves", async () => {
+    const { starters, bench } = await heldFor(gameweek);
+    const reordered = { starters: starters.map(({ playerCode, area, lane, role }) => ({ playerCode, area, lane, ...(role !== undefined && { role }) })), bench: bench.toReversed() };
+    expect(await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: reordered })).toBe(gameweek);
+  });
+
+  test("S22.6 S06.7 the same eleven stands at the deadline, and no letter goes out", async () => {
+    // Out, so a lineup the deadline took as illegal would be picked again without him.
+    await availabilityIs(t, midfield[0], "out");
+    const eleven = await startersOf(gameweek);
+    const lettersBefore = await lettersTo(t, ANN);
+    await (gameweek === NEXT ? deadlinePasses() : weekPasses());
+    expect(await startersOf(gameweek)).toEqual(eleven);
+    expect(await lettersTo(t, ANN)).toEqual(lettersBefore);
   });
 });

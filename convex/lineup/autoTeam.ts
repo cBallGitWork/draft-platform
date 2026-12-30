@@ -18,7 +18,7 @@ import { closeOffersOfTeam } from "../trades/tradeClose";
 import { draftIsLive } from "../draft/draftRow";
 import type { RoleStars } from "../shared/starsShape";
 import { autoSubs, type GameweekPlay } from "./autoSubs";
-import { standingProblems, withLinesSet } from "./standing";
+import { standingProblems, withLinesStoodOn } from "./standing";
 import { firstLineup, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "./firstLineup";
 import { namedCodes, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
 import { gapFillable, onlyEmptySlots } from "./emptySlots";
@@ -207,7 +207,7 @@ async function runTeam(
   // Who left stays named in the slot he left, as in a lineup his manager saved, so the next deadline
   // knows it for his: lineups.ts leaves him out of the lineup as it reads the row.
   if (lineup !== null) {
-    await storeAutoTeamLineup(ctx, league._id, team._id, gameweek, { starters: [...withLinesSet(lineup.starters, lineupMode), ...lineup.vacated], bench: lineup.bench });
+    await storeAutoTeamLineup(ctx, league._id, team._id, gameweek, { starters: [...withLinesStoodOn(lineup.starters, lineupMode), ...lineup.vacated], bench: lineup.bench });
   }
   if (fixedLetter) await fileLetter(ctx, league, "lineup", readers, autoTeamLetters.fixed(team.name, gameweek));
   if (ends) {

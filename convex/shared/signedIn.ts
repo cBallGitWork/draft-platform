@@ -10,7 +10,7 @@ import { starsLookupIn } from "../stars/playerStars";
 import type { RoleStars } from "./starsShape";
 import { firstSubFor, holdsPositionIn } from "../lineup/autoSubs";
 import { namedCodes, reconciled, stillKept, type Lineup, type PlayerPositions, type RulesInMode } from "../lineup/lineup";
-import { withLinesSet } from "../lineup/standing";
+import { withLinesStoodOn } from "../lineup/standing";
 import { lineupPlayersIn } from "./lineupPlayers";
 import { managersElevenOf, rowInForce, savedGapsIn, writeRowFor } from "../lineup/lineupRows";
 import { pickFirstLineupAgain } from "../lineup/lineups";
@@ -95,7 +95,8 @@ function withHandoversIn(lineup: Eleven, handovers: readonly Handover[], players
         : firstSubFor(before, slot, rules.mode.classic ? [...comers, ...subs] : subs, positions, rules, ratingsOf)?.lineup;
     if (after === undefined) continue;
     // Each left in place keeps the line he was set on; the man coming on has none, so he takes his
-    // line today when the row is written (`withLinesSet`, spec/22 `S22.6`).
+    // line today when the row is written, as all do if the new eleven misses a limit on the lines
+    // set (`withLinesStoodOn`, spec/22 `S22.6`).
     starters = after.starters.map(({ playerCode, role, line, ...cell }) => ({ playerCode, ...heldCell(cell), ...(role !== undefined && { role }), ...(line !== undefined && { line }) }));
     bench = after.bench.filter((playerCode) => playerCode !== dropped);
     anyIn = true;
@@ -163,7 +164,7 @@ async function lineupAfterArrivals(
   const kept = stillKept(row, lineup.starters);
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, row, () => ({
     ...lineup,
-    starters: withLinesSet(lineup.starters, mode),
+    starters: withLinesStoodOn(lineup.starters, mode),
     classic: row.classic,
     instructions: row.instructions,
     keptOutOfPosition: kept.length > 0 ? kept : undefined,
