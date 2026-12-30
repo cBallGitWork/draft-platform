@@ -22,7 +22,7 @@ describe("a team's name on the Table", () => {
     }
   });
 
-  it("S12.68: in the fixtures opens each side's team, the league's average no link", async () => {
+  it("S12.68: in the fixtures opens each side's team, League average no link", async () => {
     const drawn = leagueTableOf(["Ann's", "Bob's", "Cat's"], { gameweeks: [1] });
     const app = openTable({ leagueTable: drawn });
     const list = await screen.findByRole("list", { name: fixturesListLabel(1) });

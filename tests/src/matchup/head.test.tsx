@@ -97,7 +97,7 @@ describe("the matchup's heads", () => {
     }
   });
 
-  it("S12.68: the league's average is no team, so its name is never a link", async () => {
+  it("S12.68: League average is no team, so its name is never a link", async () => {
     const average = { kind: LEAGUE_AVERAGE, points: 0, provisional: true } as const;
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [], []), opponent: average }) } });
     const head = await screen.findByRole("region", { name: SCORE_LABEL });
