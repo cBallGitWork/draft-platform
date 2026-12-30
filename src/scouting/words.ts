@@ -213,7 +213,7 @@ export const yoursWords = "yours";
 export { TOTAL_WORDS as totalWords } from "../shared/words";
 export { PER_NINETY_HEAD as perNinetyWords } from "../shared/words";
 /** Under Compare's figures: what they are over, and whom the bars rank them against. */
-export const compareNoteWords = (area: Area, period: Period) => `${periodWords[period]}. Bars v ${AREA_PLAYER_WORDS[area]} with ${RANKED_MINUTES}+ minutes.`;
+export const compareNoteWords = (area: Area, period: Period) => `${periodWords[period]}. Bars against ${AREA_PLAYER_WORDS[area]} with ${RANKED_MINUTES}+ minutes.`;
 /** Compare's signing of or bid for the first player, naming the second when he goes (Craig, 9 Nov
  *  2026, on #1028, answer 4: only with the squad full): "Bid for James, dropping Watkins". */
 export const compareTakeWords = (kind: "pickUp" | "claim", name: string, dropName: string | null) =>
