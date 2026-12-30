@@ -26,6 +26,7 @@ import {
   notLegalWords,
   pickForWords,
   PLAYERS_TITLE,
+  pointsInSeasonColumn,
   positionTabsLabel,
   queueMarkWords,
   rankHead,
@@ -95,6 +96,20 @@ describe("the players list", () => {
       ),
     );
     expect(lastSeasonPointsColumn(2025).short).toBe("Pts 25/26");
+  });
+
+  it("mid-season, lists this season's points beside last season's, each headed by its season, and sorts by them (S04.58)", async () => {
+    const players = [{ ...SAKA, seasonPoints: 60 }, RICE, ODEGAARD, { ...PALMER, seasonPoints: 40 }];
+    openPickingRoom({ draft: draftAt(true), players, figures: { ...FIGURES, thisSeason: 2026 } });
+    await list();
+    const heads = within(within(screen.getByRole("region", { name: PLAYERS_TITLE })).getByRole("table")).getAllByRole("columnheader").map((each) => each.getAttribute("aria-label"));
+    expect(heads.slice(2, 5)).toEqual([draftColumns.rank, pointsInSeasonColumn(2026), lastSeasonPointsColumn(2025)].map(columnHeadName));
+    expect(pointsInSeasonColumn(2026).short).toBe("Pts 26/27");
+    const rows = within(await list()).getAllByRole("row").slice(1);
+    expect(rows[0].textContent).toContain("40220");
+    const points = pointsInSeasonColumn(2026);
+    await userEvent.click(within(head(points)).getByRole("button", { name: sortByLabel(columnHeadName(points)) }));
+    expect(await rowNames()).toEqual([SAKA.name, PALMER.name, RICE.name]);
   });
 
   it("opens on the site's ranking, best first, and a head sorts by its column", async () => {

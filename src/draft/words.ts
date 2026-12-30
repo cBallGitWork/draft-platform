@@ -201,7 +201,7 @@ export const draftColumns = {
   rank: { short: "Rank", long: "The site's ranking" },
   ...statColumns,
 } as const;
-export { lastSeasonPointsColumn } from "../shared/words";
+export { lastSeasonPointsColumn, pointsInSeasonColumn } from "../shared/words";
 /** A row's mark for a player in the reader's queue, by his place in it. */
 export const queueMarkWords = (place: number) => `Queue ${place}`;
 
