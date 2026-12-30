@@ -30,7 +30,7 @@ const deadlineOf = (gameweek: number) => t.run(async (ctx) => (await leagueDeadl
  *  fixtures would. */
 async function fplStopsSending(gameweek: number): Promise<void> {
   const sentKeys = (await held(t)).rounds.filter(({ number }) => number !== gameweek).map(({ season, number }) => season * 100 + number);
-  await t.mutation(internal.football.matches.footballRows.markDropped, {
+  await t.mutation(internal.football.matches.droppedRows.markDropped, {
     competition: PREMIER_LEAGUE,
     table: "rounds",
     sentKeys,

@@ -44,7 +44,7 @@ test("a first match dropped from the feed after kickoff leaves the gameweek's ve
   await fixAs(ADMIN, EDITED);
 
   const heldCodes = await t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).map(({ code }) => code));
-  await t.mutation(internal.football.matches.footballRows.markDropped, {
+  await t.mutation(internal.football.matches.droppedRows.markDropped, {
     competition: PREMIER_LEAGUE,
     table: "fixtures",
     sentKeys: heldCodes.filter((code) => code !== OPENER.code),

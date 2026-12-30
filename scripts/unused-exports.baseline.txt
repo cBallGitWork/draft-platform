@@ -47,7 +47,7 @@ convex/football/matches/afterFootballSync.ts: afterMatchesMoved
 convex/football/matches/commentary.ts: MatchHeader
 convex/football/matches/commentaryChunks.ts: COMMENTARY_CHUNKS_MOST
 convex/football/matches/commentaryChunks.ts: ChunkWrites
-convex/football/matches/footballRows.ts: TableWrites
+convex/football/matches/droppedRows.ts: TableWrites
 convex/football/matches/scoreReads.ts: ScoreProblem
 convex/gameweekScorer/cardPoints.ts: cellAt
 convex/gameweekScorer/cardPoints.ts: pointsAt

@@ -134,7 +134,7 @@ describe("kept as matches move", () => {
   });
 
   test("a played match the feed stops sending comes off his season, and goes back on when it is sent again", async () => {
-    await league.t.mutation(internal.football.matches.footballRows.markDropped, {
+    await league.t.mutation(internal.football.matches.droppedRows.markDropped, {
       competition: PREMIER_LEAGUE,
       table: "fixtures",
       sentKeys: [GW2.code, GW3.code],
@@ -243,7 +243,7 @@ describe("a match move never stops the sync", () => {
       await ctx.db.replace("fixtures", held._id, lastSeasonHeld);
     });
 
-    await t.mutation(internal.football.matches.footballRows.markDropped, {
+    await t.mutation(internal.football.matches.droppedRows.markDropped, {
       competition: PREMIER_LEAGUE,
       table: "fixtures",
       sentKeys: [GW1.code, GW2.code, GW3.code],
