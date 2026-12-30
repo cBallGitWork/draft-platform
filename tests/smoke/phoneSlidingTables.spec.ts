@@ -91,8 +91,9 @@ test.describe("on a phone, a sliding table keeps its points, or whose row it is,
   for (const view of ["stats", "schedule"] as const) {
     test(`S12.14: the first player's name on My team's Squad, its ${view} slid right across`, async ({ page }) => {
       await page.goto(previewUrl(MY_TEAM_SQUAD_PATH, "manager"));
+      // A check before the squad draws is lost. The label's end is the view's own; the team's name is the preview's.
+      await expect(page.getByRole("table", { name: squadTableLabel("") })).toBeVisible();
       if (view === "schedule") await page.getByRole("radio", { name: squadViewWords.schedule }).check({ force: true });
-      // The label's end is the view's own; the team's name before it is the preview's.
       const table = page.getByRole("table", { name: (view === "stats" ? squadTableLabel : scheduleTableLabel)("") });
       const box = await slidingBox(table);
       await box.evaluate((each) => each.scrollTo({ left: each.scrollWidth }));
