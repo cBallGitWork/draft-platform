@@ -9,13 +9,10 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { draftListRefusals } from "../../../convex/draft/draftLists";
 import { pickRefusals } from "../../../convex/draft/draftPicks";
-import { MINUTE_MS, SECOND_MS } from "../../../convex/shared/time";
 import { DRAFT_PATH, SCOUTING_PATH } from "../../../src/frame/menu";
-import type { DraftState } from "../../../src/draft/seam";
 import {
   addWholeShortlistWords,
   AUTO_PICK_TITLE,
-  autoWords,
   BOARD_TITLE,
   DO_NOT_DRAFT_TITLE,
   doNotDraftAside,
@@ -25,17 +22,15 @@ import {
   goneWords,
   missedPicksWords,
   moveLabel,
-  onAutoPickWords,
   QUEUE_TITLE,
   queueAside,
   queueListLabel,
   shortlistAddedWords,
-  takeControlBackWords,
   takenWords,
   takeOffLabel,
   turnOnAutoPickWords,
 } from "../../../src/draft/words";
-import { draftListed, draftOrder, emptyBoard, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
+import { draftListed, emptyBoard, type DraftData } from "../../support/src/draft.harness";
 import { commissioner, league, manager, openApp } from "../../support/src/shell.harness";
 
 const FERNANDES = draftListed(1, "B. Fernandes");
@@ -48,18 +43,6 @@ const openDraft = (draft: DraftData = {}, session = manager) => openApp(DRAFT_PA
 const queuePanel = () => screen.findByRole("region", { name: QUEUE_TITLE });
 const autoPickPanel = () => screen.findByRole("region", { name: AUTO_PICK_TITLE });
 const queueRows = async () => within(within(await queuePanel()).getByRole("list", { name: queueListLabel })).getAllByRole("listitem");
-
-/** A live draft of the three teams over two rounds, with one pick made: Team 2, the reader's, on the clock. */
-const live: DraftState = {
-  status: "live",
-  startedAt: Date.now() - MINUTE_MS,
-  rounds: 2,
-  order: draftOrder,
-  picksMade: 1,
-  ownPickBy: null,
-  onTheClock: { pick: 2, round: 1, teamId: YOUR_TEAM, name: "Team 2" },
-  clock: { startsAt: Date.now(), endsAt: Date.now() + 90 * SECOND_MS, pausedAt: undefined },
-};
 
 describe("the queue", () => {
   it("lists the manager's queue first choice first, with its count, his place and club for each", async () => {
@@ -196,35 +179,6 @@ describe("auto-pick", () => {
   it("with no limit: says the league never puts him on it", async () => {
     openDraft({ board: { ...emptyBoard, yourAutoPick: { on: false, timeouts: 0, limit: null } } });
     expect((await autoPickPanel()).textContent).toContain(`Missed picks 0. ${missedPicksWords(null)}`);
-  });
-
-  it("on it, after auto-pick took his last pick: says which, and Take control back takes it back", async () => {
-    const picks = [
-      { pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: 10, name: "Saka", clubShortName: "ARS", position: "W" as const } },
-      { pick: 2, teamId: YOUR_TEAM, auto: true, player: { code: 11, name: "Salah", clubShortName: "LIV", position: "W" as const } },
-    ];
-    const app = openDraft({ draft: { ...live, picksMade: 2, onTheClock: { pick: 3, round: 1, teamId: draftOrder[2].teamId, name: "Team 3" } }, board: { ...emptyBoard, picks, yourAutoPick: { on: true, timeouts: 2, limit: 2 } } });
-    const panel = await autoPickPanel();
-    expect(within(panel).getByText(onAutoPickWords("1.02", false))).toBeTruthy();
-    await userEvent.click(within(panel).getByRole("button", { name: takeControlBackWords }));
-    expect(app.draft.listChanges.takeControlBack).toHaveBeenCalledWith(league.leagueId);
-
-    const board = await screen.findByRole("region", { name: BOARD_TITLE });
-    const cells = within(within(board).getAllByRole("row")[1]).getAllByRole("cell");
-    expect(cells[0].textContent).toBe("WSakaARS, 1.01");
-    expect(cells[1].textContent).toBe(`WSalahLIV, 1.02, ${autoWords}`);
-  });
-
-  it("on it with no pick made for him yet: says his picks are made at once", async () => {
-    openDraft({ draft: live, board: { ...emptyBoard, yourAutoPick: { on: true, timeouts: 0, limit: 2 } } });
-    expect(within(await autoPickPanel()).getByText(onAutoPickWords(null, false))).toBeTruthy();
-  });
-
-  it("S04.45: put on it by the commissioner, his full clock still to run: says his next pick is still his", async () => {
-    openDraft({ draft: live, board: { ...emptyBoard, yourAutoPick: { on: true, timeouts: 0, limit: 2, fullClock: true } } });
-    const panel = await autoPickPanel();
-    expect(within(panel).getByText(onAutoPickWords(null, true))).toBeTruthy();
-    expect(within(panel).queryByText(onAutoPickWords(null, false))).toBeNull();
   });
 
   it("says the server's refusal", async () => {

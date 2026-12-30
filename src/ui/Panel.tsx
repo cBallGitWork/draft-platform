@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import type { Ink } from "../../convex/football/clubs/clubColours";
 import type { TeamPaint } from "../../convex/shared/teamColours";
 import { closeGlyph } from "../shared/controls/words";
@@ -22,7 +22,8 @@ const PAGE_TITLE_ID = "page-title";
  *  draws no title plate (the matchup's: its score band sits straight under the top bar). `small`
  *  is Home's lower plate, its title in the narrow face. `paint`
  *  puts a team's page in its colours (spec/12 S12.25): the plate in its first, over its stripe. The
- *  tabs of the menu's section it is in, if it has any, sit in the plate or under it (pageTabs.tsx). */
+ *  tabs of the menu's section it is in, if it has any, sit in the plate or under it (pageTabs.tsx).
+ *  `pinned` boxes the plate with `under` beneath it, as the draft room pins them (S04.47). */
 export function PageSection({
   title,
   aside,
@@ -30,6 +31,7 @@ export function PageSection({
   small = false,
   paint,
   className,
+  pinned,
   children,
 }: {
   title: ReactNode;
@@ -38,6 +40,7 @@ export function PageSection({
   small?: boolean;
   paint?: TeamPaint;
   className?: string;
+  pinned?: { className: string; ref: Ref<HTMLDivElement>; under: ReactNode };
   children?: ReactNode;
 }) {
   const section = usePageTabs();
@@ -49,17 +52,25 @@ export function PageSection({
   ) : (
     aside
   );
-  const head = plate ? (
+  const plateHead = (
     <>
       <PageTitle aside={plateAside} paint={paint} small={small}>
         {title}
       </PageTitle>
       {paint !== undefined && <TeamStripe colours={paint.stripe} />}
     </>
-  ) : (
+  );
+  const head = !plate ? (
     <h1 id={PAGE_TITLE_ID} className="sr-only">
       {title}
     </h1>
+  ) : pinned === undefined ? (
+    plateHead
+  ) : (
+    <div ref={pinned.ref} className={pinned.className}>
+      {plateHead}
+      {pinned.under}
+    </div>
   );
   return (
     <section aria-labelledby={PAGE_TITLE_ID} className={className}>

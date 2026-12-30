@@ -3,7 +3,9 @@
 
 import { shownPosition } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
-import { failedWords, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
+import type { Area } from "../../convex/lineup/pitch";
+import { AREA_ONE_PLAYER_WORDS } from "../../convex/lineup/pitchWords";
+import { AREA_PLAYER_WORDS, failedWords, listSeparator, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
 import { timeOfDayWords, whenWords } from "../shared/when/words";
 import type { DraftList } from "./seam";
 
@@ -66,7 +68,12 @@ export const clockAPickHead = (seconds: number) => `${clockHead}, ${aPickWords(s
 export const nextHead = "Next";
 export const nextWords = (names: readonly string[]) => names.join(", then ");
 export const yourNextHead = (onTheClock: boolean) => (onTheClock ? "Your next pick after this" : "Your next pick");
-export const inPicksWords = (picks: number) => (picks === 1 ? "in 1 pick" : `in ${picks} picks`);
+/** The title bar's last fact while the draft is live (S04.48): each area his squad is short in, back
+ *  to front, "2 goalkeepers, 1 midfielder". */
+export const stillNeedHead = "You still need";
+export const stillNeedWords = (needs: readonly { area: Area; count: number }[]) =>
+  needs.map(({ area, count }) => `${count} ${count === 1 ? AREA_ONE_PLAYER_WORDS[area] : AREA_PLAYER_WORDS[area]}`).join(listSeparator);
+export const inPicksWords =(picks: number) => (picks === 1 ? "in 1 pick" : `in ${picks} picks`);
 /** The same in a slow draft, by the time those picks could take: "in about 5 days", hours under a day. */
 export function inAboutWords(ms: number): string {
   const [size, unit] = ms < DAY_MS ? [HOUR_MS, "hour"] : [DAY_MS, "day"];
@@ -131,21 +138,31 @@ export const listChangeFailedWords = failedWords("your draft lists didn't change
 
 /** The auto-pick panel (spec/04, Auto-pick; #1100). */
 export const AUTO_PICK_TITLE = "Auto-pick";
-export const autoPickAside = (on: boolean) => (on ? "on auto-pick" : "you pick");
+export const autoPickAside = "you pick";
 /** A clock run out is a missed pick on screen (Craig, 24 Dec 2026, on #3344: "Missed picks"). */
 export const missedPicksHead = "Missed picks";
+/** "1 missed pick", "2 missed picks". */
+const missedPicksCount = (count: number) => (count === 1 ? "1 missed pick" : `${count} missed picks`);
 /** After "Missed picks 1 of 2": what the limit does, or that the league has none. */
 export const missedPicksWords = (limit: number | null) =>
-  limit === null ? "Your league never puts you on auto-pick." : `After ${limit === 1 ? "1 missed pick" : `${limit} missed picks`} you go on auto-pick. It picks from your queue first, then the site's ranking.`;
-/** While on it: his last pick, if the draft made it (Craig, 5 Nov 2026, on #1100), or, before it
- *  has made one, whether his full clock is still to run (`fullClock`; S04.45), as the room's
- *  notice will say it (docs/design/approved/draft-room/README.md). */
-export const onAutoPickWords = (lastAutoSlot: string | null, fullClock: boolean) =>
-  lastAutoSlot !== null
-    ? `You're on auto-pick. It made your last pick, ${lastAutoSlot}`
-    : fullClock
-      ? "You're on auto-pick. Your next pick is still yours. Miss it and the rest are made for you at once, from your queue first, then the site's ranking."
-      : "You're on auto-pick. Your picks are made at once, from your queue first, then the site's ranking.";
+  limit === null ? "Your league never puts you on auto-pick." : `After ${missedPicksCount(limit)} you go on auto-pick. It picks from your queue first, then the site's ranking.`;
+/** Why he is on auto-pick and what comes next, for the notice under the title bar (S04.29; the
+ *  approved draft room README): missed picks or the commissioner put him on it with his full clock
+ *  still to come, on the clock now (`thisOne`) or not, or his picks are made at once, with the last
+ *  one it made if any. */
+export type OnAutoPick =
+  | { kind: "missed"; missed: number; thisOne: boolean }
+  | { kind: "commissioner"; thisOne: boolean }
+  | { kind: "atOnce"; lastAutoSlot: string | null };
+const FROM_QUEUE = "from your queue first, then the site's ranking.";
+/** The notice's words: its first sentence, in orange, then the rest. */
+export function onAutoPickWords(on: OnAutoPick): { lead: string; rest: string } {
+  if (on.kind === "atOnce") {
+    return { lead: "You're on auto-pick.", rest: on.lastAutoSlot === null ? `Your picks are made at once, ${FROM_QUEUE}` : `It made your last pick, ${on.lastAutoSlot}.` };
+  }
+  const lead = on.kind === "missed" ? `You're on auto-pick after ${missedPicksCount(on.missed)}.` : "The commissioner has put you on auto-pick.";
+  return { lead, rest: `${on.thisOne ? "This one is still yours." : "Your next pick is still yours."} Miss it and the rest are made for you at once, ${FROM_QUEUE}` };
+}
 export const turnOnAutoPickWords = "Turn auto-pick on";
 export const takeControlBackWords = "Take control back";
 
@@ -205,6 +222,12 @@ export { YOUR_SQUAD_TITLE as yourSquadHead } from "../shared/words";
  *  maximum left off where the league sets none. */
 export const yourSquadWords = (position: string, atPosition: number, club: string, atClub: number, maxPerClub: number | null) =>
   `${shownPosition(position)} ${atPosition}, ${club} ${atClub}${maxPerClub === null ? "" : ` of ${maxPerClub}`}`;
+/** After it, while he'd fill an area the squad is still short in (S04.48): ", counts as a forward",
+ *  ", counts as a defender or midfielder". */
+export function countsAsWords(areas: readonly Area[]): string {
+  const named = areas.map((area) => AREA_ONE_PLAYER_WORDS[area]).join(" or ");
+  return `, counts as ${/^[aeiou]/.test(named) ? "an" : "a"} ${named}`;
+}
 /** While the reader's squad is empty. */
 export const emptySquadWords = "No players yet";
 export { playerCardWords } from "../shared/words";

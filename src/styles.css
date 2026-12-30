@@ -3,6 +3,8 @@
 @import "./ui/pitch/pitch.css";
 /* The controls every screen shares, built on the tokens below */
 @import "./ui/controls.css";
+/* The draft room's title bar, pinned on the desk */
+@import "./draft/pinnedHead.css";
 
 /* The Plate look as Tailwind's tokens: docs/design/plate.md has every value and its role.
    Tailwind's own scales are switched off (.claude/rules/ui.md). */

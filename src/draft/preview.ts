@@ -1,6 +1,7 @@
 // The draft room in the preview (src/app/preview.ts): the approved picture's live draft, ten teams
 // over twenty rounds, the reader's Saka Potatoes on the clock at round 4, pick 3, with 48 seconds
-// left of 90; `?draft=before` shows it before the start and `?draft=slow` on an 8-hour clock, as their pictures do.
+// left of 90; `?draft=before` shows it before the start and `?draft=slow` on an 8-hour clock, as their pictures do,
+// and `?autoPick=` each auto-pick state (previewLists.ts, PREVIEW_AUTO_PICKS).
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { snakeOrder } from "../../convex/draft/snakeOrder";
@@ -8,9 +9,9 @@ import type { Position } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import { ARSENAL, CHELSEA, LIVERPOOL, previewListedPlayer, previewPlayersListOf } from "../scouting/preview";
 import { previewDone, previewPositions } from "../shared/preview";
-import { previewLists, previewListsPlayers, setPreviewPlayers, usePreviewAutoPick } from "./previewLists";
+import { askedAutoPick, previewLists, previewListsPlayers, setPreviewPlayers, usePreviewAutoPick } from "./previewLists";
 import type { HisFlag } from "../shared/words";
-import type { BoardPick, CommissionerChanges, DraftChanges, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "./seam";
+import type { BoardPick, CommissionerChanges, DraftBoard, DraftChanges, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "./seam";
 
 const NAMES = ["Kroos Control", "Rovers XI", "Bale Out", "Pep Talk", "Klopp Shop", "Havertz Rent", "Xhaka Laka", "Saka Potatoes", "Show Me Your Moyes", "Dirty Dozen"];
 /** Each team's manager's display name, under its name on the board (spec/25 S25.12). */
@@ -31,10 +32,13 @@ const TAKEN: readonly [string, string, Position][] = [
 ];
 
 const snake = snakeOrder(order, ROUNDS);
+/** After missed picks, Saka Potatoes' 2.03 and 3.08 were made for it, as the auto-pick picture has them. */
+const MISSED = new Set([13, 28]);
+const missedPicks = ["missed", "atOnce"].includes(askedAutoPick());
 const picks: BoardPick[] = TAKEN.map(([name, clubShortName, position], index) => ({
   pick: index + 1,
   teamId: snake[index].teamId,
-  auto: false,
+  auto: missedPicks && MISSED.has(index + 1),
   player: { code: 9000 + index, name, clubShortName, position: previewPositions([position])[0]! },
 }));
 
@@ -60,6 +64,14 @@ const slow: DraftState = { ...live, clock: { startsAt: slowStartsAt, endsAt: slo
 
 /** Before the start: the order drawn and no picks yet, starting in four days and six hours. */
 const before: DraftState = { status: "waiting", startsAt: startedAt + 4 * DAY_MS + 6 * HOUR_MS, rounds: ROUNDS, order };
+
+/** What Saka Potatoes still needs, as the pictures have it (S04.48). */
+const STILL_NEED: DraftBoard["stillNeed"] = [
+  { area: "goalkeeper", count: 2 },
+  { area: "defence", count: 3 },
+  { area: "midfield", count: 1 },
+  { area: "attack", count: 2 },
+];
 
 /** One pick traded before the draft (#1096): Bale Out's round-5 pick, held by Rovers XI. */
 const TRADED = [{ round: 5, teamId: order[2].teamId, ownerId: order[1].teamId }];
@@ -150,6 +162,7 @@ export const previewDraft: DraftSeam = {
     tradedPicks: TRADED,
     maxPerClub: 2,
     lastPickAt: isBefore() ? null : isSlow() ? slowStartsAt : live.clock.startsAt,
+    stillNeed: isBefore() ? [] : STILL_NEED,
   }),
   useInMenu: () => true,
   // The room's players; Saka Potatoes is at its Arsenal maximum, so Rice and Raya are greyed.
