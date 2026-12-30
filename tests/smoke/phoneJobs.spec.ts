@@ -7,7 +7,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { BOARD_TITLE } from "../../src/draft/words";
 import { DRAFT_PATH, MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH, MY_TEAM_SQUAD_PATH, SCOUTING_PATH, TABLE_PATH } from "../../src/frame/menu";
-import { openPanelLabel } from "../../src/myTeam/squad/words";
+import { openPanelLabel, scheduleTableLabel, squadViewWords } from "../../src/myTeam/squad/words";
+import { squadTableLabel } from "../../src/shared/words";
 import { previewPlayerCard } from "../../src/playerCard/preview";
 import { SEASON_TITLE } from "../../src/playerCard/words";
 import { SCORING_TAB_TITLE } from "../../src/scoring/words";
@@ -217,6 +218,21 @@ test.describe("on a phone, a sliding table keeps its points, or whose row it is,
     await expectWhollyShown(stat);
     await expectFitsThePhone(page);
   });
+
+  // #4762: the squad's figures slide under the player's name, in both of the table's views.
+  for (const view of ["stats", "schedule"] as const) {
+    test(`S12.14: the first player's name on My team's Squad, its ${view} slid right across`, async ({ page }) => {
+      await page.goto(previewUrl(MY_TEAM_SQUAD_PATH, "manager"));
+      if (view === "schedule") await page.getByRole("radio", { name: squadViewWords.schedule }).check({ force: true });
+      // The label's end is the view's own; the team's name before it is the preview's.
+      const table = page.getByRole("table", { name: (view === "stats" ? squadTableLabel : scheduleTableLabel)("") });
+      const box = await slidingBox(table);
+      await box.evaluate((each) => each.scrollTo({ left: each.scrollWidth }));
+      const name = table.getByRole("rowheader").first().getByRole("button");
+      await scrollDownTo(name);
+      await expectWhollyShown(name);
+    });
+  }
 });
 
 test.describe("on a phone, what a tap opens is scrolled to (#4519)", { tag: "@dev" }, () => {
