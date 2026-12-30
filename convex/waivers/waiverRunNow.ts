@@ -33,7 +33,7 @@ export const runNow = mutation({
     const { email, league } = await runnerOf(ctx, leagueId);
     if (!(await draftIsOver(ctx, leagueId))) refuse(runNowRefusals.notDrafted);
     const now = Date.now();
-    const underWay = await underWayIn(ctx, await leagueDeadlines(ctx, leagueId), now);
+    const underWay = await underWayIn(ctx, leagueId, await leagueDeadlines(ctx, leagueId), now);
     if (underWay !== null) refuse(runNowRefusals.locked(underWay));
     if ((await runWaivers(ctx, leagueId, now)) === 0) {
       await fileLetter(ctx, league, "waivers", await wholeLeague(ctx, league), ranEarlyLetter(bylineOf(email)), { readBy: email, sender: runnerSender(league, email) });

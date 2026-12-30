@@ -60,12 +60,13 @@ test("S07.10: at full time a goal with no result, or a second with the same resu
 
 /** The Old Firm at full time ending `final` (home first), its goals and substitutions swapped for
  *  `events`, each a goal (`result` set) or a man going off with no one named on. */
-const refereed = (final: [number, number], events: { id: number; minute: number; player: number; result?: string }[]) =>
+const refereed = (final: [number, number], events: { id: number; minute: number; extra?: number; player: number; result?: string }[]) =>
   oldFirm(SM_STATE.fullTime, (raw) => {
     const [goal, sub] = [502, 501].map((id) => raw.events!.find((event) => event.id === id)!);
-    raw.events = events.map(({ id, minute, player, result }) =>
-      result === undefined ? { ...sub, id, minute, player_id: null, related_player_id: player } : { ...goal, id, minute, player_id: player, result },
-    );
+    raw.events = events.map(({ id, minute, extra, player, result }) => {
+      const when = { id, minute, extra_minute: extra ?? null };
+      return result === undefined ? { ...sub, ...when, player_id: null, related_player_id: player } : { ...goal, ...when, player_id: player, result };
+    });
     raw.scores!.filter((row) => row.description === "CURRENT").forEach((row, side) => (row.score.goals = final[side]));
   });
 
@@ -92,6 +93,35 @@ test("S07.10, S20.32: at full time a goal whose score a later one goes back on w
   ]);
   expect(goalsRead(match).goals.map(({ eventId, side }) => [eventId, side])).toEqual([[602, "away"], [604, "home"]]);
   expect(recordOf(sportmonksPlayerStats(match), SM.schmeichel)).toMatchObject({ [WORKED_OUT.cleanSheet]: 0 });
+});
+
+test("S07.10, S20.32: two goals in the same stoppage time are ordered by extra minute, so the 90+1 repeated at 90+6 is the one ruled out", () => {
+  const match = refereed([1, 0], [
+    { id: 601, minute: 90, extra: 1, player: SM.kyogo, result: "1-0" },
+    { id: 602, minute: 90, extra: 3, player: SM.tavernier },
+    { id: 603, minute: 90, extra: 6, player: SM.kyogo, result: "1-0" },
+  ]);
+  expect(goalsRead(match).goals.map(({ eventId }) => eventId)).toEqual([603]);
+  expect(recordOf(sportmonksPlayerStats(match), SM.tavernier)).toMatchObject({ [WORKED_OUT.cleanSheet]: 1 });
+});
+
+test("S07.10, S20.32: a 45+1 goal gone back on at 45+4 was ruled out, so the goals after it read for the right sides", () => {
+  const match = refereed([1, 1], [
+    { id: 601, minute: 45, extra: 1, player: SM.kyogo, result: "1-0" },
+    { id: 602, minute: 45, extra: 4, player: SM.tavernier, result: "0-1" },
+    { id: 604, minute: 80, player: SM.mcCowan, result: "1-1" },
+  ]);
+  expect(goalsRead(match).goals.map(({ eventId, side }) => [eventId, side])).toEqual([[602, "away"], [604, "home"]]);
+});
+
+test("S07.10: two goals with the same minute and extra minute are a tie, so neither is ruled out and the second 1-0 is left out as before", () => {
+  const match = refereed([1, 0], [
+    { id: 601, minute: 90, extra: 2, player: SM.kyogo, result: "1-0" },
+    { id: 603, minute: 90, extra: 2, player: SM.kyogo, result: "1-0" },
+  ]);
+  const read = goalsRead(match);
+  expect(read.goals.map(({ eventId }) => eventId)).toEqual([601]);
+  expect(read.short).toContain("its score 1-0");
 });
 
 test("S20.32: with the goals not adding up, a man's own goals conceded as sent settle his clean sheet, even where the goal missing is his own side's", () => {
