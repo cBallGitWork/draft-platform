@@ -28,7 +28,7 @@ import { keptOrSwitched } from "../../../convex/lineup/instructions";
 import { instructionPointsOf } from "../../../convex/lineup/instructionsWords";
 import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
 import { nextByDeadlines } from "../../../convex/gameweeks/nextGameweek";
-import { previewAtLimits, previewGameMode, previewGameweek, previewRules, previewSaves } from "../../shared/preview";
+import { previewAtLimits, previewGameMode, previewLongNames, previewGameweek, previewRules, previewSaves } from "../../shared/preview";
 import { previewFirstKickoffOf, previewSeason } from "../../shared/previewDraw";
 import type { EditedLineup } from "./lineupEdits";
 import type { Plan, PlanChanges, Tactics, TacticsSeam } from "./seam";
@@ -58,6 +58,20 @@ const LIMITS_BENCH: readonly PreviewPlayer[] = [
   [26, "Semenyo", "BOU", ["W", "ST"], null],
 ];
 
+/** Two of the back four, and the holding midfielder on the left, as the preview has them. */
+const BACK: readonly PreviewPlayer[] = [
+  [10, "Gabriel", "ARS", ["CB"], { area: "defence", lane: "leftCentre" }],
+  [7, "Van Dijk", "LIV", ["CB"], { area: "defence", lane: "rightCentre" }],
+];
+const HOLDING_LEFT: readonly PreviewPlayer[] = [[12, "Guimarães", "NEW", ["CDM", "CM"], { area: "defensiveMidfield", lane: "leftCentre" }]];
+/** With long names (#4544), three in the place of those, so five stand in the back line: Damsgaard
+ *  and Latibeaudiere side by side, as long as a one-word surname gets. */
+const LONG_NAMED_BACK: readonly PreviewPlayer[] = [
+  [10, "Damsgaard", "BRE", ["CB"], { area: "defence", lane: "leftCentre" }],
+  [12, "Latibeaudiere", "COV", ["CB"], { area: "defence", lane: "centre" }],
+  [7, "Van Dijk", "LIV", ["CB"], { area: "defence", lane: "rightCentre" }],
+];
+
 /** The player with no match yet, so his role card and his season say so: Watkins. */
 export const PREVIEW_UNPLAYED = 18;
 /** The player with no match to rate, so his stars all say so: Murillo. */
@@ -69,10 +83,9 @@ const PREVIEW_UNRATED = 16;
 const PLAYERS: readonly PreviewPlayer[] = [
   [8, "Pickford", "EVE", ["GK"], { area: "goalkeeper", lane: "centre" }],
   [9, "Gvardiol", "MCI", ["CB", "FB", "WB"], { area: "defence", lane: "left" }],
-  [10, "Gabriel", "ARS", ["CB"], { area: "defence", lane: "leftCentre" }],
-  [7, "Van Dijk", "LIV", ["CB"], { area: "defence", lane: "rightCentre" }],
+  ...(previewLongNames ? LONG_NAMED_BACK : BACK),
   [11, "Muñoz", "CRY", ["FB", "WB"], { area: "defence", lane: "right" }],
-  [12, "Guimarães", "NEW", ["CDM", "CM"], { area: "defensiveMidfield", lane: "leftCentre" }],
+  ...(previewLongNames ? [] : HOLDING_LEFT),
   [2, "Rice", "ARS", ["CDM", "CM"], { area: "defensiveMidfield", lane: "rightCentre" }],
   [13, "Rogers", "AVL", ["W", "CAM"], { area: "attackingMidfield", lane: "left" }],
   [4, "Palmer", "CHE", ["CAM", "CM", "W"], { area: "attackingMidfield", lane: "centre" }],

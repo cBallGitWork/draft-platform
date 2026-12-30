@@ -36,6 +36,13 @@ export const PREVIEW_LOCKED_KEY = "locked";
 /** Whether the preview's waivers are in the lock. Read once, as the preview loads, as its limits are. */
 export const previewLocked = new URLSearchParams(globalThis.location?.search ?? "").has(PREVIEW_LOCKED_KEY);
 
+/** The address's search key that gives the preview's back line five men, two of them side by side
+ *  with long one-word surnames, so a small pitch's names can be seen whole (#4544): `?preview=manager&longnames`. */
+export const PREVIEW_LONG_NAMES_KEY = "longnames";
+
+/** Whether the preview's back line is the long-named five. Read once, as the preview loads, as its limits are. */
+export const previewLongNames = new URLSearchParams(globalThis.location?.search ?? "").has(PREVIEW_LONG_NAMES_KEY);
+
 /** The Pro League's name at the limits: as long as a league's name may be. */
 export const limitsLeagueName = "Tim Hortons Premier Pro League";
 /** Its teams at the limits: as many as a league may hold, each name as long as a team's may be. */
