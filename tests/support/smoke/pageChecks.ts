@@ -22,5 +22,11 @@ export async function expectTapsBigEnough(page: Page) {
   expect(small, `taps under ${tapSize}px`).toEqual([]);
 }
 
+/** The page fits the phone and every tap on it is big enough for a thumb. */
+export async function expectFitsThePhone(page: Page) {
+  await expectPageSound(page);
+  await expectTapsBigEnough(page);
+}
+
 /** The opened panel's title is on the phone's screen straight after the tap (#4519). */
 export const expectTitleShown = (panel: Locator) => expect(panel.getByRole("heading").first()).toBeInViewport();

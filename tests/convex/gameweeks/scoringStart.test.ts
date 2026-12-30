@@ -183,6 +183,46 @@ describe("the commissioner sets it", () => {
     ]);
   });
 
+  // #4733: ticking back the gameweek whose untick moved the start puts the start back.
+  const lastLetter = async () => (await eventsIn(t, leagueId)).at(-1);
+
+  test("S04.50: ticking back the start it moved off puts the start back, and the letter says so", async () => {
+    await setStart(5);
+    await setUsed(t, leagueId, 5, false);
+    await setUsed(t, leagueId, 5, true);
+    expect(await scoringStart()).toBe(5);
+    expect(await lastLetter()).toEqual({ by: COMMISSIONER, kind: "gameweekUsed", gameweek: 5, used: true, startMovedTo: 5 });
+    expect((await leagueRow(t, leagueId))!.startMovedOff).toBeUndefined();
+  });
+
+  test("S04.50: a start set by hand since stays, and the letter says the ticked gameweek scores nothing", async () => {
+    await setStart(5);
+    await setUsed(t, leagueId, 5, false);
+    await setStart(7);
+    await setUsed(t, leagueId, 5, true);
+    expect(await scoringStart()).toBe(7);
+    expect(await lastLetter()).toEqual({ by: COMMISSIONER, kind: "gameweekUsed", gameweek: 5, used: true, startStaysAt: 7 });
+  });
+
+  test("S04.50: two unticks in a row, each moving the start, are put back one tick at a time", async () => {
+    await setStart(5);
+    await setUsed(t, leagueId, 5, false);
+    await setUsed(t, leagueId, 6, false);
+    expect(await scoringStart()).toBe(7);
+    await setUsed(t, leagueId, 6, true);
+    expect(await scoringStart()).toBe(6);
+    await setUsed(t, leagueId, 5, true);
+    expect(await scoringStart()).toBe(5);
+  });
+
+  test("S04.50: ticking back a gameweek that was never the start leaves the start, and its letter says it scores nothing", async () => {
+    await setUsed(t, leagueId, 3, false);
+    await setStart(5);
+    await setUsed(t, leagueId, 3, true);
+    expect(await scoringStart()).toBe(5);
+    expect(await lastLetter()).toEqual({ by: COMMISSIONER, kind: "gameweekUsed", gameweek: 3, used: true, startStaysAt: 5 });
+  });
+
   test("unticking it says, in the gameweek's letter, where the start moved to", async () => {
     await setStart(5);
     await setUsed(t, leagueId, 5, false);

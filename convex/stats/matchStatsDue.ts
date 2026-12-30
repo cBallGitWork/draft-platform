@@ -3,8 +3,8 @@ import type { Doc } from "../_generated/dataModel";
 import { internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { matchStatsState } from "../schema";
 import { competitionOnly } from "../shared/competitions";
-import { stillPlaying } from "../football/matches/matchScores";
-import { DAY_MS, HOUR_MS, MINUTE_MS, seasonStartAt, WEEK_MS } from "../shared/time";
+import { EARLIEST_FULL_TIME_MS, stillPlaying } from "../football/matches/matchScores";
+import { DAY_MS, HOUR_MS, seasonStartAt, WEEK_MS } from "../shared/time";
 import { CURRENT_FIXTURES_MOST, currentFixtures, fixtureByCode } from "../football/matches/fixtures";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { dueMatch, type DueMatch } from "../football/feed/dueMatches";
@@ -19,9 +19,6 @@ import { dropThresholdSteps } from "../matchup/thresholdSteps";
 
 type State = Infer<typeof matchStatsState>;
 
-/** Ninety minutes and a fifteen-minute half-time: no match reaches full time sooner after kickoff,
- *  so none is read before. */
-const EARLIEST_FULL_TIME_MS = 105 * MINUTE_MS;
 /** How long a locked match is still read, to catch a late correction for the feeds page, and how
  *  often: six hours (Craig, 13 Nov 2026, #2002, the Convex quota; it was a day), hourly Claude's
  *  choice, and no late correction has been recorded to size either. */
@@ -131,6 +128,18 @@ async function statusesDue(ctx: QueryCtx, now: number, competition: number): Pro
 /** The kickoff the last run that read `competition` said to read its fixtures from; none before the first. */
 async function storedUnseenFrom(ctx: QueryCtx, competition: number): Promise<number | undefined> {
   return (await unseenFromOf(ctx, competition))?.kickoff;
+}
+
+/** A match held at full time but not yet locked, that a later live read says is still being played:
+ *  that full time was wrong, so its status row goes and its lock with it (`lockIfDue` finds none).
+ *  Each live tick writes its men's stats again, their records taken back out of the season totals,
+ *  and its full time is the read that sees it (#4825). One locked stays locked, as one marked
+ *  abandoned is held. */
+export async function playingAgain(ctx: MutationCtx, fixtureCode: number): Promise<void> {
+  const status = await statusOf(ctx, fixtureCode);
+  if (status === null || status.state === "locked" || !(await stillPlaying(ctx, fixtureCode))) return;
+  await ctx.db.delete("matchStatsStatus", status._id);
+  await rescoreEveryLive(ctx);
 }
 
 /** A match whose abandoned mark is taken back (match/abandonedMatches.ts, #904): provisional and

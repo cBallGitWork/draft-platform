@@ -26,6 +26,8 @@ export const PL_SHIFT = 1_000_000_000;
 const OLD_FIRM_KICKOFF = Date.parse("2026-11-08T12:00:00Z");
 /** The live read's clock: 67 minutes in. */
 export const LIVE_NOW = OLD_FIRM_KICKOFF + 70 * MINUTE_MS;
+/** A clock at which a read of full time is believed: past `EARLIEST_FULL_TIME_MS` from kickoff (#4825). */
+export const FULL_TIME_NOW = OLD_FIRM_KICKOFF + 110 * MINUTE_MS;
 export const WRITES = (n: number) => ({ received: n, inserted: n, updated: 0, marked: 0, unmarked: 0 });
 export const REFUSED = "You do not have access to this endpoint.";
 

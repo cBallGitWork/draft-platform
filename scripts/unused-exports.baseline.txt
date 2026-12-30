@@ -113,7 +113,6 @@ convex/rules/rulesHistory.ts: rulesSince
 convex/schema.ts: leagueEvent
 convex/schema/joining.ts: invitedTo
 convex/schema/leagues.ts: leagueEvent
-convex/schema/leagues.ts: unemailedReason
 convex/schema/live.ts: thresholdStep
 convex/schema/mail.ts: letterFields
 convex/schema/matchStats.ts: seasonSums

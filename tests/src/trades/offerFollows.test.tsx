@@ -1,11 +1,12 @@
 // The selected offer's panel on Trades follows the offer (#4135): once accepted into review it asks
 // nothing more, and Continue pressed on Trades opens the offer it names over the one selected.
 
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { TRADES_PATH } from "../../../src/frame/menu";
+import { HOME_PATH, TRADES_PATH } from "../../../src/frame/menu";
+import { menuWords } from "../../../src/shared/words";
 import { offerLink, sentOfferLink } from "../../../src/trades/paths";
 import {
   acceptQuestion,
@@ -152,6 +153,21 @@ describe("an offer the address names that hasn't closed, though his lists leave 
     expect(app.search()).toBe(`?offer=${tigers.offerId}`);
     app.trades.showView({ ...quietTrades, offers: [] });
     await switchToWork();
+    await expectLionsOpen(app);
+  });
+
+  it("S16.1 S16.2: an offer rejected in one league, a switch on League home and Back to Trades opens the other's first offer and drops ?offer= (#4840)", async () => {
+    const tigers = screenOffer({ offerId: "offer-tigers" as Id<"tradeOffers">, fromTeamName: "Tigers" });
+    const { app, switchToWork } = openInTwo(tigers);
+    await userEvent.click(await screen.findByRole("button", { name: "Tigers" }));
+    expect(app.search()).toBe(`?offer=${tigers.offerId}`);
+    app.trades.showView({ ...quietTrades, offers: [] });
+    await userEvent.click(screen.getByRole("link", { name: menuWords.home }));
+    await waitFor(() => expect(app.path()).toBe(HOME_PATH));
+    await switchToWork();
+    expect(await screen.findByTitle("Work League")).toBeTruthy();
+    app.back();
+    await waitFor(() => expect(app.path()).toBe(TRADES_PATH));
     await expectLionsOpen(app);
   });
 

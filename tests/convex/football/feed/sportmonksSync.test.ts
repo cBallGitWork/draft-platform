@@ -11,7 +11,7 @@ import type { ScoreRead } from "../../../../convex/football/matches/scoreReads";
 import type { scoreReader } from "../../../../convex/schema";
 import { freshConvex, silenceConsoleError, everyJobRuns, clockRunsTo } from "../../../support/convex/test.harness";
 import { SM, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
-import { fakeSportmonks, fullTimeRead, LIVE_NOW, REFUSED, SCOTTISH, SEASON_ID, stubSportmonks, sync, syncs, ticks, useSportmonks, WRITES } from "../../../support/convex/sportmonks.harness";
+import { fakeSportmonks, FULL_TIME_NOW, fullTimeRead, LIVE_NOW, REFUSED, SCOTTISH, SEASON_ID, stubSportmonks, sync, syncs, ticks, useSportmonks, WRITES } from "../../../support/convex/sportmonks.harness";
 
 useSportmonks();
 
@@ -156,6 +156,7 @@ test("during a Scottish match the tick reads it in one call, and its table in an
 test("a match read at full time is no longer live, so the next tick calls nothing and writes no row", async () => {
   const t = freshConvex();
   await sync(t);
+  vi.setSystemTime(FULL_TIME_NOW);
   stubSportmonks(async () => Response.json(fullTimeRead()));
   await t.action(internal.football.feed.sportmonksLive.tick, {});
   const fetch = fakeSportmonks();
