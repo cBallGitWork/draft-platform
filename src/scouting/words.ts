@@ -61,7 +61,7 @@ export const availabilityWords: Record<HeldByFilter, string> = {
 export const releasedExplained = (order: WaiverOrderType | undefined) =>
   [
     "The Status column shows when bids on a released player settle.",
-    order === undefined ? null : order === "rotating" ? "Last winner goes to the back." : bottomBidsFirstWords,
+    order === undefined ? null : order === "rotating" ? "A successful bid sends a team to the back." : bottomBidsFirstWords,
   ]
     .filter((line) => line !== null)
     .join(" ");

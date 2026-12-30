@@ -219,7 +219,7 @@ describe("the filters ask the server", () => {
     openScouting();
     await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.onWaivers }));
     expect(screen.getByText("The Status column shows when bids on a released player settle. Bottom of the table bids first.")).toBeTruthy(); // one-home-ok: pins the whole line a manager reads
-    expect(releasedExplained("rotating")).toBe("The Status column shows when bids on a released player settle. Last winner goes to the back.");
+    expect(releasedExplained("rotating")).toBe("The Status column shows when bids on a released player settle. A successful bid sends a team to the back.");
     expect(releasedExplained(undefined)).toBe("The Status column shows when bids on a released player settle.");
   });
 
