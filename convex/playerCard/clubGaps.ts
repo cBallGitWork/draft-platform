@@ -86,10 +86,10 @@ const movedInOf = (clubSince: number | undefined, begun: ReadonlyMap<number, num
  *  `S14.20`: each past match holds the club he was at that day; #4407): a week between two of his
  *  records is the earlier one's club, so a man who moves is his old club's until he plays for the
  *  new one, or until the sync first held him there (`movedIn`, #4503): from then on, his club now.
- *  None before his first record, as he wasn't in the league yet, nor after his last once he has
- *  left it (`stillHere` false); but a man with no record yet whom the sync never saw arrive has been
- *  at his club now all along. A record kept before its club was (#502) counts for `clubCode`, his
- *  club now. */
+ *  A man the sync never saw arrive was at his first record's club from the season's start, or at
+ *  his club now while he has no record (#4638); one it saw arrive is at none before his first
+ *  record. None after his last once he has left the league (`stillHere` false). A record kept
+ *  before its club was (#502) counts for `clubCode`, his club now. */
 function clubsByGameweek(records: readonly ClubRecord[], clubCode: number, stillHere: boolean, movedIn: MovedIn | null): ClubAt {
   const held = records
     .flatMap(({ gameweek, clubCode: at }) => (gameweek === null ? [] : [{ gameweek, clubCode: at ?? clubCode }]))
@@ -98,7 +98,8 @@ function clubsByGameweek(records: readonly ClubRecord[], clubCode: number, still
   const last = held.at(-1);
   return (gameweek) => {
     if (stillHere && (movedIn === null ? first === undefined : movedIn(gameweek))) return clubCode;
-    if (first === undefined || last === undefined || gameweek < first.gameweek) return null;
+    if (first === undefined || last === undefined) return null;
+    if (gameweek < first.gameweek) return movedIn === null ? first.clubCode : null;
     if (gameweek > last.gameweek && !stillHere) return null;
     return held.findLast((record) => record.gameweek <= gameweek)?.clubCode ?? null;
   };

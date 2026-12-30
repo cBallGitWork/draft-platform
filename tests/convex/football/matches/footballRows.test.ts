@@ -67,16 +67,21 @@ test("S20.39: a Scottish read marks none of the Premier League's rows dropped, t
   expect(again).toMatchObject({ ok: true, clubs: NOTHING_CHANGED, players: NOTHING_CHANGED, fixtures: NOTHING_CHANGED });
 });
 
-test("S12.3: once the season has begun, the sync keeps when it first held a man at his club now, for the game log's weeks since he moved (#4503)", async () => {
-  const clubSince = async (code: number) => (await manHeld(code))?.clubSince;
-  await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [MAN] });
-  expect(await clubSince(MAN.code)).toBeUndefined();
-
+/** Gameweek 1's first match kicked off an hour ago. */
+async function seasonBegun() {
   const kickoff = Date.now() - HOUR_MS;
   await t.run(async (ctx) => {
     await ctx.db.insert("fixtures", { code: 1, gameweek: 1, round: 1, homeClubCode: ARSENAL.code, awayClubCode: ARSENAL.code + 1, kickoff, competition: PREMIER_LEAGUE });
     await ctx.db.insert("gameweekStarts", { competition: PREMIER_LEAGUE, season: seasonStartYear(kickoff), gameweek: 1, firstKickoff: kickoff, recordedAt: kickoff });
   });
+}
+
+test("S12.3: once the season has begun, the sync keeps when it first held a man at his club now, for the game log's weeks since he moved (#4503)", async () => {
+  const clubSince = async (code: number) => (await manHeld(code))?.clubSince;
+  await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [MAN] });
+  expect(await clubSince(MAN.code)).toBeUndefined();
+
+  await seasonBegun();
   await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [MAN] });
   expect(await clubSince(MAN.code)).toBeUndefined();
 
@@ -84,6 +89,30 @@ test("S12.3: once the season has begun, the sync keeps when it first held a man 
   await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ ...MAN, clubCode: ARSENAL.code + 1 }, SCOTSMAN] });
   expect(await clubSince(MAN.code)).toBeGreaterThanOrEqual(before);
   expect(await clubSince(SCOTSMAN.code)).toBeGreaterThanOrEqual(before);
+});
+
+test("S12.3: a man dropped after the season has begun and sent again at the same club gets a fresh date (#4638)", async () => {
+  await seasonBegun();
+  await playersRead(PREMIER_LEAGUE, MAN);
+  await t.run(async (ctx) => {
+    const man = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", MAN.code)).unique())!;
+    await ctx.db.patch("players", man._id, { clubSince: undefined });
+  });
+  await playersRead(PREMIER_LEAGUE);
+  const before = Date.now();
+  await playersRead(PREMIER_LEAGUE, MAN);
+  expect((await manHeld(MAN.code))?.clubSince).toBeGreaterThanOrEqual(before);
+});
+
+test("S12.3: a man who changes club before the season has begun gets a fresh date, so an old one never stands beside his new club (#4638)", async () => {
+  await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [MAN] });
+  await t.run(async (ctx) => {
+    const man = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", MAN.code)).unique())!;
+    await ctx.db.patch("players", man._id, { clubSince: 1 });
+  });
+  const before = Date.now();
+  await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ ...MAN, clubCode: ARSENAL.code + 1 }] });
+  expect((await manHeld(MAN.code))?.clubSince).toBeGreaterThanOrEqual(before);
 });
 
 test("S20.39: a man in both leagues' squads stays the Premier League's, and moves once the Premier League stops sending him", async () => {
