@@ -24,6 +24,8 @@ const LETTERS: [LeagueEvent, string, string][] = [
     "Gameweek 9 won't count",
     "out of the league's season. Scoring starts in gameweek 10, not 9. Squads and line-ups count from its deadline, and earlier gameweeks score nothing.",
   ],
+  [{ kind: "gameweekUsed", gameweek: 5, used: true, startMovedTo: 5 }, "Scoring starts in gameweek 5 again", "and scoring starts in it again"],
+  [{ kind: "gameweekUsed", gameweek: 5, used: true, startStaysAt: 7 }, "Gameweek 5 is back but won't score", "Scoring still starts in gameweek 7, so gameweek 5 scores nothing."],
   [{ kind: "scoringStartSet", from: 9, to: 12 }, "Scoring starts in gameweek 12", "Scoring starts in gameweek 12, not 9. Squads and line-ups count"],
   [{ kind: "scoringStartSet", from: null, to: 5 }, "Scoring starts in gameweek 5", "Scoring starts in gameweek 5. Squads"],
   [{ kind: "invited", email: ANN, teamId: null, teamName: null }, `${displayNameOf(ANN)} was invited`, "to manage a new team"],
@@ -74,6 +76,11 @@ test.each(LETTERS)("the %o letter names it and who did it", (event, subject, inB
   expect(letter.subject).toBe(subject);
   expect(letter.body).toContain(inBody);
   if (event.kind !== "joinedByInvite") expect(letter.body).toContain(WHO);
+});
+
+test("S04.50: a gameweek ticked back before a later start that stays is never said to count", () => {
+  const letter = eventLetter({ kind: "gameweekUsed", gameweek: 5, used: true, startStaysAt: 7 }, WHO, LONDON);
+  expect(`${letter.subject} ${letter.body}`).not.toMatch(/count/);
 });
 
 const PEOPLE_LETTERS: LeagueEvent[] = [
