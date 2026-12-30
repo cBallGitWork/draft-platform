@@ -9,6 +9,7 @@ import { v, type Infer, type Value } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { inPremierLeague, PREMIER_LEAGUE, premierLeagueOnly } from "../../shared/competitions";
+import { seasonStartYear } from "../../shared/time";
 
 // How footballRows.ts finds, writes and pages the held clubs, players, fixtures and rounds: each row
 // matched on its stable key, upserted only where it changed, and the unmarked rows read a page at a time.
@@ -63,12 +64,14 @@ export function unmarkedPage(
 }
 
 /** Whether a held row the read left out waits for the next read before it is marked (#4730): a
- *  man, or a match with a kickoff, that the read before this one sent. */
-export function waitsForSecondRead(table: FootballTable, held: Doc<FootballTable>): boolean {
+ *  man, or a match with a kickoff, that the read before this one sent. A match of a season before
+ *  `sentSeason`, the one the read's matches are for, never waits: last season's whole list, left
+ *  out once the new one's is sent, goes at once, or both are held as current (#4757). */
+export function waitsForSecondRead(table: FootballTable, held: Doc<FootballTable>, sentSeason?: number): boolean {
   if (table === "players") return (held as Doc<"players">).unsentAt === undefined;
   if (table !== "fixtures") return false;
-  const match = held as Doc<"fixtures">;
-  return match.unsentAt === undefined && match.kickoff !== null;
+  const { unsentAt, kickoff } = held as Doc<"fixtures">;
+  return unsentAt === undefined && kickoff !== null && (sentSeason === undefined || seasonStartYear(kickoff) >= sentSeason);
 }
 
 /** The club, player or match held under `code`, dropped or not and in any competition: Sportmonks'
