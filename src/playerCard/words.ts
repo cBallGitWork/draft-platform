@@ -6,7 +6,7 @@ import { shownPosition } from "../../convex/positions/positionTables";
 import { hoursWords } from "../../convex/shared/time";
 import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import type { FirstRun } from "../myTeam/claims/words";
-import { bottomBidsFirstWords, figureWords, placeWords, SEASON_POINTS_WORDS, signedWords, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
+import { bottomBidsFirstWords, figureWords, placeWords, SEASON_POINTS_WORDS, signedWords, statNames, thousandsWords } from "../shared/words";
 import { noMatchWords, versusWords } from "../shared/match/words";
 import { afterLastMatchWords, gameweekColumn, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
 
@@ -66,7 +66,7 @@ export const columns = {
   opponent: { short: "Opp", long: "Opponent" },
   score: { short: "Score", long: "Score" },
   minutes: { short: "Min", long: statNames.minutes },
-  points: { short: "Pts", long: `Points ${underSiteScoringWords}` },
+  points: { short: "Pts", long: "Points" },
 } as const;
 export { notArrivedWords } from "../shared/match/words";
 /** A match his club's postponement took out, kept as its row, naming the side he'd have met:

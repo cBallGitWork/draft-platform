@@ -5,7 +5,7 @@ import { playsIn } from "../football/matches/fixtures";
 import { autoSubs, gameweekPlay, type AutoSubs, type GameweekPlay } from "../lineup/autoSubs";
 import { lineupModeOf, namedCodes, slotsSetIn } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
-import { ALL_CELLS, playsCell, type Cell } from "../lineup/pitch";
+import { ALL_CELLS, areasOf, playsCell, type Cell } from "../lineup/pitch";
 import { keptOrSwitched, type Instruction } from "../lineup/instructions";
 import { backLineOf, presetNameOf } from "../lineup/presets";
 import { instructionsOf } from "../rules/firstRules";
@@ -108,6 +108,9 @@ export interface TeamInGameweek {
   matchesOf: Map<PlayerCode, HeldMatch[]>;
   /** The club each player is scored at, as below, so a past matchup never shows a later one (#4165). */
   clubOf: Map<PlayerCode, LineupPlayer["clubCode"]>;
+  /** The number each wore, as the deadline kept it (spec/10 `S10.27`), null for none; a man whose
+   *  number wasn't kept isn't in it. */
+  numberOf: Map<PlayerCode, number | null>;
   /** The preset its lineup stands in, named as the league's presets in force in the gameweek name
    *  it; null once its manager has edited the shape off every preset (presets.ts `presetNameOf`).
    *  Read from the lineup as it locked, a slot left empty by a man gone from the squad included:
@@ -134,6 +137,7 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
   const plays = new Map<PlayerCode, GameweekPlay>();
   const matchesOf = new Map<PlayerCode, HeldMatch[]>();
   const clubOf = new Map<PlayerCode, LineupPlayer["clubCode"]>();
+  const numberOf = new Map<PlayerCode, number | null>();
   const kept = inputs.kept.get(teamId);
   for (const code of codes) {
     // He is read as he stood at the deadline (spec/06, When positions change; #1540), so a position
@@ -152,6 +156,8 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
     );
     positions.set(code, hisPositions);
     clubOf.set(code, clubCode);
+    const number = kept?.players.get(code)?.number;
+    if (number !== undefined) numberOf.set(code, number);
     matchesOf.set(code, hisMatches);
     playerMatches.set(code, hisMatches.map((match) => forPoints(match, code)));
     plays.set(code, gameweekPlay(hisMatches.map((match) => forPlay(match, code))));
@@ -183,7 +189,7 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
     team: scoring,
     ...(mode.classic && { lines }),
   });
-  return { team, autoSubs: subs, matchesOf, clubOf, formation, instructions: instructionsOf(rules), scoring };
+  return { team, autoSubs: subs, matchesOf, clubOf, numberOf, formation, instructions: instructionsOf(rules), scoring };
 }
 
 /** Him as he is now, with the club a record of his in the gameweek's matches says he played for,
@@ -292,9 +298,10 @@ function forPlay(match: HeldMatch, code: PlayerCode) {
   };
 }
 
-/** Where a bench player's greyed points are priced while he hasn't come on: the first cell he plays,
- *  back to front, or the first cell of all for a man with no position yet. The table reads only
+/** Where a bench player's greyed points are priced while he hasn't come on: the first cell he plays
+ *  of his first area (`areasOf`: a forward's is up front), or the first cell of all for a man with no position yet. The table reads only
  *  totals, which those points never reach; the matchup and the Squad tab show them. */
 function benchCell(positions: readonly Position[]): Cell {
-  return ALL_CELLS.find((cell) => playsCell(positions, cell)) ?? ALL_CELLS[0];
+  const [area] = areasOf(positions);
+  return ALL_CELLS.find((cell) => cell.area === area && playsCell(positions, cell)) ?? ALL_CELLS[0];
 }

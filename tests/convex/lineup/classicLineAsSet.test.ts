@@ -9,7 +9,7 @@ import type { Start } from "../../../convex/positions/positions";
 import type { Line } from "../../../convex/shared/lineNames";
 import { WEEK_MS } from "../../../convex/shared/time";
 import { setLines } from "../../support/convex/footballRows.harness";
-import { holdGameweeks } from "../../support/convex/leagueRules.harness";
+import { gameweekOver, holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN, BOB, COMMISSIONER, freshLeague, lettersTo, type TestConvex } from "../../support/convex/leagues.harness";
 import { CENTRE_BACK, HOLDING, LEFT_WINGER, played, times, type Place } from "../../support/convex/positionStarts.harness";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -217,6 +217,7 @@ const slotsHandedOn: [string, () => Promise<number>][] = [
       await (await actingAs(t, ANN)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: annsTeam, on: true, endsAfter: NEXT });
       await availabilityIs(t, DROPPED_DEFENDER, "out");
       await deadlinePasses();
+      await gameweekOver(t, NEXT);
       return NEXT + 1;
     },
   ],

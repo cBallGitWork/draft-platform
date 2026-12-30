@@ -39,7 +39,8 @@ import {
 // The site's scoring set and the rules editor's seam (spec/14, Who owns it, and Changes and
 // corrections; #30, #354, #355): one set every league plays on, which everyone signed in reads and
 // only the admin changes; here, reading it and the admin's fix, which applies at once but never to
-// a gameweek already begun. Patches are in siteScoringPatches.test.ts.
+// a gameweek already begun. Patches are in siteScoringPatches.test.ts, and a
+// fix made while one waits in siteScoringFixWhileWaiting.test.ts.
 
 useSiteScoringDeployment();
 
@@ -51,6 +52,7 @@ describe("reading it", () => {
       part: FIRST_SCORING,
       inForce: FIRST_SCORING,
       revision: null,
+      inForceRevision: null,
       changesFrom: 9,
       canEdit: true,
       versions: [],
@@ -156,14 +158,6 @@ describe("a fix", () => {
 
     expect(await fixAs(ADMIN, EDITED)).toBe(10);
     expect(await inGameweek(9)).toEqual(FIRST_SCORING);
-    expect(await inGameweek(10)).toEqual(EDITED);
-  });
-
-  test("while a patch waits to take effect is refused, naming it: the patch would undo the fix", async () => {
-    await holdGameweeks(t, { next: 9 });
-    await patch(EDITED, TODAY + NOTICE);
-
-    await expectRefused(fixAs(ADMIN, EDITED_AGAIN), siteScoringRefusals.fixWhileWaiting("26_27.1", TODAY + NOTICE, undefined));
     expect(await inGameweek(10)).toEqual(EDITED);
   });
 

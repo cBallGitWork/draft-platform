@@ -107,6 +107,7 @@ test("S05.55, S05.88: a save from a tab loaded before the site changed the lineu
       managersEleven: row!.managersEleven,
       savedGaps: row!.savedGaps,
       subsShape: row!.subsShape,
+      asLeft: row!.asLeft,
     }));
   });
 

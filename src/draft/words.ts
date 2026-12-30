@@ -198,7 +198,7 @@ export const statsLabel = "Stats:";
 export const overviewWords = "Overview";
 /** The list's own columns besides Scouting's Pos and Player: a short head, and what it stands for. */
 export const draftColumns = {
-  rank: { short: "Rank", long: "Place on the site's ranking" },
+  rank: { short: "Rank", long: "The site's ranking" },
   ...statColumns,
 } as const;
 export { lastSeasonPointsColumn, pointsInSeasonColumn } from "../shared/words";
@@ -218,7 +218,6 @@ export { DRAFT_PAUSED_SUBJECT as pausedPickWords } from "../../convex/mail/draft
 export const takenWords = (teamName: string) => `On ${teamName}`;
 export const playsHead = "Plays";
 export const rankHead = "Rank";
-export const onTheRankingWords = " on the site's ranking";
 /** After last season's points: "in 36 games". */
 export const inGamesWords = (games: number) => (games === 1 ? " in 1 game" : ` in ${games} games`);
 /** A player not in last season's data (Craig, 4 Nov 2026). */
@@ -256,8 +255,12 @@ export const pickForTeamWords = (team: string) => `I'll pick for ${team}`;
 export const stopPickingForWords = (team: string) => `Stop picking for ${team}`;
 /** While the draft runs: he makes the pick for the team on the clock, with the selected player. */
 export const pickForWords = (team: string) => `Pick for ${team}`;
-/** While the draft runs: he puts the team on the clock, one with a manager, on auto-pick (S04.45). */
-export const putOnAutoPickWords = (team: string) => `Put ${team} on auto-pick`;
+/** While the draft runs: he puts the team chosen in the box beside it, one with a manager, on
+ *  auto-pick (S04.45; #4786). The box opens on its first words. */
+export const putOnAutoPickWords = "Put on auto-pick";
+export const chooseTeamWords = "Choose a team";
+/** Under the box, the teams with a manager he has on auto-pick, in the draft's order: "On auto-pick: Team 1, Team 4". */
+export const onAutoPickTeamsWords = (teams: string[]) => `On auto-pick: ${teams.join(", ")}`;
 /** Why the team on the clock can't take the selected player: "Rice for Saka Potatoes: Club full". */
 export const pickForWhyNotWords = (player: string, team: string, why: string) => `${player} for ${team}: ${why}`;
 /** In the same place, with no player selected for Pick for to take. */

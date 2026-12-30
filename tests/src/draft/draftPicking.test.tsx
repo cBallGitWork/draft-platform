@@ -24,7 +24,6 @@ import {
   listedCountWords,
   newcomerWords,
   notLegalWords,
-  onTheRankingWords,
   pickForWords,
   PLAYERS_TITLE,
   pointsInSeasonColumn,
@@ -224,7 +223,7 @@ describe("the selected player's panel", () => {
     await selectPlayer(SAKA.name);
     const panel = screen.getByRole("region", { name: `${SAKA.name}${ARSENAL.shortName}` });
     const fact = (dt: string) => within(panel).getByText(dt).nextElementSibling?.textContent;
-    expect(fact(rankHead)).toBe(`2${onTheRankingWords}`);
+    expect(fact(rankHead)).toBe("2nd");
     expect(fact(lastSeasonPointsColumn(2025).short)).toBe(`180${inGamesWords(36)}`);
     expect(fact(yourSquadHead)).toBe(yourSquadWords("W", 0, "ARS", 1, 2));
   });

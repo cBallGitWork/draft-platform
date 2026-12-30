@@ -149,6 +149,14 @@ export const holdMatchState = (t: TestConvex, gameweek: number, state: "live" | 
     await ctx.db.insert("matchScores", { fixtureCode: gameweek, state, homeGoals: 1, awayGoals: 0, minutes: 90, readBy: "sixHourly", readAt: Date.now() });
   });
 
+/** What the gameweek's last match locking asks of Away mode (stats/gameweekFinals.ts), run in every
+ *  league: the rest it asks for, the scores and recaps, is left out. */
+export const gameweekOver = async (t: TestConvex, gameweek: number) => {
+  await t.mutation(internal.lineup.autoTeam.endEveryLeague, { gameweek });
+  vi.advanceTimersByTime(0);
+  await t.finishInProgressScheduledFunctions();
+};
+
 /** Holds `extra` current gameweek rows past the tests' season of PL_GAMEWEEKS, with no matches:
  *  each is one more of the season's (#1618), and no read of its schedule may stop on one under
  *  GAMEWEEKS_MOST (#831, #832, #872). */

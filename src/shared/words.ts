@@ -121,12 +121,12 @@ export function shortlistAddedWords(added: number, leftOut: number): string {
 /** Last season's points' head, named by the season they are from; with none priced, "last season"
  *  (the draft list and Scouting). */
 export const lastSeasonPointsColumn = (season: number | null) =>
-  season === null ? { short: "Pts last season", long: `Points last season ${underSiteScoringWords}` } : pointsInSeasonColumn(season);
+  season === null ? { short: "Pts last season", long: "Points last season" } : pointsInSeasonColumn(season);
 /** A season's points' head, named by the season: "Pts 26/27" (the draft list names this season's and
  *  last season's alike, `S04.58`). */
 export const pointsInSeasonColumn = (season: number) => ({
   short: `Pts ${seasonShortWords(season)}`,
-  long: `Points in ${seasonShortWords(season)} ${underSiteScoringWords}`,
+  long: `Points in ${seasonShortWords(season)}`,
 });
 /** A player's points, split as the Glossary names them on screen (Craig, 18 Nov 2026): what he
  *  earned for what he did, what his role added or took, and the two together in a match. */
@@ -377,9 +377,6 @@ export const leagueAverageWords = "League average";
 export const unscoredWords = (gameweek: number, reason: string) =>
   `${gameweekWords(gameweek)} doesn't count in the table. It couldn't be scored: ${reason}.`;
 
-/** After a points column's hover: whose scoring adds them up (Scouting, the draft's list, the
- *  player card). */
-export const underSiteScoringWords = "under the site's scoring";
 
 /** A trade review rule by name, as League settings offers it and a trade's Review fact says it. */
 export const commissionerVetoWords = "Commissioner can stop trades";

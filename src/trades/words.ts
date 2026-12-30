@@ -5,6 +5,7 @@ import { pickWords } from "../../convex/mail/tradeLetterWords";
 import { NOTE_MOST, noteTooLongWords } from "../../convex/trades/tradeLimits";
 import { changeFailedWords, leagueVoteWords, seasonPointsHead } from "../shared/words";
 import { youGetWords, youGiveWords, closesWords, nobodyWords } from "../shared/trade/words";
+import type { Id } from "../../convex/_generated/dataModel";
 import type { ClosedOffer, Reviewer } from "./seam";
 
 export { dateWords, whenWords } from "../shared/when/words";
@@ -91,15 +92,19 @@ export const finishedColumns = {
 } as const;
 export const noFinishedWords = "No finished trades this season.";
 
-/** Why an offer closed, naming the team that acted, as "Tigers rejected it": a rejection or a
- *  counter is the offered team's answer, a withdrawal the offering team's. A team's name stays true
- *  once it changes hands, where "You" would give its new manager the last one's answers (#4466). */
-export function closedWhyWords({
-  why,
-  fromTeamName,
-  toTeamName,
-}: Pick<ClosedOffer, "why" | "fromTeamName" | "toTeamName">): string {
-  const who = why === "withdrawn" ? fromTeamName : toTeamName;
+type ClosedWhy = Pick<ClosedOffer, "why" | "fromTeamId" | "fromTeamName" | "toTeamId" | "toTeamName">;
+
+/** Why an offer closed, as "You rejected it" when the reader's team acted and "Tigers rejected it"
+ *  when the other did (`S08.50`): a rejection or a counter is the offered team's answer, a
+ *  withdrawal the offering team's. */
+export function closedWhyWords(offer: ClosedWhy, myTeamId: Id<"teams">): string {
+  const [teamId, teamName] =
+    offer.why === "withdrawn" ? [offer.fromTeamId, offer.fromTeamName] : [offer.toTeamId, offer.toTeamName];
+  return whyClosedWords(offer.why, teamId === myTeamId ? youWords : teamName);
+}
+
+/** Why an offer closed, `who` naming the team that withdrew, rejected or countered it. */
+export function whyClosedWords(why: ClosedOffer["why"], who: string): string {
   switch (why) {
     case "withdrawn":
       return `${who} withdrew it`;

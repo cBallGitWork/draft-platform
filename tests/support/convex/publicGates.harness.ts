@@ -120,6 +120,8 @@ export const gates: Record<string, Gate> = {
   "draft/draftStart:ofLeague": "member",
   "draft/draftStart:setStart": "runner",
   "draft/draftStart:start": "runner",
+  "draft/notDrafting:markNotDrafting": "runner",
+  "draft/notDrafting:ofLeague": "member",
   "feedback/feedback:list": "admin",
   "feedback/feedback:markRead": "admin",
   "feedback/feedback:remove": "admin",

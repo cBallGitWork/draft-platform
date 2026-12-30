@@ -12,7 +12,6 @@ import type { FinishedTrade } from "../../../src/trades/seam";
 import {
   CLOSED_TITLE,
   closedTableLabel,
-  closedWhyWords,
   dateWords,
   FINISHED_TITLE,
   finishedTableLabel,
@@ -21,6 +20,8 @@ import {
   olderLeftOutWords,
   olderWords,
   thisSeasonWords,
+  whyClosedWords,
+  youWords,
 } from "../../../src/trades/words";
 import { manager, openApp } from "../../support/src/shell.harness";
 import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "../../support/src/teams.harness";
@@ -62,22 +63,31 @@ describe("closed offers", () => {
     const cells = within(rejected).getAllByRole("cell").map((cell) => cell.textContent);
     expect(cells[0]).toContain("Palmer");
     expect(cells[1]).toContain("Saka");
-    expect(cells[2]).toBe(`${MY_TEAM_NAME} rejected it`);
+    expect(cells[2]).toBe(`${youWords} rejected it`);
     expect(cells[3]).toBe(dateWords(closedOffer().closedAt));
-    expect(withdrawn.textContent).toContain(`${MY_TEAM_NAME} withdrew it`);
+    expect(withdrawn.textContent).toContain(`${youWords} withdrew it`);
     expect(within(withdrawn).getAllByRole("cell")[0].textContent).toContain("Saka");
-    expect(blocked.textContent).toContain(closedWhyWords(closedOffer({ why: "blocked" })));
+    expect(blocked.textContent).toContain(whyClosedWords("blocked", ""));
   });
 
-  it("names the team that acted, the reader's own as the other's, so it stays true after a team changes hands (#4466)", async () => {
+  it("S08.50: says You when the reader's team turned it down or withdrew it, the team's name when the other did", async () => {
     openWith(
       closedOffer({ why: "rejected" }),
       closedOffer({ closedId: "closed-2" as Id<"closedTradeOffers">, why: "withdrawn" }),
+      closedOffer({
+        closedId: "closed-3" as Id<"closedTradeOffers">,
+        fromTeamId: MY_TEAM,
+        fromTeamName: MY_TEAM_NAME,
+        toTeamId: THEIR_TEAM,
+        toTeamName: THEIR_TEAM_NAME,
+        why: "countered",
+      }),
     );
     const table = await screen.findByRole("table", { name: closedTableLabel });
-    const [rejected, withdrawn] = within(table).getAllByRole("row").slice(1);
-    expect(within(rejected).getAllByRole("cell")[2].textContent).toBe(`${MY_TEAM_NAME} rejected it`);
+    const [rejected, withdrawn, countered] = within(table).getAllByRole("row").slice(1);
+    expect(within(rejected).getAllByRole("cell")[2].textContent).toBe(`${youWords} rejected it`);
     expect(within(withdrawn).getAllByRole("cell")[2].textContent).toBe(`${THEIR_TEAM_NAME} withdrew it`);
+    expect(within(countered).getAllByRole("cell")[2].textContent).toBe(`${THEIR_TEAM_NAME} countered it`);
   });
 
   it("shows the newest first few, and Older shows the rest", async () => {
