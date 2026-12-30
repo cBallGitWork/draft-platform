@@ -75,7 +75,12 @@ function emptyWords({ availability, position, clubCode }: PlayersFilters, name: 
 
 /** Scouting (spec/19), for anyone in the league, under Players and Leaders tabs on its title
  *  plate (the approved picture): the players, or every team's season totals in the stat race. */
-export function ScoutingPage({ league, seam, replacing = {} }: { league: LeagueSummary; seam: ScoutingSeam; replacing?: ReplacingSearch }) {
+export function ScoutingPage({ league, seam, replacing: addressed = {} }: { league: LeagueSummary; seam: ScoutingSeam; replacing?: ReplacingSearch }) {
+  // The address's Replace him or letter belongs to the league it was opened in: one switched from
+  // here, or from a card he comes Back from, opens as new (#4629).
+  const { elsewhere, keep } = useKeptView<null>("scoutingAddress", league.leagueId);
+  keep(null);
+  const replacing = elsewhere ? {} : addressed;
   const [tab, choose] = useState<ScoutingTab>("players");
   const beside = seam.useBesideList(league.leagueId, useMinute());
   // The scout's report opened from the Scouts panel, on either tab, read at the top of the Players
@@ -131,7 +136,7 @@ function PlayersTab({
   linkedOpened: () => void;
 }) {
   // As he left it for a player's card, when he comes Back (#4462).
-  const { kept: left, keep } = useKeptView<KeptList>("scouting");
+  const { kept: left, keep } = useKeptView<KeptList>("scouting", league.leagueId);
   const [opening] = useState<PlayersFilters>({ ...OPENING_FILTERS, position: replacing.position ?? null });
   const [filters, setFilters] = useState(left?.filters ?? opening);
   const { sort, sortBy, stat, show } = useListSort<ListSortColumn>(OPENING_SORT, FIRST_DESCENDING, left);

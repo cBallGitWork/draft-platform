@@ -14,7 +14,7 @@ import { columns } from "../../../src/scouting/words";
 import { columnHeadName } from "../../../src/shared/controls/words";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 import { draftOrder, emptyBoard, liveDraft } from "../../support/src/draft.harness";
-import { manager, openApp } from "../../support/src/shell.harness";
+import { league, manager, managerIn, miniBeta, openApp } from "../../support/src/shell.harness";
 
 const listed = (code: number, name: string, club: ListedPlayer["club"], positions: ListedPlayer["positions"]): ListedPlayer => ({
   code,
@@ -64,5 +64,27 @@ describe("Back from a player's card", () => {
     const draft = await screen.findByRole("button", { name: draftPlayerWords(CHOSEN.name) });
     expect(draft).toHaveProperty("disabled", true);
     expect(within(draft).getByText(takenWords(draftOrder[0].name))).toBeTruthy();
+  });
+});
+
+describe("a switch to another league in the top bar", () => {
+  const OWN = { stat: "league:involvements", name: "Involvements", shortCode: "INV" };
+  const other = { ...league, leagueId: miniBeta.leagueId, name: miniBeta.name };
+  const inTwo = managerIn(league, other);
+  const room = { draft: { draft: liveDraft({ picksMade: 1 }), players: [CHOSEN, ALSO_FOUND, LEFT_OUT], scouting: { ownStats: [OWN] } } };
+  const stat = async () => within(await playersPanel()).getByLabelText<HTMLSelectElement>(statsLabel);
+
+  it("S16.1: opens the other league's draft room as new, no tab, own stat or man of the last one's kept (#4629)", async () => {
+    const app = openApp(DRAFT_PATH, inTwo, room);
+    await userEvent.click(await wingers());
+    await userEvent.selectOptions(await stat(), OWN.stat);
+    await userEvent.click(within(await playersPanel()).getByRole("button", { name: selectLabel(CHOSEN.name) }));
+    expect(screen.getByRole("button", { name: draftPlayerWords(CHOSEN.name) })).toBeTruthy();
+
+    app.becomes({ ...inTwo, currentLeagueId: other.leagueId });
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: draftPlayerWords(CHOSEN.name) })).toBeNull());
+    expect((await wingers()).getAttribute("aria-pressed")).toBe("false");
+    expect((await stat()).value).not.toBe(OWN.stat);
   });
 });
