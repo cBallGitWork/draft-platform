@@ -24,7 +24,7 @@ import { firstLineup, withDroppedRoles, type FirstLineup, type FirstLineupRules 
 import { namedCodes, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
 import { gapFillable, onlyEmptySlots } from "./emptySlots";
 import { lineupsInGameweek, type HeldLineup } from "./lineups";
-import { storeAutoTeamLineup } from "./lineupRows";
+import { asManagerLeftIt, storeAutoTeamLineup } from "./lineupRows";
 import { lineupPlayersIn } from "../shared/lineupPlayers";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
@@ -35,9 +35,11 @@ import { askLateVoters } from "../leagues/askVoters";
 
 // The auto team (spec/09, The auto team; #1207), for a manager who stops playing: it sets the
 // lineup only, never dropping or adding a player. At each league deadline (deadlineRecorder.ts
-// schedules `atDeadline`) it keeps the team's last lineup and swaps any starter who is out
+// schedules `atDeadline`) it starts from the lineup its manager left and swaps any starter who is out
 // (spec/06, Availability; a doubtful one stays) for the first bench player who fits, as an auto-sub
-// comes on (autoSubs.ts). The swapped lineup is saved from that gameweek, so it rolls over.
+// comes on (autoSubs.ts). The swapped lineup is saved from that gameweek, so it rolls over, with the
+// one he left beside it (schema/lineup.ts `asLeft`), so a man swapped out goes back in once he is
+// fit (`S09.16`).
 //
 // A team is on it while a person has switched it on (`set`), until switched off or, if its manager
 // named one, until the gameweek it ends after is over (`endAfterGameweek`, `S09.17`), or the next
@@ -148,23 +150,25 @@ async function runTeams(ctx: MutationCtx, league: Doc<"leagues">, gameweek: numb
     // The league's moves since the deadline, read once for every team.
     const movesSinceOf = deadline === null ? undefined : squadMovesFrom(ctx, league._id, deadline);
     return await eachTeam(gameweek, teams, (team) => autoTeamFailedLog(team.name, team._id, gameweek), async (team) => {
-      const lineups = await lineupsInGameweek(ctx, league._id, [team._id], gameweek, movesSinceOf);
-      await runTeam(ctx, league, team, lineups.get(team._id)!, rules, gameModeOf(rules), gameweek, played);
+      const held = (await lineupsInGameweek(ctx, league._id, [team._id], gameweek, movesSinceOf)).get(team._id)!;
+      const left = (await lineupsInGameweek(ctx, league._id, [team._id], gameweek, movesSinceOf, asManagerLeftIt)).get(team._id)!;
+      await runTeam(ctx, league, team, { held, left }, rules, gameModeOf(rules), gameweek, played);
     });
   } catch (error: unknown) {
     return [`Gameweek ${gameweek}: ${logFailure(`${leagueLabel(league)}'s auto team couldn't run at gameweek ${gameweek}'s deadline`, error)}`];
   }
 }
 
-/** One team's step at the deadline: its lineup set only in a gameweek the league `played`, and its
- *  switch off once it has ended. Every read, the letters' readers among them, is done before
+/** One team's step at the deadline: its lineup set only in a gameweek the league `played`, from the
+ *  one its manager `left` while a person has it on or it has no manager, else the one `held`, and
+ *  its switch off once it has ended. Every read, the letters' readers among them, is done before
  *  the first write, so a throw while working it out leaves the team as it was; only a write's own
  *  throw can stop it part-way. */
 async function runTeam(
   ctx: MutationCtx,
   league: Doc<"leagues">,
   team: Doc<"teams">,
-  held: HeldLineup,
+  { held, left }: { held: HeldLineup; left: HeldLineup },
   rules: LeagueRules,
   mode: Pick<GameMode, "showsStars">,
   gameweek: number,
@@ -175,15 +179,16 @@ async function runTeam(
   const lapsed = endsAfter !== undefined && endsAfter < gameweek;
   const byPerson = switched !== undefined && !lapsed;
   const noManager = team.managerEmail === undefined;
-  const squad = namedCodes(held);
+  const from = byPerson || noManager ? left : held;
+  const squad = namedCodes(from);
   // Who left the squad stands in his slot again for auto-subs, so his line is read too.
-  const { positions, mode: lineupMode } = await lineupPlayersIn(ctx, league._id, rules, [...squad, ...held.vacated.map(({ playerCode }) => playerCode)]);
+  const { positions, mode: lineupMode } = await lineupPlayersIn(ctx, league._id, rules, [...squad, ...from.vacated.map(({ playerCode }) => playerCode)]);
   const rulesInMode = { ...rules, mode: lineupMode };
-  const problems = standingProblems(held, positions, rulesInMode);
+  const problems = standingProblems(from, positions, rulesInMode);
   // An empty slot the first lineup left is never illegal (`S05.49`); one its manager saved empty, as
   // nobody fitted it, is until a man on the bench can fill it (#4203). One left since it was saved is.
-  const gapsSaved = held.vacated.every(({ playerCode }) => held.savedGaps?.includes(playerCode) === true);
-  const gapsIllegal = held.vacated.length > 0 && (!gapsSaved || gapFillable(held, positions, rulesInMode, rules.presets));
+  const gapsSaved = from.vacated.every(({ playerCode }) => from.savedGaps?.includes(playerCode) === true);
+  const gapsIllegal = from.vacated.length > 0 && (!gapsSaved || gapFillable(from, positions, rulesInMode, rules.presets));
   const illegal = gapsIllegal ? problems.length > 0 : !onlyEmptySlots(problems);
 
   let lineup: AutoTeamLineup | null = null;
@@ -195,7 +200,7 @@ async function runTeam(
       if (playing === null || playing.availability === "out") outs.add(playerCode);
     }
     const starsOf = await starsLookupIn(ctx, squad, mode);
-    const set = autoTeamLineup(held, positions, (playerCode) => outs.has(playerCode), rulesInMode, starsOf);
+    const set = autoTeamLineup(from, positions, (playerCode) => outs.has(playerCode), rulesInMode, starsOf);
     if (!sameLineup(set, held)) lineup = set;
   }
 

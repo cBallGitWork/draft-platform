@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import type { MutationCtx } from "../../../convex/_generated/server";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { displayNameOf } from "../../../convex/mail/letterWords";
 import { autoTeamLetters, autoTeamRefusals, autoTeamSwitchedWords } from "../../../convex/lineup/autoTeamWords";
 import { managersElevenOf, rowInForce } from "../../../convex/lineup/lineupRows";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
+import { lineupAfterSigning, lineupAfterTrade } from "../../../convex/shared/signedIn";
 import type { Availability } from "../../../convex/shared/playerAvailability";
 import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
@@ -14,7 +16,7 @@ import { gameweekOver, holdGameweeks, KICKS_OFF_IN } from "../../support/convex/
 import { deletes } from "../../support/convex/leagueDeletion.harness";
 import { ADMIN, COMMISSIONER, actingAs, addManager, lettersTo, teamName, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { FIRST_SUB } from "../../support/convex/lineup.harness";
-import { availabilityIs, FOUR_FOUR_TWO, holdSquad, NEXT, passNextDeadline, REVERSED_BENCH, sent, squadMoves, STARTERS } from "../../support/convex/lineupSquad.harness";
+import { availabilityIs, FOUR_FOUR_TWO, FREE_AGENT, holdPlayers, holdSquad, NEXT, passNextDeadline, REVERSED_BENCH, sent, squadMoves, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { expectRefused, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
 import { keptAtDeadline } from "../../../convex/stars/deadlineStars";
 import { autoTeamFailedLog } from "../../../convex/lineup/autoTeam";
@@ -116,6 +118,80 @@ describe("switched on by a person", () => {
     await setAvailability(DOUBTFUL_MIDFIELDER, "out");
     await passWeekOn();
     expect(await startersIn(NEXT + 1)).not.toContain(DOUBTFUL_MIDFIELDER);
+  });
+
+  test("S09.16 a man swapped out goes back in his slot once he is fit, and the team is as its manager left it, still away", async () => {
+    await switches(ANN, true);
+    await setAvailability(OUT_MIDFIELDER, "out");
+    await passDeadline();
+    expect(await startersIn(NEXT)).not.toContain(OUT_MIDFIELDER);
+
+    // Still out a gameweek on, then fit.
+    await passWeekOn();
+    expect(await startersIn(NEXT + 1)).not.toContain(OUT_MIDFIELDER);
+    await setAvailability(OUT_MIDFIELDER, "available");
+    await passWeekOn();
+    const lineup = await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT + 2));
+    expect(lineup.starters.map(({ playerCode, area, lane }) => ({ playerCode, area, lane }))).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode, area, lane }) => ({ playerCode, area, lane })));
+    expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench);
+    expect(await switchOf()).toEqual({ by: ANN });
+  });
+
+  test("S09.16 with him fit and another out, only the other is swapped, from the lineup its manager left", async () => {
+    await switches(ANN, true);
+    await setAvailability(OUT_MIDFIELDER, "out");
+    await passDeadline();
+    await setAvailability(OUT_MIDFIELDER, "available");
+    await setAvailability(DOUBTFUL_MIDFIELDER, "out");
+    await passWeekOn();
+
+    expect(await startersIn(NEXT + 1)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => (playerCode === DOUBTFUL_MIDFIELDER ? FIRST_SUB : playerCode)));
+    expect(await benchIn(NEXT + 1)).toEqual(FOUR_FOUR_TWO.bench.map((code) => (code === FIRST_SUB ? DOUBTFUL_MIDFIELDER : code)));
+  });
+
+  test("S09.16 a lineup its manager saves while away is the one it starts from after", async () => {
+    await switches(ANN, true);
+    await setAvailability(OUT_MIDFIELDER, "out");
+    await passDeadline();
+    // Ann saves with him on the bench by choice: fit again, he stays there.
+    const chosen = { starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerCode === OUT_MIDFIELDER ? { ...starter, playerCode: FIRST_SUB } : starter)), bench: FOUR_FOUR_TWO.bench.map((code) => (code === FIRST_SUB ? OUT_MIDFIELDER : code)) };
+    await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: chosen });
+    await setAvailability(OUT_MIDFIELDER, "available");
+    await passWeekOn();
+    expect(await startersIn(NEXT + 1)).not.toContain(OUT_MIDFIELDER);
+  });
+
+  test("S09.16 S09.2 a man who left the squad while swapped out never comes back, and his slot goes on as it does now", async () => {
+    await switches(ANN, true);
+    await setAvailability(OUT_MIDFIELDER, "out");
+    await passDeadline();
+    await (await squadMoves(t, leagueId, COMMISSIONER)).release(OUT_MIDFIELDER);
+    await passWeekOn();
+
+    const starters = await startersIn(NEXT + 1);
+    expect(starters).toHaveLength(FOUR_FOUR_TWO.starters.length);
+    expect(starters).toContain(FIRST_SUB);
+    expect(starters).not.toContain(OUT_MIDFIELDER);
+  });
+
+  test.each([
+    ["signed", (ctx: MutationCtx) => lineupAfterSigning(ctx, leagueId, annsTeam, [{ signed: FREE_AGENT, dropped: OUT_MIDFIELDER }])],
+    ["traded for", (ctx: MutationCtx) => lineupAfterTrade(ctx, leagueId, annsTeam, { arriving: [FREE_AGENT], departed: [OUT_MIDFIELDER] })],
+  ])("S09.16 a man %s while away, for the one swapped out, starts in his slot from the next deadline", async (_, moves) => {
+    await switches(ANN, true);
+    await setAvailability(OUT_MIDFIELDER, "out");
+    await passDeadline();
+    await holdPlayers(t, [FREE_AGENT]);
+    await t.run(async (ctx) => {
+      const his = (await ctx.db.query("squadPlayers").collect()).find(({ playerCode }) => playerCode === OUT_MIDFIELDER)!;
+      await ctx.db.delete("squadPlayers", his._id);
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: FREE_AGENT });
+      await moves(ctx);
+    });
+    await passWeekOn();
+
+    expect(await startersIn(NEXT + 1)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => (playerCode === OUT_MIDFIELDER ? FREE_AGENT : playerCode)));
+    expect(await benchIn(NEXT + 1)).toEqual(FOUR_FOUR_TWO.bench);
   });
 
   test("off, an out starter stays in the lineup", async () => {
