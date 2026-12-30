@@ -39,15 +39,18 @@ export function seasonsOverBefore(deadlines: Iterable<number | null>, made: numb
 
 /** Each of the league's gameweeks `deadlines` holds, less those in a season it never plays: while it
  *  has begun no gameweek, one over before it was made, as the recorder judges (deadlineRecorder.ts,
- *  #4732). A gameweek with no deadline is kept. What a rules change is judged on (leagueRules.ts's
- *  `changesFromTimesOf`), so one made between seasons counts from next season's gameweek 1 (#4836). */
+ *  #4732). A gameweek with no deadline is kept unless every dated one is dropped: it is then last
+ *  season's too, its matches all postponed into others. What a rules change is judged on
+ *  (leagueRules.ts's `changesFromTimesOf`), so one made between seasons counts from next season's
+ *  gameweek 1 (#4836). */
 export async function ofSeasonsItPlays<G extends { deadline: number | null }>(ctx: QueryCtx, leagueId: Id<"leagues">, deadlines: readonly G[]): Promise<G[]> {
   if (seasonOfDeadlines(await passedDeadlinesOf(ctx, leagueId)) !== null) return [...deadlines];
   // Read with no refusal: a site change reads it for a league being deleted too.
   const league = await ctx.db.get("leagues", leagueId);
   if (league === null) throw new Error(`League ${leagueId} is not held, so the seasons it plays can't be judged`);
   const over = seasonsOverBefore(deadlines.map(({ deadline }) => deadline), league._creationTime);
-  return deadlines.filter(({ deadline }) => deadline === null || !over.has(seasonStartYear(deadline)));
+  const kept = deadlines.filter(({ deadline }) => deadline === null || !over.has(seasonStartYear(deadline)));
+  return over.size > 0 && kept.every(({ deadline }) => deadline === null) ? [] : kept;
 }
 
 /** The league's season once it is over: the matches the feed sends are a later season's, so its own

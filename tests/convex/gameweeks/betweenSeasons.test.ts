@@ -113,6 +113,14 @@ test("S03.11: a change made between seasons is in force from next season's gamew
   expect(await rulesIn(t, leagueId, 2)).toEqual(later);
 });
 
+test("S03.11: a change made between seasons counts from gameweek 1 though last season left a gameweek with no matches, all of them postponed into others (#4836)", async () => {
+  await t.run(async (ctx) => {
+    for (const fixture of await ctx.db.query("fixtures").collect()) if (fixture.gameweek === 7) await ctx.db.patch("fixtures", fixture._id, { gameweek: 8 });
+  });
+  const changed = rulesWith({ waivers: { ...HELD_FIRST_RULES.waivers, runs: [{ day: "friday", hour: 9, minute: 0 }] } });
+  expect(await changeRules(t, leagueId, changed)).toBe(1);
+});
+
 test("S13 Gameweeks: a league made mid-season still records the gameweeks it missed, which it sits out (#4732)", async () => {
   ({ t, leagueId } = await freshLeague({ morning: kickoffIn(LAST_OPENER, 3) + DAY_MS, before: async (deployment) => ((t = deployment), holdSeason(2026, LAST_OPENER, 0)) }));
   await recordDeadlines();
