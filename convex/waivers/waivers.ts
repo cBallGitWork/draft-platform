@@ -135,8 +135,9 @@ export type DropGoes = "waivers" | "freeAgent" | "gone";
 
 /** What the player card offers the caller on this player (spec/12, the player card's actions;
  *  spec/08): drop him from his own squad, claim him off waivers or pick him up as a free agent,
- *  with the caller's squad, by name, to name who goes, as he must once it is `full` (`S08.19`). Whether the change is open now is the
- *  mutation's to judge, so its refusal says why. */
+ *  with the caller's squad, by name, to name who goes, as he must once it is `full` (`S08.19`). Before the league's draft is over, none
+ *  is offered (S08.1, as `waiversOpenFor` refuses it); past that, whether the change is open now is
+ *  the mutation's to judge, so its refusal says why. */
 export const cardActionOn = query({
   args: { leagueId: v.id("leagues"), playerCode: v.number() },
   returns: cardAction,
