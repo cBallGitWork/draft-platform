@@ -1,26 +1,21 @@
 // Picking on the draft room (#1099; spec/04, The draft room; the approved draft room picture):
 // Scouting's players nobody has drafted under the board, a position tab and Find in its title bar,
 // the site's ranking, last season's points and the overview's stats, each player the reader's team
-// can't take greyed out in his place and each in his queue marked; and his panel's Draft button,
-// which makes the pick only while the reader is on the clock, over his ranking, points and squad.
+// can't take greyed out in his place and each in his queue marked; and his panel, with his ranking,
+// points and squad and the lists' buttons. The Draft button's own tests are draftButton.test.tsx.
 
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import type { RoomFigure } from "../../../convex/draft/draftPlayers";
 import { cardOpensAt } from "../../../convex/playerCard/cardPoints";
 import { POSITIONS, shownPosition } from "../../../convex/positions/positionTables";
-import type { ListedPlayer } from "../../../convex/scouting/playersList";
-import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { DRAFT_PATH } from "../../../src/frame/menu";
-import type { RoomFigures } from "../../../src/draft/seam";
 import {
   addToQueueWords,
   COMMISSIONER_TITLE,
   DO_NOT_DRAFT_TITLE,
   draftColumns,
-  draftPlayerWords,
   emptySquadWords,
   everyPositionTabWords,
   findLabel,
@@ -30,7 +25,6 @@ import {
   newcomerWords,
   notLegalWords,
   onTheRankingWords,
-  pausedPickWords,
   pickForWords,
   PLAYERS_TITLE,
   positionTabsLabel,
@@ -38,7 +32,6 @@ import {
   rankHead,
   selectLabel,
   statsLabel,
-  takenWords,
   yourSquadHead,
   yourSquadWords,
 } from "../../../src/draft/words";
@@ -46,50 +39,10 @@ import { columns } from "../../../src/scouting/words";
 import { flagWords, POSITION_NAMES, scoredGroupWords } from "../../../src/shared/words";
 import { columnHeadName, sortByLabel } from "../../../src/shared/controls/words";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
-import { draftOrder, emptyBoard, liveDraft, waitingDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
+import { draftOrder, emptyBoard, YOUR_TEAM } from "../../support/src/draft.harness";
+import { draftAt, draftButton, figure, FIGURES, JACKSON, listed, list, ODEGAARD, open, openDraft, PALMER, players, RICE, SAKA } from "../../support/src/draftScreen.harness";
 import { commissioner, manager, openApp, panel } from "../../support/src/shell.harness";
-const listed = (code: number, name: string, ownerTeamName: string | null = null, club = ARSENAL, positions: ListedPlayer["positions"] = ["W"]): ListedPlayer => ({
-  code,
-  name,
-  fullName: name,
-  club,
-  positions,
-  ownerTeamName,
-  onWaivers: null,
-  positioned: true,
-  seasonPoints: null,
-  points: null,
-  figures: NO_FIGURES,
-  stat: null,
-});
-const SAKA = listed(1, "Saka");
-const RICE = listed(2, "Rice", null, ARSENAL, ["CDM"]);
-const ODEGAARD = listed(3, "Ødegaard", "Team 1");
-const PALMER = listed(4, "Palmer", null, CHELSEA, ["CAM"]);
-/** A striker the admin has also given support striker, SS first (#1790). */
-const JACKSON = listed(5, "Jackson", null, CHELSEA, ["SS", "ST"]);
-const players = [SAKA, RICE, ODEGAARD, PALMER];
 
-const figure = (code: number, rank: number, lastSeasonPoints: number | null, appearances = 30): RoomFigure => ({
-  code,
-  rank,
-  lastSeasonPoints,
-  overview: { appearances, goals: 5, assists: 4, cleanSheets: 0 },
-});
-/** Palmer the site's best, then Saka, then Rice, a newcomer; 2025's points. */
-const FIGURES: RoomFigures = {
-  players: [figure(SAKA.code, 2, 180, 36), figure(RICE.code, 3, null), figure(ODEGAARD.code, 4, 140), figure(PALMER.code, 1, 220)],
-  lastSeason: 2025,
-  statsSeason: 2025,
-};
-
-/** A live draft's first pick, Team 1's, or the reader's Team 2's second, paused or not. */
-const draftAt = (yours: boolean, paused = false) => liveDraft({ picksMade: yours ? 1 : 0, paused });
-
-const openDraft = (data: DraftData) => openApp(DRAFT_PATH, manager, { draft: { players, ...data } });
-const list = () => screen.findByRole("region", { name: PLAYERS_TITLE });
-const open = async (name: string) => userEvent.click(within(await list()).getByRole("button", { name: selectLabel(name) }));
-const draftButton = (name: string) => screen.getByRole("button", { name: draftPlayerWords(name) });
 /** The list's rows under its head, by the player each names. */
 const rowNames = async () =>
   within(await list())
@@ -320,74 +273,5 @@ describe("the panel's Add to queue and Do not draft (#1474)", () => {
     openDraft({ draft: { status: "over", startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6 } });
     await open(SAKA.name);
     expect(listButton(DO_NOT_DRAFT_TITLE)).toBeNull();
-  });
-});
-
-describe("the Draft button", () => {
-  it("makes the pick while the reader is on the clock", async () => {
-    const app = openDraft({ draft: draftAt(true) });
-    await open(SAKA.name);
-    const button = draftButton(SAKA.name);
-    expect(button).toHaveProperty("disabled", false);
-
-    await userEvent.click(button);
-    // With the pick on the clock, so a pick arriving after its turn is refused (S04.20).
-    expect(app.draft.changes.makePick).toHaveBeenCalledWith(expect.anything(), draftAt(true).onTheClock.pick, SAKA.code);
-  });
-
-  it("can't be pressed for a greyed-out player", async () => {
-    openDraft({ draft: draftAt(true), greyed: [{ code: RICE.code, reason: "areasShort" }] });
-    await open(RICE.name);
-    expect(draftButton(RICE.name)).toHaveProperty("disabled", true);
-    expect(screen.getAllByText(notLegalWords.areasShort).length).toBeGreaterThan(0);
-  });
-
-  it("holds the pick and the time left under his name, as its description", async () => {
-    openDraft({ draft: draftAt(true) });
-    await open(SAKA.name);
-    const button = draftButton(SAKA.name);
-    expect(button.textContent).toMatch(/Pick 1\.02, 0:4\d left$/);
-    expect(document.getElementById(button.getAttribute("aria-describedby")!)?.closest("button")).toBe(button);
-  });
-
-  it("isn't there off the clock, running or paused, before the start or once the draft is over, the lists' buttons still there until then", async () => {
-    const over = { status: "over", startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6 } as const;
-    for (const draft of [draftAt(false), draftAt(false, true), waitingDraft, over]) {
-      openDraft({ draft });
-      await open(SAKA.name);
-      expect(screen.queryByRole("button", { name: draftPlayerWords(SAKA.name) })).toBeNull();
-      expect(screen.queryByRole("button", { name: addToQueueWords }) !== null).toBe(draft !== over);
-      cleanup();
-    }
-  });
-
-  it("off the clock, says which team has since drafted the selected player", async () => {
-    const board = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: SAKA.code, name: SAKA.name, clubShortName: "ARS", position: "W" as const } }] };
-    openDraft({ draft: liveDraft({ picksMade: 2 }), board });
-    await open(SAKA.name);
-    expect(screen.getByText(takenWords(draftOrder[0].name))).toBeTruthy();
-  });
-
-  it("can't be pressed while the draft is paused", async () => {
-    openDraft({ draft: draftAt(true, true) });
-    await open(SAKA.name);
-    expect(draftButton(SAKA.name)).toHaveProperty("disabled", true);
-    expect(screen.getByText(pausedPickWords)).toBeTruthy();
-  });
-
-  it("can't be pressed for a selected player another team has since drafted, saying which (#1560)", async () => {
-    // The list still holds the row Saka was selected from; the board has Team 1 taking him since.
-    const board = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: SAKA.code, name: SAKA.name, clubShortName: "ARS", position: "W" as const } }] };
-    openDraft({ draft: draftAt(true), board });
-    await open(SAKA.name);
-    expect(draftButton(SAKA.name)).toHaveProperty("disabled", true);
-    expect(within(draftButton(SAKA.name)).getByText(takenWords(draftOrder[0].name))).toBeTruthy();
-  });
-
-  it("says why the server refused the pick", async () => {
-    openDraft({ draft: draftAt(true), pickAnswer: "Saka is already on Team 1." });
-    await open(SAKA.name);
-    await userEvent.click(draftButton(SAKA.name));
-    expect((await screen.findByRole("alert")).textContent).toBe("Saka is already on Team 1.");
   });
 });
