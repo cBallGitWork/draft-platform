@@ -53,9 +53,7 @@ export interface SigningPlayers {
  *  a normal league he takes the slot if he can play it, on the role he'd get dropped into it on; in
  *  a classic league if the eleven stays valid, whatever his line. If not, the first sub in bench
  *  order comes in, picked as auto-subs pick but a fit man before an injured one, and he joins the
- *  end of the bench; in a normal league he is tried last among those subs, so he still comes on in
- *  his own area if none of them can. If nobody can come in legally the slot stays empty. Null if
- *  nobody goes in. Pure. */
+ *  end of the bench; if no sub can come in legally the slot stays empty. Null if nobody goes in. Pure. */
 export function withSigningsIn(lineup: Eleven, swaps: readonly Swap[], players: SigningPlayers): Eleven | null {
   return withHandoversIn(lineup, swaps.map(({ signed, dropped }) => ({ dropped, arriving: [signed], keptIfStarting: true })), players);
 }
@@ -94,7 +92,7 @@ function withHandoversIn(lineup: Eleven, handovers: readonly Handover[], players
     const after: Lineup | undefined =
       fitting !== undefined
         ? { starters: starters.map((starter) => (starter === slot ? droppedStarter(fitting, slot, starters, ratingsOf(fitting), positions.get(fitting) ?? []) : starter)), bench: before.bench }
-        : firstSubFor(before, slot, rules.mode.classic ? [...comers, ...subs] : [...subs, ...comers], positions, rules, ratingsOf)?.lineup;
+        : firstSubFor(before, slot, rules.mode.classic ? [...comers, ...subs] : subs, positions, rules, ratingsOf)?.lineup;
     if (after === undefined) continue;
     // Each left in place keeps the line he was set on; the man coming on has none, so he takes his
     // line today when the row is written (`withLinesSet`, spec/22 `S22.6`).

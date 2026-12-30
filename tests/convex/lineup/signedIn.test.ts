@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
-import type { PlayerPositions } from "../../../convex/lineup/lineup";
-import { withDropIn, withSigningsIn, withTradeIn, type SigningPlayers } from "../../../convex/shared/signedIn";
-import { openLimits } from "../../support/convex/lineup.harness";
+import { withDropIn, withSigningsIn, withTradeIn } from "../../../convex/shared/signedIn";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN } from "../../support/convex/leagues.harness";
 import { availabilityIs, FOUR_FOUR_TWO, sent, SQUAD } from "../../support/convex/lineupSquad.harness";
@@ -169,38 +167,6 @@ describe("the swap alone", () => {
     const lineup = withSigningsIn(ELEVEN, [{ signed: SAKA, dropped: striker.playerCode }], players);
     expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(secondSub, striker.playerCode));
     expect(lineup!.bench).toEqual([...FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub), SAKA]);
-  });
-
-  describe("#4721: at most four in midfield, a striker in for the left back and only centre mids as subs", () => {
-    const fourInMidfield = (positions: PlayerPositions, inSquad: readonly number[]): SigningPlayers => ({
-      ...normal(positions, inSquad),
-      rules: openLimits({ midfield: { minimum: 0, maximum: 4 } }),
-    });
-    const strikerIn = positionsWith([[SAKA, ["ST"]]]);
-    const inAttack = ({ starters }: typeof ELEVEN) => starters.filter(({ area }) => area === "attack").map(({ playerCode }) => playerCode);
-    const bySigning = (positions: PlayerPositions) =>
-      withSigningsIn(ELEVEN, [{ signed: SAKA, dropped: leftBack.playerCode }], fourInMidfield(positions, squadAfter([leftBack.playerCode], [SAKA])));
-    const byTrade = (positions: PlayerPositions) =>
-      withTradeIn(ELEVEN, { arriving: [SAKA], departed: [leftBack.playerCode] }, fourInMidfield(positions, squadAfter([leftBack.playerCode], [SAKA])));
-
-    test.each([
-      ["S05.76", bySigning],
-      ["S05.78", byTrade],
-    ])("%s no sub can come on, so the man who came in does, up front, and she has eleven", (_, moved) => {
-      const lineup = moved(strikerIn)!;
-      expect(lineup.starters).toHaveLength(11);
-      expect(inAttack(lineup)).toContain(SAKA);
-      expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench);
-    });
-
-    test.each([
-      ["S05.76", bySigning],
-      ["S05.78", byTrade],
-    ])("%s a sub who can come on still comes on before the man who came in", (_, moved) => {
-      const lineup = moved(positionsWith([[SAKA, ["ST"]], [secondSub, ["ST"]]]))!;
-      expect(inAttack(lineup)).toContain(secondSub);
-      expect(lineup.bench).toEqual([...FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub), SAKA]);
-    });
   });
 
   test("S05.76 a bench man the saved lineup still names after he left the squad never comes in", () => {
