@@ -108,6 +108,11 @@ function vetoerAmong(league: Doc<"leagues">, managersInIt: readonly string[]): s
  *  under a vote. Pure. */
 export const mayBlock = (reviewer: Infer<typeof tradeReviewer>, email: string) => reviewer.kind === "veto" && (reviewer.by === email || isAdmin(email));
 
+/** Whether `email` can still vote on a trade `reviewer` reviews: under a vote, he is among its
+ *  `voters` and hasn't voted Against, so it waits on him in Needs you and on Home (S08.47). Pure. */
+export const mayVoteYet = (reviewer: Infer<typeof tradeReviewer>, voters: readonly string[], email: string) =>
+  reviewer.kind === "vote" && voters.includes(email) && !reviewer.against.includes(email);
+
 /** After the commissioner or co-commissioner changes, each trade in review under a veto goes to
  *  whoever holds the role now (#1472; Craig, 11 Nov 2026): he gets the review letter and may Block
  *  it, the one who left may not, and the 24 hours don't restart. With nobody left who may block

@@ -81,7 +81,8 @@ export const RUN_LEAGUE_TITLE = "Run the league";
 export const runLeagueJobsLabel = "What the league needs";
 export const runLeagueLoadingWords = "Loading what the league needs…";
 export const noLineupWords = "Teams with no line-up yet";
-export const tradesToVetoWords = "Trades waiting your veto";
+/** Trades you may block, or can still vote on (S08.47), named as Trades' To review group. */
+export const tradesToReviewWords = "Trades to review";
 export const joinRequestsFigure = ({ joinRequests, joinRequestsCut }: RunLeagueJobs) => `${joinRequests}${joinRequestsCut ? "+" : ""}`;
 export const teamNoManagerWords = "Team with no manager";
 export const teamsNoManagerWords = "Teams with no manager";
