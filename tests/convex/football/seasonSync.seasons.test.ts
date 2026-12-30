@@ -4,7 +4,9 @@ import { heldGameweeksSeason } from "../../../convex/gameweeks/seasonGameweeks";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { JULY } from "../../../convex/shared/time";
 import { held, NOTHING_CHANGED, syncRun, syncWith } from "../../support/convex/seasonSync.harness";
-import { matchesOf, notStarted, RECORDED_COUNT, recordedOpening } from "../../support/recorded/season.payloads";
+import { CLUB_CODE, matchesOf, notStarted, RECORDED_COUNT, recordedKickoffs, recordedOpening } from "../../support/recorded/season.payloads";
+import { actingAs, ANN, freshLeague } from "../../support/convex/leagues.harness";
+import { api } from "../../../convex/_generated/api";
 import { freshConvex, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 
 // #66: each season's gameweeks are their own rows, last season's kept beside the new one's, and an
@@ -13,6 +15,10 @@ import { freshConvex, silenceConsoleError, type TestConvex } from "../../support
 const THIS_SEASON_SYNC = Date.parse("2026-10-19T06:00:00Z");
 const SUMMER_SYNC = Date.UTC(2027, JULY, 10);
 const NEXT_SEASON_SYNC = Date.UTC(2027, JULY, 20);
+/** A whole Premier League season's matches. */
+const SEASON_MATCHES = 380;
+/** What next season's match ids are past this season's, so none is taken for another. */
+const NEXT_SEASON_CODES = 1_000_000;
 
 /** The recording as Sportmonks sends it next summer: the same gameweek numbers and matches, a year on. */
 function nextSeason() {
@@ -67,6 +73,37 @@ test("the season's schedule reads only the newest season's gameweeks once last s
 
   expect(newest).toBe(2027);
   expect((await gameweeks(t)).filter(({ season }) => season === newest)).toHaveLength(RECORDED_COUNT.rounds);
+});
+
+/** The whole recorded season as Sportmonks first sends next season's: every match a new one, a year on. */
+function nextWholeSeason() {
+  const payloads = recordedKickoffs();
+  payloads.league.currentseason = { id: payloads.league.currentseason!.id, name: "2027/2028" };
+  for (const match of matchesOf(payloads)) {
+    match.id += NEXT_SEASON_CODES;
+    match.starting_at = match.starting_at!.replace(/^\d{4}/, (year) => String(Number(year) + 1));
+    match.starting_at_timestamp = null;
+  }
+  return payloads;
+}
+
+test("the read that first sends a whole new season marks last season's whole season gone at once, and the Football page, table and club page still open (#4757)", async () => {
+  const { t, leagueId } = await freshLeague({ managers: [ANN], morning: THIS_SEASON_SYNC });
+  await syncWith(t, recordedKickoffs());
+  const lastSeason = (await held(t)).fixtures.map(({ code }) => code);
+  expect(lastSeason).toHaveLength(SEASON_MATCHES);
+
+  vi.setSystemTime(NEXT_SEASON_SYNC);
+  const outcome = await syncWith(t, nextWholeSeason());
+
+  expect(outcome).toMatchObject({ ok: true, fixtures: { received: SEASON_MATCHES, inserted: SEASON_MATCHES, marked: SEASON_MATCHES } });
+  const fixtures = (await held(t)).fixtures;
+  expect(fixtures.filter(({ code }) => lastSeason.includes(code)).map(({ droppedAt }) => droppedAt)).toEqual(Array(SEASON_MATCHES).fill(NEXT_SEASON_SYNC));
+  expect(fixtures.filter(({ droppedAt }) => droppedAt === undefined)).toHaveLength(SEASON_MATCHES);
+  const ann = await actingAs(t, ANN);
+  await expect(ann.query(api.football.competitionTable.rounds.firstKickoffs, {})).resolves.toBeTruthy();
+  await expect(ann.query(api.football.competitionTable.standings.ofSeason, {})).resolves.toBeTruthy();
+  await expect(ann.query(api.football.clubs.clubPage.ofClub, { leagueId, clubCode: CLUB_CODE.arsenal })).resolves.toBeTruthy();
 });
 
 test("an empty fixtures list in the summer is between seasons: the run is ok, and last season's fixtures stay unmarked", async () => {

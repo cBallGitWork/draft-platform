@@ -6,7 +6,7 @@ import { internalMutation, type ActionCtx, type MutationCtx } from "../../_gener
 import { clubRow, fixtureRecord, playerRecord, roundRecord, sportmonksLineupMan, type tableWrites } from "../../schema";
 import { inPremierLeague, PREMIER_LEAGUE } from "../../shared/competitions";
 import { footballTable, heldByCode, keyOf, unmarkedPage, upserted, upsertEach, waitsForSecondRead, type FootballTable, type Keyed, type Upserted } from "./heldRows";
-import { heldFixturesSeason } from "./fixtures";
+import { heldFixturesSeason, seasonOfMatches } from "./fixtures";
 import { inOneOf, leavingTestGameweeks, testGameweeksHeld } from "../../shared/testGameweeks";
 import { isLikelierToMiss } from "../../shared/playerAvailability";
 import { BATCH_SIZE, inBatches } from "../../shared/syncRuns";
@@ -218,7 +218,8 @@ export const addPast = internalMutation({
 
 /** One page of the competition's held rows in `table` not yet marked: each not in `sentKeys` is
  *  marked `droppedAt`. A page at a time, because a table's every unmarked row is read. Where
- *  `secondReadDecides` (the sync's), a man or a match with a kickoff waits a read (#4730). */
+ *  `secondReadDecides` (the sync's), a man or a match with a kickoff waits a read (#4730), a match
+ *  only if it is of `sentSeason`, the season of the matches sent (#4757). */
 export const markDropped = internalMutation({
   args: {
     table: footballTable,
@@ -226,10 +227,11 @@ export const markDropped = internalMutation({
     sentKeys: v.array(v.number()),
     droppedAt: v.number(),
     secondReadDecides: v.optional(v.boolean()),
+    sentSeason: v.optional(v.number()),
     paginationOpts: paginationOptsValidator,
   },
   returns: markedPage,
-  handler: async (ctx, { table, competition, sentKeys, droppedAt, secondReadDecides = false, paginationOpts }): Promise<MarkedPage> => {
+  handler: async (ctx, { table, competition, sentKeys, droppedAt, secondReadDecides = false, sentSeason, paginationOpts }): Promise<MarkedPage> => {
     const isSite = competition === PREMIER_LEAGUE;
     // Dropping a match can move its gameweek's first kickoff: as upsertFixtures (#150).
     const season = isSite && table === "fixtures" ? await heldFixturesSeason(ctx) : null;
@@ -239,7 +241,7 @@ export const markDropped = internalMutation({
     // A man this season's line-ups named, whom no squad sends, stays until it ends (S20.52).
     const inLineups = (held: Doc<FootballTable>) => "lineupSeason" in held && held.lineupSeason === seasonStartYear(droppedAt);
     const notSent = page.page.filter((held) => !sent.has(keyOf(held)) && !inLineups(held));
-    const missedOnce = secondReadDecides ? notSent.filter((held) => waitsForSecondRead(table, held)) : [];
+    const missedOnce = secondReadDecides ? notSent.filter((held) => waitsForSecondRead(table, held, sentSeason)) : [];
     await Promise.all(missedOnce.map((held) => ctx.db.patch(table, held._id, { unsentAt: droppedAt })));
     const unsent = notSent.filter((held) => !missedOnce.includes(held));
     const testPlayed = isSite && table === "fixtures" ? await testGameweeksHeld(ctx) : null;
@@ -266,12 +268,13 @@ export const markDropped = internalMutation({
 /** Every match of the competition the feed sent, written as `syncTable` writes: earliest first, so
  *  each round's first kickoff is in the first batch naming it (#1416). */
 export const syncFixtures = (ctx: ActionCtx, rows: Infer<typeof fixtureRecord>[], run: SyncOf) =>
-  syncTable(ctx, "fixtures", internal.football.matches.footballRows.upsertFixtures, inKickoffOrder(rows), run);
+  syncTable(ctx, "fixtures", internal.football.matches.footballRows.upsertFixtures, inKickoffOrder(rows), { ...run, sentSeason: seasonOfMatches(rows) ?? undefined });
 
-/** The competition a sync's rows are for, and when it ran. */
+/** The competition a sync's rows are for, when it ran, and for matches, the season they are for. */
 interface SyncOf {
   competition: number;
   ranAt: number;
+  sentSeason?: number;
 }
 
 /** Every row the feed sent for the competition, upserted in batches of `BATCH_SIZE`; then every
@@ -281,7 +284,7 @@ export async function syncTable<Row extends Keyed>(
   table: FootballTable,
   upsertBatch: FunctionReference<"mutation", "internal", { competition: number; rows: Row[] }, Upserted>,
   rows: Row[],
-  { competition, ranAt }: SyncOf,
+  { competition, ranAt, sentSeason }: SyncOf,
 ): Promise<TableWrites> {
   const writes: TableWrites = { ...NO_WRITES, received: rows.length };
   for (const sent of inBatches(rows)) {
@@ -295,7 +298,7 @@ export async function syncTable<Row extends Keyed>(
   for (let isDone = false; !isDone; ) {
     const page: MarkedPage = await ctx.runMutation(
       internal.football.matches.footballRows.markDropped,
-      { table, competition, sentKeys, droppedAt: ranAt, secondReadDecides: true, paginationOpts: { cursor, numItems: BATCH_SIZE } },
+      { table, competition, sentKeys, droppedAt: ranAt, secondReadDecides: true, sentSeason, paginationOpts: { cursor, numItems: BATCH_SIZE } },
     );
     writes.marked += page.marked;
     ({ cursor, isDone } = page);
