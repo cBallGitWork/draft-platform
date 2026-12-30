@@ -1,10 +1,11 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
 import type { LetterKind } from "../../../convex/mail/letterShape";
-import { adminByline, startingName } from "../../../convex/mail/letterWords";
+import { adminByline, caretakerName, startingName } from "../../../convex/mail/letterWords";
 import { HELD_FIRST_RULES, changeEveryRules } from "../../support/convex/leagueRules.harness";
 import { draftSteps, SHORT_PICK_SECONDS } from "../../support/convex/draft.harness";
-import { ADMIN, ANN, BOB, COMMISSIONER, CO_COMMISSIONER, TEAM_1, actingAs, freshLeague, teamName, type TestConvex } from "../../support/convex/leagues.harness";
+import { ADMIN, ANN, BOB, COMMISSIONER, CO_COMMISSIONER, DAN, TEAM_1, actingAs, addManager, freshLeague, managerGoes, teamName, type TestConvex } from "../../support/convex/leagues.harness";
 import { tradeLeague, ANNS_FIRST_DROP, SAKA } from "../../support/convex/trades.harness";
 
 // Who a letter is from (S16.13; Craig, 10 Dec 2026, on #2969): the team that acted, whoever runs
@@ -69,6 +70,45 @@ describe("S16.13: a letter about what a team did is from that team", () => {
     expect(await newestSender(trade.t, ANN)).toEqual({ by: "team", name: await teamName(trade.t, trade.bobsTeam), manager: startingName(BOB) });
     await trade.block(COMMISSIONER, offerId);
     expect(await newestSender(trade.t, ANN)).toEqual({ by: "person", name: startingName(COMMISSIONER), part: "commissioner" });
+  });
+});
+
+describe("S25.12: a team's letter names the manager who sent it, as he is called now, after the team changes hands (#4647)", () => {
+  /** The sender of the letter `letterId` in `email`'s Mail, as it lists it. */
+  const senderIn = async (t: TestConvex, email: string, letterId: Id<"letters">) =>
+    (await (await actingAs(t, email)).query(api.mail.mail.letters, {})).find((letter) => letter.letterId === letterId)!.sender;
+  const newestId = async (t: TestConvex, email: string) => (await (await actingAs(t, email)).query(api.mail.mail.letters, {}))[0].letterId;
+
+  test("Ann's offer and her leaving still show Ann's new name once Dan takes her team over; Dan's own letter shows Dan", async () => {
+    const trade = await tradeLeague();
+    const { t, leagueId, annsTeam } = trade;
+    await trade.offer(ANN, trade.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
+    const offerLetter = await newestId(t, BOB);
+    await (await actingAs(t, ANN)).mutation(api.signIn.displayName.change, { name: "Gaffer" });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId });
+    const leavingLetter = await newestId(t, BOB);
+    expect(leavingLetter).not.toEqual(offerLetter);
+    await addManager(t, leagueId, DAN, annsTeam);
+    await (await actingAs(t, DAN)).mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "Rovers XI" });
+    const gaffer = { by: "team", name: "Rovers XI", manager: "Gaffer" };
+    expect(await senderIn(t, BOB, offerLetter)).toEqual(gaffer);
+    expect(await senderIn(t, BOB, leavingLetter)).toEqual(gaffer);
+    expect(await newestSender(t, BOB)).toEqual({ by: "team", name: "Rovers XI", manager: startingName(DAN) });
+  });
+
+  test("S25.11: once the manager who sent it deletes his account, it names him as the caretaker", async () => {
+    const trade = await tradeLeague();
+    await trade.offer(ANN, trade.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
+    const offerLetter = await newestId(trade.t, BOB);
+    await managerGoes(trade.t, "deletes his account", trade.leagueId, trade.annsTeam, ANN);
+    await trade.t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await senderIn(trade.t, BOB, offerLetter)).toMatchObject({ by: "team", manager: caretakerName });
+  });
+
+  test("a letter filed before the sender was stored shows the team's manager now", async () => {
+    const { t, teams } = await freshLeague({ managers: [ANN, BOB] });
+    await t.run((ctx) => ctx.db.insert("letters", { to: BOB, at: Date.now() + 1, kind: "league", subject: "S", body: "B", sender: { team: teams[0] } }));
+    expect(await newestSender(t, BOB)).toEqual({ by: "team", name: TEAM_1, manager: startingName(ANN) });
   });
 });
 

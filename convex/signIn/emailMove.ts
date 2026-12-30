@@ -31,7 +31,7 @@ export const EMAIL_PLACES = {
   commissionerAsks: ["email", "vote.for", "vote.against", "vote.asked"],
   // The league's history and Mail.
   leagueEvents: ["by", "event.email", "event.replaced", "event.invitedBy"],
-  letters: ["to", "from", "people", "sender.runner", "daily.news.email"],
+  letters: ["to", "from", "people", "sender.runner", "sender.manager", "daily.news.email"],
   feedback: ["from"],
   // Who did what: trades, waivers, overrides, abandoned matches and deleted leagues.
   tradeOffers: ["by", "review.acceptedBy", "review.reviewer.by", "review.reviewer.against", "review.reviewer.asked"],

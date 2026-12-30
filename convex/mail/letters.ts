@@ -319,9 +319,9 @@ async function eventSender(ctx: QueryCtx, league: Doc<"leagues">, by: string, ev
   if (event.kind === "matchAbandoned" && event.called !== undefined) return undefined;
   if (kind === "league" && "teamId" in event && event.teamId !== null) {
     // Only the manager himself files his leaving, and by then the team has no manager to match.
-    if (event.kind === "managerLeft") return { team: event.teamId };
+    if (event.kind === "managerLeft") return { team: event.teamId, manager: by };
     const team = await ctx.db.get("teams", event.teamId);
-    if (team?.managerEmail === by) return { team: event.teamId };
+    if (team?.managerEmail === by) return { team: event.teamId, manager: by };
   }
   return kind === "commissioner" || kind === "assigned" || kind === "league" ? runnerSender(league, by) : undefined;
 }

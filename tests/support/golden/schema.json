@@ -9179,6 +9179,12 @@
                         "tableName": "teams"
                       },
                       "optional": false
+                    },
+                    "manager": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": true
                     }
                   }
                 },
