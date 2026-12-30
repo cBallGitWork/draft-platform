@@ -380,10 +380,8 @@ export const leagueVoteWords = "League can stop trades";
 /** Trades' Offers group of accepted trades under review, and League settings' widget of them. */
 export const inReviewWords = "In review";
 
-/** A player who has left the Premier League: on a squad (Squads, My team's Squad tab), and on his
- *  card and a shortlist. */
+/** A player who has left the Premier League, one line on every screen and letter (S12.70). */
 export { leftLeagueWords } from "../../convex/mail/waiverLetterWords";
-export const noLongerInLeagueWords = "No longer in the Premier League.";
 
 /** Each squad limit the league's rules set that a squad breaks: they warn, never block (spec/15),
  *  on Squads and the trades alike. */

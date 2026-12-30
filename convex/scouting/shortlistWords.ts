@@ -7,7 +7,7 @@ import { afterDropWords, letGoBody, type DropWent } from "../mail/waiverLetterWo
 // its refusals.
 
 export const shortlistRefusals = {
-  playerGone: (name: string) => `${name} has left the Premier League, so he can't be shortlisted.`,
+  playerGone: (name: string) => `${name} left the Premier League, so he can't be shortlisted.`,
   /** With `most`, SHORTLIST_MOST (shortlist.ts), passed in so this file needn't import it back. */
   full: (most: number) => `A shortlist holds at most ${most} players. Take one off first.`,
 };

@@ -96,7 +96,7 @@ describe("a run", () => {
     expect(await w.squadCodes(w.bobsTeam)).not.toContain(SAKA);
     const gone = claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "playerGone" });
     expect(await w.lettersTo(BOB)).toContainEqual(gone);
-    expect(gone.body).toContain("He has left the Premier League, so he couldn't join your squad."); // one-home-ok: pins the exact words a manager reads
+    expect(gone.body).toContain("He left the Premier League, so he couldn't join your squad."); // one-home-ok: pins the exact words a manager reads
   });
 });
 
@@ -206,7 +206,7 @@ describe("the letters", () => {
 
     expect(await w.lettersTo(BOB)).toContainEqual({
       subject: `${TEAM_1} signed ${nameOf(SAKA)} with a bid`, // one-home-ok: pins the exact words a manager reads
-      body: `${displayNameOf(ANN)} signed ${nameOf(SAKA)} for ${TEAM_1} with a bid and dropped ${nameOf(ANNS_FIRST_DROP)}. He has left the Premier League.`, // one-home-ok: pins the exact words a manager reads
+      body: `${displayNameOf(ANN)} signed ${nameOf(SAKA)} for ${TEAM_1} with a bid and dropped ${nameOf(ANNS_FIRST_DROP)}. Left the Premier League.`, // one-home-ok: pins the exact words a manager reads
     });
   });
 });
