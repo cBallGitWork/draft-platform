@@ -273,3 +273,27 @@ describe("a commissioner's override (#32)", () => {
     expect(scored.starters[2].points).toBe(6 - 2);
   });
 });
+
+describe("a starter no one could replace: the slot scores nothing (spec/05 Auto-subs, S07.17)", () => {
+  // His minutes set to 0 by hand, a booking still on his record, and an empty bench (#4722).
+  const booked: PlayerMatch = { record: { minutes_played: 0, yellow_cards: 1 }, final: true };
+  const withoutHim = 2 + 10;
+
+  test("S07.17: a booking on his record adds nothing, the team's total as without him", () => {
+    const scored = team({ lineup: { ...LINEUP, bench: [] }, matches: withMatches(GELHARDT, [booked]), unfilled: [GELHARDT] });
+
+    expect(scored.total).toBe(withoutHim);
+  });
+
+  test("S14.2: a commissioner's override of his points still counts", () => {
+    const scored = team({ lineup: { ...LINEUP, bench: [] }, matches: withMatches(GELHARDT, [{ ...booked, override: 3 }]), unfilled: [GELHARDT] });
+
+    expect(scored.total).toBe(withoutHim + 3);
+  });
+
+  test("S14.2: in a double gameweek only the overridden match counts, not the other's booking", () => {
+    const scored = team({ lineup: { ...LINEUP, bench: [] }, matches: withMatches(GELHARDT, [booked, { ...booked, override: 3 }]), unfilled: [GELHARDT] });
+
+    expect(scored.total).toBe(withoutHim + 3);
+  });
+});

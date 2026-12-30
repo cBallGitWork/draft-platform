@@ -178,6 +178,7 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
       role: subs.lineup.starters.find((starter) => starter.playerCode === on)?.role,
     })),
     positionless: subs.positionless,
+    unfilled: subs.unfilled,
     benchCells: new Map(lineup.bench.map((code) => [code, benchCell(positions.get(code)!)])),
     team: scoring,
     ...(mode.classic && { lines }),
@@ -276,8 +277,7 @@ function forPoints(match: HeldMatch, code: PlayerCode): PlayerMatch {
   return { record: stats, final: isMatchFinal(match), override: match.overrides.get(code), ...(match.abandoned && { neverPlayed: true }) };
 }
 
-/** The minutes counted for a man the sheets say played whose minutes no feed has sent yet: any
- *  above none tells auto-subs he played. */
+/** The minutes for a man the sheets say played whose minutes no feed has sent: any says he played. */
 const PLAYED_MINUTES_UNKNOWN = 1;
 
 /** His match for auto-subs: whether it is over, and his minutes. The sheets saying he came on count before
