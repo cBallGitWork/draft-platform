@@ -6,7 +6,7 @@ import type { SlotPoints } from "../scoring/teamPoints";
 import { shirtNumber } from "../squads/squadNumbers";
 import { placeOf as squadPlaceOf } from "../squads/squadPlace";
 import { isPlaying } from "../football/matches/matchScores";
-import { isFinished, overrideOf, type HeldMatch } from "../gameweekScorer/heldMatches";
+import { isFinished, isPostponed, overrideOf, type HeldMatch } from "../gameweekScorer/heldMatches";
 import { scoredByMatch, type TeamInGameweek } from "../gameweekScorer/teamGameweek";
 import { instructionLinesOf, namedCategoriesOf, roleLineOf } from "../scoring/breakdownShape";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
@@ -54,8 +54,11 @@ export async function shirtOf(
 
 /** On while any of his matches is; over once all are (at full time, though his points stay
  *  provisional until the match locks), naming the last to kick off; otherwise yet to play, at
- *  the next kickoff. */
-export async function statusOf(matches: readonly HeldMatch[], score: (fixtureCode: number) => Promise<Doc<"matchScores"> | null>): Promise<SlotStatus> {
+ *  the next kickoff. A postponed match with no new date is left out first, as the scorer counts
+ *  it never played (spec/05 `S05.4`, `S05.54`; #4648): undated ones sort last, so the finished
+ *  case would otherwise name it. */
+export async function statusOf(held: readonly HeldMatch[], score: (fixtureCode: number) => Promise<Doc<"matchScores"> | null>): Promise<SlotStatus> {
+  const matches = held.filter((match) => !isPostponed(match));
   if (matches.length === 0) return { kind: "noMatch" };
   const states = await Promise.all(matches.map(async (match) => ({ match, score: await score(match.fixture.code) })));
   for (const { match, score } of states) {
