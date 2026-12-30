@@ -48,6 +48,9 @@ letters, newest first. It reports; it never advises.
   ([S05.92](05-tactics.md)), a letter to that team's manager, and only him, names the sub (Craig,
   29 Dec 2026: "Yes file all", to "Commissioner takes one of your starters: a sub comes in, but
   nobody tells you who. I'd name him in a letter to you, and only you."). `S16.22`
+- When nobody on the bench can come in for that starter and his slot is left empty, the letter tells
+  the team's manager so, and only him (Craig, 30 Dec 2026: "Yes", to "Should a manager also get a
+  letter when no sub fits and his slot is left empty?"). `S16.23`
 - A letter ends with one link to where you act on it, such as a trade offer's to Trades (Craig,
   9 Nov 2026). `S16.2`
 - Needs you: the letters waiting on you are a lineup to set, a trade offer to you and, for the

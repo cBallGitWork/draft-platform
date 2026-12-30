@@ -579,9 +579,10 @@ From Craig, 1 Nov 2026.
   24 Dec 2026, on #3784: "just get a sub to take his spot"). `S05.79`
 - A starter the commissioner releases, or moves to another team, is handled as a drop: the first
   sub comes in at once, picked as auto-subs pick but a fit man before an injured one (`S05.95`); if
-  no sub fits, the slot stays empty. The team's manager is told who came in (`S16.22`). A man on the
-  bench leaving changes nothing in the eleven, and a gameweek already begun keeps the eleven it
-  locked. The same in a classic league, by its own rule for a valid eleven (Craig, 29 Dec 2026, on
+  no sub fits, the slot stays empty. The team's manager is told who came in (`S16.22`), or that
+  nobody did (`S16.23`). A man on the bench leaving changes nothing in the eleven, and a gameweek
+  already begun keeps the eleven it locked. The same in a classic league, by its own rule for a
+  valid eleven (Craig, 29 Dec 2026, on
   #4294: "Yes" to "The commissioner releases one of your starters. Does your first sub come in, as
   he does after a trade?"). `S05.92`
 - When a starter leaves a team and a sub comes in for him, an injured sub, one with the red cross
