@@ -29,7 +29,7 @@ it.each([
   ["his own man", SAKA],
 ])("S08.1: before the league's draft is over, %s says free agency waits for it, with no Sign, Bid or Drop", async (_, player) => {
   openCard(player, withAction(player.code, { kind: "notDrafted" }));
-  expect((await screen.findByText(notDraftedWords)).textContent).toBe("Free agency and waivers open once the league's draft is over."); // one-home-ok: pins the whole line a manager reads
+  expect((await screen.findByText(notDraftedWords)).textContent).toBe("Signings, bids and drops open once the draft is over."); // one-home-ok: pins the whole line a manager reads
   for (const name of [pickUpWords, claimWords, dropWords]) expect(screen.queryByRole("button", { name })).toBeNull();
   expect(screen.queryByText(signLockedWords)).toBeNull();
   expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
