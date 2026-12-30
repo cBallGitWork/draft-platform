@@ -41,7 +41,7 @@ export function commissionerEmail(url: string, leagueName: string, sentAt: numbe
   return {
     subject: datedSubject(`You're running ${leagueName} on ${PRODUCT_NAME}`, sentAt),
     text: [
-      `You're running ${leagueName} on ${PRODUCT_NAME}: you've been made its commissioner.`,
+      `You're running ${leagueName} on ${PRODUCT_NAME}. You're its commissioner.`,
       "Here is your link to sign in:",
       "",
       url,
