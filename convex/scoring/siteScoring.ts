@@ -33,8 +33,8 @@ import { UnsoundScoring } from "./values";
 // before its first kickoff whatever a league's deadline (siteVersions.ts's `siteDeadline`, #902;
 // once passed, from the kickoff recorded: gameweekStarts.ts, #414), so a version never reaches a
 // gameweek already locked, nor a re-score of a played one; before any, the first set
-// (firstScoring.ts). Scoring a league's match reads `siteScoringInGameweek` (siteVersions.ts), never
-// the league's rules. Versions take effect in the order they are announced, so a newer one never
+// (firstScoring.ts). Scoring a league's match reads `leagueScoringByGameweek` (siteVersions.ts),
+// dated by the league's own season, never the league's rules. Versions take effect in the order they are announced, so a newer one never
 // lands before an older one it was made from. A fix is carried into the draft patch, and a patch
 // announced and not yet in effect can be withdrawn, back to a draft (Craig, 6 Nov 2026, on #368).
 

@@ -137,3 +137,27 @@ test("S07.2: a finished league's Home opens no matchday on next season's matches
   await nextSeasonLoads(league);
   expect((await clockAt(NEXT_KICKOFF)).matches).toEqual([]);
 });
+
+/** The league's Player of the Season counted over gameweek 6, each winner and his points, the
+ *  awards cleared after so it can be counted again. */
+const playerOfTheSeason = async ({ t, leagueId }: ScoresLeague) => {
+  await t.mutation(internal.table.playerOfTheSeason.tallySeason, { leagueId, season: TESTS_SEASON, gameweeks: [GAMEWEEK], tallies: [] });
+  return t.run(async (ctx) => {
+    const awards = await ctx.db.query("awards").collect();
+    for (const award of awards) await ctx.db.delete("awards", award._id);
+    return awards.flatMap((award) => ("playerCode" in award ? [{ playerCode: award.playerCode, points: award.points }] : []));
+  });
+};
+
+test("S09.5, S14.1: a finished league's Player of the Season counts its gameweeks under the version in force at its own deadlines, never a patch made for next season's (#4615)", async () => {
+  const league = await storedLeague();
+  await nextSeasonLoads(league);
+  const before = await playerOfTheSeason(league);
+  expect(before.length).toBeGreaterThan(0);
+
+  // Next season's patch scores nothing, in force before its gameweek 6.
+  const nothing = { ...structuredClone(EXAMPLE_SET), rules: [] } as StoredScoringSet;
+  await league.t.run((ctx) => holdSiteScoring(ctx, { scoring: nothing, kind: "patch", season: TESTS_SEASON + 1, at: NEXT_KICKOFF - 7 * DAY_MS }));
+
+  expect(await playerOfTheSeason(league)).toEqual(before);
+});
