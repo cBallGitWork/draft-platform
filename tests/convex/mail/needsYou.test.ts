@@ -64,7 +64,7 @@ describe("each letter ends with one link (S16.2)", () => {
     await w.claim(ANN, 9100);
     await w.runWaivers();
 
-    expect((await letterAbout(ANN, /won the bid for Player 9100$/)).link).toEqual({ to: "transactions" });
+    expect((await letterAbout(ANN, /signed Player 9100 with a bid$/)).link).toEqual({ to: "transactions" });
   });
 });
 
@@ -82,7 +82,7 @@ describe("Needs you and Unread (S16.3)", () => {
     expect(needs).toContain(PICK_COLOURS);
     expect(needs).toContain((await letterAbout(BOB, /^Trade offer: /)).subject);
     expect(needs).toContain((await deadlineLetterOf(BOB)).subject);
-    expect(await unreadOf(BOB)).toContain((await letterAbout(BOB, /won the bid for Player 9100$/)).subject);
+    expect(await unreadOf(BOB)).toContain((await letterAbout(BOB, /signed Player 9100 with a bid$/)).subject);
   });
 
   test("BG-208 S16.3: the offer letter leaves Needs you once it is answered, and stays in All (#1030)", async () => {
