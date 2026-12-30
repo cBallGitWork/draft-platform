@@ -5,7 +5,7 @@ import { playsIn } from "../football/matches/fixtures";
 import { autoSubs, gameweekPlay, type AutoSubs, type GameweekPlay } from "../lineup/autoSubs";
 import { lineupModeOf, namedCodes, slotsSetIn } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
-import { ALL_CELLS, playsCell, type Cell } from "../lineup/pitch";
+import { ALL_CELLS, areasOf, playsCell, type Cell } from "../lineup/pitch";
 import { keptOrSwitched, type Instruction } from "../lineup/instructions";
 import { backLineOf, presetNameOf } from "../lineup/presets";
 import { instructionsOf } from "../rules/firstRules";
@@ -292,9 +292,10 @@ function forPlay(match: HeldMatch, code: PlayerCode) {
   };
 }
 
-/** Where a bench player's greyed points are priced while he hasn't come on: the first cell he plays,
- *  back to front, or the first cell of all for a man with no position yet. The table reads only
+/** Where a bench player's greyed points are priced while he hasn't come on: the first cell he plays
+ *  of his first area (`areasOf`: a forward's is up front), or the first cell of all for a man with no position yet. The table reads only
  *  totals, which those points never reach; the matchup and the Squad tab show them. */
 function benchCell(positions: readonly Position[]): Cell {
-  return ALL_CELLS.find((cell) => playsCell(positions, cell)) ?? ALL_CELLS[0];
+  const [area] = areasOf(positions);
+  return ALL_CELLS.find((cell) => cell.area === area && playsCell(positions, cell)) ?? ALL_CELLS[0];
 }

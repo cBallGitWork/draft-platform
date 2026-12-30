@@ -4,7 +4,7 @@
 // rate alike; starsRefresh.ts stores what they give. Stars are a hint: they pick the role a player
 // starts on when he is dropped into a slot (spec/05), and never price a match.
 
-import { areasOf, cellsOf, LANES, type Area, type Cell } from "../lineup/pitch";
+import { areasOf, cellsOf, LANES, onlyFillsIn, playsCell, type Area, type Cell } from "../lineup/pitch";
 import { everyRoleOf, takesRole } from "../lineup/roles";
 import type { Position } from "../positions/positionTables";
 import { scoreMatch } from "../scoring/scoring";
@@ -48,7 +48,9 @@ interface RatedRole {
 export function ratedRoles(positions: readonly Position[]): RatedRole[] {
   const rated: RatedRole[] = [];
   for (const area of areasOf(positions)) {
-    for (const cell of cellsOf(area, LANES)) {
+    // A forward is rated behind the striker, where he may fill in, never on the wing (S06.18).
+    const his = cellsOf(area, LANES).filter((cell) => !onlyFillsIn(positions, area) || playsCell(positions, cell));
+    for (const cell of his) {
       for (const { key } of everyRoleOf(cell)) {
         if (takesRole(positions, key) && !rated.some((each) => each.area === area && each.role === key)) rated.push({ area, role: key, cell });
       }

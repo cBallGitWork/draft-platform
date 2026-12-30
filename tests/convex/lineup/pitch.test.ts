@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   ALL_CELLS,
   AREAS,
+  areasOf,
   backOf,
   byPitchOrder,
   cellKey,
@@ -16,14 +17,15 @@ import {
   slotLabelOf,
   type Area,
   type Cell,
+  WIDE_LANES,
 } from "../../../convex/lineup/pitch";
 import type { Placement } from "../../../convex/lineup/lineup";
 import { POSITIONS, type Position } from "../../../convex/positions/positionTables";
 
-type WholeAreaPosition = Exclude<Position, "WB" | "W" | "WM">;
+type WholeAreaPosition = Exclude<Position, "WB" | "W" | "WM" | "ST">;
 
-/** spec/06, The labels: the areas each position plays, every lane of them. The wing back, who
- *  plays only some lanes of two areas, has his own test below. */
+/** spec/06, The labels: the areas each position plays, every lane of them. The wing back, the
+ *  wingers and the forward, who play only some lanes of an area, have their own tests below. */
 const SPEC_AREAS: Record<WholeAreaPosition, Area[]> = {
   GK: ["goalkeeper"],
   CB: ["defence"],
@@ -34,7 +36,6 @@ const SPEC_AREAS: Record<WholeAreaPosition, Area[]> = {
   // Up front as false 9 only (`S06.6`; roles.ts's takesRole): "any AM" (Craig, 9 Nov 2026, on #1196).
   CAM: ["attackingMidfield", "attack"],
   SS: ["attackingMidfield", "attack"],
-  ST: ["attack"],
 };
 
 /** Every cell of the grid a position plays, as "area lane". */
@@ -44,7 +45,7 @@ function cellsPlayedBy(position: Position): string[] {
   );
 }
 
-const WHOLE_AREA_POSITIONS = POSITIONS.filter((position): position is WholeAreaPosition => position !== "WB" && position !== "W" && position !== "WM");
+const WHOLE_AREA_POSITIONS = POSITIONS.filter((position): position is WholeAreaPosition => position !== "WB" && position !== "W" && position !== "WM" && position !== "ST");
 
 test.each(WHOLE_AREA_POSITIONS)("%s plays every cell of its areas and no other", (position) => {
   const expected = SPEC_AREAS[position].flatMap((area) => LANES.map((lane) => `${area} ${lane}`));
@@ -69,6 +70,16 @@ test("a wing back plays defence and the wide lanes of the two midfield rows, and
     "midfield left",
     "midfield right",
   ]);
+});
+
+test("S06.6 S06.18: a forward plays attack and the middle behind the striker, never the wide slots there, and no other", () => {
+  expect(cellsPlayedBy("ST")).toEqual(["attackingMidfield leftCentre", "attackingMidfield centre", "attackingMidfield rightCentre", ...LANES.map((lane) => `attack ${lane}`)]);
+  for (const lane of WIDE_LANES) expect(playsCell(["ST"], { area: "attackingMidfield", lane })).toBe(false);
+});
+
+test("S06.18: a forward's first area is still attack, and one who is also an attacking midfielder plays both as his own", () => {
+  expect(areasOf(["ST"])).toEqual(["attack", "attackingMidfield"]);
+  expect(areasOf(["CAM", "ST"])).toEqual(["attackingMidfield", "attack"]);
 });
 
 // A slot's position (spec/14, How a rule scores): from its area and lane, left and right alike.
