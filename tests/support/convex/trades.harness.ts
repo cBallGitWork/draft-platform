@@ -39,8 +39,9 @@ export function pickTradeSteps(current: () => { t: TestConvex; leagueId: Id<"lea
   };
 }
 
-export async function tradeLeague() {
-  const w = await waiverLeague();
+/** waiverLeague's, Bob holding Saka and Palmer and Cat Rice; a classic league (spec/22) with `classic`. */
+export async function tradeLeague({ classic = false } = {}) {
+  const w = await waiverLeague(false, classic);
   const { t, leagueId } = w;
   // waiverLeague holds the three players already, so only their places are written.
   await t.run(async (ctx) => {
