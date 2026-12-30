@@ -22,7 +22,7 @@ import { OpenReport } from "./scouts/OpenReport";
 import { ScoutsPanel, type TeamReport } from "./scouts/ScoutsPanel";
 import { ShortlistPanel } from "./shortlist/ShortlistPanel";
 import { StatRaceTab } from "./StatRaceTab";
-import { loadingWords, noneMatchWords, PLAYERS_TITLE, SCOUTING_TABS, SCOUTING_TITLE, scoutingTabsLabel, scoutingTabWords, type ScoutingTab } from "./words";
+import { emptyListWords, loadingWords, noneMatchWords, PLAYERS_TITLE, SCOUTING_TABS, SCOUTING_TITLE, scoutingTabsLabel, scoutingTabWords, type ScoutingTab } from "./words";
 
 /** The list opens on free agents (the approved picture's README: "The list opens on free agents"), or
  *  on released players when there are none, as after a draft that puts the undrafted up for bids. */
@@ -62,6 +62,14 @@ function liveSelected(selected: ListedPlayer | null, list: PlayersList | undefin
   const listed = list?.players.find(({ code }) => code === selected.code);
   if (listed !== undefined) return listed;
   return list?.kept === null ? null : selected;
+}
+
+/** What an empty list says: why Released or Free agents is empty while no position, club or name
+ *  is set (a name of only spaces finds everyone, as `namedPlayers` trims it), else that none match. */
+function emptyWords({ availability, position, clubCode }: PlayersFilters, name: string): string {
+  const unfiltered = position === null && clubCode === null && name.trim() === "";
+  const why: Partial<Record<PlayersFilters["availability"], string>> = emptyListWords;
+  return (unfiltered ? why[availability] : undefined) ?? noneMatchWords;
 }
 
 /** Scouting (spec/19), for anyone in the league, under Players and Leaders tabs on its title
@@ -204,7 +212,7 @@ function PlayersTab({
         {players === undefined ? (
           <Loading className="px-3 py-2">{loadingWords}</Loading>
         ) : players.length === 0 ? (
-          <PanelNote>{noneMatchWords}</PanelNote>
+          <PanelNote>{emptyWords(filters, name)}</PanelNote>
         ) : (
           <div ref={listTop}>
             <PlayersTable

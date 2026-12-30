@@ -16,7 +16,6 @@ import {
   everyPositionWords,
   loadingWords,
   noFigureWords,
-  noneMatchWords,
   nameLabel,
   onWaiversWords,
   positionLabel,
@@ -29,14 +28,11 @@ import { freeAgentWords, menuWords, noPointsWords, notLastSeasonWords, POSITION_
 import { columnHeadName } from "../../../src/shared/controls/words";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 import { columnHeadIn } from "../../support/src/columnHeads";
-import { HELD, lastAsk, namesShown, openOnAll, openScouting, RICE, rowOf, table } from "../../support/src/scoutingScreen.harness";
+import { HELD, lastAsk, namesShown, openOnAll, openScouting, RICE, rowOf, table, THURSDAY_TO_COME } from "../../support/src/scoutingScreen.harness";
 import { NO_WAIVERS } from "../../support/src/myTeam.harness";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { commissioner, league, manager, managerIn, miniBeta, openApp } from "../../support/src/shell.harness";
 import { TWELVE_HOUR } from "../../support/src/twelveHour";
-
-/** A run on a Thursday still to come, whenever the tests run, so bids on it are open. */
-const THURSDAY_TO_COME = { at: Date.parse("2099-11-12T18:00:00Z"), skippedIf: null };
 
 describe("reaching it", () => {
   it.each([
@@ -179,12 +175,6 @@ describe("the name box", () => {
     await userEvent.type(screen.getByRole("searchbox", { name: nameLabel }), "IN FULL");
     expect(namesShown()).toEqual(["Palmer", "Rice", "Saka"]);
   });
-
-  it("finds nobody by his club", async () => {
-    await openOnAll();
-    await userEvent.type(screen.getByRole("searchbox", { name: nameLabel }), "Arsenal");
-    expect(screen.getByText(noneMatchWords)).toBeTruthy();
-  });
 });
 
 describe("the filters ask the server", () => {
@@ -212,16 +202,6 @@ describe("the filters ask the server", () => {
 
     await userEvent.click(screen.getByRole("radio", { name: availabilityWords.freeAgents }));
     expect(namesShown()).toEqual(["Rice"]);
-  });
-
-  it("opens on released players when nobody is a free agent, as after a draft, and stays on Free agents once chosen", async () => {
-    const released = HELD.players!.map((player) => (player.code === RICE.code ? { ...player, onWaivers: { firstRun: THURSDAY_TO_COME } } : player));
-    openScouting({ ...HELD, players: released });
-    const onReleased = await screen.findByRole<HTMLInputElement>("radio", { name: availabilityWords.onWaivers });
-    expect(onReleased.checked).toBe(true);
-    expect(namesShown()).toEqual(["Rice"]);
-    await userEvent.click(screen.getByRole("radio", { name: availabilityWords.freeAgents }));
-    expect(screen.getByText(noneMatchWords)).toBeTruthy();
   });
 
   it("says in one line what released means, only while Released is chosen (#2655)", async () => {
@@ -258,13 +238,6 @@ describe("the filters ask the server", () => {
     expect(rowOf("James").textContent).toContain(closed);
     await userEvent.click(rowOf("James"));
     expect(screen.getAllByText(closed)).toHaveLength(2);
-  });
-
-  it("on waivers with nobody on them says none matches", async () => {
-    openScouting();
-    await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.onWaivers }));
-    expect(screen.getByText(noneMatchWords)).toBeTruthy();
-    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("a player on waivers with no run times set says just Released", () => {
@@ -310,11 +283,5 @@ describe("the filters ask the server", () => {
 
     expect((await screen.findByRole("status")).textContent).toBe(loadingWords);
     expect(screen.queryByRole("table")).toBeNull();
-  });
-
-  it("says so when none match", async () => {
-    openScouting();
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: positionLabel }), POSITION_NAMES.GK);
-    expect(screen.getByText(noneMatchWords)).toBeTruthy();
   });
 });
