@@ -22,8 +22,8 @@ export interface PlayerMatch {
   /** A commissioner's override of his points in the match (spec/14, #32): his total there in
    *  place of the record's, its categories still shown as the record has them. */
   override?: number;
-  /** The match counts as never played (abandoned or awarded, spec/05 S05.6, S05.70): it never
-   *  counts, nor is his best match. */
+  /** The match counts as never played (abandoned, awarded, or postponed with no new date, spec/05
+   *  S05.4, S05.6, S05.70): it never counts, nor is his best match. */
   neverPlayed?: true;
 }
 
