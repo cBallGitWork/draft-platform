@@ -38,6 +38,7 @@ import { anyoneHeld } from "../squads/squadPlace";
 /** Why the draft's start is refused, in the words the commissioner is shown. */
 export const draftStartRefusals = {
   started: "The draft has already started.",
+  notDrafting: "This league isn't drafting: its squads were filled by hand.",
   tooFewTeams: `The draft needs at least ${DRAFT_FEWEST_TEAMS} teams in the league.`,
   noSquadSize: "The draft's rounds are the squad's most players, and this league's squads have no size limit.",
   notAhead: "The start has to be in the future.",
@@ -79,6 +80,7 @@ async function scheduleStart(ctx: MutationCtx, leagueId: Id<"leagues">, draft: D
  *  (draftClock.ts), unless it has started or can't: then the refusal, with nothing written. */
 export async function begin(ctx: MutationCtx, league: Doc<"leagues">, draft: Doc<"drafts"> | null): Promise<string | null> {
   if (draft?.started !== undefined) return draftStartRefusals.started;
+  if (draft?.notDrafting !== undefined) return draftStartRefusals.notDrafting;
   const can = await startable(ctx, league._id);
   if (can.refusal !== null) return can.refusal;
   if (await anyoneHeld(ctx, league._id)) return draftStartRefusals.squadsNotEmpty;
@@ -116,6 +118,7 @@ export const setStart = mutation({
     const { email, league } = await runnerOf(ctx, leagueId);
     const draft = await draftOf(ctx, leagueId);
     if (draft?.started !== undefined) refuse(draftStartRefusals.started);
+    if (draft?.notDrafting !== undefined) refuse(draftStartRefusals.notDrafting);
     if (startsAt !== null) {
       if (startsAt <= Date.now()) refuse(draftStartRefusals.notAhead);
       const can = await startable(ctx, leagueId);

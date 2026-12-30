@@ -58,6 +58,7 @@ import type * as draft_draftRules from "../draft/draftRules.js";
 import type * as draft_draftStart from "../draft/draftStart.js";
 import type * as draft_draftTimeouts from "../draft/draftTimeouts.js";
 import type * as draft_legalPlayers from "../draft/legalPlayers.js";
+import type * as draft_notDrafting from "../draft/notDrafting.js";
 import type * as draft_pickWindow from "../draft/pickWindow.js";
 import type * as draft_rankingFile from "../draft/rankingFile.js";
 import type * as draft_snakeOrder from "../draft/snakeOrder.js";
@@ -650,6 +651,7 @@ declare const fullApi: ApiFromModules<{
   "draft/draftStart": typeof draft_draftStart;
   "draft/draftTimeouts": typeof draft_draftTimeouts;
   "draft/legalPlayers": typeof draft_legalPlayers;
+  "draft/notDrafting": typeof draft_notDrafting;
   "draft/pickWindow": typeof draft_pickWindow;
   "draft/rankingFile": typeof draft_rankingFile;
   "draft/snakeOrder": typeof draft_snakeOrder;

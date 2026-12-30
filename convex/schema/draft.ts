@@ -41,6 +41,10 @@ export const draftTables = {
     startJob: v.optional(v.id("_scheduled_functions")),
     /** Present once it has started. */
     started: v.optional(startedDraft),
+    /** When the commissioner pressed "We're not drafting" in a league whose squads he filled by
+     *  hand (S04.54): from then the league plays as if its draft were over, and never starts one.
+     *  ../draft/notDrafting.ts writes it. */
+    notDrafting: v.optional(v.number()),
     /** Each pick that has changed hands in a trade before the draft started (#1096): `teamId`'s pick
      *  in `round`, which `ownerId` holds now and makes. A pick back with its own team has no entry.
      *  Absent until a pick is traded, which makes this row if the league has none yet.
