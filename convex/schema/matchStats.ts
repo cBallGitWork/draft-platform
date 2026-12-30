@@ -188,7 +188,9 @@ export const matchStatsTables = {
    *  every league and is laid over every read and every worked-out figure (stats/handSetStats.ts), so
    *  none replaces it, until he clears it. `feed` is the newest figure a read or full time's work-out
    *  gave, absent where it gave none, which clearing gives back and his screen shows beside his. `by`
-   *  is his email. Written only by admin/matchStatEdits.ts and the reads' write. */
+   *  is his email. `minute` is the match clock when he set it during play, absent where he set it
+   *  after full time or no clock was read: where a card's or an assist's line of his falls in the
+   *  commentary (matchup/vidiprinter.ts, #4633). Written only by admin/matchStatEdits.ts and the reads' write. */
   matchStatEdits: defineTable({
     fixtureCode: v.number(),
     playerCode: v.number(),
@@ -197,6 +199,7 @@ export const matchStatsTables = {
     feed: v.optional(v.number()),
     by: v.string(),
     at: v.number(),
+    minute: v.optional(v.number()),
   }).index("by_fixtureCode_and_playerCode_and_stat", ["fixtureCode", "playerCode", "stat"]),
   /** A goal the admin gave to another man on its scorer's side (`S07.18`), kept to its event: each read
    *  replaces the match's stored events whole, so his answer lives here. `from` is Sportmonks' scorer

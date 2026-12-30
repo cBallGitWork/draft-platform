@@ -22,17 +22,15 @@ import { FEED_TYPE, isKickOff, withFullTimePoints, withKickOffMen } from "../foo
 import type { InMatch } from "../gameweekScorer/teamGameweek";
 import type { Instruction } from "../lineup/instructions";
 import type { Cell } from "../lineup/pitch";
-import { pricedCell, scoreMatch, type TeamScoring } from "../scoring/scoring";
+import { pricedCell, type TeamScoring } from "../scoring/scoring";
 import { instructionLines, instructionStep } from "./instructionLines";
+import { eventMove, handSetCounts, handSetLines, pricedAt, statWords, tallyKey, totalOf, worth, type HandSetFigure } from "./handSetLines";
 import { inPricingOrder, roleStep, runningRecords } from "./runningRecord";
 import type { ScoringSet } from "../scoring/scoringSet";
-import { inTenths, type MatchStats } from "../scoring/values";
-import { categoryName, countedName } from "../scoring/categories";
-import { CATALOGUE_STATS } from "../scoring/statCatalogue";
+import { inTenths } from "../scoring/values";
 import { EVENT_STATS } from "../stats/matchRecords";
-import { RED_CARDS, SECOND_YELLOWS, YELLOW_CARDS } from "../scoring/statKeys";
+import { SECOND_YELLOWS } from "../scoring/statKeys";
 import { stepPoints } from "./thresholdSteps";
-import { signedWords } from "../shared/numberWords";
 import type { Line } from "../shared/lineNames";
 import type { PlayerCode } from "../football/clubs/players";
 import { HALF_MINUTES, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../shared/time";
@@ -51,6 +49,9 @@ export interface VidiprinterMatch {
   lines: readonly StoredLine[];
   /** Oldest first, as stored. */
   steps: readonly StoredStep[];
+  /** The admin's figures for the match's men (`S07.17`), laid over its goal, assist and card lines
+   *  (handSetLines.ts); none where left out. */
+  handSet?: readonly HandSetFigure[];
 }
 
 /** One man a line is priced for: his name, the cell and role he is priced at, whether a lineup
@@ -153,19 +154,21 @@ function placedOf(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, Vidi
   // Oldest first, so each goal or card is counted in turn, and each line sorts no earlier than the
   // one before it: the full-time line's minute is always 1, and an untimed line has none.
   const counted = new Map<string, number>();
+  const held = handSetCounts(match.handSet ?? []);
   // An untimed line sorts from when the lineups are out.
   let at = kickoff - LINEUPS_OUT_BEFORE_KICKOFF_MS;
   match.lines.toReversed().forEach((stored, index) => {
     at = Math.max(at, atMinute(kickoff, stored.minute ?? null, stored.addedMinute ?? null));
     const key = storedLineKey(match.fixtureCode, stored.sourceId);
     const instructed: PricedLine[] = [];
-    const line = { key, ...priced(stored, match.fixtureCode, players, set, counted, instructed) };
+    const line = { key, ...priced(stored, match.fixtureCode, players, set, { counted, held }, instructed) };
     const order = match.lines.length - index;
     // Each instruction it moved has its own line just above it: what it led to.
     for (const each of instructed) placed.push({ line: { ...each, key: `${key}${each.key}` }, at, kickoff, order: order - 0.5 });
     placed.push({ line, at, kickoff, order });
   });
-  const steps = thresholdLines(match, players, set);
+  // A figure the admin set above what the lines show has its own line, placed as a step's (#4633).
+  const steps = [...thresholdLines(match, players, set), ...handSetLines(match, players, set, counted)];
   // A step with no clock read sorts at its match's kickoff, never before the lineups.
   for (const { line, minute } of steps.filter(({ fullTime }) => !fullTime)) {
     placed.push({ line, at: minute === null ? kickoff : atMinute(kickoff, minute, null), kickoff, order: 0 });
@@ -178,14 +181,15 @@ function placedOf(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, Vidi
 
 /** A stored line with its worth: the kick-off line with the lineups' men in the match, in lineup
  *  order, the full-time line with the lineups' men's points in the match,
- *  a goal, an assist, a card or an own goal with the points it moves, its team instructions' moves
- *  apart, each put in `instructed` with a key to follow the line's. */
+ *  a goal, an assist, a card or an own goal with the points it moves, never past the admin's figure
+ *  (`held`, `eventMove`), its team instructions' moves apart, each put in `instructed` with a key to
+ *  follow the line's. */
 function priced(
   stored: StoredLine,
   fixtureCode: number,
   players: ReadonlyMap<PlayerCode, VidiprinterPlayer>,
   set: ScoringSet,
-  counted: Map<string, number>,
+  { counted, held }: { counted: Map<string, number>; held: ReadonlyMap<string, number> },
   instructed: PricedLine[],
 ): Omit<PricedLine, "key"> {
   if (stored.type === FEED_TYPE.matchEnds) {
@@ -210,35 +214,12 @@ function priced(
     // line shows unpriced until a read brings it, as his slot shows "—".
     if (player === undefined || stats === null) return [];
     const when = stored.minute == null ? "" : `${stored.minute}${stored.addedMinute ? `+${stored.addedMinute}` : ""}' `;
-    const moved = CARD_STATS.includes(stat) ? cardMove(stats, code, stat, stored.type === FEED_TYPE.secondYellow, counted) : { before: { ...stats, [stat]: nth - 1 }, after: { ...stats, [stat]: nth } };
+    const moved = eventMove(stats, code, stat, stored.type === FEED_TYPE.secondYellow, counted, held);
     instructed.push(...instructionLines(moved, { key: `:${stat}:${nth}`, when, fixtureCode, playerCode: code }, player, set));
     const points = inTenths(totalOf(moved.after, player, set) - totalOf(moved.before, player, set));
     return points === 0 ? [] : [{ playerCode: code, name: player.name, points }];
   });
   return { text: stored.text, points: worth(moves, codes.length), priced: { fixtureCode, about, moves } };
-}
-
-/** One man's count of one stat, as a match's lines and steps tally them. */
-const tallyKey = (playerCode: PlayerCode, stat: string) => `${playerCode}/${stat}`;
-
-/** The stats a card line moves, the sending-off for a second yellow among them. */
-const CARD_STATS: readonly string[] = [YELLOW_CARDS, RED_CARDS, SECOND_YELLOWS];
-
-/** A card line's man's record before and after it, his cards as the lines so far have shown them,
- *  never his whole match's: a second yellow's line then costs the red less the first yellow's
- *  line, −1 then −2 under the first set, −3 in all (spec/14 `S14.27`). */
-function cardMove(stats: MatchStats, code: PlayerCode, stat: string, sentOff: boolean, counted: ReadonlyMap<string, number>) {
-  const after = { ...stats, ...Object.fromEntries(CARD_STATS.map((card) => [card, counted.get(tallyKey(code, card)) ?? 0])) };
-  return { before: { ...after, [stat]: after[stat] - 1, ...(sentOff && { [SECOND_YELLOWS]: after[SECOND_YELLOWS] - 1 }) }, after };
-}
-
-/** Where the commentary prices him: his cell, or his line in a classic league. */
-const pricedAt = ({ cell, line }: VidiprinterPlayer): Cell | Line => line ?? cell;
-
-/** His match's total with this record, where he is priced and in his role, which classic's set
- *  scores none of (spec/22 `S22.8`). */
-function totalOf(stats: MatchStats, player: VidiprinterPlayer, set: ScoringSet): number {
-  return scoreMatch(stats, set, pricedAt(player), player.role).total ?? 0;
 }
 
 /** The lineups' men who played in the match, most points first. */
@@ -281,21 +262,6 @@ function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode
     // moved just above it, as a goal's or a card's are.
     return [...instructed, ...(points === 0 ? [] : [line])].map((each) => ({ line: each, minute: step.minute, fullTime: step.fullTime === true }));
   });
-}
-
-/** "+4" for a line naming one man; "Saka +4, Ødegaard +3" for one naming more. */
-function worth(moves: readonly { name: string; points: number }[], named: number): string | null {
-  if (moves.length === 0) return null;
-  if (named === 1) return signedWords(moves[0].points);
-  return moves.map((move) => `${move.name} ${signedWords(move.points)}`).join(", ");
-}
-
-/** `count` of a stat as a threshold line says it: its name, lower-cased, an own stat's from the set. */
-function statWords(stat: string, count: number, set: ScoringSet): string {
-  if (!CATALOGUE_STATS.has(stat) && !set.ownStats?.some((own) => own.stat === stat)) {
-    throw new Error(`no stat ${JSON.stringify(stat)} in the catalogue or the set's own stats`);
-  }
-  return countedName(categoryName(stat, set.ownStats), count).toLowerCase();
 }
 
 /** About when a minute of the match fell, as a line or the clock counts it: the second half's
