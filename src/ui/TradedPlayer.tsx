@@ -3,6 +3,7 @@ import { PlayerCardLink } from "../playerCard/PlayerCardLink";
 import { goneWords, nobodyWords } from "../shared/trade/words";
 import { ClubMark, ClubShort } from "./ClubName";
 import { PositionChip } from "./PositionChip";
+import { LeftChip } from "./StatusChip";
 
 // A player in a trade as Trades shows him: his position and club only, no points (the approved
 // picture's "1 pos club").
@@ -34,6 +35,7 @@ export function TradedPlayer({
         {withMark && <ClubMark code={player.club.code} />}
         <ClubShort club={player.club} />
       </span>
+      <LeftChip gone={player.gone} className="size-3 shrink-0" />
       {player.gone && <span className="text-event">{goneWords}</span>}
     </span>
   );

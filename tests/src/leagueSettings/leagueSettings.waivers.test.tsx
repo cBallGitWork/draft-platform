@@ -130,7 +130,7 @@ describe("the waiver settings (#1200)", () => {
   // Only a won bid moves a team to the back; signing a free agent never does (#4452).
   it("S08.18: says rolling sends the team that wins a bid to the back, not one that signs a player", () => {
     for (const words of [waiverOrderNote("rotating", null), waiverOrderHint]) {
-      expect(words).toContain("wins a bid");
+      expect(words).toMatch(/a successful bid sends a team to the back/i);
       expect(words).not.toContain("signs a player");
     }
   });

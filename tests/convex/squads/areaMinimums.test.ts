@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { areasShort, minimumAreas } from "../../../convex/squads/areaMinimums";
+import { areasShort, minimumAreas, minimumsFilled } from "../../../convex/squads/areaMinimums";
 import { areasOf } from "../../../convex/lineup/pitch";
 import { NO_AREA_MINIMUMS } from "../../support/convex/leagueRules.harness";
 import type { Position } from "../../../convex/positions/positionTables";
@@ -30,7 +30,7 @@ describe("a player no feed has placed (#911, spec/06 `S06.1`)", () => {
   });
 
   test("once he has positions, they count and the admin's area no longer does", () => {
-    expect(minimumAreas(["ST"], "defence")).toEqual(["attack"]);
+    expect(minimumAreas(["ST"], "defence")).toEqual(["attack", "attackingMidfield"]);
   });
 });
 
@@ -43,6 +43,18 @@ describe("the minimums", () => {
     // Taken first, the wing back would fill defence; the centre back, who can fill only defence,
     // moves him on to midfield.
     expect(areasShort([WING_BACK, CENTRE_BACK], { ...NO_AREA_MINIMUMS, defence: 1, midfield: 1 })).toEqual([]);
+  });
+
+  test("S06.18: a forward completes a squad short of an attacking midfielder, and fills one minimum, never two", () => {
+    const minimums = { ...NO_AREA_MINIMUMS, attackingMidfield: 1, attack: 1 };
+    expect(areasShort([areas("ST"), areas("ST")], minimums)).toEqual([]);
+    expect(areasShort([areas("ST")], minimums)).toEqual([{ area: "attackingMidfield", players: 0, minimum: 1 }]);
+  });
+
+  test("S06.18: a forward fills his own minimum up front while an attacking midfielder fills his, whoever is read first", () => {
+    const minimums = { ...NO_AREA_MINIMUMS, attackingMidfield: 1, attack: 1 };
+    expect(minimumsFilled([areas("ST"), areas("CAM")], minimums)).toEqual(["attack", "attackingMidfield"]);
+    expect(minimumsFilled([areas("CAM"), areas("ST")], minimums)).toEqual(["attackingMidfield", "attack"]);
   });
 
   test("one wing back can't fill both defence and midfield", () => {

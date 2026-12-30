@@ -4,6 +4,7 @@ import { ColumnHeads, DESK_ONLY_CELL } from "../ui/ColumnHeads";
 import { FormPoints } from "../ui/FormPoints";
 import { PointsFigure } from "../ui/PointsFigure";
 import { PositionChip } from "../ui/PositionChip";
+import { LeftChip } from "../ui/StatusChip";
 import { TickBox } from "../ui/TickBox";
 import { HeldChip } from "./HeldChip";
 import type { PlayerFigures, ScreenTeam } from "./seam";
@@ -89,6 +90,7 @@ export function SquadTable({
                 >
                   <PlayerCardLink leagueId={leagueId} playerCode={player.code} className={player.held === null ? undefined : "text-muted"}>{player.name}</PlayerCardLink>
                   <ClubTag club={player.club} className="inline-flex items-center text-soft" />
+                  <LeftChip gone={player.gone} className="size-3 shrink-0" />
                   {player.gone && <span className="text-event">{goneWords}</span>}
                   {player.held !== null && <HeldChip reviewer={player.held} />}
                 </span>

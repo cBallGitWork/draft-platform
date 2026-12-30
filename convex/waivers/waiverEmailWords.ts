@@ -6,11 +6,11 @@ import { datedSubject, siteUrl } from "../outbound/email";
 /** How one bid went: won, with the player dropped for him, if any, or lost and why. */
 export type BidResult = { playerName: string; dropName: string | null; why: ClaimFailure | null };
 
-/** "You won Saka and dropped Rice.", or "You missed out on Saka. Another team was ahead of you in
+/** "You signed Saka and dropped Rice.", or "You missed out on Saka. Another team was ahead of you in
  *  the bid order." */
 export function bidLine({ playerName, dropName, why }: BidResult): string {
   if (why !== null) return `You missed out on ${playerName}. ${claimFailedWhy({ dropName, why })}`;
-  return dropName === null ? `You won ${playerName}.` : `You won ${playerName} and dropped ${dropName}.`;
+  return dropName === null ? `You signed ${playerName}.` : `You signed ${playerName} and dropped ${dropName}.`;
 }
 
 /** A manager's bids at a run, a line each in the order they were tried. Its subject ends with

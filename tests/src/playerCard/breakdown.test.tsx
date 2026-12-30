@@ -9,7 +9,6 @@ import { CLASSIC_SET_NAME } from "../../../convex/scoring/scoredUnder";
 import type { PlayedMatch, PlayerCard } from "../../../src/playerCard/seam";
 import { breakdownLabel, RULED_GOALS_LABEL } from "../../../src/playerCard/words";
 import { scoredUnderWords } from "../../../src/shared/match/words";
-import { underSiteScoringWords } from "../../../src/shared/words";
 import { AT_ONE, AT_W, breakdownLines, category, openCard, perAction, type Category, type Why } from "../../support/src/playerCardScreen.harness";
 
 /** The card priced at one position, holding one match with these categories and version. */
@@ -79,10 +78,11 @@ describe("the version it was scored under", () => {
     expect(scoredUnderWords("26_27.3")).toBe("Scored under version 26_27.3");
   });
 
-  it("S14.45 says the site's scoring in plain words before the scoring's first change", async () => {
-    const last = (await linesOf(cardWith([category("goals_scored", "Goals scored", 5)], null))).at(-1);
-    expect(last).toBe(`Scored ${underSiteScoringWords}`);
-    expect(last).not.toMatch(/first scoring set/);
+  // "31 on the site's ranking" showed its working, and so did this line (Craig, 30 Dec 2026).
+  it("S14.45 names no version before the scoring's first change, when there is only one", async () => {
+    const lines = await linesOf(cardWith([category("goals_scored", "Goals scored", 5)], null));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^Goals scored/);
   });
 
   it("S22.13 in a classic league names classic's own set, never a site version", async () => {

@@ -9,15 +9,15 @@ import { LEAGUE_POSITION_NAMES, LINE_WORDS, noPositionWords } from "../shared/wo
 // role, with no label of its own (spec/05 The pitch).
 
 /** Each area's chip: its fill, and the ink that reads on it; `text` is the area's colour as words on
- *  a panel where it reads at 4.5:1 there (goalkeeper 11.2, midfield 7.9, attack 7.3:1), null where
- *  it wouldn't (defence 3.5, defensive midfield 2.9, attacking midfield 3.1:1). */
+ *  a panel where it reads at 4.5:1 there (goalkeeper 11.2, midfield 5.2, attacking midfield 7.6:1),
+ *  null where it wouldn't (defence 3.5, defensive midfield 2.7, attack 3.6:1). */
 type AreaColours = { fill: string; ink: string; text: string | null };
 const GOALKEEPER: AreaColours = { fill: "bg-area-goalkeeper", ink: "text-ground", text: "text-area-goalkeeper" };
 const DEFENCE: AreaColours = { fill: "bg-area-defence", ink: "text-fact", text: null };
 const DEFENSIVE_MIDFIELD: AreaColours = { fill: "bg-area-defensive-midfield", ink: "text-fact", text: null };
 const MIDFIELD: AreaColours = { fill: "bg-area-midfield", ink: "text-ground", text: "text-area-midfield" };
-const ATTACKING_MIDFIELD: AreaColours = { fill: "bg-area-attacking-midfield", ink: "text-fact", text: null };
-const ATTACK: AreaColours = { fill: "bg-area-attack", ink: "text-ground", text: "text-area-attack" };
+const ATTACKING_MIDFIELD: AreaColours = { fill: "bg-area-attacking-midfield", ink: "text-ground", text: "text-area-attacking-midfield" };
+const ATTACK: AreaColours = { fill: "bg-area-attack", ink: "text-fact", text: null };
 
 /** Each position's, and each classic line's (spec/22 S22.3; the approved classic Tactics picture): GK
  *  and CM are one of each, in one colour. */

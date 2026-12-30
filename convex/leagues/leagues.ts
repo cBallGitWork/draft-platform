@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalAction, internalMutation, mutation, type MutationCtx } from "../_generated/server";
+import { internalAction, internalMutation, internalQuery, mutation, type MutationCtx } from "../_generated/server";
 import type { LeagueEvent } from "../schema";
 import { admitEmail } from "../signIn/allowedEmails";
 import { nameOnJoining } from "../signIn/displayName";
@@ -24,6 +24,7 @@ import { firstToHaveJoined } from "./leagueRunners";
 import { FEWEST_TEAMS, LEAGUE_NAME_MAX, MOST_TEAMS } from "./leagueLimits";
 import { giveDefaultRules, refuseTooFewForGames } from "../rules/leagueRules";
 import { latestRules, rulesInForceNow } from "../rules/rulesHistory";
+import { commissionerEmail, runningPath } from "../signIn/signInEmail";
 import { askForLink, hasOpenedALink } from "../signIn/signInLinks";
 import { signInReply } from "../signIn/signInReplies";
 import { passReviews } from "../trades/tradeReviewers";
@@ -249,9 +250,23 @@ export const sendCommissionerLink = internalAction({
   args: { leagueId: v.id("leagues"), email: v.string() },
   returns: v.null(),
   handler: async (ctx, { leagueId, email }) => {
-    const reply = await askForLink(ctx, email);
+    // The link names the league, so its email says which one they're running (S13.24).
+    const reply = await askForLink(ctx, email, runningPath(leagueId));
     await ctx.runMutation(internal.leagues.leagues.recordCommissionerLink, { leagueId, email, reply });
     return null;
+  },
+});
+
+/** A newly named commissioner's email, carrying its sign-in link `url`, sent at `sentAt`
+ *  (signInEmail.ts): the league's name as it is when the email goes. */
+export const commissionerEmailWords = internalQuery({
+  args: { leagueId: v.string(), url: v.string(), sentAt: v.number() },
+  returns: v.object({ subject: v.string(), text: v.string() }),
+  handler: async (ctx, { leagueId, url, sentAt }) => {
+    const id = ctx.db.normalizeId("leagues", leagueId);
+    const league = id && (await ctx.db.get("leagues", id));
+    if (!league) throw new Error(`League ${leagueId} doesn't exist, so its commissioner's email can't name it`);
+    return commissionerEmail(url, league.name, sentAt);
   },
 });
 

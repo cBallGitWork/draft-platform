@@ -49,11 +49,14 @@ export const begunRefusal = (gameweek: number, so: string) => `Gameweek ${gamewe
 export const noKickoffRefusal = (gameweek: number, cantTell: string) =>
   `The app doesn't have a kickoff time for gameweek ${gameweek} yet, so it can't tell ${cantTell}. Try again once the season's matches have arrived.`;
 
+/** Whether the league's commissioner has unticked this gameweek, whichever season's it is. */
+export const isUnticked = (league: WithUnusedGameweeks, gameweek: number): boolean => (league.unusedGameweeks ?? []).includes(gameweek);
+
 /** Whether the league plays this gameweek of its season of `count`. Asking of a gameweek the
  *  season doesn't have is a bug in the caller, so it throws. */
 export function isGameweekUsed(league: WithUnusedGameweeks, gameweek: number, count: number): boolean {
   if (!isGameweek(gameweek, count)) throw new Error(noSuchGameweek(gameweek, count));
-  return !(league.unusedGameweeks ?? []).includes(gameweek);
+  return !isUnticked(league, gameweek);
 }
 
 /** The gameweeks the league plays of its season of `count`, in order. */

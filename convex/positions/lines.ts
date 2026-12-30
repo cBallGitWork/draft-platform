@@ -1,6 +1,6 @@
 // A player's line in a classic league (spec/22, Lines): one of five, on top of his positions,
-// which stay the same in every league (`S22.5`). He is hard-locked to it (`S22.4`): it starts as
-// the line he has most starts in, and a run of starts in another line warns his manager, then
+// which stay the same in every league (`S22.5`). He is hard-locked to it (`S22.4`): his first three
+// starts settle it (`S22.28`), and only a run of starts in another line warns his manager, then
 // moves him there (`S22.6`), as a run elsewhere does a position (positionChanges.ts). The admin's
 // line wins (`S22.7`). A new signing no start places takes his line from his label (`S22.24`).
 // Pure: the same starts always give the same line.
@@ -22,8 +22,11 @@ const LINES = {
 export const lineOfPosition = (position: Position): Line =>
   LINE_NAMES.find((line) => (LINES[line] as readonly Position[]).includes(position))!;
 
+/** How many starts settle his line, after which only a run elsewhere or the admin moves him (`S22.28`). */
+const SETTLING_STARTS = 3;
+
 export interface PlayerLine {
-  /** Null while no judged start places him and the admin has set none. */
+  /** Null while fewer than `SETTLING_STARTS` judged starts place him, no label gives one and the admin has set none. */
   line: Line | null;
   /** "label" is unconfirmed until the admin sets his line (`S22.24`). */
   source: "starts" | "label" | "admin" | null;
@@ -43,10 +46,10 @@ export type LineInputs = Pick<PositionInputs, "thresholds" | "judgedBefore"> & {
 
 /** His line. Only starts kicked off before `judgedBefore` count, so it changes only between
  *  gameweeks, from each league's own deadline (`S22.6`), and only his newest `START_WINDOW` of
- *  them. His line starts as the one he has most of them in, a tie going to the line he started
- *  in last (`S22.5`; "recent starts win"); then, oldest first, a run of `flagAfter` starts in a
- *  row in one other line flags him, and `removeAfter` moves him there. A start that places him
- *  nowhere neither adds to a run nor ends it. While none places him, his label gives the line
+ *  them. His first `SETTLING_STARTS` settle it, as the line most of them are in, a tie going to the
+ *  line he started in last (`S22.5`, `S22.28`); then, oldest first, a run of `flagAfter` starts in
+ *  a row in one other line flags him, and only `removeAfter` moves him there. A start that places
+ *  him nowhere neither adds to a run nor ends it. Until three place him, his label gives the line
  *  most of its positions sit in ("Midfielder" CM, "Forward" FWD), unconfirmed (`S22.24`). */
 export function lineOf({ starts, adminLine, labelPositions: fromLabel, thresholds, judgedBefore }: LineInputs): PlayerLine {
   if (adminLine !== null) return { line: adminLine, source: "admin", movedFrom: null, flagged: null };
@@ -58,12 +61,11 @@ export function lineOf({ starts, adminLine, labelPositions: fromLabel, threshold
       const position = startPosition(start);
       return position === null ? [] : [lineOfPosition(position)];
     });
-  const mostStarted = mostStartedLine(lines);
-  if (mostStarted === null) {
+  if (lines.length < SETTLING_STARTS) {
     const labelLine = mostStartedLine(fromLabel.map(lineOfPosition));
     return { line: labelLine, source: labelLine === null ? null : "label", movedFrom: null, flagged: null };
   }
-  let line = mostStarted;
+  let line = mostStartedLine(lines.slice(0, SETTLING_STARTS))!;
   let movedFrom: Line | null = null;
   let run = 0;
   let runLine: Line = line;

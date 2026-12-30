@@ -37,12 +37,14 @@ export function useSiteScoringDeployment(): void {
 
 export const as = (email: string) => actingAs(t, email);
 export const viewAs = async (email: string) => (await as(email)).query(api.scoring.siteScoring.view, { now: Date.now() });
-/** The site's latest version, as a screen that loaded it now would carry it to a change. */
-export const siteRevision = () => t.run(async (ctx) => (await ctx.db.query("siteScoring").withIndex("by_takesEffectAt").collect()).at(-1)?._id ?? null);
+/** The site's newest version, as a screen that loaded it now would carry it to a draft patch. */
+export const siteRevision = async () => (await viewAs(ADMIN)).revision;
+/** The version in force, as a screen that loaded it now would carry it to a fix. */
+export const inForceRevision = async () => (await viewAs(ADMIN)).inForceRevision;
 /** When the held draft was saved, as a screen that loaded it now would carry it. */
 export const draftSavedAt = () => t.run(async (ctx) => (await ctx.db.query("siteScoringDraft").unique())?.savedAt ?? null);
 export const fixAs = async (email: string, scoring: StoredScoringSet, revision?: Id<"siteScoring"> | null) =>
-  (await as(email)).mutation(api.scoring.siteScoring.fix, { scoring, revision: revision === undefined ? await siteRevision() : revision });
+  (await as(email)).mutation(api.scoring.siteScoring.fix, { scoring, revision: revision === undefined ? await inForceRevision() : revision });
 export const saveDraftAs = async (email: string, scoring: StoredScoringSet, savedAt?: number | null) =>
   (await as(email)).mutation(api.scoring.siteScoring.saveDraft, {
     scoring,

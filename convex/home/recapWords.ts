@@ -56,5 +56,5 @@ export function recapPrompt({ gameweek, results, teams, topPerformers, letdowns 
 
 /** To the whole league, once the recap is written: that it is up (spec/16). */
 export function recapUpLetter(gameweek: number): Words {
-  return { subject: `The gameweek ${gameweek} recap is up`, body: `Gameweek ${gameweek} is final, and its recap is on League home.` };
+  return { subject: `The gameweek ${gameweek} recap is up`, body: "It's on League home." };
 }

@@ -96,7 +96,7 @@ describe("a run", () => {
     expect(await w.squadCodes(w.bobsTeam)).not.toContain(SAKA);
     const gone = claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "playerGone" });
     expect(await w.lettersTo(BOB)).toContainEqual(gone);
-    expect(gone.body).toContain("He has left the Premier League, so he couldn't join your squad."); // one-home-ok: pins the exact words a manager reads
+    expect(gone.body).toContain("He left the Premier League, so he couldn't join your squad."); // one-home-ok: pins the exact words a manager reads
   });
 });
 
@@ -120,7 +120,7 @@ describe("the letters", () => {
     await (await actingAs(w.t, ANN)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerCode: ANNS_FIRST_DROP });
     await w.runWaivers();
 
-    const won = { subject: `${TEAM_2} won the bid for ${nameOf(SAKA)}`, body: `${displayNameOf(BOB)} won ${nameOf(SAKA)} for ${TEAM_2} with a bid.` }; // one-home-ok: pins the exact words a manager reads
+    const won = { subject: `${TEAM_2} signed ${nameOf(SAKA)} with a bid`, body: `${displayNameOf(BOB)} signed ${nameOf(SAKA)} for ${TEAM_2} with a bid.` }; // one-home-ok: pins the exact words a manager reads
     expect(await w.lettersTo(CAT)).toContainEqual(won);
     expect(await w.lettersTo(ANN)).toContainEqual(won);
     const ahead = claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "ahead" });
@@ -172,8 +172,8 @@ describe("the letters", () => {
     await w.runWaivers();
 
     expect(await w.lettersTo(BOB)).toContainEqual({
-      subject: `${TEAM_1} won the bid for ${nameOf(SAKA)}`, // one-home-ok: pins the exact words a manager reads
-      body: `${displayNameOf(ANN)} won ${nameOf(SAKA)} for ${TEAM_1} with a bid and dropped ${nameOf(ANNS_FIRST_DROP)}. He's released, and bids on him settle in at least 24 hours.`, // one-home-ok: pins the exact words a manager reads
+      subject: `${TEAM_1} signed ${nameOf(SAKA)} with a bid`, // one-home-ok: pins the exact words a manager reads
+      body: `${displayNameOf(ANN)} signed ${nameOf(SAKA)} for ${TEAM_1} with a bid and dropped ${nameOf(ANNS_FIRST_DROP)}. He's released, and bids on him settle in at least 24 hours.`, // one-home-ok: pins the exact words a manager reads
     });
     expect((await eventsIn(w.t, w.leagueId)).slice(-2)).toMatchObject([
       { kind: "playerDropped", playerCode: ANNS_FIRST_DROP, teamId: w.annsTeam, toWaivers: true },
@@ -205,8 +205,8 @@ describe("the letters", () => {
     await w.runWaivers();
 
     expect(await w.lettersTo(BOB)).toContainEqual({
-      subject: `${TEAM_1} won the bid for ${nameOf(SAKA)}`, // one-home-ok: pins the exact words a manager reads
-      body: `${displayNameOf(ANN)} won ${nameOf(SAKA)} for ${TEAM_1} with a bid and dropped ${nameOf(ANNS_FIRST_DROP)}. He has left the Premier League.`, // one-home-ok: pins the exact words a manager reads
+      subject: `${TEAM_1} signed ${nameOf(SAKA)} with a bid`, // one-home-ok: pins the exact words a manager reads
+      body: `${displayNameOf(ANN)} signed ${nameOf(SAKA)} for ${TEAM_1} with a bid and dropped ${nameOf(ANNS_FIRST_DROP)}. Left the Premier League.`, // one-home-ok: pins the exact words a manager reads
     });
   });
 });
@@ -260,6 +260,20 @@ describe("reverse table order", () => {
     await w.gameweekEnds(NEXT + 2);
     vi.setSystemTime(Date.now() + HOUR_MS);
     expect(await orderNow()).toEqual(catLast);
+  });
+
+  test("S03.16 S08.18: with Bob and Cat level on 40, the Table has Cat, who drafted later, above Bob, and Cat still bids before Bob", async () => {
+    await w.t.run(async (ctx) => {
+      const bobs = await ctx.db.query("finalScores").filter((q) => q.eq(q.field("teamId"), w.bobsTeam)).unique();
+      await ctx.db.patch("finalScores", bobs!._id, { points: 40 });
+    });
+    const bob = await actingAs(w.t, BOB);
+    const table = (await bob.query(api.table.leagueTable.ofLeague, { leagueId: w.leagueId })).table.map(({ teamId }) => teamId);
+    expect(table).toEqual([w.catsTeam, w.bobsTeam, w.annsTeam]);
+
+    const view = await waiversOf(bob, w.leagueId);
+    expect(view.teams.map(({ teamId }) => teamId)).toEqual([w.annsTeam, w.catsTeam, w.bobsTeam]);
+    expect(view.teams.map(({ tablePlace }) => tablePlace)).toEqual([3, 1, 2]);
   });
 
   test("rotating from the start never looks at the table: the reverse of the draft order", async () => {

@@ -71,3 +71,5 @@ fixtures are a different screen (`spec/12`, "table and fixtures").
   colours, as on the Football page (Craig, 12 Nov 2026). `S18.9`
 - Points, form and the top scorers are in the league's own rules, the same numbers as the player
   card and Scouting (Craig, 12 Nov 2026). `S18.10`
+- The Premier League's pages show the season being played, in a finished league too (Craig, 30 Dec
+  2026, on #4394). `S18.13`

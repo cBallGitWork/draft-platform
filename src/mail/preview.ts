@@ -158,7 +158,10 @@ const useLettersNow = () => (usePreviewOfferToYouWaits() ? previewLetters : answ
 
 export const previewMail: MailSeam = {
   // Older shows as on the picture, though the preview holds no page under these.
-  useLetters: () => ({ letters: useLettersNow(), older: () => {} }),
+  useLetters: () => {
+    const letters = useLettersNow();
+    return { letters, older: () => {}, waiting: letters.filter((each) => each.needsYou) };
+  },
   useOffer: (letterId) => (letterId === offerLetter.letterId ? previewLetterOffer : null),
   open: async () => {},
   writeToLeague: previewSays("no letter was sent"),

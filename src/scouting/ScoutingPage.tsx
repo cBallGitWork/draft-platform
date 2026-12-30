@@ -49,8 +49,9 @@ const PLAYERS_PAGE = 17;
 type Compare = { kind: "none" } | { kind: "pickingSecond" } | { kind: "two"; codes: readonly [number, number]; yours: boolean };
 const NO_COMPARE: Compare = { kind: "none" };
 
-/** The Players tab's list as he left it for a player's card (keptView.tsx). */
-type KeptList = SortAndStat<ListSortColumn> & { filters: PlayersFilters; period: Period; name: string; page: number };
+/** The Players tab's list as he left it for a player's card (keptView.tsx), with the player whose
+ *  panel was open (`S19.11`). */
+type KeptList = SortAndStat<ListSortColumn> & { filters: PlayersFilters; period: Period; name: string; page: number; selected: ListedPlayer | null };
 
 /** Scouting (spec/19), for anyone in the league, under Players and Leaders tabs on its title
  *  plate (the approved picture): the players, or every team's season totals in the stat race. */
@@ -133,7 +134,8 @@ function PlayersTab({
   // While a changed club, stat or period loads, the last list stays up, so the club filter keeps its clubs.
   const [period, choosePeriod] = useState<Period>(left?.period ?? DEFAULT_PERIOD);
   // The player clicked, as his row read then; his panel draws him live (`shownSelected`).
-  const [selected, setSelected] = useState<ListedPlayer | null>(null);
+  // Back from a card opens the panel he left open (`S19.11`).
+  const [selected, setSelected] = useState<ListedPlayer | null>(left?.selected ?? null);
   // The player at the top of the right column, whom the list sends whatever its filters keep.
   const kept = reading?.playerCode ?? selected?.code;
   const list = useLastLoaded(seam.usePlayersList(league.leagueId, filters, sort, stat?.stat ?? null, period, kept));
@@ -153,8 +155,8 @@ function PlayersTab({
   const comparing = compare.kind === "pickingSecond";
   const comparison = seam.useComparison(league.leagueId, compare.kind === "two" ? compare.codes : null, stat?.stat ?? null, period);
   // On a phone what a tap opens tops the column under the list, so it is scrolled to once the list
-  // above it is drawn; a report Read on Leaders, as the tab opens.
-  const [column, reveal] = useRevealOnPhone<HTMLDivElement>({ ready: list !== undefined, atOpen: revealAtOpen });
+  // above it is drawn; a report Read on Leaders, or the panel Back from a card opens, as the tab opens.
+  const [column, reveal] = useRevealOnPhone<HTMLDivElement>({ ready: list !== undefined, atOpen: revealAtOpen || selected !== null });
   const compareTwo = (first: number, second: number, yours: boolean) => {
     setCompare({ kind: "two", codes: [first, second], yours });
     reveal();
@@ -165,7 +167,7 @@ function PlayersTab({
   // Turned in the browser, over everyone the filters and the name box keep: a page asks nothing of the server.
   const pages = usePages(players ?? [], PLAYERS_PAGE, JSON.stringify([filters, sort, stat?.stat, period, name]), left?.page);
   // Till the list lands its page reads as the first, so the one he came Back to is kept meanwhile.
-  keep({ filters, sort, stat, period, name, page: players === undefined ? (left?.page ?? 0) : pages.page });
+  keep({ filters, sort, stat, period, name, page: players === undefined ? (left?.page ?? 0) : pages.page, selected });
   const listTop = useRef<HTMLDivElement>(null);
   // On a phone a page is longer than the screen, so a turn starts at the top of the next.
   const backToTop = () => {

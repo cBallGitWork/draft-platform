@@ -69,11 +69,7 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
       </PageSection>
     );
   }
-  // The pick on the clock's own time, which the league's may have changed since it started.
-  const onTheClock: OnTheClock | null =
-    draft.status === "live"
-      ? { pick: draft.onTheClock.pick, clock: draft.clock, pickSeconds: (draft.clock.endsAt - draft.clock.startsAt) / SECOND_MS }
-      : null;
+  const onTheClock: OnTheClock | null = draft.status === "live" ? { pick: draft.onTheClock.pick, clock: draft.clock } : null;
   const paused = pausedAtOf(draft) !== undefined;
   const state = paused ? stateWords.paused : stateWords[draft.status];
   // After the site was down, the pick on the clock is back on its full clock (S04.22; #2204).
@@ -173,7 +169,8 @@ function LiveFacts({ draft, board, onTheClock, paused }: { draft: Live; board: B
       <Fact head={onTheClockHead} underlined={yours}>
         <span className="display-face">{yours ? yourTeamWords(name) : name}</span>
       </Fact>
-      <Fact head={clockAPickHead(onTheClock.pickSeconds)}>
+      {/* The draft's pick time, never the clock's length: an undone pick's clock keeps what it had left (S04.44; #4941). */}
+      <Fact head={clockAPickHead(pickSeconds)}>
         <span className={`text-title ${paused ? "text-muted" : "text-derived"}`}>
           <ClockLeft onTheClock={onTheClock} />
         </span>

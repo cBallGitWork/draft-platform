@@ -29,6 +29,8 @@ players. A scout's report judges a player; Mail only reports (`spec/16`).
   main as that's consistent week to week" (Craig, 1 Nov 2026).
 - A player with no position at all has his points at the position his starts give most, approved
   or not; "—" only when no start places him (Craig, 10 Dec 2026, on #2955). `S19.6`
+- Auto-pick's order counts him the same way: his last season's points at that position, never 0
+  (Craig, 30 Dec 2026: "By last season's points"). `S19.10`
 - They take in the league's overrides: Scouting shows the same total his player card does in that
   league (Craig, 1 Nov 2026).
 - Last season's, shown before the new season's first match, are priced under the site's scoring as
@@ -36,6 +38,8 @@ players. A scout's report judges a player; Mail only reports (`spec/16`).
 - Two players side by side, to compare.
 - A player's percentile in red cards, yellow cards, own goals, goals conceded and penalties missed
   is highest for the fewest, as the stat race ranks them (Craig, 11 Nov 2026, on #1787). `S19.3`
+- Coming Back to the list from a player's card opens his panel again, with the list as it was left
+  (Craig, 30 Dec 2026, on #4679: "His panel open again"). `S19.11`
 - By the mini beta.
 
 ## The stat race

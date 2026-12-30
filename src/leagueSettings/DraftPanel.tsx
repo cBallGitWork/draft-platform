@@ -6,7 +6,10 @@ import { NumberBox } from "../rules/NumberBox";
 import { Choice } from "../ui/Choice";
 import { Panel } from "../ui/Panel";
 import { TickBox } from "../ui/TickBox";
-import { DraftStartRow, type DraftStartEdit } from "./DraftStartRow";
+import type { Id } from "../../convex/_generated/dataModel";
+import type { DraftStartEdit } from "./DraftStartRow";
+import { NotDraftingRows } from "./NotDraftingRows";
+import type { LeagueSettingsSeam } from "./seam";
 import { SETTINGS_DRAFT_HASH } from "./paths";
 import { SETTING_LINE, SETTING_ROWS, SettingRow, ShownAs } from "../ui/SettingRow";
 import { inUnit, PICK_CLOCK_UNITS, toSeconds, unitFor, type PickClockUnit } from "./pickClock";
@@ -35,15 +38,30 @@ const PICK_CLOCK_UNIT_CHOICE = "pick-clock-unit";
 type Draft = LeagueSettings["draft"];
 
 /** How the draft runs (spec/04; #1087), one rule to a row (docs/design/approved/settings/
- *  1440-draft.png): its start date (#1476), the pick clock, the missed picks before
+ *  1440-draft.png): its start date (#1476), or "We're not drafting" in a league whose squads were
+ *  filled by hand (S04.54; NotDraftingRows.tsx), the pick clock, the missed picks before
  *  auto-pick, or never, and where the players nobody drafts go. The draft order is TeamOrderPanel's.
  *  The draft room's "Change the start" opens the page here (SETTINGS_DRAFT_HASH). The Save `bar` is its last row. */
-export function DraftPanel({ draft, edit, start, bar }: { draft: Draft; edit: (draft: Draft) => void; start: DraftStartEdit; bar: ReactNode }) {
+export function DraftPanel({
+  leagueId,
+  seam,
+  draft,
+  edit,
+  start,
+  bar,
+}: {
+  leagueId: Id<"leagues">;
+  seam: LeagueSettingsSeam;
+  draft: Draft;
+  edit: (draft: Draft) => void;
+  start: DraftStartEdit;
+  bar: ReactNode;
+}) {
   return (
     <div id={SETTINGS_DRAFT_HASH}>
       <Panel title={draftTitle}>
         <div className={SETTING_ROWS}>
-          <DraftStartRow start={start} />
+          <NotDraftingRows leagueId={leagueId} seam={seam} start={start} />
           <SettingRow label={pickClockLabel} hint={<p id={PICK_CLOCK_HINT_ID}>{pickClockHint}</p>}>
             <PickClock seconds={draft.pickSeconds} onChange={(pickSeconds) => edit({ ...draft, pickSeconds })} />
           </SettingRow>

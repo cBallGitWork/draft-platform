@@ -41,6 +41,10 @@ export const draftTables = {
     startJob: v.optional(v.id("_scheduled_functions")),
     /** Present once it has started. */
     started: v.optional(startedDraft),
+    /** When the commissioner pressed "We're not drafting" in a league whose squads he filled by
+     *  hand (S04.54): from then the league plays as if its draft were over, and never starts one.
+     *  ../draft/notDrafting.ts writes it. */
+    notDrafting: v.optional(v.number()),
     /** Each pick that has changed hands in a trade before the draft started (#1096): `teamId`'s pick
      *  in `round`, which `ownerId` holds now and makes. A pick back with its own team has no entry.
      *  Absent until a pick is traded, which makes this row if the league has none yet.
@@ -59,6 +63,10 @@ export const draftTables = {
      *  ../waivers/backOnWaivers.ts at a deadline). Absent for a league that sends them straight to
      *  free agents. */
     undraftedDue: v.optional(v.number()),
+    /** When the draft ended, for a league that sends the players nobody drafted straight to free
+     *  agents: the free agent window opens then, until the next deadline, mid-season too (S04.52).
+     *  ../draft/pickWindow.ts writes it as the draft ends; absent otherwise. */
+    freeAgentsFrom: v.optional(v.number()),
     /** The pick on the clock (spec/04, The picks; #1091): its number, when its clock starts, 10
      *  seconds after the pick before it, and when it runs out, and the scheduled job that makes the
      *  pick for its team then, or as its clock starts for a team with no manager. Absent before the

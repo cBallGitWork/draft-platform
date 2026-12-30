@@ -183,6 +183,18 @@ describe("the draft room's figures", () => {
     expect(figures).toMatchObject({ lastSeason: 2025, statsSeason: 2025 });
   });
 
+  test("S04.58: name this season once any of its matches is priced, last season's points still beside it", async () => {
+    await t.run(async (ctx) => {
+      await ctx.db.insert("fixtures", { code: 1, gameweek: 20, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff: Date.UTC(2027, 0, 9) });
+      await insertSeasonPoints(ctx, 2025, CHELSEA_MID.code, { CM: 150 });
+    });
+    expect(await figuresOf(ANN)).toMatchObject({ lastSeason: 2025, thisSeason: null });
+    await t.run((ctx) => insertSeasonPoints(ctx, 2026, CHELSEA_MID.code, { CM: 40 }));
+    const figures = await figuresOf(ANN);
+    expect(figures).toMatchObject({ lastSeason: 2025, thisSeason: 2026 });
+    expect(byCodeOf(figures).get(CHELSEA_MID.code)?.lastSeasonPoints).toBe(150);
+  });
+
   test("S04.46: keep a man's rank where it was when he is injured", async () => {
     await t.run(async (ctx) => {
       await insertSeasonPoints(ctx, 2025, ARSENAL_MID.code, { CM: 120 });

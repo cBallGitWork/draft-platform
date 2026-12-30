@@ -49,7 +49,7 @@ describe("S15.21: released by the commissioner once the draft is over", () => {
     expect(await lastEvent()).toMatchObject({ kind: "playerReleased", toWaivers: true, gone: true });
     expect(await w.lettersTo(ANN)).toContainEqual({
       subject: `${name} was removed from ${TEAM_1}`,
-      body: `${displayNameOf(COMMISSIONER)} took ${name} off ${TEAM_1}. He has left the Premier League.`, // one-home-ok: pins the whole letter a manager reads
+      body: `${displayNameOf(COMMISSIONER)} took ${name} off ${TEAM_1}. Left the Premier League.`, // one-home-ok: pins the whole letter a manager reads
     });
   });
 });

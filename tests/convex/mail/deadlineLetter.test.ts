@@ -4,7 +4,8 @@ import { LETTERS_SHOWN } from "../../../convex/mail/mailLimits";
 import { LEAGUE_JOB_FAILED } from "../../../convex/football/feed/feedSchedule";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { draftStarted, LIVE_DRAFT_ROUNDS } from "../../support/convex/draft.harness";
-import { holdGameweeks } from "../../support/convex/leagueRules.harness";
+import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
+import { holdGameweeks, setUsed } from "../../support/convex/leagueRules.harness";
 import { actingAs, addManager, ANN, BOB, CAT, COMMISSIONER, DAN, freshLeague, teamName } from "../../support/convex/leagues.harness";
 import { breakHistory, FOUR_FOUR_TWO, holdSquad, leavesLeague, passNextDeadline, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { NEXT } from "../../support/convex/waivers.harness";
@@ -209,6 +210,44 @@ test("S16.14: a league that drafts inside the 24 hours before a deadline gets it
   await due();
   await due();
   expect(await letters()).toHaveLength(1);
+});
+
+const DOESNT_COUNT = "Signings shut at the deadline, but the gameweek scores nothing."; // one-home-ok: the test pins what the letter says
+
+test("S16.26: an unticked gameweek's letter says signings shut and it scores nothing, and never needs him, though his lineup is empty", async () => {
+  await setUsed(w.t, w.leagueId, NEXT, false);
+  await w.deadlineLettersDue();
+
+  for (const manager of [ANN, BOB]) {
+    const letters = await deadlineLettersOf(manager);
+    expect(letters).toEqual([expect.objectContaining({ body: DOESNT_COUNT, needsYou: false, locks: expect.any(Number) })]);
+    expect(letters[0].subject).toMatch(new RegExp(`^GW${NEXT} locks `));
+  }
+
+  await passNextDeadline(w.t);
+  await w.t.mutation(internal.mail.deadlineLetter.keepStood, { leagueId: w.leagueId, gameweek: NEXT });
+  const [locked] = await deadlineLettersOf(BOB);
+  expect(locked.subject).toMatch(new RegExp(`^GW${NEXT} locked `));
+  expect(locked).toMatchObject({ body: DOESNT_COUNT, needsYou: false, locks: null });
+});
+
+test("S16.26: a gameweek unticked, or ticked again, once its letter has gone changes what it says", async () => {
+  await w.deadlineLettersDue();
+  expect((await deadlineLettersOf(BOB))[0].needsYou).toBe(true);
+
+  await setUsed(w.t, w.leagueId, NEXT, false);
+  expect((await deadlineLettersOf(BOB))[0]).toMatchObject({ body: DOESNT_COUNT, needsYou: false });
+
+  await setUsed(w.t, w.leagueId, NEXT, true);
+  expect((await deadlineLettersOf(BOB))[0].needsYou).toBe(true);
+});
+
+test("S16.26: a league that has played its last gameweek gets no letter for one after it", async () => {
+  const unusedGameweeks = Array.from({ length: PL_GAMEWEEKS - NEXT + 1 }, (_, index) => NEXT + index);
+  await w.t.run((ctx) => ctx.db.patch("leagues", w.leagueId, { unusedGameweeks }));
+  await w.deadlineLettersDue();
+
+  expect(await deadlineLettersOf(ANN)).toEqual([]);
 });
 
 const bobsTeamTakenOver = async () => {
