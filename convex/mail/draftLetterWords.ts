@@ -50,11 +50,14 @@ export function draftOverLetter(picks: number): Words {
   return { subject: DRAFT_OVER_SUBJECT, body: `All ${picks} picks are made.` };
 }
 
+/** "Scoring starts in gameweek 9": the subject of every letter that sets or moves the scoring start. */
+export const scoringStartsInWords = (gameweek: number) => `Scoring starts in gameweek ${gameweek}`;
+
 /** To the commissioner when the draft ends after the deadline of the gameweek scoring was to start
  *  in, `from`, so it starts in `to` (spec/04, After the draft; #1097). */
 export function scoringStartMovedLetter({ from, to }: { from: number; to: number }): Words {
   return {
-    subject: `Scoring starts in gameweek ${to}`,
+    subject: scoringStartsInWords(to),
     body: `The draft finished after gameweek ${from}'s deadline, so scoring starts in gameweek ${to} instead. Squads and line-ups count from its deadline.`,
   };
 }
