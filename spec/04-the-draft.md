@@ -266,6 +266,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - The 10-second undo is only for a pick the manager made himself, not an auto-pick or a
   commissioner's pick, and the draft ends after the last pick's 10 seconds (Craig, 4 Nov 2026, on
   #1090: "ok").
+- While those 10 seconds run, the next manager's Draft button is off and counts down to when he can
+  press it, so he is never told it's his turn and then refused (Craig, 30 Dec 2026: "Yes, build them
+  all"). `S04.60`
 - On the desk, the clock and whose turn it is stay at the top of the window as a manager scrolls, with
   the players list's tabs, Find and column heads under them, and the selected player's Draft button
   stays in reach beside the list (Craig, 29 Dec 2026: "Yes, build it"). `S04.47`
