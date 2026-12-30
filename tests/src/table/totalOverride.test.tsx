@@ -7,6 +7,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { TABLE_PATH } from "../../../src/frame/menu";
+import { otherTeamPath } from "../../../src/myTeam/paths";
 import { nextGameweekLabel, previousGameweekLabel } from "../../../src/shared/controls/words";
 import { idOf, leagueTableOf } from "../../../src/table/drawnTable";
 import type { LeagueTable } from "../../../src/table/seam";
@@ -34,6 +35,15 @@ describe("S14.46: Override total on a total points league's Table", () => {
     openTableAs(session);
     const list = within(await gameweekList(12));
     expect(list.getAllByRole("listitem").map((item) => item.textContent)).toEqual([`Ann's61.0${OVERRIDE_TOTAL_TITLE}`, `Bob's47.0${OVERRIDE_TOTAL_TITLE}`]);
+  });
+
+  it("S12.68: each team's name in the panel opens its team", async () => {
+    const app = openTableAs(managerIn(commissioned));
+    for (const name of TEAMS) {
+      await userEvent.click(within(await gameweekList(12)).getByRole("link", { name }));
+      expect(decodeURIComponent(app.path())).toBe(otherTeamPath(league.leagueId, idOf(name)));
+      app.back();
+    }
   });
 
   it("sets GW12's total for a team, with why, sends it as the matchup's override does, and says it's done", async () => {

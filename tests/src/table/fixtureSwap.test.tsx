@@ -102,6 +102,14 @@ describe("the commissioner's fixture swap", () => {
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
   });
 
+  it("S12.68: a gameweek the commissioner can swap keeps its sides as the swap's buttons, no link among them", async () => {
+    openAs(commissioner, { leagueTable: leagueTableOf(FOUR, { deadlineOf }) });
+    await toNextGameweek();
+    expect(fixtures().getAllByRole("button", { name: /^Swap / })).toHaveLength(FOUR.length);
+    const list = within(screen.getByRole("list", { name: fixturesListLabel(3) }));
+    expect(FOUR.filter((name) => list.queryByRole("link", { name }) !== null)).toEqual([]);
+  });
+
   it("isn't offered in a gameweek begun", async () => {
     openAs(commissioner, { leagueTable: leagueTableOf(FOUR, { deadlineOf: () => Date.now() - HOUR_MS, gameweeks: [1] }) });
     await screen.findByRole("list", { name: fixturesListLabel(1) });
