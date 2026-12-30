@@ -20,7 +20,7 @@ export function classicAlerts(
 ): { standing: string | null; problem: string | null } {
   const lines = new Map([...squad].map(([playerCode, { line }]) => [playerCode, line ?? null]));
   // A slot nobody on the bench can fill stands, as the save lets it (spec/05 `S05.49`).
-  const problems = saveProblems(draft, new Map(), { areaLimits, mode: { classic: true, lines, lineLimits } });
+  const problems = saveProblems(draft, new Map(), { areaLimits, mode: { classic: true, lines, lineLimits } }, []);
   const nameOf = (playerCode: number) => squad.get(playerCode)!.name;
   const short = problems.some(({ kind }) => kind === "wrongStarterCount") ? Math.max(0, STARTER_COUNT - draft.starters.length) : 0;
   const isShort = (problem: LineupProblem) => problem.kind === "wrongStarterCount" && short > 0;
