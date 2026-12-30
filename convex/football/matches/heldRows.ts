@@ -62,6 +62,15 @@ export function unmarkedPage(
   }
 }
 
+/** Whether a held row the read left out waits for the next read before it is marked (#4730): a
+ *  man, or a match with a kickoff, that the read before this one sent. */
+export function waitsForSecondRead(table: FootballTable, held: Doc<FootballTable>): boolean {
+  if (table === "players") return (held as Doc<"players">).unsentAt === undefined;
+  if (table !== "fixtures") return false;
+  const match = held as Doc<"fixtures">;
+  return match.unsentAt === undefined && match.kickoff !== null;
+}
+
 /** The club, player or match held under `code`, dropped or not and in any competition: Sportmonks'
  *  ids are one across its leagues. */
 export async function heldByCode<Table extends CodedTable>(ctx: MutationCtx, table: Table, code: number): Promise<Doc<Table> | null> {
@@ -98,20 +107,23 @@ export async function upsertEach<Table extends FootballTable>(
       const sentAgain = held.droppedAt !== undefined;
       if (competition !== PREMIER_LEAGUE && inPremierLeague({ competition: held.competition }) && !sentAgain) return;
       const changed = !sameFields(row, held);
+      // One short read's mark (#4730), taken off as the row is sent again.
+      const missedOnce = (held as { unsentAt?: number }).unsentAt !== undefined;
       if (changed) upserted.updated += 1;
       if (sentAgain) upserted.unmarked += 1;
-      if (!changed && !sentAgain) return;
+      if (!changed && !sentAgain && !missedOnce) return;
       patching?.(held, row);
-      // A record holds every field but `droppedAt`, so the patch rewrites the rest of the row, and
-      // `droppedAt: undefined` removes the mark (Convex drops a field patched to undefined).
-      await ctx.db.patch(table, held._id, sentAgain ? { ...row, droppedAt: undefined } : row);
+      // A record holds every field but `droppedAt` and `unsentAt`, so the patch rewrites the rest of
+      // the row, and each set to undefined removes its mark (Convex drops a field patched to undefined).
+      const marksOff = { ...(sentAgain && { droppedAt: undefined }), ...(missedOnce && { unsentAt: undefined }) };
+      await ctx.db.patch(table, held._id, { ...row, ...marksOff });
     }),
   );
   return upserted;
 }
 
 /** Every field the feed sent equals the held one. The records are flat, so `===` compares them;
- *  `droppedAt` is the platform's, never sent, so it is not compared. */
+ *  `droppedAt` and `unsentAt` are the platform's, never sent, so they are not compared. */
 function sameFields(row: Record<string, Value | undefined>, held: Record<string, Value | undefined>): boolean {
   return Object.keys(row).every((field) => row[field] === held[field]);
 }
