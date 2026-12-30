@@ -24,7 +24,7 @@ import { livePointsDelayOf } from "../stats/livePrints";
 import { isGameweekFinal } from "../stats/gameweekFinals";
 import { pointsPositionsOf } from "../stats/seasonPoints";
 import { leagueReads, slotInMatch } from "../gameweekScorer/teamGameweek";
-import { unownedOnWaivers } from "../waivers/onWaivers";
+import { unownedOnWaivers } from "../shared/onWaivers";
 import { deadlineLineupsOf, matchOwnersOf, type DeadlineLineups } from "./matchOwners";
 import { marksOf, matchMarks } from "./matchMarks";
 import { otherPoints, otherPointsOf, type OtherPoints } from "./otherPoints";

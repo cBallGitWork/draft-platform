@@ -4,7 +4,7 @@
 import { SHOTS_ON_TARGET } from "../scoring/statKeys";
 import { EVENT_STATS, MINUTES_STAT } from "../stats/matchRecords";
 import type { Stats } from "../stats/statTotals";
-import type { WithFirstRun } from "../waivers/onWaivers";
+import type { WithFirstRun } from "../shared/onWaivers";
 import type { FirstRunOf } from "../waivers/runsAhead";
 import type { HeldByFilter, ListedPlayer, ListedRow, ListFigure, PlayersFilters, PlayersSort } from "./playersList";
 

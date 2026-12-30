@@ -24,7 +24,7 @@ import { cardSet } from "../playerCard/cardPoints";
 import { seasonRules } from "../rules/rulesHistory";
 import { latestSiteScoring } from "../scoring/siteVersions";
 import { CATALOGUE_STATS } from "../scoring/statCatalogue";
-import { onWaiversShape, type WithFirstRun } from "../waivers/onWaivers";
+import { onWaiversShape, type WithFirstRun } from "../shared/onWaivers";
 import { squadRowsIn } from "../squads/squadPlace";
 import { waiverRowsIn } from "../waivers/waiverPlayers";
 
