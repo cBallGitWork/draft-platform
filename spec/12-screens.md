@@ -132,6 +132,14 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       - Total-points leagues get the strip all season too, as head-to-head does (Craig, 19 Nov
         2026, on #2716: "Show deadlines all season: the same strip as head-to-head, next deadline
         with countdown, then "Season over" at the end"). `S12.39`
+      - While its men's gameweek isn't the one the first box counts down to, the lineup box is named
+        for its own: "GW9 line-up" (Craig, 30 Dec 2026, on #4706: "GW9 line-up"). `S12.71`
+      - Once the draft has started, the first box says how it is going, Live, Paused or Ending, as
+        the draft room does (Craig, 30 Dec 2026, on #4673). `S12.72`
+      - It counts down to the next deadline even where scoring starts in a later gameweek (Craig, 30
+        Dec 2026, on #4650). `S12.73`
+      - The lineup box skips an unticked gameweek: with gameweek 9 unticked it goes from 8 to 10
+        (Craig, 30 Dec 2026, on #4489). `S12.74`
       - Total-points Home keeps the Premier League panel for the strip's gameweek, as head-to-head
         does (Craig, 24 Dec 2026, on #3519: "Keep it"). `S12.50`
     - Once this gameweek's deadline has passed and the next gameweek has no kickoff time yet, the
@@ -258,6 +266,12 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
   join when scouts do.
 - A player who leaves his fantasy league's competition stays on his manager's team, scoring
   nothing and shown as "left", until his manager drops him (Craig, 9 Nov 2026, on #1196). `S12.4`
+- He carries the red cross everywhere he shows, as an injured man does: "sites like fpl and fantrax
+  basically put a ref flag/cross on him like hes 'injured'". He can't be drafted, bid for or signed,
+  and Scouting, the waivers list, the free agents list and the draft list never show him: "they cant
+  be drafted either or show up in scotuing/waivers etc" (Craig, 30 Dec 2026, on #4417). `S12.69`
+- Every screen and letter says it one way: "Left the Premier League" (Craig, 30 Dec 2026, on #4414).
+  `S12.70`
 - A real pitch with shirts. The shirts are our own, drawn in club colours (not FPL's kit images),
   with the player's squad number on the shirt.
 

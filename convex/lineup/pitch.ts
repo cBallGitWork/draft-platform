@@ -110,6 +110,12 @@ const PLAYABLE_CELLS: Record<Position, readonly Cell[]> = {
   ST: wholeArea("attack"),
 };
 
+/** The slots a position plays outside its own areas: a forward's behind the striker, the middle ones
+ *  and never the wide (spec/06 `S06.18`; Craig, 30 Dec 2026: "Yes, and counts as both"). */
+const FILL_IN_CELLS: Partial<Record<Position, readonly Cell[]>> = {
+  ST: cellsOf("attackingMidfield", LANES.filter((lane) => !WIDE_LANES.includes(lane))),
+};
+
 /** The positions a slot can be, back to front: every label but SS, who has no slot of his own
  *  (shadow striker is a role, spec/05). */
 export const SLOT_POSITIONS = ["GK", "FB", "CB", "WB", "CDM", "WM", "CM", "W", "CAM", "ST"] as const satisfies readonly Position[];
@@ -151,17 +157,28 @@ export const AREA_OF_POSITION: Readonly<Record<SlotPosition, Area>> = Object.fro
   AREAS.flatMap((area) => Object.values(SLOT_POSITION_BY_AREA[area]).map((position) => [position, area])),
 ) as Record<SlotPosition, Area>;
 
+const reaches = (cells: readonly Cell[], area: Area) => cells.some((cell) => cell.area === area);
+
+/** Whether these positions play the area only by filling in there (`FILL_IN_CELLS`), as a forward
+ *  does behind the striker. */
+export const onlyFillsIn = (positions: readonly Position[], area: Area): boolean =>
+  positions.some((position) => reaches(FILL_IN_CELLS[position] ?? [], area)) && !positions.some((position) => reaches(PLAYABLE_CELLS[position], area));
+
 /** The areas a player with these positions plays any cell of, back to front: a wing back's are
- *  defence and both midfield rows his wide lanes reach. */
+ *  defence and both midfield rows his wide lanes reach. One he only fills in comes last, so a
+ *  forward's first is still attack. */
 export function areasOf(positions: readonly Position[]): Area[] {
-  return AREAS.filter((area) => positions.some((position) => PLAYABLE_CELLS[position].some((cell) => cell.area === area)));
+  return [
+    ...AREAS.filter((area) => positions.some((position) => reaches(PLAYABLE_CELLS[position], area))),
+    ...AREAS.filter((area) => onlyFillsIn(positions, area)),
+  ];
 }
 
 /** Whether a player with these positions may stand in this cell. Any one of them is enough, and
  *  one still unconfirmed counts the same (spec/06, New signings). */
 export function playsCell(positions: readonly Position[], cell: Cell): boolean {
   return positions.some((position) =>
-    PLAYABLE_CELLS[position].some((playable) => sameCell(playable, cell)),
+    [...PLAYABLE_CELLS[position], ...(FILL_IN_CELLS[position] ?? [])].some((playable) => sameCell(playable, cell)),
   );
 }
 

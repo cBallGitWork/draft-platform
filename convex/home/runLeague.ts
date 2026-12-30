@@ -7,7 +7,7 @@ import { rowInForce } from "../lineup/lineupRows";
 import { callerEmail, getLeague, powersIn, refusals, teamOf, teamsOf } from "../shared/leagueAccess";
 import { refuse } from "../shared/refuse";
 import { anyoneHeld } from "../squads/squadPlace";
-import { tradesToVeto } from "../trades/reviewScreen";
+import { tradesToReview } from "../trades/reviewScreen";
 
 // League home's Run the league (spec/12 S12.17; docs/design/approved/home/1440-commissioner.png):
 // what needs whoever runs the league now, for them alone, checked here; in a league with no
@@ -27,8 +27,8 @@ export const runLeagueJobs = v.object({
   noLineup: v.number(),
   /** Whether the draft has yet to start with no order set for it. */
   draftOrderNotSet: v.boolean(),
-  /** The trades in review the reader may block. */
-  tradesToVeto: v.number(),
+  /** The trades in review the reader may block, or can still vote on (S08.47). */
+  tradesToReview: v.number(),
   /** The teams nobody manages, by name, in the order they were made. */
   noManager: v.array(v.string()),
 });
@@ -74,7 +74,7 @@ export const jobs = query({
       joinRequestsCut: requests.more,
       noLineup: gameweek === null || drafting ? 0 : await withNoLineup(ctx, leagueId, teams, gameweek),
       draftOrderNotSet: drafting && league.draftOrder === undefined && !(await draftHasStarted(ctx, leagueId)),
-      tradesToVeto: await tradesToVeto(ctx, leagueId, email),
+      tradesToReview: await tradesToReview(ctx, leagueId, email),
       noManager: teams.filter((team) => team.managerEmail === undefined).map((team) => team.name),
     };
   },

@@ -76,6 +76,7 @@ export const ADMINS_VIEW: ScoringView = {
   part: FIRST_SCORING,
   inForce: FIRST_SCORING,
   revision: REVISION,
+  inForceRevision: REVISION,
   changesFrom: CHANGES_FROM,
   canEdit: true,
   versions: [],

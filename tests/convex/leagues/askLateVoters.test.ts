@@ -6,7 +6,7 @@ import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorde
 import { askVoteLetter } from "../../../convex/mail/letterWords";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { moveEmail } from "../../../convex/signIn/emailMove";
-import { holdGameweeks, KICKS_OFF_IN } from "../../support/convex/leagueRules.harness";
+import { gameweekOver, holdGameweeks, KICKS_OFF_IN } from "../../support/convex/leagueRules.harness";
 import { actingAs, addManager, ANN, BOB, CAT, DAN, freshLeague, lettersTo, noCommissionerLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { NEXT } from "../../support/convex/lineupSquad.harness";
 import { clockRunsTo } from "../../support/convex/test.harness";
@@ -53,11 +53,11 @@ describe("a manager who becomes a voter while the vote runs", () => {
     expect(await myVote(t, leagueId, DAN)).toBeNull();
   });
 
-  test("S01.8 his Away mode ending at a deadline, he gets the letter asking for his vote", async () => {
+  test("S01.8 his Away mode ending with its gameweek, he gets the letter asking for his vote", async () => {
     const { t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB, CAT, DAN], before: (t) => holdGameweeks(t, { next: NEXT }) });
     await t.run((ctx) => ctx.db.patch("leagues", leagueId, { commissionerEmail: undefined }));
     await (await actingAs(t, DAN)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: teams[3], on: true, endsAfter: NEXT });
-    // Bob asks an hour before the deadline, so the vote still runs as Dan's Away mode ends.
+    // Bob asks an hour before the deadline, so the vote still runs as the gameweek, its one match over at once, ends.
     vi.setSystemTime(Date.now() + KICKS_OFF_IN - DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS - HOUR_MS);
     await askToRun(t, leagueId, BOB);
     expect(await asksTo(t, DAN)).toBe(0);
@@ -66,6 +66,8 @@ describe("a manager who becomes a voter while the vote runs", () => {
     await t.run((ctx) => recordPassedDeadlines(ctx));
     vi.advanceTimersByTime(0);
     await t.finishInProgressScheduledFunctions();
+    expect(await asksTo(t, DAN)).toBe(0);
+    await gameweekOver(t, NEXT);
     expect(await asksTo(t, DAN)).toBe(1);
   });
 });

@@ -7,7 +7,7 @@ import { RANKED_MINUTES } from "../../convex/scouting/per90Figures";
 import { PERIOD_GAMEWEEKS } from "../../convex/scouting/periods";
 import { runNameWords, type FirstRun } from "../myTeam/claims/words";
 import { nextMatchesLong, nextMatchesShort } from "../myTeam/words";
-import { AREA_PLAYER_WORDS, bottomBidsFirstWords, freeAgentWords, lastSeasonPointsColumn, placeWords, PLAYERS_TITLE, STAT_WORD, underSiteScoringWords } from "../shared/words";
+import { AREA_PLAYER_WORDS, bottomBidsFirstWords, freeAgentWords, lastSeasonPointsColumn, placeWords, PLAYERS_TITLE, STAT_WORD } from "../shared/words";
 import { afterLastMatchWords, gameweekShort, seasonShortWords, weekdayTimeWords } from "../shared/when/words";
 import type { HeldByFilter, ListedPlayer, Period } from "./seam";
 
@@ -25,7 +25,7 @@ export const scoutingTabsLabel = "Scouting's views";
 /** Leaders, once the stat race (#800, spec/19 The stat race; SPEC.md Glossary, Craig, 18 Nov 2026). */
 export const STAT_RACE_TITLE = scoutingTabWords.statRace;
 export const rankByLabel = "Rank by";
-export const countsWhatCountedWords = "Counts starters, and bench players who came on.";
+export const countsWhatCountedWords = "Counts starters and subs who came on.";
 /** Where a league drafted mid-season's totals start (Craig, 6 Nov 2026, on #800). */
 export const sinceWords = (gameweek: number) => `Since ${gameweekShort(gameweek)}`;
 export const raceLoadingWords = "Loading the leaders…";
@@ -61,7 +61,7 @@ export const availabilityWords: Record<HeldByFilter, string> = {
 export const releasedExplained = (order: WaiverOrderType | undefined) =>
   [
     "The Status column shows when bids on a released player settle.",
-    order === undefined ? null : order === "rotating" ? "Last winner goes to the back." : bottomBidsFirstWords,
+    order === undefined ? null : order === "rotating" ? "A successful bid sends a team to the back." : bottomBidsFirstWords,
   ]
     .filter((line) => line !== null)
     .join(" ");
@@ -122,7 +122,7 @@ export const columns = {
   nextMatches: { short: nextMatchesShort, long: nextMatchesLong },
   owner: { short: "Status", long: "Who owns him, or when bids on him settle" },
   minutes: { short: "Mins", long: `${FIGURE_NAMES.minutes} this season` },
-  seasonPoints: { short: "Pts", long: `Season points ${underSiteScoringWords}` },
+  seasonPoints: { short: "Pts", long: "Season points" },
   goals: { short: "G", long: `${FIGURE_NAMES.goals} this season` },
   assists: { short: "A", long: `${FIGURE_NAMES.assists} this season` },
   shotsOnTarget: { short: "SoT", long: `${FIGURE_NAMES.shotsOnTarget} this season` },
@@ -140,7 +140,7 @@ export function periodColumns(period: Period, gameweeks: readonly number[]) {
     goals: figure("goals"),
     assists: figure("assists"),
     shotsOnTarget: figure("shotsOnTarget"),
-    points: { short: columns.seasonPoints.short, long: `Points ${over} ${underSiteScoringWords}` },
+    points: { short: columns.seasonPoints.short, long: `Points ${over}` },
   };
 }
 
@@ -213,8 +213,7 @@ export const yoursWords = "yours";
 export { TOTAL_WORDS as totalWords } from "../shared/words";
 export { PER_NINETY_HEAD as perNinetyWords } from "../shared/words";
 /** Under Compare's figures: what they are over, and whom the bars rank them against. */
-export const compareNoteWords = (area: Area, period: Period) =>
-  `${periodWords[period]}. Bars rank each against ${AREA_PLAYER_WORDS[area]} with ${RANKED_MINUTES}+ minutes.`;
+export const compareNoteWords = (area: Area, period: Period) => `${periodWords[period]}. Bars against ${AREA_PLAYER_WORDS[area]} with ${RANKED_MINUTES}+ minutes.`;
 /** Compare's signing of or bid for the first player, naming the second when he goes (Craig, 9 Nov
  *  2026, on #1028, answer 4: only with the squad full): "Bid for James, dropping Watkins". */
 export const compareTakeWords = (kind: "pickUp" | "claim", name: string, dropName: string | null) =>

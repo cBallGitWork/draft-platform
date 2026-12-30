@@ -16,7 +16,7 @@ export const loadingWords = "Loading the draft…";
  *  (Craig, 14 Nov 2026, on #2204; S04.22). */
 export const afterBreakWords = "Draft resumed after a break";
 /** A queued player who has left the Premier League, greyed out in his place (S04.25), as the shortlist says it. */
-export { noLongerInLeagueWords as goneWords } from "../shared/words";
+export { leftLeagueWords as goneWords } from "../shared/words";
 
 /** The header's heads and readings, before the start. */
 export { draftOrderWords as draftOrderHead } from "../shared/words";
@@ -111,7 +111,8 @@ export const lostPlayerWords = "Player missing from the football data";
 export const lostTeamWords = "Team missing from the draft order";
 /** The queue and do-not-draft panels (spec/04, The queue and the ranking; #1100). */
 export const QUEUE_TITLE = "Your queue";
-export const queueAside = (count: number) => `${count}, only you see it`;
+/** How many of the queue's men are still to be had, of how many are in it, once any are drafted or gone (#4941). */
+export const queueAside = (left: number, listed: number) => `${left === listed ? left : `${left} of ${listed} left`}, only you see it`;
 export const loadingListsWords = "Loading your queue…";
 export const emptyQueueWords = "No one in your queue.";
 export const fromShortlistWords = "Add from your Scouting shortlist";
@@ -198,15 +199,18 @@ export const statsLabel = "Stats:";
 export const overviewWords = "Overview";
 /** The list's own columns besides Scouting's Pos and Player: a short head, and what it stands for. */
 export const draftColumns = {
-  rank: { short: "Rank", long: "Place on the site's ranking" },
+  rank: { short: "Rank", long: "The site's ranking" },
   ...statColumns,
 } as const;
-export { lastSeasonPointsColumn } from "../shared/words";
+export { lastSeasonPointsColumn, pointsInSeasonColumn } from "../shared/words";
 /** A row's mark for a player in the reader's queue, by his place in it. */
 export const queueMarkWords = (place: number) => `Queue ${place}`;
 
 /** The selected player's panel. */
 export const draftPlayerWords = (name: string) => `Draft ${name}`;
+/** A Draft or Pick for button while the last pick can still be undone and the next clock waits
+ *  (S04.60): "Draft Saka in 0:07", "Pick for Saka Potatoes in 0:07". */
+export const waitWords = (action: string, left: number) => `${action} ${inWords(left)}`;
 /** Under the Draft button while the reader is on the clock: "Pick 4.03, 0:48 left". */
 export const pickLeftWords = (slot: string) => `Pick ${slot}, `;
 export const leftSuffixWords = " left";
@@ -218,7 +222,6 @@ export { DRAFT_PAUSED_SUBJECT as pausedPickWords } from "../../convex/mail/draft
 export const takenWords = (teamName: string) => `On ${teamName}`;
 export const playsHead = "Plays";
 export const rankHead = "Rank";
-export const onTheRankingWords = " on the site's ranking";
 /** After last season's points: "in 36 games". */
 export const inGamesWords = (games: number) => (games === 1 ? " in 1 game" : ` in ${games} games`);
 /** A player not in last season's data (Craig, 4 Nov 2026). */
@@ -256,10 +259,23 @@ export const pickForTeamWords = (team: string) => `I'll pick for ${team}`;
 export const stopPickingForWords = (team: string) => `Stop picking for ${team}`;
 /** While the draft runs: he makes the pick for the team on the clock, with the selected player. */
 export const pickForWords = (team: string) => `Pick for ${team}`;
-/** While the draft runs: he puts the team on the clock, one with a manager, on auto-pick (S04.45). */
-export const putOnAutoPickWords = (team: string) => `Put ${team} on auto-pick`;
-/** Why the team on the clock can't take the selected player: "Rice for Saka Potatoes: Club full". */
-export const pickForWhyNotWords = (player: string, team: string, why: string) => `${player} for ${team}: ${why}`;
+/** While the draft runs: he puts the team chosen in the box beside it, one with a manager, on
+ *  auto-pick (S04.45; #4786). The box opens on its first words. */
+export const putOnAutoPickWords = "Put on auto-pick";
+export const chooseTeamWords = "Choose a team";
+/** Under the box, the teams with a manager he has on auto-pick, in the draft's order: "On auto-pick: Team 1, Team 4". */
+export const onAutoPickTeamsWords = (teams: string[]) => `On auto-pick: ${teams.join(", ")}`;
+/** Why the team on the clock can't take the selected player, as a sentence: the team he is already
+ *  on, or the squad rule the pick would break: "Rice is already on Gaffer Gareth FC" (#4941). */
+export const pickForWhyNotWords = (player: string, team: string, why: { on: string } | keyof typeof notLegalWords) =>
+  typeof why === "object" ? `${player} is already on ${why.on}` : pickForNotLegalWords[why](player, team);
+const pickForNotLegalWords: Record<keyof typeof notLegalWords, (player: string, team: string) => string> = {
+  squadFull: (_player, team) => `${team} has a full squad`,
+  clubFull: (player, team) => `${team} can't take another player from ${player}'s club`,
+  areasShort: (player, team) => `${player} would leave ${team} short in a position`,
+  noFinish: (player, team) => `${team} couldn't complete its squad after ${player}`,
+  othersShort: (player) => `${player} would leave another team short`,
+};
 /** In the same place, with no player selected for Pick for to take. */
 export const pickForNobodyWords = "Choose a player from the list first";
 export const unmanagedWords = (team: string) => `${team} has no manager. It's on auto-pick unless you pick for it`;

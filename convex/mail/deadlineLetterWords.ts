@@ -20,12 +20,16 @@ function lineupLine({ empty, doubts, out }: LineupStanding, locked: boolean): st
   return wrong.length === 0 ? "Lineup set" : `Lineup set, ${andListWords(wrong)} in your eleven`;
 }
 
+/** What an unticked gameweek's deadline still does (S13.16), and that it doesn't count. */
+const untickedWords = "Signings shut at the deadline, but the gameweek scores nothing.";
+
 /** The deadline letter for `gameweek`, locking at `at`, told with `tell`: "GW10 locks …" while the
  *  deadline is to come, "GW10 locked …" once it has passed (Craig, 10 Dec 2026, on #2971), and how
- *  the lineup stands, or nothing of the lineup where that can't be read (null). */
-export function deadlineLetter(gameweek: number, at: number, locked: boolean, standing: LineupStanding | null, tell: TellMoment): Words {
+ *  the lineup stands, or nothing of the lineup where that can't be read (null). In a gameweek the
+ *  league has `unticked`, that signings shut and it scores nothing in place of the lineup (S16.26). */
+export function deadlineLetter(gameweek: number, at: number, locked: boolean, standing: LineupStanding | null, tell: TellMoment, unticked = false): Words {
   return {
     subject: `GW${gameweek} ${locked ? "locked" : "locks"} ${tell(at)}`,
-    body: standing === null ? "" : `${lineupLine(standing, locked)}.`,
+    body: unticked ? untickedWords : standing === null ? "" : `${lineupLine(standing, locked)}.`,
   };
 }

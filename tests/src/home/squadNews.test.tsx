@@ -37,11 +37,13 @@ describe(SQUAD_NEWS_TITLE, () => {
     expect(within(news).getByRole("img", { hidden: true, name: bookingsWords(oneBookingAway) })).toBeTruthy();
   });
 
-  it("S12.4: lists a man who has left the Premier League with the words for it and no chip (#4502)", async () => {
-    withHome({ yours: { ...quietYours, squadNews: [{ playerCode: 7, name: "Kudus", gone: true, availability: "out", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null }] } });
+  it("S12.4, S12.69: lists a man who has left the Premier League with the words for it and the red cross alone (#4502)", async () => {
+    withHome({ yours: { ...quietYours, squadNews: [{ playerCode: 7, name: "Kudus", gone: true, availability: "out", availabilityReason: null, sidelineKind: "injury", noGame: false, oneBookingAway: null }] } });
     const news = await panel(SQUAD_NEWS_TITLE);
     expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual([`Kudus${leftLeagueWords}`]);
-    expect(within(news).queryByRole("img", { hidden: true })).toBeNull();
+    const [chip, ...others] = within(news).getAllByRole("img", { hidden: true });
+    expect(others).toEqual([]);
+    expect(chip.querySelector("path.fill-card-red")).not.toBeNull();
   });
 
   it("says when the squad has no news", async () => {

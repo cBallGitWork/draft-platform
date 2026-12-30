@@ -200,7 +200,9 @@ export const emailWords = internalQuery({
  *  taken up (the team was handed on, the league filled) says why, for the commissioner to see.
  *  Each is taken up in its own subtransaction, so an unexpected fault rolls back that invite's
  *  writes alone: it is logged, the person is signed in anyway, and the invite stays live, marked so
- *  their leagues page can say to open the link again (Craig, 12 Nov 2026, on #1437). */
+ *  their leagues page can say to open the link again (Craig, 12 Nov 2026, on #1437). They are taken
+ *  up oldest sent first (`liveInvitesTo` reads them by expiry), and each makes its league the
+ *  current one, so the newest's league is the one the site opens (S13.21). */
 export async function joinByInvites(ctx: MutationCtx, email: string): Promise<void> {
   for (const invite of await liveInvitesTo(ctx, email, Date.now())) {
     try {

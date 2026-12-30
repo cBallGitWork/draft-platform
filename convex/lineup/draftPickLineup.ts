@@ -103,5 +103,7 @@ async function writeSavedRow(
     managersEleven: row.managersEleven,
     savedGaps: savedGapsIn(row, starters),
     subsShape: row.subsShape,
+    // Mid-draft the auto team sets no lineup (`S09.15`), so there is none to go back to.
+    asLeft: undefined,
   }));
 }
