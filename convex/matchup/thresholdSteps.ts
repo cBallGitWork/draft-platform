@@ -82,8 +82,8 @@ function statPoints(rules: readonly ScoringRule[], cell: Cell, actions: number, 
  *  single cell's rule pricing can see, so any move in the count of a stat some role or team
  *  instruction in the set adjusts is a step, stored and priced on read, though no rule prices it
  *  or its rule's minimum minutes aren't yet met (#868, #990). His minutes are judged as each read shows them, so a clean sheet he now has the minutes for is a
- *  step though its count stayed 1. A step whose count stayed put while his minutes fell (a feed's
- *  correction) isn't stored: priced on read, it would show the wrong way round. */
+ *  step though its count stayed 1, and so is one his minutes put back under 60 take away, by a
+ *  feed's correction or by hand (#4829). */
 export function thresholdSteps(before: MatchStats, after: MatchStats, set: ScoringSet): ThresholdStep[] {
   const was = scoredRecord(before, set);
   const now = scoredRecord(after, set);
@@ -97,7 +97,6 @@ export function thresholdSteps(before: MatchStats, after: MatchStats, set: Scori
     const rules = byStat.get(stat) ?? [];
     const from = statIn(was, stat);
     const to = statIn(now, stat);
-    if (from === to && minutesNow < minutesWere) continue;
     const adjustedMoves = from !== to && adjusted.has(stat);
     // A back line reprices a clean sheet and each goal conceded (teamScoring.ts), so a goal
     // conceded the set's own rule leaves unpriced is a step too (#1754).
@@ -128,19 +127,25 @@ function adjustedStats(set: ScoringSet): Set<string> {
   return new Set([...roleStats, ...instructionStats]);
 }
 
+/** His minutes before a stored step, as the read before it held them (#4829). A step stored before
+ *  they were kept has his minutes then, but one whose total didn't move, stored because his minutes
+ *  passed a rule's minimum, none. */
+export function minutesBeforeOf(step: Pick<StoredStep, "from" | "to" | "minutes" | "minutesBefore">): number {
+  return step.minutesBefore ?? (step.from === step.to ? NO_MINUTES : step.minutes);
+}
+
 /** What a stored step is worth at `cell` under the rules for its stat, as `team`'s back line
- *  prices them there, before any role: what its line shows (vidiprinter.ts). Both totals are priced
- *  at his minutes then, but the before of one whose total didn't move, which was stored because his
- *  minutes passed a rule's minimum. `team` is undefined for a man in no lineup. */
+ *  prices them there, before any role: what its line shows (vidiprinter.ts). His total before is
+ *  priced at his minutes before, his total after at his minutes then, so a clean sheet his minutes
+ *  falling under 60 take away shows its −4 (#4829). `team` is undefined for a man in no lineup. */
 export function stepPoints(
-  step: Pick<StoredStep, "stat" | "from" | "to" | "minutes">,
+  step: Pick<StoredStep, "stat" | "from" | "to" | "minutes" | "minutesBefore">,
   set: ScoringSet,
   cell: Cell,
   team: TeamScoring | undefined,
 ): number {
   const rules = rulesAt(set.rules, team, cell.area).filter((rule) => rule.stat === step.stat);
-  const minutesBefore = step.from === step.to ? NO_MINUTES : step.minutes;
-  return inTenths(statPoints(rules, cell, step.to, step.minutes) - statPoints(rules, cell, step.from, minutesBefore));
+  return inTenths(statPoints(rules, cell, step.to, step.minutes) - statPoints(rules, cell, step.from, minutesBeforeOf(step)));
 }
 
 /** Where a read's steps fall: the live clock's minute, null where it gave none, or `FULL_TIME` for a
@@ -173,6 +178,7 @@ export async function storeThresholdSteps(
           playerCode: record.playerCode,
           ...step,
           minutes: statIn(record.stats, MINUTES_STAT),
+          minutesBefore: statIn(held.get(record.playerCode)?.stats ?? {}, MINUTES_STAT),
         })),
       );
   } catch (error) {
