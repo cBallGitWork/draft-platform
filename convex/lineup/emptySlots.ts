@@ -49,7 +49,7 @@ export const gapFillable = (lineup: Lineup, positions: PlayerPositions, rules: R
  *  scoring all still read it, and a man who fits it fills it at the deadline (`S05.49`; spec/05,
  *  Auto-subs; #4203). None where they'd field more than eleven or, outside a classic league, stand
  *  the side in no lawful shape. */
-export function gapsKept<Starter extends Placement & Cell>(
+function gapsKept<Starter extends Placement & Cell>(
   cells: readonly Cell[],
   named: readonly PlayerCode[],
   before: readonly Starter[],
