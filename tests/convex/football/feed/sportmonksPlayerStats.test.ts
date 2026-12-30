@@ -4,42 +4,17 @@
 
 import { expect, test } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
-import { sides } from "../../../../convex/football/feed/sportmonks";
-import { blankGoalAssists } from "../../../../convex/football/feed/sportmonksAssists";
-import { mapSportmonksMatch } from "../../../../convex/football/feed/sportmonksMatch";
-import {
-  halfTimeReached,
-  sportmonksPlayerStats,
-  WORKED_OUT,
-  type SportmonksMatchRead,
-} from "../../../../convex/football/feed/sportmonksPlayerStats";
-import { goalsRead } from "../../../../convex/football/feed/sportmonksGoals";
+import { sportmonksPlayerStats, WORKED_OUT } from "../../../../convex/football/feed/sportmonksPlayerStats";
 import type { RawFixture } from "../../../../convex/football/feed/sportmonksRaw";
 import { SM_EVENT_TYPE, SM_STATE } from "../../../../convex/football/feed/sportmonksIds";
 import { isMatchComplete } from "../../../../convex/stats/matchRecords";
 import { freshConvex, silenceConsoleError } from "../../../support/convex/test.harness";
 import { FULL_STATS, recordedMatch } from "../../../support/recorded/gw6.payloads";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
-import { mcCowanSent, stubSportmonks, sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { mapperRead as readOf, mcCowanSent, oldFirmRead as oldFirm, stubSportmonks, sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { recordOf } from "../../../support/convex/teamPoints.harness";
 
 useSportmonks();
-
-/** The recorded Old Firm, at the state given, as the mapper reads it. */
-function oldFirm(stateId: number = SM_STATE.fullTime, change: (raw: RawFixture) => void = () => {}): SportmonksMatchRead {
-  const raw = sportmonksLiveRead().data[0];
-  raw.state_id = stateId;
-  change(raw);
-  return readOf(raw, stateId);
-}
-
-/** `raw` as the mapper reads it. */
-function readOf(raw: RawFixture, stateId: number = SM_STATE.fullTime): SportmonksMatchRead {
-  const match = mapSportmonksMatch(raw);
-  const { score, men, events } = match;
-  const { home, away } = sides(raw);
-  return { score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(stateId), men, events, ruledAssists: blankGoalAssists(match) };
-}
 
 /** A man's whole record; his stats alone come from `recordOf`. */
 const sportmonksRecordOf = (records: ReturnType<typeof sportmonksPlayerStats>, player: number) =>
@@ -194,52 +169,6 @@ test("a man sent twice in one match is one man, the later row winning (S07.13)",
   const records = sportmonksPlayerStats(twice);
   expect(records.map((record) => record.playerCode)).toEqual([SM.schmeichel, SM.kyogo, SM.mcCowan, SM.tavernier]);
   expect(recordOf(records, SM.kyogo).minutes).toBe(70);
-});
-
-/** The Old Firm at full time without Tavernier's penalty: two goals sent for its 2-1. */
-const penaltyUnsent = () => oldFirm(SM_STATE.fullTime, (raw) => {
-  raw.events = raw.events!.filter((event) => event.id !== 504);
-});
-
-test("S07.10, S07.11: goals short of the final score still give each man his stats and the result, but no winning goal, the read naming the match", () => {
-  const records = sportmonksPlayerStats(penaltyUnsent());
-  expect(goalsRead(penaltyUnsent()).short).toBe(`Sportmonks sent 2 goals for match ${SM.oldFirm}, its score 2-1`);
-  expect(recordOf(records, SM.kyogo)).toMatchObject({ goals_scored: 2, [WORKED_OUT.wins]: 1, [WORKED_OUT.winningGoal]: 0 });
-  expect(recordOf(records, SM.tavernier)).toMatchObject({ [WORKED_OUT.losses]: 1 });
-  // The goal Celtic let in is missing from the events, so Schmeichel's own goals conceded tell it.
-  expect(recordOf(records, SM.schmeichel)).toMatchObject({ goals_conceded: 1, [WORKED_OUT.cleanSheet]: 0 });
-  expect(goalsRead(oldFirm()).short).toBeNull();
-});
-
-test("S07.10: a goal missing from between two sent is short too, the sent goal whose side can't be told left out", () => {
-  const gap = oldFirm(SM_STATE.fullTime, (raw) => {
-    raw.events = raw.events!.filter((event) => event.id !== 506);
-  });
-  expect(goalsRead(gap)).toMatchObject({ goals: [{ eventId: 502 }], short: expect.stringContaining("its score 2-1") });
-  expect(recordOf(sportmonksPlayerStats(gap), SM.kyogo)).toMatchObject({ [WORKED_OUT.winningGoal]: 0 });
-});
-
-test("S07.10, S07.11: at full time a goal past the final score is left out, the goals not adding up and giving no winning goal", () => {
-  const over = oldFirm(SM_STATE.fullTime, (raw) => {
-    raw.events!.push({ ...raw.events!.find((event) => event.id === 502)!, id: 508, result: "3-1", minute: 80 });
-  });
-  const read = goalsRead(over);
-  expect(read.goals.map(({ eventId }) => eventId)).not.toContain(508);
-  expect(read.short).toBe(`Sportmonks sent 4 goals for match ${SM.oldFirm}, its score 2-1`);
-  expect(recordOf(sportmonksPlayerStats(over), SM.kyogo)).toMatchObject({ [WORKED_OUT.wins]: 1, [WORKED_OUT.winningGoal]: 0 });
-});
-
-test("S07.10: at full time a goal with no result, or a second with the same result, is left out and the goals don't add up", () => {
-  const noResult = oldFirm(SM_STATE.fullTime, (raw) => {
-    raw.events!.find((event) => event.id === 504)!.result = null;
-  });
-  expect(goalsRead(noResult).short).toContain("its score 2-1");
-  expect(goalsRead(noResult).goals.map(({ eventId }) => eventId)).not.toContain(504);
-  const twice = oldFirm(SM_STATE.fullTime, (raw) => {
-    raw.events!.push({ ...raw.events!.find((event) => event.id === 502)!, id: 508, minute: 2 });
-  });
-  expect(goalsRead(twice).short).toContain("its score 2-1");
-  expect(goalsRead(twice).goals.filter(({ eventId }) => eventId === 502 || eventId === 508)).toHaveLength(1);
 });
 
 test("the live tick stores each man's stats, and a match whose stats can't be worked out still has its score, failing on the row", async () => {

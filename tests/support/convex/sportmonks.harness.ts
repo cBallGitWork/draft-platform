@@ -4,7 +4,10 @@
 
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { SEEDED_COMPETITIONS } from "../../../convex/football/feed/sportmonks";
+import { SEEDED_COMPETITIONS, sides } from "../../../convex/football/feed/sportmonks";
+import { blankGoalAssists } from "../../../convex/football/feed/sportmonksAssists";
+import { mapSportmonksMatch } from "../../../convex/football/feed/sportmonksMatch";
+import { halfTimeReached, type SportmonksMatchRead } from "../../../convex/football/feed/sportmonksPlayerStats";
 import { leagueUrl, liveFixturesUrl, liveStandingsUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, standingsUrl } from "../../../convex/football/feed/sportmonksUrls";
 import type { RawFixture, RawStanding, SportmonksPayloads } from "../../../convex/football/feed/sportmonksRaw";
 import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
@@ -24,6 +27,22 @@ const OLD_FIRM_KICKOFF = Date.parse("2026-11-08T12:00:00Z");
 export const LIVE_NOW = OLD_FIRM_KICKOFF + 70 * MINUTE_MS;
 export const WRITES = (n: number) => ({ received: n, inserted: n, updated: 0, marked: 0, unmarked: 0 });
 export const REFUSED = "You do not have access to this endpoint.";
+
+/** `raw` as sportmonksPlayerStats reads it, at the state given. */
+export function mapperRead(raw: RawFixture, stateId: number = SM_STATE.fullTime): SportmonksMatchRead {
+  const match = mapSportmonksMatch(raw);
+  const { score, men, events } = match;
+  const { home, away } = sides(raw);
+  return { score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(stateId), men, events, ruledAssists: blankGoalAssists(match) };
+}
+
+/** The recorded Old Firm, at the state given and changed first, as sportmonksPlayerStats reads it. */
+export function oldFirmRead(stateId: number = SM_STATE.fullTime, change: (raw: RawFixture) => void = () => {}): SportmonksMatchRead {
+  const raw = sportmonksLiveRead().data[0];
+  raw.state_id = stateId;
+  change(raw);
+  return mapperRead(raw, stateId);
+}
 
 /** The Scottish recording as a second competition's, the Premier League's, every id moved on by
  *  `PL_SHIFT`: no Premier League read is recorded until the paid plan covers it. */
