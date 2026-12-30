@@ -55,6 +55,12 @@ export const lineupTables = {
      *  man coming on for one who left can leave it (spec/05 `S05.76`), carried through each save: a
      *  save back to it, as Undo makes, stands (lineup/lineups.ts `save`; #4296). Absent when none. */
     subsShape: v.optional(v.array(cellShape)),
+    /** The lineup as the manager left it, held once the auto team has changed it, with each signing,
+     *  drop and trade since made to it too: at each deadline the auto team starts from it, so a man
+     *  it swapped out goes back in once he is fit (spec/09 `S09.16`). Absent while the row is his. */
+    asLeft: v.optional(
+      v.object({ starters: v.array(placementShape), bench: v.array(v.number()), classic: v.optional(v.string()), savedGaps: v.optional(v.array(v.number())) }),
+    ),
     /** Marks the write that left the row as it is, a new one each write (lineup/lineupRows.ts
      *  `writeRowFor`), with the saving tab's own mark first, so a Tactics tab can tell another
      *  tab's save from its own (spec/05 `S05.55`; #2350). Absent from a row not written since. */

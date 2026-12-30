@@ -79,6 +79,7 @@ export function changesTo(
     "joining/inviteLink:switchOff": () => admin.mutation(api.joining.inviteLink.switchOff, { leagueId }),
     "joining/joinRequests:approve": () => admin.mutation(api.joining.joinRequests.approve, { requestId }),
     "joining/joinRequests:refuseRequest": () => admin.mutation(api.joining.joinRequests.refuseRequest, { requestId }),
+    "joining/joinRequests:makeOwnTeam": () => commissioner.mutation(api.joining.joinRequests.makeOwnTeam, { leagueId }),
     "gameweeks/leagueGameweeks:setUsed": () => admin.mutation(api.gameweeks.leagueGameweeks.setUsed, { leagueId, gameweek: PL_GAMEWEEKS, used: false }),
     "gameweeks/scoringStart:setScoringStart": () => admin.mutation(api.gameweeks.scoringStart.setScoringStart, { leagueId, gameweek: PL_GAMEWEEKS }),
     "rules/leagueSettings:changeSettings": () =>
@@ -87,6 +88,7 @@ export function changesTo(
     "draft/draftOrder:drawTeamOrder": () => admin.mutation(api.draft.draftOrder.drawTeamOrder, { leagueId }),
     "draft/draftStart:setStart": () => admin.mutation(api.draft.draftStart.setStart, { leagueId, startsAt: Date.now() + DAY_MS }),
     "draft/draftStart:start": () => admin.mutation(api.draft.draftStart.start, { leagueId }),
+    "draft/notDrafting:markNotDrafting": () => admin.mutation(api.draft.notDrafting.markNotDrafting, { leagueId }),
     "draft/draftPause:pause": () => admin.mutation(api.draft.draftPause.pause, { leagueId }),
     "draft/draftPause:resume": () => admin.mutation(api.draft.draftPause.resume, { leagueId }),
     "draft/draftPicks:makePick": () => ann.mutation(api.draft.draftPicks.makePick, { leagueId, pick: 1, playerCode: 1 }),

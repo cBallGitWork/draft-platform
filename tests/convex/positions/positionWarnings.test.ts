@@ -409,16 +409,50 @@ describe("S22.6 a classic league's lines", () => {
   test("S22.7 the admin's line stands over his starts, so no run warns of a move, and clearing it hands him back to them", async () => {
     const admin = await asAdmin(t);
     await barnesOn(bobsTeam, fromDefence(3));
+    await syncRecorded();
     await admin.mutation(api.positions.playerLines.setLine, { code: BARNES.code, line: "FWD" });
     await elapse(t, 0);
     const how = { thresholds: FIRST_THRESHOLDS, judgedBefore: null, approveMode: "proposals" } as const;
     expect(await t.run((ctx) => lineNow(ctx, BARNES.code, how))).toMatchObject({ line: "FWD", source: "admin" });
     await syncRecorded();
-    expect(await barnesLettersTo(BOB)).toEqual([]);
+    expect(await barnesLettersTo(BOB)).toEqual(["Barnes may move to CM", "Barnes has moved to FWD"]);
 
     await admin.mutation(api.positions.playerLines.setLine, { code: BARNES.code, line: null });
     await elapse(t, 0);
 
-    expect(await barnesLettersTo(BOB)).toEqual(["Barnes may move to CM"]);
+    expect(await barnesLettersTo(BOB)).toEqual(["Barnes may move to CM", "Barnes has moved to FWD", "Barnes has moved to DEF", "Barnes may move to CM"]);
+  });
+
+  test("S22.29 the admin moving his line sends the same warning, once, naming the admin", async () => {
+    await barnesOn(bobsTeam, played(...times(CENTRE_BACK, 5)));
+    await syncRecorded();
+    await (await asAdmin(t)).mutation(api.positions.playerLines.setLine, { code: BARNES.code, line: "CM" });
+    await elapse(t, 0);
+    await syncRecorded();
+
+    expect(await barnesLettersTo(BOB)).toEqual(["Barnes has moved to CM"]);
+    expect(lineLetter({ step: "lineChanged", byAdmin: true, playerName: "Barnes", line: "CM", from: "DEF", fromGameweek: 9, removeAfter: 6 }).body).toBe(
+      "The admin moved Barnes from DEF to CM, from gameweek 9. He stays where he stands in your line-up until you move him.",
+    );
+  });
+
+  test("S22.29 his first three starts taking over his line from Sportmonks' label send the same warning; a run sends one letter, not two", async () => {
+    await t.run(async (ctx) => {
+      const team = (await ctx.db.get("teams", bobsTeam))!;
+      await ctx.db.insert("squadPlayers", { leagueId: team.leagueId, teamId: bobsTeam, playerCode: BARNES.code });
+      await ctx.db.insert("playerPositions", { code: BARNES.code, starts: [], approved: [], set: [], removed: [], plLabel: "Midfielder" });
+    });
+    await syncRecorded();
+    await barnesStarted(played(...times(CENTRE_BACK, 3)));
+    await syncRecorded();
+    expect(await barnesLettersTo(BOB)).toEqual(["Barnes has moved to DEF"]);
+    expect(lineLetter({ step: "lineChanged", byAdmin: false, playerName: "Barnes", line: "DEF", from: "CM", fromGameweek: 9, removeAfter: 6 }).body).toBe(
+      "From gameweek 9, Barnes plays DEF, not CM: his starts now put him there. He stays where he stands in your line-up until you move him.",
+    );
+
+    await barnesStarted(played(...times(CENTRE_BACK, 3), ...times(HOLDING, 6)));
+    await syncRecorded();
+
+    expect(await barnesLettersTo(BOB)).toEqual(["Barnes has moved to DEF", "Barnes has moved to CM"]);
   });
 });

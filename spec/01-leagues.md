@@ -63,3 +63,6 @@ From the grill on #2634 (Craig, 18 Nov 2026).
   site: League settings, Run waivers now, the draft's controls and the Squads tools among them;
   tools built elsewhere move into it ("Fantrax has a commissioner section, that's where these
   things should sit rather than all over the site"; Craig, 10 Dec 2026, on #2865). `S01.10`
+- Two stay on the page they belong to, with a link to each in Commissioner: the draft's controls in
+  the draft room, and the head-to-head swap in the Table's Fixtures (Craig, 30 Dec 2026: "Leave them
+  there"). `S01.15`

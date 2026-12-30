@@ -102,8 +102,8 @@ export const orderTableWords = (tableAfter: number | null) =>
 export const waiverOrderNote = (type: WaiverOrderType, resetsAfter: number | null, tableAfter?: number | null) => {
   const how =
     type === "rotating"
-      ? "A team that wins a bid goes to the back, and the order never resets."
-      : `${bottomBidsFirstWords} Win a bid and you go to the back until ${resetsAfter === null ? "the gameweek" : gameweekShort(resetsAfter)} ends. Teams level on points go by the table's tie-breaks.`;
+      ? "A successful bid sends a team to the back, and the order never resets."
+      : `${bottomBidsFirstWords} A successful bid sends you to the back until ${resetsAfter === null ? "the gameweek" : gameweekShort(resetsAfter)} ends. Teams level on points go by the table's tie-breaks.`;
   return tableAfter === undefined ? how : `${orderTableWords(tableAfter)} ${how}`;
 };
 export const waiverOrderLoadingWords = "Loading the bid order…";

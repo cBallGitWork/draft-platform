@@ -21,7 +21,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
 .plate{height:32px;background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;display:flex;align-items:center;justify-content:space-between;padding:0 12px}
 .plate h2{margin:0;font-size:15px;line-height:20px;font-weight:700}
 .sec{height:32px;padding:0 12px;background:#2a1f86;color:#ffffff;border:1px solid #caced4;font-size:13px;display:inline-flex;align-items:center;gap:6px}
-@media (hover: hover){.sec:hover{background:#3529a8;border-color:#ffffff}}
+.idle{background:none;border-color:#a1a5ab;color:#a1a5ab;cursor:default}
+@media (hover: hover){.sec:not(.idle):hover{background:#3529a8;border-color:#ffffff}}
 .act{height:36px;padding:0 16px;background:#ffffff;color:#111214;border:0;box-shadow:inset 0 2px 0 #ffffff,inset 0 -2px 0 #b9bcc4;font-size:15px;font-weight:600}
 .cell{height:44px;box-sizing:border-box;padding:3px 6px;border-right:1px solid #111214;border-bottom:1px solid #111214;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 </style>
@@ -51,6 +52,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
     </div>
   </div>
   <sc-if value="{{ onAuto }}" hint-placeholder-val="{{ false }}"><div role="status" style="min-height: 44px; box-sizing: border-box; background: #2a1d10; box-shadow: inset 3px 0 0 #ff9b3d; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 15px"><span><strong style="font-weight: 700; color: #ff9b3d">You're on auto-pick after 2 missed picks.</strong> This one is still yours. Miss it and the rest are made for you at once, from your queue first, then the site's ranking.</span><button class="sec">Take control back</button></div></sc-if>
+  <sc-if value="{{ emailsOff }}" hint-placeholder-val="{{ false }}"><div role="status" style="min-height: 44px; box-sizing: border-box; background: #2a1d10; box-shadow: inset 3px 0 0 #ff9b3d; border-top: 1px solid #111214; display: flex; align-items: center; padding: 0 16px; font-size: 15px"><span><strong style="font-weight: 700; color: #ff9b3d">Up-next emails are off until Tue 1am.</strong> The site has used up today's emails. You'll still get a letter in Mail when you're up. Keep an eye on the draft room.</span></div></sc-if>
   </div>
 
   <sc-if value="{{ atTop }}" hint-placeholder-val="{{ true }}"><section aria-labelledby="b-h" style="background: rgba(26, 27, 31, 0.84)">
@@ -112,8 +114,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
         </div>
         </sc-if>
         <dl style="margin: 0; display: grid; grid-template-columns: 96px minmax(0, 1fr); row-gap: 6px; column-gap: 8px; padding: 10px 12px">
-          <dt style="color: #a1a5ab">Plays</dt><dd style="margin: 0"><span class="chip" style="background: #9a3db8; color: #ffffff">AM</span></dd>
-          <dt style="color: #a1a5ab">Rank</dt><dd style="margin: 0"><span style="color: #ffe600; font-weight: 700">31</span> <span style="color: #a1a5ab">on the site's ranking</span></dd>
+          <dt style="color: #a1a5ab">Plays</dt><dd style="margin: 0"><span class="chip" style="background: #f0938a; color: #111214">AM</span></dd>
+          <dt style="color: #a1a5ab">Rank</dt><dd style="margin: 0"><span style="color: #ffe600; font-weight: 700">31st</span></dd>
           <dt style="color: #a1a5ab">Pts 25/26</dt><dd style="margin: 0"><span style="color: #ffe600; font-weight: 700; font-size: 15px">164</span> <span style="color: #a1a5ab">in 36 games</span></dd>
           <dt style="color: #a1a5ab">Your squad</dt><dd style="margin: 0">{{squadLine}}</dd>
         </dl>
@@ -160,6 +162,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
         <div style="padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 8px">
           <span style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ comActions }}" as="a" hint-placeholder-count="2"><button class="sec">{{a}}</button></sc-for></span>
           <sc-for list="{{ comLines }}" as="l" hint-placeholder-count="2"><span style="color: #a1a5ab">{{l}}</span></sc-for>
+          <sc-if value="{{ putOn }}" hint-placeholder-val="{{ true }}"><span style="display: flex; align-items: center; gap: 8px"><select aria-label="Team to put on auto-pick" style="width: 180px; height: 32px; box-sizing: border-box; background: #111214; border: 1px solid #caced4; border-radius: 0; color: #ffffff; font-family: inherit; font-size: 13px; padding: 0 6px"><option>{{putOnTeam}}</option></select><button class="{{putOnCls}}">Put on auto-pick</button></span></sc-if>
+          <sc-if value="{{ someOn }}" hint-placeholder-val="{{ false }}"><span style="color: #a1a5ab">On auto-pick: Bale Out</span></sc-if>
           <label style="display: flex; align-items: center; gap: 8px; color: #a1a5ab">Pick time<input value="{{pickTime}}" style="width: 64px; height: 28px; box-sizing: border-box; background: #050608; border: 1px solid {{timeRim}}; color: {{timeInk}}; font-family: inherit; font-size: 13px; padding: 0 6px">{{timeNote}}</label>
         </div>
       </section>
@@ -169,10 +173,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["live","scrolled","auto","slow"],"default":"live"},"$preview":{"width":1440,"height":1240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["live","scrolled","auto","slow","emails"],"default":"live"},"$preview":{"width":1440,"height":1240}}'>
 class Component extends DCLogic {
   renderVals() {
-    const LINE = { GK: ['#e3cf98', '#111214'], CB: ['#2f6bd8', '#ffffff'], FB: ['#2f6bd8', '#ffffff'], CDM: ['#4e6b45', '#ffffff'], CM: ['#41c3ae', '#111214'], CAM: ['#9a3db8', '#ffffff'], W: ['#9a3db8', '#ffffff'], ST: ['#f28c8c', '#111214'] };
+    const LINE = { GK: ['#e3cf98', '#111214'], CB: ['#2f6bd8', '#ffffff'], FB: ['#2f6bd8', '#ffffff'], CDM: ['#1d6b43', '#ffffff'], CM: ['#36a066', '#111214'], CAM: ['#f0938a', '#111214'], W: ['#f0938a', '#111214'], ST: ['#d13a33', '#ffffff'] };
     const SHOWN = { CAM: 'AM', CDM: 'DM' }; const chip = (pos) => ({ pos: SHOWN[pos] ?? pos, bg: LINE[pos][0], ink: LINE[pos][1] });
     const TEAMS = ['Kroos Control', 'Rovers XI', 'Bale Out', 'Pep Talk', 'Klopp Shop', 'Havertz Rent', 'Expected Toulouse', 'Saka Potatoes', 'Show Me Your Moyes', 'Dirty Dozen'];
     const ME = 7;
@@ -183,9 +187,9 @@ class Component extends DCLogic {
       ['Caicedo','CHE','CDM'],['Ekitiké','LIV','ST'],['Foden','MCI','CAM'],['Muñoz','CRY','FB'],['João Pedro','CHE','ST'],['Pickford','EVE','GK'],['Mateta','CRY','ST'],['Saliba','ARS','CB'],['Rogers','AVL','W'],['Bowen','WHU','W'],
       ['Sarr','CRY','W'],['Gordon','NEW','W']];
     const owner = (pick) => { const r = Math.floor((pick - 1) / 10), k = (pick - 1) % 10; return r % 2 === 0 ? k : 9 - k; };
-    const VIEW = this.props.state ?? 'live'; const STATE = VIEW === 'slow' ? 'slow' : 'live';
+    const VIEW = this.props.state ?? 'live'; const STATE = VIEW === 'slow' || VIEW === 'emails' ? 'slow' : 'live'; const ON = VIEW === 'auto' || VIEW === 'emails';
     const BEFORE = STATE === 'before';
-    const AUTO = VIEW === 'auto' ? ['Rice', 'Saliba'] : ['Saliba']; const CURRENT = BEFORE ? 0 : 33;
+    const AUTO = ON ? ['Rice', 'Saliba'] : ['Saliba']; const CURRENT = BEFORE ? 0 : 33;
     const CLOCK = STATE === 'slow' ? '5h 12m' : '0:48';
     const VIA = { 47: ['Rovers XI', 'Expected Toulouse'] }; // a traded pick: owner now, team it came from
     const board = [];
@@ -229,7 +233,7 @@ class Component extends DCLogic {
       slow: { status: 'Live', tiles: [T('Pick 33 of 200', 'Round 4, pick 3', { weight: 600 }), T('On the clock', 'Saka Potatoes (you)', { cls: 'disp', edge: 'inset 0 -3px 0 #ff9b3d' }), T('Clock, 8h a pick', '5h 12m', big), T('Next', NEXT, { shrink: 1 }), T('Your next pick after this', 'Round 5, pick 8 ', { extra: 'in about 5 days' }), NEED], draftLine: 'Pick 4.03, 5h 12m left', comActions: ['Pause the draft', 'Undo last pick', 'Pick for Saka Potatoes'], comLines: ['Last pick: Show Me Your Moyes took Gordon NEW, 4.02, at 09:14'], pickTime: '8h', timeNote: 'change it while paused' },
       before: { status: 'Not started', tiles: [T('Draft order', 'Set by the commissioner', { weight: 600 }), T('You pick', '8th, then 13th'), T('Clock', '90s a pick'), T('Starts Sat 15 Aug 19:00', 'in 4d 6h', big)], draftLine: '', comActions: ['Start the draft now', 'Change the start', "I'll pick for Dirty Dozen"], comLines: ['Dirty Dozen has no manager, so it is on auto-pick unless you pick for it'], pickTime: '90s', timeNote: '' }
     }[STATE];
-    return Object.assign({ atTop: VIEW !== 'scrolled', onAuto: VIEW === 'auto', offAuto: VIEW !== 'auto', sidePin: VIEW === 'scrolled' ? 'height: 824px' : '', restPin: VIEW === 'scrolled' ? 'flex: 1 1 0; min-height: 0; overflow-y: auto' : '', teams, board, players, filters, queue, dnd, statusInk: BEFORE ? '#caced4' : '#ffffff', boardNote: BEFORE ? 'The order, rounds 1 to 6 of 20' : 'Rounds 1 to 6 of 20', left: BEFORE ? '440 players' : '412 left', canDraft: !BEFORE, squadLine: BEFORE ? 'No players yet' : 'AM 0, MUN 1 of 2, counts as a forward', timeouts: BEFORE ? 0 : 1, timeRim: BEFORE ? '#caced4' : '#a1a5ab', timeInk: BEFORE ? '#ffffff' : '#a1a5ab' }, S);
+    return Object.assign({ atTop: VIEW !== 'scrolled', onAuto: ON, offAuto: !ON, emailsOff: VIEW === 'emails', putOn: !BEFORE, someOn: VIEW === 'emails', putOnTeam: VIEW === 'emails' ? 'Klopp Shop' : 'Choose a team', putOnCls: VIEW === 'emails' ? 'sec' : 'sec idle', sidePin: VIEW === 'scrolled' ? 'height: 824px' : '', restPin: VIEW === 'scrolled' ? 'flex: 1 1 0; min-height: 0; overflow-y: auto' : '', teams, board, players, filters, queue, dnd, statusInk: BEFORE ? '#caced4' : '#ffffff', boardNote: BEFORE ? 'The order, rounds 1 to 6 of 20' : 'Rounds 1 to 6 of 20', left: BEFORE ? '440 players' : '412 left', canDraft: !BEFORE, squadLine: BEFORE ? 'No players yet' : 'AM 0, MUN 1 of 2, counts as a forward', timeouts: BEFORE ? 0 : 1, timeRim: BEFORE ? '#caced4' : '#a1a5ab', timeInk: BEFORE ? '#ffffff' : '#a1a5ab' }, S);
   }
 }
 </script>

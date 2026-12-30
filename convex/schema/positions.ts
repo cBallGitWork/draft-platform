@@ -70,12 +70,13 @@ const positionSettingsFields = { approveMode, ...changeThresholds.partial().fiel
  *  positions change): flagged, then lost to a run elsewhere. Kept while it stands, so each step is
  *  told once; gone once it no longer does, or he has left the team, so it can be told again. In a
  *  classic league, his line too (spec/22, `S22.6`): flagged to move to `position`, a line, then
- *  moved there. */
+ *  moved there; and the line the team last knew him at, so a change by any route is told
+ *  (`S22.29`). */
 const positionWarningFields = {
   teamId: v.id("teams"),
   playerCode: v.number(),
   position: leaguePosition,
-  step: v.union(v.literal("flagged"), v.literal("lost"), v.literal("lineFlagged"), v.literal("lineMoved")),
+  step: v.union(v.literal("flagged"), v.literal("lost"), v.literal("lineFlagged"), v.literal("lineMoved"), v.literal("lineHeld")),
 };
 
 export const positionsTables = {

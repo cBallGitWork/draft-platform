@@ -86,7 +86,11 @@ organisation, never its colours.
   a manager yet.
 - **Gameweeks widget:** read-only, the scoring start marked in cyan and an unused gameweek muted;
   Edit › opens the Gameweeks screen.
-- **The draft widget:** its start, rounds, picks and teams, with Draft room › and Draft order ›.
+- **The draft widget:** its start, rounds, picks and teams, with Draft room › until the draft
+  is over, and Draft order › (`spec/01` S01.15; Craig, 30 Dec 2026).
+- **Swap matchups ›:** on the Matchups panel's plate, in Commissioner only and in a head-to-head league
+  only, opening the Table page, where the swap is (`spec/01` S01.15; Craig, 30 Dec 2026: "Leave them
+  there"). The picture doesn't draw it.
 - **In review widget:** each trade in review, opening it, and Trades ›.
 - **Round 2 widget:** the snake's reversed order.
 - **Formation presets widget:** the league's presets by name, read-only.

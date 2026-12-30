@@ -4,7 +4,7 @@ import { unheldNoticeWords } from "../shared/words";
 import { useMinute } from "../shared/useMinute";
 import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { Choice } from "../ui/Choice";
-import { NoTeam } from "../ui/NoTeam";
+import { NoTeamYet } from "./NoTeamYet";
 import { Loading, Notice, PanelNote, Problem } from "../ui/Panel";
 import type { MyTeamSeam, TeamSquad } from "./seam";
 import { TeamPage } from "./header/TeamHeader";
@@ -35,7 +35,7 @@ import {
  *  tapped, Your XI, and Mail and news, which moves under the table while a panel is open.
  *  All of it under My team's header band (header/TeamHeader.tsx), as the Tactics tab is. */
 export function SquadPage({ league, seam, dropAction }: { league: LeagueSummary; seam: MyTeamSeam; dropAction: DropAction }) {
-  if (league.teamName === null) return <NoTeam title={SQUAD_TITLE} />;
+  if (league.teamName === null) return <NoTeamYet title={SQUAD_TITLE} league={league} seam={seam} />;
   return (
     <TeamPage league={league} teamName={league.teamName} seam={seam}>
       <SquadBody league={league} seam={seam} dropAction={dropAction} />

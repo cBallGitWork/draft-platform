@@ -21,7 +21,8 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   attacking midfield, and in attack as false 9 only (`spec/05` Roles; "any AM", Craig, 9 Nov 2026,
   on #1196); W in attacking midfield and the wide lanes of midfield ("yes", Craig, 1 Nov
   2026, #1025, asked whether a W can fill a 4-4-2's wide-midfield slots and a WM the wide
-  attacking-midfield ones); SS in attacking midfield and attack; ST in attack. `S06.6`
+  attacking-midfield ones); SS in attacking midfield and attack; ST in attack, and in the middle slot
+  behind the striker (`S06.18`). `S06.6`
 - A player can have more than one position.
 - The same in every league. The admin corrects them; there is no per-league override.
 
@@ -57,6 +58,9 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   there, with its own scoring, rules and tactics (Craig, 22 Oct 2026). Nobody marks him by hand.
   He sits in both attacking midfield and attack, as `S06.6` has it (Craig, 18 Nov 2026: "Yes,
   both"). `S06.9`
+- A plain forward plays the middle slot behind the striker, never the wide ones, and counts as both
+  a forward and an attacking midfielder towards a squad's minimums (Craig, 30 Dec 2026: "Yes, and
+  counts as both"). `S06.18`
 - The admin can still give or take a player's SS by hand, as with any position (Craig, 1 Dec 2026:
   "Yes, admin override"). `S06.11`
 - The slot behind the striker (as in a 4-4-1-1) is labelled by the role played there: a

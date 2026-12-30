@@ -67,7 +67,7 @@ describe("a shortlisted player dropped", () => {
     for (const code of [ANNS_FIRST_DROP, SAKA]) {
       expect(letters).toContainEqual({
         subject: `${nameOf(code)}, on your shortlist, was dropped`, // one-home-ok: pins the whole letter a manager reads
-        body: `${displayNameOf(ANN)} dropped ${nameOf(code)} from ${TEAM_1}. He has left the Premier League.`, // one-home-ok: pins the whole letter a manager reads
+        body: `${displayNameOf(ANN)} dropped ${nameOf(code)} from ${TEAM_1}. Left the Premier League.`, // one-home-ok: pins the whole letter a manager reads
       });
     }
   });
@@ -89,7 +89,7 @@ describe("a shortlisted player released by the commissioner", () => {
     await (await actingAs(w.t, COMMISSIONER)).mutation(api.squads.squads.release, { leagueId: w.leagueId, playerCode: ANNS_FIRST_DROP });
 
     const name = nameOf(ANNS_FIRST_DROP);
-    const body = `${displayNameOf(COMMISSIONER)} took ${name} off ${TEAM_1}. He has left the Premier League.`; // one-home-ok: pins the whole letter a manager reads
+    const body = `${displayNameOf(COMMISSIONER)} took ${name} off ${TEAM_1}. Left the Premier League.`; // one-home-ok: pins the whole letter a manager reads
     expect(await shortlistLettersTo(BOB)).toEqual([{ subject: `${name}, on your shortlist, was removed from ${TEAM_1}`, body }]); // one-home-ok: pins the whole letter a manager reads
     expect(await w.lettersTo(BOB)).toContainEqual({ subject: `${name} was removed from ${TEAM_1}`, body });
   });

@@ -202,6 +202,9 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
 - The mark is a chip after his name, split by reason as CM has it: a red cross injured, a red card
   suspended, an orange knock for doubtful, grey no game, as `docs/design/plate.md` draws them (Craig, 18 Nov 2026: "Split by reason"; 1 Nov
   2026: "i like a CM like red/yellow cross/card for suspension etc"). `S05.59`
+- On Tactics and the Squad tab, No game is about the gameweek being picked. On Home, Scouting and
+  the player card it is about the one being played, until it ends (Craig, 30 Dec 2026: "The one
+  you're picking"). `S05.97`
 - A player one booking from a ban carries a yellow card chip wherever the other chips show, and
   his card says how many bookings he has and where the ban falls ("4 bookings, ban at 5 before
   GW19"). Each competition's booking limits are held as data, which the admin can edit; built for

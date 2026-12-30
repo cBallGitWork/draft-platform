@@ -239,9 +239,10 @@ function signInAddressAfter(problem: LinkProblem): string {
 /** Redeems a link's code with Convex Auth's sign-in, signed in as nobody, and keeps the session it
  *  gives where the tab's session is read from; says what went wrong if it didn't sign in. Convex
  *  Auth answers a used or expired code with no session when no provider is named (as its own
- *  reading of the address does). A link that didn't sign in ends the session held before it, as
- *  the library's own sign-in did, so the sign-in page can say what was wrong and send a new link:
- *  kept, it sent its person on to where the link led, never told (S02.7, #4682). */
+ *  reading of the address does). A used or expired link ends the session held before it, as the
+ *  library's own sign-in did, so the sign-in page can say what was wrong and send a new link:
+ *  kept, it sent its person on to where the link led, never told (S02.7, #4682). A link that
+ *  couldn't be checked keeps it: the sign-in page says so, signed in (S02.8, #4698). */
 async function redeemLink(url: string, code: string): Promise<LinkProblem | null> {
   try {
     const { tokens } = await new ConvexHttpClient(url).action(api.auth.signIn, { params: { code } });
@@ -253,7 +254,6 @@ async function redeemLink(url: string, code: string): Promise<LinkProblem | null
     return null;
   } catch (error) {
     console.error(LINK_CHECK_FAILED_LOG, error);
-    forgetSession(url);
     return "unchecked";
   }
 }

@@ -70,12 +70,13 @@ describe("League settings' waivers", () => {
 });
 
 describe("the waiver order", () => {
-  test("everyone in the league sees it whole, with each team's table place, the next runs and the window", async () => {
+  test("S03.16 S08.18: everyone in the league sees it whole, with each team's table place, the next runs and the window", async () => {
     const view = await waiversOf(await actingAs(w.t, ANN), w.leagueId);
 
-    // Level on 0 points, the reverse of the draft order: Ann, Bob and Cat drafted first, so go last.
+    // Level on 0 points, the reverse of the draft order: Ann, Bob and Cat drafted first, so go last,
+    // and the team that drafted last bids first from the top of the table.
     expect(view?.teams.map(({ teamId }) => teamId)).toEqual(w.teams.toReversed());
-    expect(view?.teams.map(({ tablePlace }) => tablePlace)).toEqual(w.teams.map((_, place) => w.teams.length - place));
+    expect(view?.teams.map(({ tablePlace }) => tablePlace)).toEqual(w.teams.map((_, place) => place + 1));
     expect(view).toMatchObject({ type: "reverseStandings", drafted: true, locked: false, windowShuts: { gameweek: NEXT } });
     expect(view?.teams.filter(({ yours }) => yours).map(({ teamId }) => teamId)).toEqual([w.annsTeam]);
     expect(view?.runs).toHaveLength(2);
@@ -177,10 +178,12 @@ describe("the waiver order", () => {
     // Reverse table order would put Bob back above Ann, as a gameweek has ended since he won.
     expect(await order()).toEqual(bobLast);
 
-    // Every score 0: the team that met the league's average is below the two that met each other
-    // on Head-to-head, a tie-break every league has (S03.2).
+    // Every score 0: Head-to-head, a tie-break every league has (S03.2), puts Bob top, and leaves
+    // Ann and Cat level after every tie-break. The Table has Cat, who drafted later, above Ann
+    // (S03.16), and Cat bids before Ann (S08.18), so the bid order is no plain reverse of the Table.
     await w.gameweekEnds(NEXT + 1);
     const { table } = await (await actingAs(w.t, BOB)).query(api.table.leagueTable.ofLeague, { leagueId: w.leagueId });
-    expect(await order()).toEqual(table.map(({ teamId }) => teamId).toReversed());
+    expect(table.map(({ teamId }) => teamId)).toEqual([w.bobsTeam, w.catsTeam, w.annsTeam]);
+    expect(await order()).toEqual([w.catsTeam, w.annsTeam, w.bobsTeam]);
   });
 });
