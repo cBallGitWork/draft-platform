@@ -26,10 +26,14 @@ export async function repriceAt(ctx: MutationCtx, at: number): Promise<void> {
 /** Moves each patch still waiting at `now` to its gameweek's site deadline, later or earlier, where
  *  that is in the same season and the gameweek hasn't begun; never past the version after it nor
  *  before the one before it, so versions keep the order they were announced in, though patches from
- *  the same gameweek move together. Returns how many it moved. */
-export async function followKickoffs(ctx: MutationCtx, now: number): Promise<number> {
+ *  the same gameweek move together. A patch from `reopened`, the gameweek the admin's move taken
+ *  back has opened again, follows too though its moment has passed: the move pulled it back
+ *  (#4583), and stars rated under it since are rated again under the set before it. Returns how
+ *  many it moved. */
+export async function followKickoffs(ctx: MutationCtx, now: number, reopened: number | null = null): Promise<number> {
   const history = await siteVersions(ctx);
-  if (!history.some((row) => row.gameweek !== undefined && isWaiting(row, now))) return 0;
+  const follows = (row: (typeof history)[number]) => row.gameweek !== undefined && (isWaiting(row, now) || row.gameweek === reopened);
+  if (!history.some(follows)) return 0;
   const matches = await scheduledMatches(ctx);
   const begun = await gameweekStartsOf(ctx, matches);
   const kickoffs = firstKickoffs(matches);
@@ -37,7 +41,7 @@ export async function followKickoffs(ctx: MutationCtx, now: number): Promise<num
   const moments = history.map((row) => row.takesEffectAt);
   let moved = 0;
   for (const [index, row] of history.entries()) {
-    if (row.gameweek === undefined || !isWaiting(row, now) || begun.has(row.gameweek)) continue;
+    if (row.gameweek === undefined || !follows(row) || begun.has(row.gameweek)) continue;
     const kickoff = kickoffs.get(row.gameweek);
     if (kickoff === undefined || seasonStartYear(kickoff) !== row.season) continue;
     // Left where it is: no kickoff for the gameweek (its fixtures dropped) or it falls in another
@@ -49,6 +53,7 @@ export async function followKickoffs(ctx: MutationCtx, now: number): Promise<num
     if (takesEffectAt === row.takesEffectAt) continue;
     await ctx.db.patch("siteScoring", row._id, { takesEffectAt });
     await repriceAt(ctx, takesEffectAt);
+    if (!isWaiting(row, now) && takesEffectAt > now) await repriceAt(ctx, now);
     moments[index] = takesEffectAt;
     moved += 1;
   }
