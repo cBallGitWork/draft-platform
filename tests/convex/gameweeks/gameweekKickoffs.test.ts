@@ -81,7 +81,7 @@ test("a first match re-timed later in its gameweek, or into the next one's windo
 test("a gameweek whose matches are all dropped has no row, and its deadline goes with them", async () => {
   await send(SENT);
 
-  await t.mutation(internal.football.matches.footballRows.markDropped, {
+  await t.mutation(internal.football.matches.droppedRows.markDropped, {
     competition: PREMIER_LEAGUE,
     table: "fixtures",
     sentKeys: SENT.filter(({ gameweek }) => gameweek !== 13).map(({ code }) => code),

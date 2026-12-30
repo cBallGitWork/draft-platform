@@ -2,6 +2,7 @@ import { aNewTeamWords } from "../joining/joiningShared";
 import { andListWords } from "../shared/moments";
 import { autoTeamSwitchedWords } from "../lineup/autoTeamWords";
 import type { LeagueEvent, StatEdit } from "../schema";
+import { gameweekUsedLetter, scoringStartSetLetter } from "./gameweekLetterWords";
 import { overrideLetterWords } from "./overrideLetterWords";
 import { rulesChangedBody, rulesChangedSubject } from "../rules/rulesLetterWords";
 import { afterDropWords, claimedBody, letGoBody, pickedUpBody, wonBidWords } from "./waiverLetterWords";
@@ -114,17 +115,9 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
     case "deletionUndone":
       return { subject: `${event.name} is no longer being deleted`, body: `${who} stopped the league being deleted. It stays as it was.` };
     case "gameweekUsed":
-      return event.used
-        ? { subject: `Gameweek ${event.gameweek} counts again`, body: `${who} made gameweek ${event.gameweek} count for the league again.` }
-        : {
-            subject: `Gameweek ${event.gameweek} won't count`,
-            body: `${who} took gameweek ${event.gameweek} out of the league's season.${event.startMovedTo === undefined ? "" : ` ${startsInWords(event.startMovedTo, event.gameweek)}`}`,
-          };
+      return gameweekUsedLetter(who, event);
     case "scoringStartSet":
-      return {
-        subject: `Scoring starts in gameweek ${event.to}`,
-        body: `${who} changed when the league's scoring starts. ${startsInWords(event.to, event.from)}`,
-      };
+      return scoringStartSetLetter(who, event);
     case "invited":
       return { subject: `${displayNameOf(event.email)} was invited`, body: `${who} invited ${displayNameOf(event.email)} to manage ${forTeam(event.teamName)}.` };
     case "inviteResent":
@@ -264,13 +257,6 @@ export const tookBackWords = (who: string, matchName: string, gameweek: number) 
 
 /** The abandoned letter's line naming the men whose overrides in the match were deleted with it. */
 export const overridesWentWords = (names: readonly string[]) => `The league's overrides for ${andListWords(names)} in it were removed too.`;
-
-/** What a scoring start set or moved means for the league: scoring starts in `to`, not `from` (null
- *  while none was set, when every ticked gameweek scored), and the gameweeks before it score nothing. */
-function startsInWords(to: number, from: number | null): string {
-  const instead = from === null ? "" : `, not ${from}`;
-  return `Scoring starts in gameweek ${to}${instead}. Squads and line-ups count from its deadline, and earlier gameweeks score nothing.`;
-}
 
 /** The league's average, as a letter about the fixtures names it. */
 export const leagueAverageWords = "the league's average";

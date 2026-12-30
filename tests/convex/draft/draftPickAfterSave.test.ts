@@ -123,14 +123,15 @@ describe("a striker drafted after a mid-draft save (S05.49, #4495)", () => {
 });
 
 describe("a classic pick after a man is brought on into an empty place (S22.8, S22.9, #4495)", () => {
-  /** Ann's classic draft with Raya and three strikers, the third brought on where Tactics's empty
-   *  place stores him: the first free cell from the back, beside the keeper. */
+  /** Ann's classic draft with Raya and three strikers, the third moved where Tactics's empty
+   *  place stores a man brought on: the first free cell from the back, beside the keeper. All
+   *  three start as drafted, FWD's maximum being three (`S22.8`, #4795). */
   async function thirdStrikerBroughtOn() {
     const league = await leagueWithAnn({ classic: true });
     await league.annDrafts(A.raya, A.haaland, A.isak, A.watkins);
     const held = await league.lineup();
-    expect(held.bench).toEqual([A.watkins]);
-    const starters = [...held.starters, { playerCode: A.watkins, area: "goalkeeper", lane: "left" }];
+    expect(held.bench).toEqual([]);
+    const starters = [...held.starters.filter(({ playerCode }) => playerCode !== A.watkins), { playerCode: A.watkins, area: "goalkeeper", lane: "left" }];
     await (await league.as(ANN)).mutation(api.lineup.lineups.save, { leagueId: league.leagueId, lineup: { starters, bench: [] } });
     return league;
   }
@@ -155,14 +156,14 @@ describe("a classic pick after a man is brought on into an empty place (S22.8, S
 });
 
 describe("a classic pick after a save of three strikers, a line drafted last (S22.8, S22.9, #4585)", () => {
-  /** Ann's classic draft opening on three strikers, Watkins brought on beside the other two, which
-   *  saves. */
+  /** Ann's classic draft opening on three strikers, all three starting as drafted (`S22.8`,
+   *  #4795), Watkins moved to the first free cell from the back, which saves. */
   async function threeStrikersSaved() {
     const league = await leagueWithAnn({ classic: true });
     await league.annDrafts(A.haaland, A.isak, A.watkins);
     const held = await league.lineup();
-    expect(held.bench).toEqual([A.watkins]);
-    const starters = [...held.starters, { playerCode: A.watkins, area: "goalkeeper", lane: "left" }];
+    expect(held.bench).toEqual([]);
+    const starters = [...held.starters.filter(({ playerCode }) => playerCode !== A.watkins), { playerCode: A.watkins, area: "goalkeeper", lane: "left" }];
     await (await league.as(ANN)).mutation(api.lineup.lineups.save, { leagueId: league.leagueId, lineup: { starters, bench: [] } });
     return league;
   }

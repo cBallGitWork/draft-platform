@@ -58,7 +58,7 @@ test("one the sync stops sending is marked dropped on his row too, and unmarked 
   const t = await withClubs();
   await sent(t, SAKA_ROW);
   const droppedAt = Date.UTC(2026, 10, 1);
-  await t.mutation(internal.football.matches.footballRows.markDropped, { competition: PREMIER_LEAGUE, table: "players", sentKeys: [], droppedAt, paginationOpts: { cursor: null, numItems: BATCH_SIZE } });
+  await t.mutation(internal.football.matches.droppedRows.markDropped, { competition: PREMIER_LEAGUE, table: "players", sentKeys: [], droppedAt, paginationOpts: { cursor: null, numItems: BATCH_SIZE } });
   expect((await rowOf(t))?.droppedAt).toBe(droppedAt);
   await sent(t, SAKA_ROW);
   expect((await rowOf(t))?.droppedAt).toBeUndefined();
@@ -169,12 +169,13 @@ test("two rows are the same whatever their fields' order, an absent field and an
 // Every write to a row the copy comes from must keep the copy in step, or Scouting shows a stale
 // player with no error. These are the modules that write those tables, each calling the keep; the
 // football writer writes `players` through its tables' shared upsert and drop, so it is named by
-// hand, and keeps the copy through afterFootballSync.ts's afterPlayersSent and afterPlayersDropped
-// (#1581). A new writer fails here until it keeps the copy and is added.
-const SOURCE_WRITERS = ["e2e/liveReads.ts", "football/matches/footballRows.ts", "positions/playerPositions.ts", "stats/seasonStats.ts"];
+// hand, and keeps the copy through afterFootballSync.ts's afterPlayersSent and, in the drop's own
+// module, afterPlayersDropped (#1581). A new writer fails here until it keeps the copy and is added.
+const SOURCE_WRITERS = ["e2e/liveReads.ts", "football/matches/footballRows.ts", "football/matches/droppedRows.ts", "positions/playerPositions.ts", "stats/seasonStats.ts"];
 /** A writer that keeps the copy through another module: the calls it makes, and that module. */
 const KEPT_THROUGH: Record<string, { calls: RegExp; module: string }> = {
-  "football/matches/footballRows.ts": { calls: /afterPlayersSent\([\s\S]*afterPlayersDropped\(/, module: "football/matches/afterFootballSync.ts" },
+  "football/matches/footballRows.ts": { calls: /afterPlayersSent\(/, module: "football/matches/afterFootballSync.ts" },
+  "football/matches/droppedRows.ts": { calls: /afterPlayersDropped\(/, module: "football/matches/afterFootballSync.ts" },
 };
 const SOURCE_WRITE = /\.(insert|patch|replace|delete)\(\s*"(players|playerPositions|playerSeasonStats)"/;
 const convexModules = import.meta.glob<string>(["../../../convex/**/*.ts", "!../../../convex/_generated/**"], { query: "?raw", import: "default", eager: true });

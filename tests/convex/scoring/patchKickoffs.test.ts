@@ -97,7 +97,7 @@ describe("a waiting patch whose gameweek's first kickoff moves", () => {
     await patch(EDITED, siteDeadlineOf(GAMEWEEK));
     const heldCodes = await t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).map(({ code }) => code));
 
-    await t.mutation(internal.football.matches.footballRows.markDropped, {
+    await t.mutation(internal.football.matches.droppedRows.markDropped, {
       competition: PREMIER_LEAGUE,
       table: "fixtures",
       sentKeys: heldCodes.filter((code) => code !== GAMEWEEK),

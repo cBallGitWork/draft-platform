@@ -14,6 +14,15 @@ export const DRAFT_OVER_SUBJECT = "The draft is over";
 /** The subject of the letter when it is paused, which the draft room's Draft button says too. */
 export const DRAFT_PAUSED_SUBJECT = "The draft is paused";
 
+/** To the whole league the first time in a day that a "you're up next" email is held back as the
+ *  day's emails have gone (S11.3): they start again at `backAt`, told with `tell` in the reader's zone. */
+export function upNextEmailsStoppedLetter(backAt: number, tell: TellMoment): Words {
+  return {
+    subject: "Up-next emails are off",
+    body: `The site has used up today's emails, so "you're up next" emails are off until ${tell(backAt)}. You'll still get a letter here in Mail when you're up. Keep an eye on the draft room.`,
+  };
+}
+
 /** "You're up next" to the manager whose pick's clock starts, its deadline told with `tell`, in the
  *  reader's zone; its body is also the email's when the clock is long (upNextEmailText). `endsAt`
  *  is null while the draft is paused: his clock starts when it resumes (#1461). */
@@ -41,11 +50,14 @@ export function draftOverLetter(picks: number): Words {
   return { subject: DRAFT_OVER_SUBJECT, body: `All ${picks} picks are made.` };
 }
 
+/** "Scoring starts in gameweek 9": the subject of every letter that sets or moves the scoring start. */
+export const scoringStartsInWords = (gameweek: number) => `Scoring starts in gameweek ${gameweek}`;
+
 /** To the commissioner when the draft ends after the deadline of the gameweek scoring was to start
  *  in, `from`, so it starts in `to` (spec/04, After the draft; #1097). */
 export function scoringStartMovedLetter({ from, to }: { from: number; to: number }): Words {
   return {
-    subject: `Scoring starts in gameweek ${to}`,
+    subject: scoringStartsInWords(to),
     body: `The draft finished after gameweek ${from}'s deadline, so scoring starts in gameweek ${to} instead. Squads and line-ups count from its deadline.`,
   };
 }

@@ -6,7 +6,7 @@ import { CRON_TRIGGER, cronRunOff, withHeartbeat } from "../../heartbeats/heartb
 import { afterRunLogged } from "../../admin/feedStatuses";
 import { sportmonksSyncFields, syncTrigger } from "../../schema";
 import { writeScores } from "../matches/matchScores";
-import { NO_WRITES, syncFixtures, syncTable } from "../matches/footballRows";
+import { NO_WRITES, syncFixtures, syncTable } from "../matches/droppedRows";
 import { mapSportmonks, readSportmonksPayloads, SEEDED_COMPETITIONS, seasonStart, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
 import { calledNeverPlayed } from "./sportmonksMatch";
 import type { RawLeague, RawStage } from "./sportmonksRaw";

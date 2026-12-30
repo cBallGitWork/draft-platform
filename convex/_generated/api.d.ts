@@ -123,6 +123,7 @@ import type * as football_feed_sportmonksWinningGoal from "../football/feed/spor
 import type * as football_matches_afterFootballSync from "../football/matches/afterFootballSync.js";
 import type * as football_matches_commentary from "../football/matches/commentary.js";
 import type * as football_matches_commentaryChunks from "../football/matches/commentaryChunks.js";
+import type * as football_matches_droppedRows from "../football/matches/droppedRows.js";
 import type * as football_matches_fixtures from "../football/matches/fixtures.js";
 import type * as football_matches_football from "../football/matches/football.js";
 import type * as football_matches_footballRows from "../football/matches/footballRows.js";
@@ -245,6 +246,7 @@ import type * as mail_dailyLetterWords from "../mail/dailyLetterWords.js";
 import type * as mail_deadlineLetter from "../mail/deadlineLetter.js";
 import type * as mail_deadlineLetterWords from "../mail/deadlineLetterWords.js";
 import type * as mail_draftLetterWords from "../mail/draftLetterWords.js";
+import type * as mail_gameweekLetterWords from "../mail/gameweekLetterWords.js";
 import type * as mail_letterLinks from "../mail/letterLinks.js";
 import type * as mail_letterMoments from "../mail/letterMoments.js";
 import type * as mail_letterPages from "../mail/letterPages.js";
@@ -343,6 +345,7 @@ import type * as schema_footballData from "../schema/footballData.js";
 import type * as schema_gameweeks from "../schema/gameweeks.js";
 import type * as schema_guide from "../schema/guide.js";
 import type * as schema_joining from "../schema/joining.js";
+import type * as schema_leagueDeletion from "../schema/leagueDeletion.js";
 import type * as schema_leagues from "../schema/leagues.js";
 import type * as schema_lineup from "../schema/lineup.js";
 import type * as schema_live from "../schema/live.js";
@@ -712,6 +715,7 @@ declare const fullApi: ApiFromModules<{
   "football/matches/afterFootballSync": typeof football_matches_afterFootballSync;
   "football/matches/commentary": typeof football_matches_commentary;
   "football/matches/commentaryChunks": typeof football_matches_commentaryChunks;
+  "football/matches/droppedRows": typeof football_matches_droppedRows;
   "football/matches/fixtures": typeof football_matches_fixtures;
   "football/matches/football": typeof football_matches_football;
   "football/matches/footballRows": typeof football_matches_footballRows;
@@ -834,6 +838,7 @@ declare const fullApi: ApiFromModules<{
   "mail/deadlineLetter": typeof mail_deadlineLetter;
   "mail/deadlineLetterWords": typeof mail_deadlineLetterWords;
   "mail/draftLetterWords": typeof mail_draftLetterWords;
+  "mail/gameweekLetterWords": typeof mail_gameweekLetterWords;
   "mail/letterLinks": typeof mail_letterLinks;
   "mail/letterMoments": typeof mail_letterMoments;
   "mail/letterPages": typeof mail_letterPages;
@@ -932,6 +937,7 @@ declare const fullApi: ApiFromModules<{
   "schema/gameweeks": typeof schema_gameweeks;
   "schema/guide": typeof schema_guide;
   "schema/joining": typeof schema_joining;
+  "schema/leagueDeletion": typeof schema_leagueDeletion;
   "schema/leagues": typeof schema_leagues;
   "schema/lineup": typeof schema_lineup;
   "schema/live": typeof schema_live;

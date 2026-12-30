@@ -22,7 +22,7 @@ import { SM_STATE } from "../../../../convex/football/feed/sportmonksIds";
 import { halfTimeReached, sportmonksPlayerStats } from "../../../../convex/football/feed/sportmonksPlayerStats";
 import { freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
-import { fullTimeRead, SCOTTISH, stubSportmonks, sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { FULL_TIME_NOW, fullTimeRead, SCOTTISH, stubSportmonks, sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
 
 useSportmonks();
 
@@ -59,13 +59,13 @@ test("a live read that changes nothing writes no match row and no man's stats ag
   const ruledAssists = blankGoalAssists(match);
   const { home, away } = sides(raw);
   const records = sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events, ruledAssists });
-  await t.mutation(live.writeMatch, { competition: SCOTTISH, score, men, events, ruledAssists, commentary: true, readAt: READ_AT });
+  await t.mutation(live.writeMatch, { competition: SCOTTISH, score, neverPlayed: false, men, events, ruledAssists, commentary: true, readAt: READ_AT });
   const stats = { fixtureCode: SM.oldFirm, competition: SCOTTISH, minute: score.minutes, records };
   await t.mutation(internal.stats.liveStats.upsertLive, { ...stats, readAt: READ_AT });
 
   // The same read a minute on: the score, the match row and every man's stats left as they were,
   // the stats' one write their compact row's newest read (#2006).
-  expect(await writesOf(t, writeMatch, { competition: SCOTTISH, score, men, events, ruledAssists, commentary: true, readAt: READ_AT + MINUTE })).toBe(0);
+  expect(await writesOf(t, writeMatch, { competition: SCOTTISH, score, neverPlayed: false, men, events, ruledAssists, commentary: true, readAt: READ_AT + MINUTE })).toBe(0);
   expect(await writesOf(t, upsertLive, { ...stats, readAt: READ_AT + MINUTE })).toBe(1);
   const [stored] = await t.run((ctx) => ctx.db.query("sportmonksMatches").collect());
   expect(stored.readAt).toBe(READ_AT);
@@ -73,7 +73,7 @@ test("a live read that changes nothing writes no match row and no man's stats ag
   // One man's stats moved: his row alone is written, beside the compact row. An event gone: the match row is rewritten.
   const moved = records.map((record, index) => (index === 0 ? { ...record, played: !record.played } : record));
   expect(await writesOf(t, upsertLive, { ...stats, records: moved, readAt: READ_AT + 2 * MINUTE })).toBe(2);
-  expect(await writesOf(t, writeMatch, { competition: SCOTTISH, score, men, events: events.slice(1), ruledAssists, commentary: true, readAt: READ_AT + 2 * MINUTE })).toBe(1);
+  expect(await writesOf(t, writeMatch, { competition: SCOTTISH, score, neverPlayed: false, men, events: events.slice(1), ruledAssists, commentary: true, readAt: READ_AT + 2 * MINUTE })).toBe(1);
   const [rewritten] = await t.run((ctx) => ctx.db.query("sportmonksMatches").collect());
   expect(rewritten).toMatchObject({ events: events.slice(1), readAt: READ_AT + 2 * MINUTE });
 });
@@ -146,6 +146,7 @@ test.each([
   await sync(t);
   answers(sportmonksLiveRead());
   await t.action(live.tick, {});
+  vi.setSystemTime(FULL_TIME_NOW);
   answers(fullTimeRead(change));
   await t.action(live.tick, {});
   expect(await statStates(t)).not.toContain("complete");
@@ -161,6 +162,7 @@ test.each([
 test("S07.10: a match the six-hourly read finds at full time first still has its players' stats read", async () => {
   const t = freshConvex();
   await sync(t);
+  vi.setSystemTime(FULL_TIME_NOW);
   const { score } = mapSportmonksMatch(fullTimeRead().data[0]);
   await t.run((ctx) => upsertScore(ctx, { ...score, readBy: "sixHourly", competition: SCOTTISH, readAt: Date.now() }));
   answers(fullTimeRead());
@@ -199,7 +201,7 @@ describe("S20.39: the live tick writes each man's stats to the site's one table"
     expect(await statusHeld(t)).toEqual([]);
     expect(await t.run((ctx) => ctx.db.query("liveMatchPrints").collect())).toMatchObject([{ fixtureCode: SM.oldFirm }]);
 
-    vi.setSystemTime(Date.now() + MINUTE);
+    vi.setSystemTime(FULL_TIME_NOW);
     answers(fullTimeRead());
     await t.action(live.tick, {});
     expect(await statusHeld(t)).toEqual([{ fixtureCode: SM.oldFirm, competition: SCOTTISH, state: "complete" }]);
@@ -216,6 +218,7 @@ describe("S20.39: the live tick writes each man's stats to the site's one table"
     await t.action(live.tick, {});
     // A second compact row for the match, so its write throws; the score is written before it.
     const doubled = await t.run((ctx) => ctx.db.insert("liveMatchPrints", { fixtureCode: SM.oldFirm, prints: [] }));
+    vi.setSystemTime(FULL_TIME_NOW);
     answers(fullTimeRead());
     await t.action(live.tick, {});
     expect(await t.run(async (ctx) => (await scoreOf(ctx, SM.oldFirm))?.state)).toBe("fullTime");
@@ -254,6 +257,7 @@ describe("S20.39: the live tick writes each man's stats to the site's one table"
     const [broken] = fullTimeRead((raw) => {
       raw.lineups![0].team_id = 999;
     }).data;
+    vi.setSystemTime(FULL_TIME_NOW);
     answers({ data: [{ ...broken, id: SM.heartsCeltic }, ...fullTimeRead().data] });
     await t.action(live.tick, {});
     expect((await ticks(t)).at(-1)?.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: SM.heartsCeltic, ok: false }, { fixtureCode: SM.oldFirm, ok: true }] });

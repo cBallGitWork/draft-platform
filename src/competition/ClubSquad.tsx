@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import { playerCardPath } from "../playerCard/paths";
 import { otherTeamPath } from "../myTeam/paths";
-import { ColumnHeads } from "../ui/ColumnHeads";
+import { ColumnHeads, PINNED, ROW_TINT } from "../ui/ColumnHeads";
 import { OwnerName } from "../ui/OwnerName";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
 import { PointsFigure } from "../ui/PointsFigure";
@@ -40,6 +40,10 @@ const SQUAD_CELLS: Record<string, string> = {
   minutes: "px-2 text-right lg:w-20",
 };
 const cellClasses = (column: string) => SQUAD_CELLS[column] ?? "px-1 text-right whitespace-nowrap lg:w-10";
+/** The player's name, pinned at the left while the figures slide under it on a phone (#4842), as on
+ *  My team's Squad (myTeam/squad/SquadTable.tsx). */
+const PINNED_AT = "left-0";
+const headClasses = (column: string) => `py-0.5 ${cellClasses(column)}${column === "player" ? ` ${PINNED.head} ${PINNED_AT}` : ""}`;
 
 /** The Squad tab: every current player, grouped GK, DEF, MID, AM, FWD with no position last, as
  *  convex/scouting/clubSquadOrder.ts sorts them, a heavier line between the groups and no band rows
@@ -59,7 +63,7 @@ export function SquadTab({ leagueId, squad }: { leagueId: Id<"leagues">; squad: 
     <Panel title={clubTabWords.squad}>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
-          <ColumnHeads columns={squadColumns(squad.gameweeks, squad.pointsSeason)} classOf={(column) => `py-0.5 ${cellClasses(column)}`} />
+          <ColumnHeads columns={squadColumns(squad.gameweeks, squad.pointsSeason)} classOf={headClasses} />
           <tbody>
             {squad.players.map((player, index) => (
               <SquadRow key={player.code} leagueId={leagueId} player={player} squad={squad} startsGroup={index > 0 && squad.players[index - 1].group !== player.group} open={() => void navigate({ to: playerCardPath(leagueId, player.code) })} />
@@ -73,7 +77,7 @@ export function SquadTab({ leagueId, squad }: { leagueId: Id<"leagues">; squad: 
 
 function SquadRow({ leagueId, player, squad, startsGroup, open }: { leagueId: Id<"leagues">; player: SquadPlayer; squad: ClubSquad; startsGroup: boolean; open: () => void }) {
   return (
-    <tr onClick={open} className={`cursor-pointer lg:h-row ${startsGroup ? "border-t-2 border-group-rule" : "border-t border-panel-rule"} ${player.mine ? "bg-row-lit" : ""}`}>
+    <tr onClick={open} className={`cursor-pointer lg:h-row ${startsGroup ? "border-t-2 border-group-rule" : "border-t border-panel-rule"} ${player.mine ? `bg-row-lit ${ROW_TINT.lit}` : ""}`}>
       <td className={cellClasses("positions")}>
         {player.positions.length === 0 ? (
           <span className="text-muted">{noFigureWords}</span>
@@ -83,7 +87,7 @@ function SquadRow({ leagueId, player, squad, startsGroup, open }: { leagueId: Id
           </span>
         )}
       </td>
-      <th scope="row" className={`${cellClasses("player")} font-normal`}>
+      <th scope="row" className={`${cellClasses("player")} ${PINNED.cell} ${PINNED_AT} font-normal max-lg:min-w-28`}>
         <span className="flex items-center gap-2">
           <Link
             to={playerCardPath(leagueId, player.code)}
