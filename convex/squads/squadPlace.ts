@@ -164,8 +164,9 @@ export function squadMovesFrom(ctx: QueryCtx, leagueId: Id<"leagues">, earliest:
 export class BrokenSquadHistory extends Error {}
 
 /** The team's player codes as its squad stood before `movesSince`: today's squad with each of them
- *  undone, newest first. Those still in it keep the order they joined; those who have left since
- *  follow, in the order they left. A move that doesn't fit the squad it undoes (one who joined but
+ *  undone, newest first, in the order they joined it (spec/05 The deadline: it locks the whole
+ *  lineup, and men who join sit in the order they joined). One who has left since goes back to
+ *  the place his last joining gave him, never behind those who stayed (#4794). A move that doesn't fit the squad it undoes (one who joined but
  *  isn't there, one who left but is) throws `BrokenSquadHistory`. */
 export async function squadAt(ctx: QueryCtx, teamId: Id<"teams">, movesSince: SquadMovesSince): Promise<number[]> {
   let stayed = await squadCodes(ctx, teamId);
@@ -186,5 +187,36 @@ export async function squadAt(ctx: QueryCtx, teamId: Id<"teams">, movesSince: Sq
       leftSince = [playerCode, ...leftSince];
     }
   }
-  return [...stayed, ...leftSince];
+  if (leftSince.length === 0) return stayed;
+  const joined = await lastJoinedBefore(ctx, teamId, new Set(movesSince.map(({ _id }) => _id)));
+  // Stable, so those whose joining no move records (squads held before moves were filed) come
+  // first, in the order they had.
+  return [...stayed, ...leftSince].toSorted((one, other) => {
+    const [a, b] = [joined.get(one), joined.get(other)];
+    if (a === undefined || b === undefined) return Number(a !== undefined) - Number(b !== undefined);
+    return newestFirst(b, a);
+  });
+}
+
+/** The squad moves that put a player on a team rather than take him off it. */
+const JOINING_MOVES = SQUAD_MOVES.filter((kind) => !isLeaving(kind));
+
+/** The move each player last joined the team by, of its moves not in `since`. */
+async function lastJoinedBefore(ctx: QueryCtx, teamId: Id<"teams">, since: ReadonlySet<Id<"leagueEvents">>): Promise<Map<number, Filed>> {
+  const joinsOfEachKind = await Promise.all(
+    JOINING_MOVES.map((kind) =>
+      takeAllOrThrow(
+        ctx.db.query("leagueEvents").withIndex("by_teamId_and_kind_and_at", (q) => q.eq("event.teamId", teamId).eq("event.kind", kind)),
+        SQUAD_MOVES_READ_MOST,
+        `Team ${teamId} has more than ${SQUAD_MOVES_READ_MOST} ${kind} moves, so the order its squad joined in can't be read`,
+      ),
+    ),
+  );
+  const last = new Map<number, Filed>();
+  for (const join of joinsOfEachKind.flat().toSorted(newestFirst)) {
+    const { _id, event } = join;
+    if (since.has(_id) || !isSquadMove(event) || last.has(event.playerCode)) continue;
+    last.set(event.playerCode, join);
+  }
+  return last;
 }
