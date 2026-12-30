@@ -50,7 +50,9 @@ async function unsentLinkOf(ctx: QueryCtx, league: Doc<"leagues">): Promise<Leag
  *  are missing from `leagues`. */
 export type LeagueList = { leagues: LeagueSummary[]; cut: boolean };
 
-export async function leaguesOf(ctx: QueryCtx, email: string): Promise<LeagueList> {
+/** `whileDeleted: "counted"` keeps a league being deleted even from someone who doesn't see it
+ *  (seesWhileDeleted), for a rule it holds until it is gone for good: names (#4797). */
+export async function leaguesOf(ctx: QueryCtx, email: string, { whileDeleted = "hidden" }: { whileDeleted?: "hidden" | "counted" } = {}): Promise<LeagueList> {
   let cut = false;
   /** The first LEAGUES_SHOWN rows, noting whether there were more. */
   async function shown<Row>(rows: { take(count: number): Promise<Row[]> }): Promise<Row[]> {
@@ -76,7 +78,7 @@ export async function leaguesOf(ctx: QueryCtx, email: string): Promise<LeagueLis
   const summaries = [];
   for (const league of leagues.values()) {
     const { deletion } = league;
-    if (deletion && !seesWhileDeleted(league, email)) continue;
+    if (deletion && whileDeleted === "hidden" && !seesWhileDeleted(league, email)) continue;
     const teams = await teamsOf(ctx, league._id);
     const team = teams.find((each) => each.managerEmail === email);
     summaries.push({
