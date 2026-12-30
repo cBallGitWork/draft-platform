@@ -1,13 +1,16 @@
 // The table and fixtures (#1029), in a real browser on the dev server's preview: the League tab's
-// table, with no Cup tab until cups are built, and a score in Fixtures opening its matchup. Fails
+// table, with no Cup tab until cups are built, points for kept on a phone, and a score in Fixtures opening its matchup. Fails
 // on any console or page error (errorsTest.ts).
 
 import { expect } from "@playwright/test";
+import { DESK, PHONE } from "../../scripts/viewports.mjs";
 import { MATCHUP_PATH, TABLE_PATH } from "../../src/frame/menu";
 import { SCORING_TAB_TITLE } from "../../src/scoring/words";
+import { columnHeadName } from "../../src/shared/controls/words";
 import { tableTabLink } from "../../src/table/paths";
-import { FIXTURES_TITLE, TABLE_PAGE_TITLE, TABLE_TITLE, tableTabsLabel, tableTabWords, type TableTab } from "../../src/table/words";
+import { columns, FIXTURES_TITLE, TABLE_PAGE_TITLE, TABLE_TITLE, tableTabsLabel, tableTabWords, type TableTab } from "../../src/table/words";
 import { test } from "../support/smoke/errorsTest";
+import { expectPageSound } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
 
 test.describe("the table and fixtures, on the dev server's preview", { tag: "@dev" }, () => {
@@ -45,4 +48,17 @@ test.describe("the table and fixtures, on the dev server's preview", { tag: "@de
     await expect(page).toHaveURL((url) => url.searchParams.get("tab") === search.tab);
     await expect(scoring).toBeVisible();
   });
+
+  for (const viewport of [PHONE, DESK]) {
+    test(`S03.8: the League table shows F, the first tie-break, at ${viewport.width} wide, and +/- only from the sm width up`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(previewUrl(TABLE_PATH, "manager"));
+      const table = page.getByRole("region", { name: TABLE_TITLE, exact: true });
+      const head = (column: keyof typeof columns) => table.getByRole("columnheader", { name: columnHeadName(columns[column]), exact: true });
+      await expect(head("pointsFor")).toBeVisible();
+      if (viewport === PHONE) await expect(head("difference")).toBeHidden();
+      else await expect(head("difference")).toBeVisible();
+      await expectPageSound(page);
+    });
+  }
 });
