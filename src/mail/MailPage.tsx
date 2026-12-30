@@ -73,7 +73,9 @@ export function MailPage({
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   // The page stays up as the address changes letter, so each newly named one is opened as it comes.
   const pages = mail.useLetters(leagueId);
-  const letters = pages?.letters;
+  // Needs you also lists each letter still waiting on a page not opened yet, under the pages' own (S16.25).
+  const waitingLetters = pages && [...pages.letters.filter((letter) => letter.needsYou), ...pages.waiting.filter((waits) => !pages.letters.some((letter) => letter.letterId === waits.letterId))];
+  const letters = pages && [...pages.letters, ...pages.waiting];
   const openId = reading !== null && reading !== "writing" ? reading.letter : null;
   const openLetter = letters?.find((letter) => letter.letterId === openId);
   // On a phone the letter opens under the list, so it is scrolled to, the one a link named too.
@@ -92,13 +94,13 @@ export function MailPage({
     if (unreadOpened && opened !== undefined) void mail.open(opened);
   }, [unreadOpened, opened, mail]);
 
-  const unread = letters?.filter((letter) => !letter.read).length ?? 0;
-  const waiting = starters.length + (letters?.filter((letter) => letter.needsYou).length ?? 0);
+  const unread = pages?.letters.filter((letter) => !letter.read).length ?? 0;
+  const waiting = starters.length + (waitingLetters?.length ?? 0);
   // Unread keeps the letter opened there, now read, until another is.
-  const inTab: Record<MailTab, (letter: LetterSummary) => boolean> = {
-    all: () => true,
-    needsYou: (letter) => letter.needsYou,
-    unread: (letter) => !letter.read || letter.letterId === openId,
+  const inTab: Record<MailTab, (listed: readonly LetterSummary[]) => readonly LetterSummary[]> = {
+    all: (listed) => listed,
+    needsYou: () => waitingLetters ?? [],
+    unread: (listed) => listed.filter((letter) => !letter.read || letter.letterId === openId),
   };
   // A letter opened here, or Write, puts itself in the address too, so Continue naming the letter the
   // address named before still changes it and opens that one again (#4304). The address marks it read.
@@ -131,7 +133,7 @@ export function MailPage({
             <Loading className="px-3 py-2">{loadingWords}</Loading>
           ) : (
             <>
-              <Letters letters={pages.letters.filter(inTab[tab])} starters={tab === "needsYou" ? starters : []} tab={tab} openId={openId} open={open} />
+              <Letters letters={inTab[tab](pages.letters)} starters={tab === "needsYou" ? starters : []} tab={tab} openId={openId} open={open} />
               <LettersFoot pages={pages} />
             </>
           )}
