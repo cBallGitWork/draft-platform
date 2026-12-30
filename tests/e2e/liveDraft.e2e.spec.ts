@@ -27,6 +27,7 @@ import {
   slotWords,
   startNowWords,
   stateWords,
+  takeControlBackWords,
   turnOnAutoPickWords,
   undoMyPickWords,
 } from "../../src/draft/words";
@@ -125,6 +126,14 @@ test("J3, S04.29, S04.28, S04.19: four managers draft live: a pick shows on ever
   expect(await secondsLeft(third)).toBe(pausedAt);
   await runner.page.getByRole("button", { name: resumeWords }).click();
   for (const page of everyone) await expect(titleOn(page)).toContainText(stateWords.live, { timeout: WAIT_MS });
+
+  // On auto-pick the panel gives way to the notice under the title bar, whose Take control back
+  // brings it back (S04.29), while the others still hold the clock.
+  const autoPickPanelOn = (page: Page) => page.getByRole("region", { name: AUTO_PICK_TITLE });
+  await autoPickPanelOn(first).getByRole("button", { name: turnOnAutoPickWords }).click();
+  await expect(autoPickPanelOn(first)).toHaveCount(0, { timeout: WAIT_MS });
+  await first.getByRole("button", { name: takeControlBackWords }).click({ timeout: WAIT_MS });
+  await expect(autoPickPanelOn(first)).toBeVisible({ timeout: WAIT_MS });
 
   // Each hands the rest to auto-pick, and the draft runs to its end.
   for (const page of managers) await page.getByRole("region", { name: AUTO_PICK_TITLE }).getByRole("button", { name: turnOnAutoPickWords }).click();

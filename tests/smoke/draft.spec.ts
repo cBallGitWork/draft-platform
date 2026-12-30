@@ -5,10 +5,10 @@
 // journey stops once the pick goes through with no problem said. Fails on any console or page error
 // (errorsTest.ts).
 
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { DRAFT_PATH } from "../../src/frame/menu";
-import { BOARD_TITLE, draftPlayerWords, notLegalWords, PLAYERS_TITLE, selectLabel } from "../../src/draft/words";
-import { DESK } from "../../scripts/viewports.mjs";
+import { BOARD_TITLE, clockAPickHead, draftPlayerWords, notLegalWords, PLAYERS_TITLE, selectLabel } from "../../src/draft/words";
+import { DESK, PHONE } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
 import { previewUrl } from "../support/smoke/previewUrl";
 
@@ -38,4 +38,48 @@ test.describe("the draft room, on the dev server's preview", { tag: "@dev" }, ()
     // squad stay as they were.
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
+
+  // S04.47: scrolled well down the list, the title bar stays at the top of the window, the list's
+  // column heads under it, and the selected player's Draft button beside them, with the auto-pick
+  // notice pinned in the bar too.
+  for (const [named, path] of [
+    ["", DRAFT_PATH],
+    [" with the auto-pick notice", `${DRAFT_PATH}?autoPick=missed`],
+  ] as const) {
+    test(`S04.47 keeps the clock, the column heads and the Draft button on screen as he scrolls${named}`, async ({ page }) => {
+      await page.goto(previewUrl(path, "manager"));
+      const players = page.getByRole("region", { name: new RegExp(`^${PLAYERS_TITLE}`) });
+      await players.getByRole("button", { name: selectLabel(SALAH) }).click();
+      await scrollToFoot(page);
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(SCROLLED_WELL_DOWN);
+
+      const title = page.getByRole("heading", { level: 1 });
+      const clock = page.getByText(clockAPickHead(LIVE_PICK_SECONDS));
+      const heads = players.locator("thead");
+      for (const shown of [title, clock, heads, page.getByRole("button", { name: draftPlayerWords(SALAH) })]) await expect(shown).toBeInViewport();
+      // The heads sit under the title bar, none of them behind it.
+      const bar = (await title.boundingBox())!;
+      expect((await heads.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+    });
+  }
 });
+
+test.describe("the draft room on a phone, on the dev server's preview", { tag: "@dev" }, () => {
+  test.use({ viewport: PHONE });
+
+  test("S04.47 pins nothing, and doesn't scroll sideways", async ({ page }) => {
+    await page.goto(previewUrl(DRAFT_PATH, "manager"));
+    await expect(page.getByRole("region", { name: BOARD_TITLE, exact: true })).toBeVisible();
+    await scrollToFoot(page);
+    await expect(page.getByRole("heading", { level: 1 })).not.toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  });
+});
+
+/** How far down a scroll to the foot of the room's preview must reach to test what stays. */
+const SCROLLED_WELL_DOWN = 200;
+/** The preview's pick time (src/draft/preview.ts). */
+const LIVE_PICK_SECONDS = 90;
+
+/** Scrolls the window to the foot of the page, the players list's last rows. */
+const scrollToFoot = (page: Page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
