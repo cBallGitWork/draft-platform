@@ -195,12 +195,16 @@ async function moveSentAssist(ctx: MutationCtx, match: Doc<"sportmonksMatches">,
 type Answer = Pick<Doc<"movedGoals">, "to" | "ownGoal">;
 
 /** Each record of the match holding a winning goal, from full time, written with it as the admin's
- *  answers give it, so it moves from the man who had it to the one who has it now (`S07.11`). */
+ *  answers give it, so it moves from the man who had it to the one who has it now (`S07.11`). With none
+ *  holding one, as during play, the goals aren't read at all: a goal still awaiting its score would
+ *  throw (#4830). */
 async function giveWinningGoal(ctx: MutationCtx, fixtureCode: number): Promise<void> {
+  const holding = (await matchRecordsOf(ctx, fixtureCode, "the winning goal's move")).filter((row) => row.stats[WINNING_GOAL] !== undefined);
+  if (holding.length === 0) return;
   const winning = await winningScorerOf(ctx, fixtureCode);
-  for (const row of await matchRecordsOf(ctx, fixtureCode, "the winning goal's move")) {
+  for (const row of holding) {
     const given = row.playerCode === winning ? 1 : 0;
-    if (row.stats[WINNING_GOAL] !== undefined && row.stats[WINNING_GOAL] !== given) await writeHisStats(ctx, row, { ...row.stats, [WINNING_GOAL]: given });
+    if (row.stats[WINNING_GOAL] !== given) await writeHisStats(ctx, row, { ...row.stats, [WINNING_GOAL]: given });
   }
 }
 

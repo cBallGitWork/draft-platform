@@ -71,8 +71,10 @@ export function stagedGw6(minute: number): Gw6Payloads {
   return payloads;
 }
 
-/** When the tick for a stage runs: a minute of play a minute of the clock, half-time left out. */
-export const stageTime = (minute: number) => KICKOFF + minute * MINUTE_MS;
+/** When the tick for a stage runs: a minute of play a minute of the clock, with fifteen for half-time
+ *  after the 45th, so full time comes no sooner than a real one can (#4825). */
+export const stageTime = (minute: number) => KICKOFF + (minute > 45 ? minute + HALF_TIME_MINUTES : minute) * MINUTE_MS;
+const HALF_TIME_MINUTES = 15;
 
 /** One tick at `time` against `payloads`, its fake fetch, and the newest tick row then. */
 export async function tickAt(t: TestConvex, time: number, payloads: Gw6Payloads, refuse?: string) {

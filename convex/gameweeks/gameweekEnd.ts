@@ -1,27 +1,33 @@
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { scoreOf } from "../football/matches/matchScores";
-import { gameweekFixtures, isPostponedFixture } from "../football/matches/fixtures";
+import { isPostponedFixture } from "../football/matches/fixtures";
+import { leagueFixtures, type LeagueFixtures } from "../gameweekScorer/heldMatches";
 import { abandonedOf } from "../stats/matchRecordReads";
 import { latestOf } from "./deadline";
 
-// When a gameweek is over: once begun it is under way until every match the feed still sends in it
-// is at full time. A match postponed with no new date (spec/05 S05.4), or marked abandoned (S05.6),
-// counts as never played, so neither holds it open; an abandoned match's replay does (S05.7).
+// When a gameweek is over: once begun it is under way until every match of the league's own season
+// in it is at full time: those the feed still sends, or once the season is over its own, never a
+// later season's of the same number (`LeagueFixtures`, #4826). A match postponed with no new date
+// (spec/05 S05.4), or marked abandoned (S05.6), counts as never played, so neither holds it open;
+// an abandoned match's replay does (S05.7).
 // Waivers (../waivers/waiverLock.ts) and trades (../trades/tradeShut.ts) read it, the same whether
 // the league plays the gameweek or skips it (S13.16).
 
-/** Whether a gameweek has a match not yet over, or with no score read yet: it is under way once
- *  begun, until its last match is over. */
-export async function gameweekUnderWay(ctx: QueryCtx, gameweek: number): Promise<boolean> {
-  return (await gameweekEnd(ctx, gameweek)).underWay;
+/** Whether the league's gameweek has a match not yet over, or with no score read yet: it is under
+ *  way once begun, until its last match is over. */
+export async function gameweekUnderWay(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek: number): Promise<boolean> {
+  return (await gameweekEnd(ctx, await endFixtures(ctx, leagueId), gameweek)).underWay;
 }
+
+/** The league's matches as `gameweekEnd` reads them: a finished season's read once for them all. */
+export const endFixtures = (ctx: QueryCtx, leagueId: Id<"leagues">) => leagueFixtures(ctx, leagueId, "whether its last match is over can't be told");
 
 /** Whether the gameweek is under way, and once it isn't, when its last match was first read at
  *  full time, or marked abandoned: null when one was at full time before that moment was kept
  *  (../football/matches/matchScores.ts). */
-export async function gameweekEnd(ctx: QueryCtx, gameweek: number): Promise<{ underWay: true } | { underWay: false; endedAt: number | null }> {
-  const matches = (await gameweekFixtures(ctx, gameweek, "whether its last match is over can't be told")).filter((match) => !isPostponedFixture(match));
+export async function gameweekEnd(ctx: QueryCtx, fixtures: LeagueFixtures, gameweek: number): Promise<{ underWay: true } | { underWay: false; endedAt: number | null }> {
+  const matches = (await fixtures(gameweek)).filter((match) => !isPostponedFixture(match));
   const over = (await Promise.all(matches.map((match) => matchOver(ctx, match)))).filter((end) => end !== null);
   if (over.length < matches.length) return { underWay: true };
   const kept = over.flatMap(({ at }) => (at === null ? [] : [at]));
