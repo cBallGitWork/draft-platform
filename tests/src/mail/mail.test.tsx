@@ -187,8 +187,8 @@ describe("All, Needs you and Unread", () => {
     await userEvent.click(tab(mailTabWords(2, 3).needsYou));
     const rows = within(await lettersPanel()).getAllByRole("link").map((row) => row.textContent);
     expect(rows).toEqual([
-      expect.stringMatching(new RegExp(`^${doubtKindWords}.*${starterNeedsYouWords("Saka", "doubtful")}$`)),
-      expect.stringMatching(new RegExp(`^${doubtKindWords}.*${starterNeedsYouWords("Watkins", "out")}$`)),
+      `${doubtKindWords}: ${leagueSenderWords}${starterNeedsYouWords("Saka", "doubtful")}`,
+      `${doubtKindWords}: ${leagueSenderWords}${starterNeedsYouWords("Watkins", "out")}`,
     ]);
     expect(letterButton("Letter 2")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Letter 3/ })).toBeNull();
