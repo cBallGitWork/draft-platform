@@ -50,14 +50,14 @@ const first = match(FIRST_FIXTURE, [
 ]);
 const second = match(SECOND_FIXTURE, [whole(STARTER, SECOND_FIXTURE, { goals_scored: 2, minutes: 90 })]);
 
-const gameweek = (starterCounted: boolean[]): TeamInGameweek => ({
+const gameweek = (starterCounted: boolean[], unfilled: number[] = []): TeamInGameweek => ({
   team: {
     starters: [slot(STARTER, true, starterCounted), slot(SUBBED_OFF, false, [true]), slot(NOT_WHOLE, true, [true])],
     bench: [slot(CAME_ON, true, [true]), slot(STAYED_ON_BENCH, false, [true])],
     total: 0,
     provisional: false,
   },
-  autoSubs: {} as AutoSubs,
+  autoSubs: { unfilled } as AutoSubs,
   formation: null,
   instructions: [],
   scoring: undefined,
@@ -77,6 +77,16 @@ test("a starter and the bench player who came on count; a starter subbed off and
 
 test("in a double gameweek counting his best match only, his other match's stats don't count either", () => {
   expect(countedTeamStats(gameweek([false, true]))).toEqual({ goals_scored: 2, assists: 1, minutes: 180 });
+});
+
+// spec/05, Auto-subs: a starter no sub could replace leaves "the slot scores nothing" (#4722), so
+// stats the admin left on his record add nothing either (#4838), but in a match a commissioner
+// overrode his points, which still count (S14.2).
+test("S07.17 S14.2: a starter no sub could replace adds no stats, but in a match whose points were overridden", () => {
+  const unreplaced = gameweek([true, true], [STARTER]);
+  expect(countedTeamStats(unreplaced)).toEqual({ assists: 1, minutes: 90 });
+  unreplaced.matchesOf.set(STARTER, [first, { ...second, overrides: new Map([[STARTER, 3]]) }]);
+  expect(countedTeamStats(unreplaced)).toEqual({ goals_scored: 2, assists: 1, minutes: 180 });
 });
 
 test("a record not yet whole adds nothing", () => {
