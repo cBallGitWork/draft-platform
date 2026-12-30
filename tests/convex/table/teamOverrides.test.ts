@@ -82,6 +82,24 @@ test("a team's override stands over a player override in its gameweek (S14.4)", 
   expect((await everywhere(league)).table).toEqual([SET, EVERTON_POINTS]);
 });
 
+test("S14.4: overriding, then un-overriding, a counted starter on a team whose total is overridden tells the league that total stands, never that no line-up counted him", async () => {
+  const league = await storedLeague();
+  await overridesTeam(league, COMMISSIONER);
+  const asCommissioner = await actingAs(league.t, COMMISSIONER);
+  const man = { leagueId: league.leagueId, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER };
+  const stands = `\n\n${await teamNameOf(league)} stay on ${SET} in gameweek ${GAMEWEEK}, as their total is overridden.`;
+
+  await asCommissioner.mutation(api.table.pointsOverrides.override, { ...man, points: 50, reason: "A hat-trick the feed missed" });
+  const overridden = (await lastLetter(league)).body;
+  expect(overridden.endsWith(stands)).toBe(true);
+  expect(overridden).not.toContain("no line-up counted him");
+
+  await asCommissioner.mutation(api.table.pointsOverrides.removeOverride, man);
+  const removed = (await lastLetter(league)).body;
+  expect(removed.endsWith(stands)).toBe(true);
+  expect(removed).not.toContain("no line-up counted him");
+});
+
 test("the matchup says which side's total is overridden, so its control removes it, and stops saying so once it's removed (S14.5, S14.6)", async () => {
   const league = await storedLeague();
   const overriddenSides = async () => {

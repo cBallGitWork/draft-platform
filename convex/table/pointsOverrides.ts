@@ -79,7 +79,7 @@ export const override = mutation({
       from: before.playerPoints ?? held?.points ?? null,
       to: points,
       reason,
-      teams: movedTeams(match.teams, before, after),
+      ...totalsOf(match.teams, before, after),
     });
     return null;
   },
@@ -98,7 +98,7 @@ export const removeOverride = mutation({
       ...match.named,
       from: held.points,
       to: after.playerPoints,
-      teams: movedTeams(match.teams, before, after),
+      ...totalsOf(match.teams, before, after),
     });
     return null;
   },
@@ -161,28 +161,38 @@ async function rescored(ctx: MutationCtx, match: OverriddenMatch, change: () => 
   return { before, after };
 }
 
-type WorkedOut = { totals: Map<TeamId, number>; playerPoints: number | null };
+type WorkedOut = { totals: Map<TeamId, number>; playerPoints: number | null; countedBy: Set<TeamId>; overridden: Set<TeamId> };
 
-/** Each team whose total moved, by name, from what to what. */
-function movedTeams(teams: readonly Doc<"teams">[], before: WorkedOut, after: WorkedOut) {
-  return teams.flatMap((team) => {
-    const [from, to] = [before.totals.get(team._id)!, after.totals.get(team._id)!];
-    return from === to ? [] : [{ teamName: team.name, from, to }];
-  });
+/** What the letter says of the teams' totals: each that moved, by name, from what to what, and,
+ *  for why none did, each team counting him whose own total stands (S14.4) and whether any line-up
+ *  counts him at all (#4645). */
+function totalsOf(teams: readonly Doc<"teams">[], before: WorkedOut, after: WorkedOut) {
+  const counts = (team: Doc<"teams">) => before.countedBy.has(team._id) || after.countedBy.has(team._id);
+  return {
+    teams: teams.flatMap((team) => {
+      const [from, to] = [before.totals.get(team._id)!, after.totals.get(team._id)!];
+      return from === to ? [] : [{ teamName: team.name, from, to }];
+    }),
+    standing: teams.filter((team) => counts(team) && after.overridden.has(team._id)).map((team) => ({ teamName: team.name, total: after.totals.get(team._id)! })),
+    counted: teams.some(counts),
+  };
 }
 
-/** The gameweek as the scorer works it out now, any saved total set aside: each team's total, and
- *  the player's points in the match, null while no lineup fields him. */
+/** The gameweek as the scorer works it out now, any saved total set aside: each team's total, the
+ *  player's points in the match, null while no lineup fields him, the teams whose line-up counts
+ *  him and those whose total is overridden. */
 async function workedOut(ctx: MutationCtx, { reads, gameweek, teams, playerCode, fixtureCode }: OverriddenMatch): Promise<WorkedOut> {
   const teamIds = teams.map((team) => team._id);
-  const { slotsOf, pointsOf } = await workedOutGameweek(ctx, reads, gameweek, teamIds);
+  const { slotsOf, pointsOf, overridden } = await workedOutGameweek(ctx, reads, gameweek, teamIds);
   const totals = new Map<TeamId, number>();
+  const countedBy = new Set<TeamId>();
   let playerPoints: number | null = null;
   for (const teamId of teamIds) {
     const scored = await slotsOf(teamId);
     totals.set(teamId, (await pointsOf(teamId)).points);
     const inMatch = pointsInMatch(scored, playerCode, fixtureCode);
     if (inMatch) playerPoints = inMatch.points;
+    if (inMatch?.slot.counts) countedBy.add(teamId);
   }
-  return { totals, playerPoints };
+  return { totals, playerPoints, countedBy, overridden: new Set(teamIds.filter(overridden)) };
 }
