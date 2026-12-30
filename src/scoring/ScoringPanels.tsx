@@ -7,6 +7,7 @@ import type { PatchesSeam } from "../patches/seam";
 import { figureWords, noFigureWords } from "../shared/words";
 import { dateWords, gameweekShort } from "../shared/when/words";
 import { useMinute } from "../shared/useMinute";
+import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { MoreLink } from "../ui/MoreLink";
 import { Loading, PAGE_STACK, Panel, PanelNote } from "../ui/Panel";
@@ -53,7 +54,13 @@ const FOOT = "px-3 py-2 text-soft";
  *  version changes, so its This set names none. */
 export function ScoringPanels({ reads: { scoring, patches }, classic }: { reads: ScoringReads; classic: boolean }) {
   const view = scoring.useScoring();
-  const [picked, pick] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  // On a phone the picked stat's panel sits under the table, so a tap scrolls to it; the first, open by default, doesn't.
+  const [column, reveal] = useRevealOnPhone<HTMLDivElement>();
+  const pick = (key: string) => {
+    setPicked(key);
+    reveal();
+  };
   if (view === undefined) return <Loading>{loadingWords}</Loading>;
   const rows = classic ? scoringRows(CLASSIC_SCORING, true) : scoringRows(view.inForce);
   const chosen = rows.find(({ key }) => key === picked) ?? rows.at(0);
@@ -72,7 +79,7 @@ export function ScoringPanels({ reads: { scoring, patches }, classic }: { reads:
           </table>
         </div>
       </Panel>
-      <div className={PAGE_STACK}>
+      <div ref={column} className={PAGE_STACK}>
         {chosen !== undefined && <PickedStat row={chosen} classic={classic} />}
         {classic ? (
           <Panel title={THIS_SET_TITLE}>

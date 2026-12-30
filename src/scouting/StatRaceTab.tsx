@@ -12,6 +12,7 @@ import { BesideLabel } from "../ui/BesideLabel";
 import { cellClassOf, ColumnHeads, SORTED } from "../ui/ColumnHeads";
 import { Loading, PAGE_STACK, Panel } from "../ui/Panel";
 import { useLastLoaded } from "../shared/useLastLoaded";
+import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { statFigure } from "../shared/figures";
 import { ScoutsPanel, type TeamReport } from "./scouts/ScoutsPanel";
 import type { RacingTeam, ScoutingSeam, StatRace } from "./seam";
@@ -48,7 +49,13 @@ export function StatRaceTab({
   const [stat, setStat] = useState(OPENING_STAT);
   // While a new ranking loads, the last one stays up.
   const race = useLastLoaded(seam.useStatRace(league.leagueId, stat));
-  const [selectedId, select] = useState<Id<"teams"> | null>(null);
+  const [selectedId, setSelectedId] = useState<Id<"teams"> | null>(null);
+  // On a phone the picked team's panel sits under the table, so a tap scrolls to it; your own, open first, doesn't.
+  const [column, reveal] = useRevealOnPhone<HTMLDivElement>();
+  const select = (teamId: Id<"teams">) => {
+    setSelectedId(teamId);
+    reveal();
+  };
   const selected =
     race &&
     (race.teams.find((team) => team.teamId === selectedId) ??
@@ -78,7 +85,7 @@ export function StatRaceTab({
           </>
         )}
       </Panel>
-      <div className={`min-w-0 ${PAGE_STACK}`}>
+      <div ref={column} className={`min-w-0 ${PAGE_STACK}`}>
         {race !== undefined && selected !== undefined && <TeamPanel team={selected} race={race} />}
         <ScoutsPanel leagueId={league.leagueId} seam={seam} read={read} />
       </div>

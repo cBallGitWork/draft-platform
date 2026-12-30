@@ -11,15 +11,11 @@ import { KindChip } from "../ui/KindChip";
 import { Placeholder } from "../ui/Placeholder";
 import { runs } from "../leagues/access";
 import type { MailSeam } from "./seam";
-import { foldedGlyph } from "../shared/controls/words";
-import { letterLinkTarget } from "./letterLinks";
 import { EMPTY_DRAFT, WriteToLeague, type Draft } from "./WriteToLeague";
 import { ManagerName } from "../ui/ManagerName";
-import { LetterText, OfferLetter } from "./OfferLetter";
-import { AskToRun } from "../ui/AskToRun";
-import { AskVote } from "./AskVote";
+import { OpenLetter } from "./OpenLetter";
 import { LettersFoot } from "./LettersFoot";
-import { useNowEachMinute } from "../shared/useMinute";
+import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import type { StarterNeedingYou } from "../shared/words";
 import { MAIL_PATH, MY_TEAM_PATH } from "../frame/menu";
 import { letterLink } from "./paths";
@@ -28,14 +24,11 @@ import {
   MAIL_TABS,
   MAIL_TITLE,
   WRITE_TITLE,
-  deadlineInWords,
   doubtKindWords,
-  fromWords,
   kindPlaceholderLabel,
   letterDate,
   letterKindWords,
   letterTime,
-  letterWhen,
   loadingWords,
   mailTabWords,
   mailTabsLabel,
@@ -89,14 +82,20 @@ export function MailPage({
   // Kept here, not in the form, so a letter opened part-way through loses nothing (#4147).
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   // The page stays up as the address changes letter, so each newly named one is opened as it comes.
-  const [followed, follow] = useState(opened);
-  if (followed !== opened) {
-    follow(opened);
-    if (opened !== undefined) read({ letter: opened });
-  }
   const pages = mail.useLetters(leagueId);
   const letters = pages?.letters;
   const openId = reading !== null && reading !== "writing" ? reading.letter : null;
+  const openLetter = letters?.find((letter) => letter.letterId === openId);
+  // On a phone the letter opens under the list, so it is scrolled to, the one a link named too.
+  const [readingPanel, reveal] = useRevealOnPhone<HTMLDivElement>({ ready: reading === "writing" || openLetter !== undefined, atOpen: opened !== undefined });
+  const [followed, follow] = useState(opened);
+  if (followed !== opened) {
+    follow(opened);
+    if (opened !== undefined) {
+      read({ letter: opened });
+      reveal();
+    }
+  }
   // The letter the address opened is marked read once the letters arrive, as selecting it would be.
   const unreadOpened = opened !== undefined && (letters?.some((letter) => letter.letterId === opened && !letter.read) ?? false);
   useEffect(() => {
@@ -116,10 +115,12 @@ export function MailPage({
   const navigate = useNavigate();
   const open = (letter: LetterSummary) => {
     read({ letter: letter.letterId });
+    reveal();
     void navigate({ ...letterLink(letter.letterId), replace: true, resetScroll: false });
   };
   const write = () => {
     read("writing");
+    reveal();
     void navigate({ to: MAIL_PATH, search: {}, replace: true, resetScroll: false });
   };
   const plate = (
@@ -132,7 +133,6 @@ export function MailPage({
       )}
     </>
   );
-  const openLetter = letters?.find((letter) => letter.letterId === openId);
   return (
     <PageSection title={MAIL_TITLE} aside={plate} className={PAGE_STACK}>
       <div className="grid items-start gap-2 lg:grid-cols-mail">
@@ -146,15 +146,17 @@ export function MailPage({
             </>
           )}
         </Panel>
-        {reading === "writing" ? (
-          <WriteToLeague leagues={writableLeagues} picked={leagueId} cut={leaguesCut} draft={draft} setDraft={setDraft} writeToLeague={mail.writeToLeague} />
-        ) : openLetter ? (
-          <OpenLetter letter={openLetter} inLeague={inLeague} mail={mail} />
-        ) : (
-          <div className="bg-panel">
-            <PanelNote>{noLetterOpenWords}</PanelNote>
-          </div>
-        )}
+        <div ref={readingPanel} className="min-w-0">
+          {reading === "writing" ? (
+            <WriteToLeague leagues={writableLeagues} picked={leagueId} cut={leaguesCut} draft={draft} setDraft={setDraft} writeToLeague={mail.writeToLeague} />
+          ) : openLetter ? (
+            <OpenLetter letter={openLetter} inLeague={inLeague} mail={mail} />
+          ) : (
+            <div className="bg-panel">
+              <PanelNote>{noLetterOpenWords}</PanelNote>
+            </div>
+          )}
+        </div>
       </div>
     </PageSection>
   );
@@ -251,50 +253,5 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
         </time>
       </button>
     </li>
-  );
-}
-
-/** A deadline letter's countdown to the deadline it `locks` at (S16.4), gone once it passes. */
-function Countdown({ locks }: { locks: number }) {
-  const now = useNowEachMinute();
-  return locks > now ? <p className="text-derived">{deadlineInWords(locks - now)}</p> : null;
-}
-
-/** The open letter: its kind, who it's from and when on the plate, then its subject over its text,
- *  a deadline letter's countdown between them, and last its one link, where the reader can open it
- *  (S16.2), or the ask to be commissioner (`AskToRun`), or the vote on one (`AskVote`). On a phone
- *  the sender gives way, cut short, so the kind and the whole date stay on the plate (#4532). */
-function OpenLetter({ letter, inLeague, mail }: { letter: LetterSummary; inLeague: (leagueId: Id<"leagues">) => boolean; mail: MailSeam }) {
-  const link = letter.link === null ? null : letterLinkTarget(letter.link, inLeague);
-  const from = (
-    <span className="flex min-w-0 items-baseline gap-1.5">
-      <span className="truncate">{fromWords(letter.sender)}</span> {letter.sender.by === "team" && <span className="min-w-0"><ManagerName name={letter.sender.manager} /></span>}
-    </span>
-  );
-  const title = letter.kind === null ? from : (
-    <span className="flex min-w-0 items-center gap-2">
-      <span className="shrink-0"><KindChip>{letterKindWords[letter.kind]}</KindChip></span>
-      {from}
-    </span>);
-  const when = <time dateTime={new Date(letter.at).toISOString()} className="shrink-0 whitespace-nowrap">{letterWhen(letter.at)}</time>;
-  return (
-    <Panel title={title} aside={when} className="min-w-0">
-      <article className="flex flex-col gap-3 p-3">
-        <h3 className="text-heading font-bold text-fact">{letter.subject}</h3>
-        {letter.locks !== null && <Countdown locks={letter.locks} />}
-        {letter.link !== null && "offer" in letter.link ? (
-          <OfferLetter letterId={letter.letterId} body={letter.body} useOffer={mail.useOffer} />
-        ) : (
-          <LetterText body={letter.body} />
-        )}
-        {link !== null && (
-          <Link {...link.target} className="secondary-action self-start">
-            {link.words} {foldedGlyph}
-          </Link>
-        )}
-        {letter.askToRun !== null && <AskToRun {...letter.askToRun} ask={mail.askToBeCommissioner} />}
-        {letter.askVote !== null && <AskVote {...letter.askVote} vote={mail.voteOnAsk} />}
-      </article>
-    </Panel>
   );
 }

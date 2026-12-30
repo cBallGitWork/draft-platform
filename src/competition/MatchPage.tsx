@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type RefObject } from "react";
+import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { footballLink, matchPath } from "./paths";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
@@ -63,8 +64,15 @@ export function MatchPage({ league, seam, fixtureCode, picked, isAdmin }: { leag
   const navigate = useNavigate();
   // Into the address, replacing it, so Back from his card and a reload keep him; his name again, or
   // the panel's X, clears him (Craig, 19 Nov 2026, on #2607: "Yes, name again or an X closes it").
-  const show = (player: number | undefined) => void navigate({ to: matchPath(fixtureCode), search: { player }, replace: true });
-  const picking: Picking = { leagueId: league.leagueId, picked, pick: (playerCode) => show(playerCode === picked ? undefined : playerCode), close: () => show(undefined) };
+  // The page stays where it is, and on a phone, where his panel tops the column under the lineups,
+  // opening it scrolls there.
+  const show = (player: number | undefined) => void navigate({ to: matchPath(fixtureCode), search: { player }, replace: true, resetScroll: false });
+  const [column, reveal] = useRevealOnPhone<HTMLDivElement>();
+  const pick = (playerCode: number) => {
+    if (playerCode !== picked) reveal();
+    show(playerCode === picked ? undefined : playerCode);
+  };
+  const picking: Picking = { leagueId: league.leagueId, picked, pick, close: () => show(undefined), column };
   return (
     <PageSection title={MATCH_TITLE} plate={false} className={PAGE_STACK}>
       {match === undefined ? (
@@ -80,7 +88,7 @@ export function MatchPage({ league, seam, fixtureCode, picked, isAdmin }: { leag
 
 /** The man whose panel is open on Overview (S10.9): his name opens it, or closes it when his panel
  *  is the one open, and `close` is the panel's X. */
-type Picking = { leagueId: string; picked: number | undefined; pick(playerCode: number): void; close(): void };
+type Picking = { leagueId: string; picked: number | undefined; pick(playerCode: number): void; close(): void; column: RefObject<HTMLDivElement | null> };
 
 /** `mark` is the admin's abandoned mark, at the scoreboard's foot; null for anyone else. */
 function HeldMatch({ match, picking, mark }: { match: MatchPageData; picking: Picking; mark: ReactNode }) {
@@ -130,7 +138,7 @@ function Overview({ match: { home, away, men, teamStats, commentary }, prov, vie
         sheets
       )}
       {/* Side by side under the lineups on the desk, stacked in the third column on a wide one. */}
-      <div className="grid items-start gap-2 lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:grid-cols-1">
+      <div ref={picking.column} className="grid items-start gap-2 lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:grid-cols-1">
         {pickedMan !== undefined && (
           <MatchManPanel man={pickedMan} clubCode={pickedMan.side === null ? null : { home, away }[pickedMan.side].code} leagueId={picking.leagueId} prov={prov} close={picking.close} />
         )}

@@ -4,6 +4,7 @@ import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { DIFFICULTY_CELL } from "../ui/difficultyCell";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
+import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { gameweekShort, whenWords } from "../shared/when/words";
 import { ClubLink } from "../competition/ClubLink";
 import { CardHead } from "./CardHead";
@@ -51,7 +52,13 @@ function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; ru
   const pricedAt = usePricedAt(card);
   // The newest match is selected when the card opens (the README's interaction notes), unless the
   // link names his match, as league home's names do (S12.37).
-  const [picked, pick] = useState<number | null>(opensOn ?? null);
+  const [picked, setPicked] = useState<number | null>(opensOn ?? null);
+  // On a phone the match's breakdown sits under his list of matches, so a tap scrolls to it.
+  const [column, reveal] = useRevealOnPhone<HTMLDivElement>();
+  const pick = (fixtureCode: number) => {
+    setPicked(fixtureCode);
+    reveal();
+  };
   const selected = card.matches.find((match) => match.fixtureCode === picked) ?? card.matches[0];
   return (
     <div className="flex flex-col gap-2">
@@ -65,7 +72,7 @@ function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; ru
           <Season card={card} pricedAt={pricedAt} selected={selected?.fixtureCode ?? null} select={pick} />
           <NextFixtures card={card} leagueId={league.leagueId} />
         </div>
-        <div className="flex flex-col gap-2">
+        <div ref={column} className="flex flex-col gap-2">
           {selected !== undefined && (
             <MatchBreakdown match={selected} shown={pricedAt.shown} clubCode={card.club.code} leagueId={league.leagueId} playerCode={card.code} seam={seam}>
               {/* Keyed on the match, so the form opens afresh on each match pressed (#1535). */}
