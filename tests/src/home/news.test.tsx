@@ -9,7 +9,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { HOME_NEWS_PATH, HOME_PATH, MAIL_PATH } from "../../../src/frame/menu";
 import { playerCardPath } from "../../../src/playerCard/paths";
 import { dateWords } from "../../../src/shared/when/words";
-import { menuWords } from "../../../src/shared/words";
+import { leftLeagueWords, menuWords } from "../../../src/shared/words";
 import type { LeagueNews } from "../../../src/home/seam";
 import {
   everyKindWords,
@@ -118,13 +118,29 @@ describe("the detail", () => {
     const detail = await screen.findByRole("region", { name: newsKindWords.playerClaimed });
     expect(within(detail).getByText(gotWords("Team 1"))).toBeTruthy();
     expect(within(detail).getByText(letGoWords("Team 1"))).toBeTruthy();
-    expect(within(detail).getByText(leftToWords(true), { exact: false })).toBeTruthy();
+    expect(within(detail).getByText(leftToWords(true, false), { exact: false })).toBeTruthy();
 
     await userEvent.click(screen.getByRole("button", { name: "Team 2" }));
     const movedDetail = await screen.findByRole("region", { name: newsKindWords.playerMoved });
     expect(within(movedDetail).getByText(gotWords("Team 2"))).toBeTruthy();
     expect(within(movedDetail).getByText(fromTeamWords("Team 1"), { exact: false })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Team 2" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("S15.3: a man who had left the Premier League when he was dropped says so, never Released or Back to the free agents", async () => {
+    const goneClaim = { ...claim, gone: true };
+    openNews({ news: () => ({ ...quietNews, moves: [goneClaim] }) });
+    const detail = await screen.findByRole("region", { name: newsKindWords.playerClaimed });
+    expect(within(detail).getByText(leftLeagueWords, { exact: false })).toBeTruthy();
+    expect(within(detail).queryByText(leftToWords(true, false), { exact: false })).toBeNull();
+    expect(within(detail).queryByText(leftToWords(false, false), { exact: false })).toBeNull();
+  });
+
+  it("S15.3: an ordinary drop still says Released", async () => {
+    openNews({ news: () => ({ ...quietNews, moves: [newsMove(3_000, "Team 1", { kind: "playerDropped", joined: null, left: newsPlayer(2, "Livramento"), toWaivers: true })] }) });
+    const detail = await screen.findByRole("region", { name: newsKindWords.playerDropped });
+    expect(within(detail).getByText(leftToWords(true, false), { exact: false })).toBeTruthy();
+    expect(within(detail).queryByText(leftLeagueWords, { exact: false })).toBeNull();
   });
 });
 

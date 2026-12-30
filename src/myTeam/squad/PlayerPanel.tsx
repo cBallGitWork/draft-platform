@@ -18,7 +18,7 @@ import { tacticsLink } from "../tactics/paths";
 import type { Tactics } from "../tactics/seam";
 import { SquadNumberBox, type Numbering } from "./SquadNumberBox";
 import { PositionChipRow } from "../../ui/PositionChip";
-import { Figure, NextMatches, StatusLine } from "../SquadCells";
+import { Figure, GoneWords, NextMatches, StatusLine } from "../SquadCells";
 import type { Row } from "./SquadTable";
 import { replaceLink } from "../../scouting/paths";
 import {
@@ -88,6 +88,7 @@ export function SquadPlayerPanel({
       }
     >
       <StatusLine player={player} />
+      <GoneWords player={player} className="block px-3 py-1" />
       <h3 className="bg-head px-3 font-bold text-ground">{THIS_SEASON}</h3>
       <Problem problem={problemOf(player.code)} />
       <dl className="grid grid-cols-facts items-center gap-x-4 gap-y-1 px-3 py-2">

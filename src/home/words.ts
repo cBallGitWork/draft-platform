@@ -4,7 +4,7 @@ import { TOP_ROWS } from "../../convex/home/glance";
 import type { FlaggedStarter } from "../../convex/home/yourGameweek";
 import { YOUR_LINEUP } from "../../convex/lineup/instructionsWords";
 import { andListWords, LOCALE } from "../../convex/shared/moments";
-import { wonBidWords } from "../../convex/mail/waiverLetterWords";
+import { leftLeagueWords, wonBidWords } from "../../convex/mail/waiverLetterWords";
 import { BIDS_SETTLE_TITLE, DRAFT_TITLE, fewestTeamsWords, lostKindWords, noHeadToHeadsTotalPointsWords, notSetWords, pickUndoneWords, TABLE_TITLE, tradedNames } from "../shared/words";
 import { dateWords, gameweekShort, lastSeenWords, weekdayTimeWords, whenWords } from "../shared/when/words";
 import { columns as tableColumns } from "../table/words";
@@ -177,7 +177,9 @@ export const fromTeamWords = (teamName: string) => `From ${teamName}`;
 /** The selected move's detail: who got whom, who left whom, and where he went. */
 export const gotWords = (teamName: string) => `${teamName} got`;
 export const letGoWords = (teamName: string) => `Left ${teamName}`;
-export const leftToWords = (toWaivers: boolean) => (toWaivers ? "Released" : "Back to the free agents");
+/** One who had left the Premier League when he was dropped says so, as nobody can bid for or sign
+ *  him (S15.3). */
+export const leftToWords = (toWaivers: boolean, gone: boolean) => (gone ? leftLeagueWords : toWaivers ? "Released" : "Back to the free agents");
 /** A squad player the football data has lost (S15.22): in the line, then his row's note and the
  *  detail, as he stays on the team. */
 const lostFromDataWords = (playerName: string, teamName: string) => `${playerName} left the football data but stays on ${teamName}`;

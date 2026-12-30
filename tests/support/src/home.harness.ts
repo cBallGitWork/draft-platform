@@ -84,6 +84,7 @@ export const newsMove = (at: number, teamName: string, rest: Partial<Exclude<New
   joined: newsPlayer(1001, "Saka"),
   left: null,
   toWaivers: null,
+  gone: false,
   fromTeamId: null,
   fromTeamName: null,
   ...rest,

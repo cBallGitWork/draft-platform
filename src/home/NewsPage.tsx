@@ -257,14 +257,14 @@ function Detail({ move, leagueId }: { move: NewsMove; leagueId: Id<"leagues"> })
       </Panel>
     );
   }
-  const { joined, left, teamName, fromTeamName, toWaivers } = move;
+  const { joined, left, teamName, fromTeamName, toWaivers, gone } = move;
   if (move.kind === "playerLostFromData") {
     return <Panel {...frame}>{left !== null && <DetailSide label={lostLabelWords(teamName)} leagueId={leagueId} players={[left]} note={lostNoteWords} />}</Panel>;
   }
   return (
     <Panel {...frame}>
       {joined !== null && <DetailSide label={gotWords(teamName)} leagueId={leagueId} players={[joined]} note={fromTeamName === null ? undefined : fromTeamWords(fromTeamName)} />}
-      {left !== null && <DetailSide label={letGoWords(teamName)} leagueId={leagueId} players={[left]} note={toWaivers === null ? undefined : leftToWords(toWaivers)} />}
+      {left !== null && <DetailSide label={letGoWords(teamName)} leagueId={leagueId} players={[left]} note={toWaivers === null ? undefined : leftToWords(toWaivers, gone)} />}
     </Panel>
   );
 }

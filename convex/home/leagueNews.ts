@@ -53,6 +53,9 @@ const filedPlayerMove = v.object({
   /** Whether the one who left went onto waivers, rather than back to the free agents; null when
    *  no one left by a drop. */
   toWaivers: v.union(v.boolean(), v.null()),
+  /** Whether the one who left by a drop had left the Premier League by then (S15.3), so nobody can
+   *  bid for or sign him; false for any other move. */
+  gone: v.boolean(),
   /** The team a moved player came from, and its name then; null for any other kind. */
   fromTeamId: v.union(v.id("teams"), v.null()),
   fromTeamName: v.union(v.string(), v.null()),
@@ -142,7 +145,7 @@ function moveOf({ _id, _creationTime, at, event }: Row): FiledMove {
     return { at, filed: _creationTime, kind, teamId: fromTeamId, teamName: fromTeamName, otherTeamId: toTeamId, otherTeamName: toTeamName, gives, gets };
   }
   const player = { playerCode: event.playerCode, playerName: event.playerName };
-  const done = { at, filed: _creationTime, kind: event.kind, teamId: event.teamId, teamName: event.teamName, fromTeamId: null, fromTeamName: null };
+  const done = { at, filed: _creationTime, kind: event.kind, teamId: event.teamId, teamName: event.teamName, fromTeamId: null, fromTeamName: null, gone: false };
   switch (event.kind) {
     case "playerAssigned":
     case "playerDrafted":
@@ -155,7 +158,7 @@ function moveOf({ _id, _creationTime, at, event }: Row): FiledMove {
     case "playerLostFromData":
       return { ...done, joined: null, left: player, toWaivers: null };
     case "playerDropped":
-      return { ...done, joined: null, left: player, toWaivers: event.toWaivers };
+      return { ...done, joined: null, left: player, toWaivers: event.toWaivers, gone: event.gone ?? false };
     case "playerClaimed":
     case "playerPickedUp": {
       const { dropped } = event;
@@ -164,6 +167,7 @@ function moveOf({ _id, _creationTime, at, event }: Row): FiledMove {
         joined: player,
         left: dropped && { playerCode: dropped.playerCode, playerName: dropped.playerName },
         toWaivers: dropped && dropped.toWaivers,
+        gone: dropped?.gone ?? false,
       };
     }
   }

@@ -157,6 +157,19 @@ describe("what each move carries", () => {
     await file(now - WEEK_MS, { kind: "playerReleased", ...onTeam(0) });
     expect((await read()).moves.map(({ gameweek }) => gameweek)).toEqual([9, 8]);
   });
+
+  test("S15.3: whether the man who left by a drop had left the Premier League by then", async () => {
+    await file(1, { kind: "playerDropped", ...onTeam(1, RICE), toWaivers: true, gone: true });
+    await file(2, { kind: "playerClaimed", ...onTeam(0), dropped: { ...RICE, toWaivers: true, gone: true } });
+    await file(3, { kind: "playerPickedUp", ...onTeam(2), dropped: { ...RICE, toWaivers: true } });
+    await file(4, { kind: "playerDropped", ...onTeam(2, SAKA), toWaivers: true });
+    expect((await read()).moves.map((move) => move.kind !== "tradeMade" && [move.kind, move.gone])).toEqual([
+      ["playerDropped", false],
+      ["playerPickedUp", false],
+      ["playerClaimed", true],
+      ["playerDropped", true],
+    ]);
+  });
 });
 
 describe("paging", () => {
