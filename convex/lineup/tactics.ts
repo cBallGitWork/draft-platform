@@ -14,7 +14,7 @@ import { chipReadsNow } from "../shared/bookings";
 import { chipFlagOf, chipFlagShape, playerFlagShape } from "../shared/playerAvailability";
 import { managerOf } from "../shared/leagueAccess";
 import { squadOf } from "../squads/squadPlace";
-import { shirtNumber } from "../squads/squadNumbers";
+import { shirtNumber } from "../shared/shirtNumber";
 import { heldLineupShape, lineupInGameweek } from "./lineups";
 import { managersElevenOf, rowInForce } from "./lineupRows";
 import { saveGameweeksInHour } from "../gameweeks/saveGameweek";

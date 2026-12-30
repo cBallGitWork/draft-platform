@@ -25,7 +25,7 @@ import { commentaryReads, readCommentary, type CommentaryReads } from "./readCom
 import { breakdownOf, placeOf, pricedRole, shirtOf, statusOf } from "./slotParts";
 import { findClubByCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
-import { numberNow } from "../squads/squadNumbers";
+import { numberNow } from "../shared/shirtNumber";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 import { managerNameOf } from "../shared/displayNames";
 import { lineupPointsDelayed } from "../stats/livePrints";

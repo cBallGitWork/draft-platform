@@ -18,7 +18,7 @@ import { leagueLabel, logFailure } from "../shared/errors";
 import { heldFixturesSeason } from "../football/matches/fixtures";
 import { teamsOf } from "../shared/leagueAccess";
 import { eachTeam, emailFailures } from "../shared/leagueJobFailures";
-import { numberNow } from "../squads/squadNumbers";
+import { numberNow } from "../shared/shirtNumber";
 import { squadMovesFrom } from "../squads/squadPlace";
 import { playerByCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";

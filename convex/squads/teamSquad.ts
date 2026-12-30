@@ -18,7 +18,7 @@ import { squadSeasonPointsIn } from "../stats/squadSeasonPoints";
 import { newestSeasonWithTotals, playerSeasonTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
 import { heldOrNot, squadOf, unheldCodes } from "./squadPlace";
-import { shirtNumber } from "./squadNumbers";
+import { shirtNumber } from "../shared/shirtNumber";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { NEXT_MATCHES_SHOWN } from "./squadLimits";

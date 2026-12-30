@@ -445,6 +445,7 @@ import type * as shared_ranks from "../shared/ranks.js";
 import type * as shared_readOnce from "../shared/readOnce.js";
 import type * as shared_refuse from "../shared/refuse.js";
 import type * as shared_runsAhead from "../shared/runsAhead.js";
+import type * as shared_shirtNumber from "../shared/shirtNumber.js";
 import type * as shared_shuffle from "../shared/shuffle.js";
 import type * as shared_sidelineReason from "../shared/sidelineReason.js";
 import type * as shared_signedIn from "../shared/signedIn.js";
@@ -1037,6 +1038,7 @@ declare const fullApi: ApiFromModules<{
   "shared/readOnce": typeof shared_readOnce;
   "shared/refuse": typeof shared_refuse;
   "shared/runsAhead": typeof shared_runsAhead;
+  "shared/shirtNumber": typeof shared_shirtNumber;
   "shared/shuffle": typeof shared_shuffle;
   "shared/sidelineReason": typeof shared_sidelineReason;
   "shared/signedIn": typeof shared_signedIn;
