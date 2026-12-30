@@ -247,6 +247,28 @@ describe("after the site was down", () => {
       { teamId: teams[1], playerCode: A1 },
     ]);
   });
+
+  // The commissioner is there to pick for it, as a manager is for his own (Craig, 30 Dec 2026).
+  test("S04.51 a team the commissioner picks for gets its full clock again, its clock run out or its turn come in the outage", async () => {
+    await t.run((ctx) => ctx.db.patch("teams", teams[0], { managerEmail: undefined, commissionerPicks: true }));
+    await t.run((ctx) => ctx.db.patch("teams", teams[1], { managerEmail: undefined, commissionerPicks: true }));
+    await start();
+    siteDown(OUTAGE_MS);
+    await pass(FIRST_PICK_MS);
+    const back = Date.now();
+
+    expect(await picks()).toEqual([]);
+    expect(await read()).toMatchObject({ onTheClock: { pick: 1, teamId: teams[0] }, clock: { startsAt: back, endsAt: back + FIRST_PICK_MS, afterBreak: true } });
+
+    await pass(FIRST_PICK_MS);
+    expect(await picks()).toMatchObject([{ pick: 1, playerCode: A1 }]);
+    siteDown(OUTAGE_MS);
+    await pass(PICK_GAP_MS + FIRST_PICK_MS);
+    const backAgain = Date.now();
+
+    expect(await picks()).toHaveLength(1);
+    expect(await read()).toMatchObject({ onTheClock: { pick: 2, teamId: teams[1] }, clock: { startsAt: backAgain, endsAt: backAgain + FIRST_PICK_MS, afterBreak: true } });
+  });
 });
 
 // spec/04, Auto-pick, S04.5 (Craig, 8 Nov 2026, on #1334: "Auto-pick at once"): nobody can pick for
