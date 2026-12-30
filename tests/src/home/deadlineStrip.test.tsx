@@ -169,7 +169,7 @@ describe("the title plate and the deadline strip", () => {
   });
 
   describe("S12.22 S12.16 Your line-up names its gameweek where the first box counts down to another's (#4533)", () => {
-    const passed = { stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekNine, deadline: Date.now() - DAY_MS, nextDeadline: { gameweek: 10, deadline: Date.now() + DAY_MS } } as const;
+    const passed = { stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekNine, deadline: Date.now() - DAY_MS, nextDeadline: { gameweek: 10, deadline: Date.now() + DAY_MS + 30 * MINUTE_MS } } as const;
     const inGameweek = (gameweek: number) => ({ ...quietYours, lineup: { gameweek, set: true, flagged: [flagged("Dibling", "out")], lastKickoff: null } });
 
     it("locked with a starter still to come, the box keeps gameweek 9's line-up and says so beside GW10's deadline", async () => {
