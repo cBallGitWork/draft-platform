@@ -7,7 +7,10 @@ import { MINUTES_STAT } from "../../../convex/stats/matchRecords";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { fullTimeRecords } from "../../support/convex/gameweekScoresMatch.harness";
 import { annsScoredGame, GAMEWEEK, giveAnnsStarterRole, HULL_SCORER, HULL_STARTERS, HULL_STRIKER, PHILLIPS, scoresLeague, slotOf } from "../../support/convex/gameweekScores.harness";
-import { CAT } from "../../support/convex/leagues.harness";
+import { actingAs, ADMIN, CAT } from "../../support/convex/leagues.harness";
+import { fakeClaude } from "../../support/convex/scouts.harness";
+import { matchLeague } from "../../support/convex/matchPage.harness";
+import { api } from "../../../convex/_generated/api";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { pricedRole } from "../../support/convex/scoring.example";
 import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
@@ -38,6 +41,16 @@ test("a starter with a role, scored in a recorded gameweek, gets breakdown lines
   expect(lines).toBe(match.points);
   expect(match.points).toBe(scorer.points);
   expect(game.version).not.toBeNull();
+});
+
+test("S05.6 S03.14 both matches: his only match abandoned is not counted and marked never played, not left to the best match rule (#4631)", async () => {
+  const league = await matchLeague();
+  await fullTimeRecords(league);
+  fakeClaude();
+  await (await actingAs(league.t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+
+  const [match] = slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_SCORER).breakdown;
+  expect(match).toMatchObject({ fixtureCode: HULL_EVERTON, counted: false, neverPlayed: true });
 });
 
 test("S10.14: the Stats view is sent his minutes in each match and a column for each stat the league scores but minutes, by short code and full name", async () => {

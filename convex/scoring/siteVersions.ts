@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { seasonFixtures } from "../football/matches/fixtures";
+import { seasonFixtures, seasonOfMatches } from "../football/matches/fixtures";
 import { DEFAULT_DEADLINE_RULE, type ScheduledMatch } from "../gameweeks/deadline";
 import { firstKickoffs, gameweekStartsOf, recordedGameweeksOf } from "../gameweeks/gameweekStarts";
 import { scheduledMatches } from "../gameweeks/leagueDeadlines";
@@ -54,8 +54,9 @@ export function siteVersions(ctx: QueryCtx): Promise<Doc<"siteScoring">[]> {
 
 /** A version's moment, all the rule below reads. */
 type Timed = Pick<Doc<"siteScoring">, "takesEffectAt">;
-/** A version's moment and whether it is a fix or a patch, all `versionInGameweek` reads. */
-type Kinded = Pick<Doc<"siteScoring">, "takesEffectAt" | "kind">;
+/** A version's moment, whether it is a fix or a patch, and a patch's gameweek and season, all
+ *  `versionInGameweek` reads. */
+type Kinded = Pick<Doc<"siteScoring">, "takesEffectAt" | "kind"> & Partial<Pick<Doc<"siteScoring">, "gameweek" | "season">>;
 
 /** Whether `version` still waits to take effect at `now`: its moment is after `now`. One taking
  *  effect exactly at `now` is in force, never waiting (`inForceAt`). */
@@ -146,20 +147,32 @@ async function siteVersionByGameweek(ctx: QueryCtx, season?: number): Promise<(g
 }
 
 /** A gameweek's moments the version it scores under hangs on: its first kickoff, the recorded one
- *  once passed; its site deadline; and when a fix stops reaching it. */
-type GameweekMoment = { firstKickoff: number; deadline: number; fixesUntil: number };
+ *  once passed; its site deadline; and when a fix stops reaching it; with its number and season. */
+type GameweekMoment = { gameweek: number; season: number; firstKickoff: number; deadline: number; fixesUntil: number };
+
+/** Whether `version` is a patch announced from a gameweek after `gameweek` of `season`, which it
+ *  never reaches (S14.1, S14.26): a match moved into the patch's gameweek can pull its start back
+ *  to the deadline of the gameweek being played, and that gameweek keeps its own values (#4583). */
+function fromLaterGameweek(version: Kinded, { gameweek, season }: Pick<GameweekMoment, "gameweek" | "season">): boolean {
+  if (version.kind !== "patch" || version.gameweek === undefined || version.season === undefined) return false;
+  return version.season > season || (version.season === season && version.gameweek > gameweek);
+}
 
 /** The version a gameweek scores under: the newest to take effect by its site deadline, then each
  *  fix after that made before its `fixesUntil`, until a patch takes effect. So a fix re-scores the
  *  gameweek under way, its played matches too, but never one already final, nor one that went
  *  final and reopened (spec/14 S14.39, S14.41); a patch still starts at its deadline, and a
- *  re-score never applies a later one. Undefined for the first set. */
+ *  re-score never applies a later one. Nothing from a patch announced from a later gameweek on
+ *  reaches it, as each version after that patch is made from it. Undefined for the first set. */
 export function versionInGameweek<Version extends Kinded>(
   history: readonly Version[],
-  { deadline, fixesUntil }: Pick<GameweekMoment, "deadline" | "fixesUntil">,
+  moment: Pick<GameweekMoment, "gameweek" | "season" | "deadline" | "fixesUntil">,
 ): Version | undefined {
-  let inForce = inForceAt(history, deadline);
-  for (const version of history.filter((row) => isWaiting(row, deadline))) {
+  const { deadline, fixesUntil } = moment;
+  const later = history.findIndex((row) => fromLaterGameweek(row, moment));
+  const reaching = later === -1 ? history : history.slice(0, later);
+  let inForce = inForceAt(reaching, deadline);
+  for (const version of reaching.filter((row) => isWaiting(row, deadline))) {
     if (version.kind !== "fix" || version.takesEffectAt >= fixesUntil) break;
     inForce = version;
   }
@@ -189,9 +202,13 @@ async function gameweekMoments(ctx: QueryCtx, season?: number) {
   const recordedStarts = new Map([...recorded].map(([gameweek, { firstKickoff }]) => [gameweek, firstKickoff]));
   const kickoffs = firstKickoffs(matches);
   const moments = new Map<number, GameweekMoment>();
-  for (const [gameweek, firstKickoff] of new Map([...kickoffs, ...recordedStarts])) {
-    const fixesUntil = recorded.get(gameweek)?.finalAt ?? Infinity;
-    moments.set(gameweek, { firstKickoff, deadline: siteDeadline(firstKickoff), fixesUntil });
+  // No season only where no kickoff is held, so no moment either.
+  const of = season ?? seasonOfMatches(matches);
+  if (of !== null) {
+    for (const [gameweek, firstKickoff] of new Map([...kickoffs, ...recordedStarts])) {
+      const fixesUntil = recorded.get(gameweek)?.finalAt ?? Infinity;
+      moments.set(gameweek, { gameweek, season: of, firstKickoff, deadline: siteDeadline(firstKickoff), fixesUntil });
+    }
   }
   return { moments, matches, recordedStarts, kickoffs };
 }

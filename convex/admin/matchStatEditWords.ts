@@ -13,6 +13,7 @@ export const matchStatEditRefusals = {
   notFullTime: "There's no winning goal until full time.",
   notAWinner: "Only a goal with a named scorer can be the winning goal.",
   drawn: "Nobody gets the winning goal in a draw.",
+  goalsShort: "Sportmonks hasn't sent every goal, so there's no winning goal to give yet.",
   ownGoalWinner: "An own goal can't be the winning goal.",
   losersGoal: "That goal was for the side that lost.",
 } as const;

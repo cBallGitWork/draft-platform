@@ -64,6 +64,14 @@ describe("a player's breakdown", () => {
     expect(within(panel).getByRole("link", { name: playerCardWords }).getAttribute("href")).toBe(playerCardPath(league.leagueId, DELAP.playerCode));
   });
 
+  it("S05.6 S03.14: a match never played, his only one in a both-matches league, is greyed with no best match line (#4631)", async () => {
+    const pickford = slot("Pickford", { area: "attack", breakdown: [{ ...match(201, Date.UTC(2026, 10, 7, 15), 0, 0, false), neverPlayed: true }] });
+    openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [pickford], []), opponent: teamSide("Team 2", [], []) }) } });
+    fireEvent.click(await screen.findByRole("button", { name: tileOf("Pickford") }));
+
+    expect(screen.queryByText(notCountedWords)).toBeNull();
+  });
+
   it("names each match by its clubs and score with its clock, or its kickoff before it starts, each opening its page", async () => {
     const live = { ...match(201, Date.UTC(2026, 10, 7, 15), 1, 0), score: { state: "live" as const, homeGoals: 1, awayGoals: 0, minutes: 67 } };
     const over = { ...match(202, Date.UTC(2026, 10, 10, 20), 1, 0), home: "BRE", away: "NFO", score: { state: "fullTime" as const, homeGoals: 2, awayGoals: 2, minutes: 90 } };

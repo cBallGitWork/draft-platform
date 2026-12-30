@@ -73,8 +73,11 @@ export const matchBreakdown = v.object({
    *  record hasn't arrived. */
   minutes: v.union(v.number(), v.null()),
   /** Whether his gameweek's points include it: false for the lower of a double gameweek's two under
-   *  best match (spec/03), greyed (Craig, 6 Nov 2026). */
+   *  best match (spec/03) and one never played, greyed (Craig, 6 Nov 2026). */
   counted: v.boolean(),
+  /** Never played (abandoned, awarded, or postponed with no new date, spec/05 S05.4, S05.6,
+   *  S05.70): not counted, but never for the best match rule (#4631). Absent for any other. */
+  neverPlayed: v.optional(v.literal(true)),
   categories: namedCategories,
   /** His role's line, when he plays a role the set scores; never beside an override. */
   role: v.optional(roleLine),

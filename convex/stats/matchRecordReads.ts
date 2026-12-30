@@ -45,6 +45,14 @@ export function abandonedOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"ab
     .unique();
 }
 
+/** When the admin took the mark off the match, or null while he hasn't (match/abandonedMatches.ts). */
+export function takenBackOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"abandonedMarksTakenBack"> | null> {
+  return ctx.db
+    .query("abandonedMarksTakenBack")
+    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .unique();
+}
+
 /** Whether the match is marked abandoned: it counts as never played (spec/05 S05.6). */
 export const isAbandoned = async (ctx: QueryCtx, fixtureCode: number) => (await abandonedOf(ctx, fixtureCode)) !== null;
 
