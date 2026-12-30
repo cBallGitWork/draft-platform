@@ -124,7 +124,6 @@ const STILL_TWINNED: string[] = [
   "tests/src/admin/availability.test.tsx defines SAKA",
   "tests/src/admin/clubColours.test.tsx defines ARSENAL",
   "tests/src/draft/draft.test.tsx defines pickOf",
-  "tests/src/draft/draftPicking.test.tsx defines ODEGAARD, PALMER, RICE, SAKA, list",
   "tests/src/draft/undoMyPick.test.tsx defines SAKA",
   "tests/src/feedback/feedback.test.tsx defines box",
   "tests/src/flow.test.ts defines Row",
