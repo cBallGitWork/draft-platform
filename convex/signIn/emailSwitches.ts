@@ -21,7 +21,7 @@ export const emailOn = async (ctx: QueryCtx, email: string, kind: SwitchableEmai
 
 /** Whether a switchable email is to be sent: "taken", counted; "off", as he switched it off; or
  *  "noneLeft", as the day's are all gone. */
-export type SwitchedEmail = "taken" | "off" | "noneLeft";
+type SwitchedEmail = "taken" | "off" | "noneLeft";
 
 /** Counts one of today's emails for the `kind` email to `to`, unless he has switched it off, or the
  *  day's are all gone, which is logged as `news` he wasn't emailed (../outbound/emailLimit.ts). */
