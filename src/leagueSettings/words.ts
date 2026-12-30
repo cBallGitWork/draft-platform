@@ -28,6 +28,8 @@ export const loadingWords = "Loading the league settings…";
 
 /** The first tab, the league's head-to-heads (Craig, 24 Dec 2026, on #3353); its address keeps "fixtures". */
 export const fixturesTitle = "Matchups";
+/** The Matchups tab's way to the Table page, where the commissioner swaps matchups (spec/01 `S01.15`). */
+export const swapMatchupsWords = "Swap matchups ›";
 export const gamesLabel = "Games a gameweek";
 export const gamesUnit = "head-to-heads per team";
 export const blankGamesWords = noNumberWords(gamesLabel);

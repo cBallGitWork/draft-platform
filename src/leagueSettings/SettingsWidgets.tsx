@@ -94,8 +94,9 @@ function shownOf(gameweeks: readonly LeagueGameweek[], now: number): readonly Le
   return gameweeks.slice(Math.max(0, from), Math.max(0, from) + GAMEWEEKS_SHOWN);
 }
 
-/** The draft's start, rounds, picks and teams, with ways to the draft room, for the league the app
- *  is in (the draft room is that league's: `inCurrentLeague`), and to the Draft order tab. */
+/** The draft's start, rounds, picks and teams, with ways to the draft room until the draft is over
+ *  (spec/01 `S01.15`), for the league the app is in (the draft room is that league's:
+ *  `inCurrentLeague`), and to the Draft order tab. */
 export function DraftWidget({
   leagueId,
   seam,
@@ -127,7 +128,7 @@ export function DraftWidget({
         ))}
       </dl>
       <p className={PANEL_FACT_ROW}>
-        {inCurrentLeague && (
+        {inCurrentLeague && !draft.over && (
           <Link to={DRAFT_PATH} className="inline-flex min-h-tap items-center lg:min-h-0">
             {draftRoomWords}
           </Link>
