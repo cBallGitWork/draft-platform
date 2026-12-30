@@ -8,7 +8,7 @@ import type { Infer } from "convex/values";
 import { internal } from "../../../convex/_generated/api";
 import type { Doc } from "../../../convex/_generated/dataModel";
 import type { ActionCtx, MutationCtx } from "../../../convex/_generated/server";
-import { syncFixtures, syncTable } from "../../../convex/football/matches/footballRows";
+import { syncFixtures, syncTable } from "../../../convex/football/matches/droppedRows";
 import { fixtureRecord, playerRecord } from "../../../convex/schema";
 import type { TestConvex } from "./test.harness";
 import { recordGameweekStarts } from "../../../convex/gameweeks/gameweekStarts";

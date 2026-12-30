@@ -23,7 +23,8 @@ beforeEach(() => {
   t = freshConvex();
 });
 
-const { upsertClubs, upsertPlayers, upsertFixtures, markDropped } = internal.football.matches.footballRows;
+const { upsertClubs, upsertPlayers, upsertFixtures } = internal.football.matches.footballRows;
+const { markDropped } = internal.football.matches.droppedRows;
 const THREE = ["clubs", "players", "fixtures"] as const;
 const scouted = () => t.run(async (ctx) => (await ctx.db.query("scoutingPlayers").collect()).filter(({ droppedAt }) => droppedAt === undefined).map(({ code }) => code));
 const manHeld = (code: number) => t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique());

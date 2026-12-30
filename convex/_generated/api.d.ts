@@ -123,6 +123,7 @@ import type * as football_feed_sportmonksWinningGoal from "../football/feed/spor
 import type * as football_matches_afterFootballSync from "../football/matches/afterFootballSync.js";
 import type * as football_matches_commentary from "../football/matches/commentary.js";
 import type * as football_matches_commentaryChunks from "../football/matches/commentaryChunks.js";
+import type * as football_matches_droppedRows from "../football/matches/droppedRows.js";
 import type * as football_matches_fixtures from "../football/matches/fixtures.js";
 import type * as football_matches_football from "../football/matches/football.js";
 import type * as football_matches_footballRows from "../football/matches/footballRows.js";
@@ -712,6 +713,7 @@ declare const fullApi: ApiFromModules<{
   "football/matches/afterFootballSync": typeof football_matches_afterFootballSync;
   "football/matches/commentary": typeof football_matches_commentary;
   "football/matches/commentaryChunks": typeof football_matches_commentaryChunks;
+  "football/matches/droppedRows": typeof football_matches_droppedRows;
   "football/matches/fixtures": typeof football_matches_fixtures;
   "football/matches/football": typeof football_matches_football;
   "football/matches/footballRows": typeof football_matches_footballRows;
