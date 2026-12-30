@@ -209,7 +209,9 @@ function BoardCell({
   const { name, clubShortName, position } = made.player;
   const shown = plate ?? name;
   return (
-    <td className={className}>
+    // `relative` holds the screen readers' full name inside the cell, so the sliding board keeps it
+    // in its own box and never widens the page.
+    <td className={`${className} relative`}>
       <span className="flex items-center gap-1 font-semibold">
         {position !== null && <PositionChip label={position} />}
         <span title={name} aria-hidden={shown === name ? undefined : true} className="min-w-0 truncate">
