@@ -63,9 +63,9 @@ const liveNow = v.object({ matches: v.array(liveMatch), sheets: v.array(v.number
  *  that finds full time can come before Sportmonks has sent them all. One whose held score is still
  *  being played is read on whatever its stats say: the admin's abandoned mark locks them mid-play
  *  (`S05.7`), and only this feed's own read can move the live score it wrote back to not played
- *  (matchScores.ts's `wins`). One the feed itself marked abandoned is read on through its window, so a
- *  later read saying it is played takes the mark back (`writeMatch`, #4825). A match held under no competition yet waits for the six-hourly read
- *  to name one. */
+ *  (matchScores.ts's `wins`). One the feed itself marked abandoned is read on through its window, so
+ *  a later read saying it is played takes the mark back (`writeMatch`, #4825). A match held under no
+ *  competition yet waits for the six-hourly read to name one. */
 export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise<LiveMatch[]> {
   const on = new Set((await competitionsHeld(ctx)).filter((each) => each.on).map(({ competition }) => competition));
   const kickedOff = ctx.db
@@ -241,6 +241,7 @@ export const writeMatch = internalMutation({
   handler: async (ctx, { competition, score: read, neverPlayed = false, men, events, ruledAssists: ruledNow, commentary, said = [], readAt }) => {
     const { fixtureCode } = read;
     const tooSoon = !neverPlayed && read.state === "fullTime" && (await tooSoonForFullTime(ctx, fixtureCode, readAt));
+    if (tooSoon) console.warn(`match ${fixtureCode}: ${SPORTMONKS} read full time too soon after kickoff, so it is held as live`);
     const score = tooSoon ? { ...read, state: "live" as const } : read;
     await upsertScore(ctx, { ...score, readBy: "live", competition, readAt });
     if (!neverPlayed && score.state !== "upcoming") await takeBackFeedMark(ctx, fixtureCode);
