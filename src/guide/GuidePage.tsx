@@ -5,7 +5,7 @@ import { SLOT_POSITIONS } from "../../convex/lineup/pitch";
 import { DEFAULT_ROLES, needsBackThree } from "../../convex/lineup/roles";
 import { LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
 import { foldedGlyph, openGlyph } from "../shared/controls/words";
-import { useRevealOnPhone } from "../shared/useRevealOnPhone";
+import { useDesk, useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { emptyGuideWords, loadingGuideWords } from "../shared/guideWords";
 import { POSITION_NAMES, roleStatsWords } from "../shared/words";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
@@ -88,11 +88,13 @@ export function GuidePage({ seam, search, leagueId }: { seam: GuideSeam; search:
 }
 
 /** A link opening `entry`, marked while it is open; `reveal` scrolls to the entry on a phone, and
- *  beside the list the page stays where it is. */
+ *  beside the list the page goes back to the top, where the entry column starts, so the entry is on
+ *  screen however far down the list it was clicked (#4841). */
 function EntryLink({ entry, opened, indent, reveal, children }: { entry: EntryKey; opened: EntryKey | null; indent: string; reveal: () => void; children: ReactNode }) {
   const current = opened !== null && sameEntry(entry, opened);
+  const desk = useDesk();
   return (
-    <Link to={GUIDE_PATH} search={guideSearchFor(entry)} resetScroll={false} onClick={reveal} aria-current={current ? "page" : undefined} className={`${ENTRY_ROW} ${indent} ${current ? "font-semibold" : ""}`}>
+    <Link to={GUIDE_PATH} search={guideSearchFor(entry)} resetScroll={desk} onClick={reveal} aria-current={current ? "page" : undefined} className={`${ENTRY_ROW} ${indent} ${current ? "font-semibold" : ""}`}>
       {children}
     </Link>
   );
