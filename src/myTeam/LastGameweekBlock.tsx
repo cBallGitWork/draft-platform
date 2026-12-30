@@ -71,7 +71,7 @@ function MatchRows({ match, version }: { match: MatchBreakdown; version: string 
           {points === null ? noFigureWords : figureWords(points)}
         </span>
       </div>
-      {!counted && <p className={ROW}>{notCountedWords}</p>}
+      {!counted && !match.neverPlayed && <p className={ROW}>{notCountedWords}</p>}
       {points !== null && (
         <ul>
           {lines.length === 0 && <li className={ROW}>{nothingEarnedWords}</li>}

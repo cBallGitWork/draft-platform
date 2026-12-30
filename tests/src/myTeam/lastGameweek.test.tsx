@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
 import type { LastGameweek } from "../../../src/myTeam/seam";
 import { notInLineupWords, LAST_GAMEWEEK_HEAD } from "../../../src/myTeam/words";
-import { adjustmentWords, breakdownMatchWords, roleMadeOfWords, scoredUnderWords, whyWords } from "../../../src/shared/match/words";
+import { adjustmentWords, breakdownMatchWords, notCountedWords, roleMadeOfWords, scoredUnderWords, whyWords } from "../../../src/shared/match/words";
 import { openPanelLabel, setRoleWords } from "../../../src/myTeam/squad/words";
 import { closeSelectedLabel } from "../../../src/myTeam/tactics/words";
 import { roleLineLabel, TOTAL_WORDS } from "../../../src/shared/words";
@@ -84,6 +84,12 @@ describe("S12.44: the Last GW block", () => {
   it("S12.44: a player in none of that gameweek's lineup gets the gameweek and no lines", async () => {
     const { panel } = await openSquadPanel({ kind: "notInLineup", gameweek: 8 });
     expect(within(lastGameweekIn(panel)).getByText(notInLineupWords(8))).toBeTruthy();
+  });
+
+  it("S05.6 S03.14: a match never played is greyed with no best match line; the lower of a best-match double keeps it (#4631)", async () => {
+    const neverPlayed = { ...SAKAS_MATCH, counted: false, neverPlayed: true } as const;
+    const { panel } = await openSquadPanel({ ...SCORED, breakdown: [neverPlayed, { ...SAKAS_MATCH, fixtureCode: 99, counted: false }] });
+    expect(within(lastGameweekIn(panel)).getAllByText(notCountedWords)).toHaveLength(1);
   });
 
   it("S12.44: before any gameweek has begun, the panel has no block", async () => {
