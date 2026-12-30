@@ -213,12 +213,23 @@ test("the team left over meets the league's average, every team counted once in 
   });
 });
 
-test("someone who runs the league but no team, naming none, is told so; a team from another league is refused", async () => {
+test("someone who runs the league but no team, naming none, is told so; a team gone altogether is refused", async () => {
   const league = await scoresLeague();
   expect(await matchupAs(league, ADMIN)).toEqual({ kind: "noTeam" });
   const otherLeague = await adminCreatesLeague(league.t, undefined, "Another league");
+  const gone = await league.t.run((ctx) => ctx.db.insert("teams", { leagueId: otherLeague, number: 1, name: "Gone", managerEmail: "x@example.com" }));
+  await league.t.run((ctx) => ctx.db.delete("teams", gone));
+  await expectRefused(matchupAs(league, ANN, { teamId: gone }), refusals.noTeam);
+});
+
+test("S16.1: a matchup address naming a team from another league, reached by Back or a reload, opens the caller's own in the gameweek asked (#4589)", async () => {
+  const league = await scoresLeague();
+  const otherLeague = await adminCreatesLeague(league.t, undefined, "Another league");
   const otherTeam = await league.t.run((ctx) => ctx.db.insert("teams", { leagueId: otherLeague, number: 1, name: "Elsewhere", managerEmail: "x@example.com" }));
-  await expectRefused(matchupAs(league, ANN, { teamId: otherTeam }), refusals.noTeam);
+  const own = await matchupAs(league, ANN, { gameweek: GAMEWEEK });
+  expect(own).toMatchObject({ teamName: ANNS_TEAM, gameweek: GAMEWEEK });
+  expect(await matchupAs(league, ANN, { teamId: otherTeam, gameweek: GAMEWEEK })).toEqual(own);
+  expect(await matchupAs(league, ADMIN, { teamId: otherTeam })).toEqual({ kind: "noTeam" });
 });
 
 test("a gameweek that can't be scored says why, and logs it", async () => {

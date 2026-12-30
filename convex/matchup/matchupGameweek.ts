@@ -31,12 +31,16 @@ export const gameweeksOf = query({
 });
 
 /** The league, its rules and the matchup's team, the caller's own unless one is named; or why there
- *  is no head-to-head to show. For anyone with a part in the league. */
+ *  is no head-to-head to show. For anyone with a part in the league. A team named from another
+ *  league opens the caller's own, as switching league on the page does: an address kept from the
+ *  league just left names one when reached by Back or a reload (S16.1; #4589). */
 export async function matchupTeam(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams"> | undefined) {
   const { league, team: own } = await memberOf(ctx, leagueId);
   const season = await seasonRules(ctx, leagueId);
   if (!gameModeOf(season.latest).hasMatchups) return { kind: "totalPoints" as const };
-  const team = teamId === undefined ? own : await teamIn(ctx, leagueId, teamId);
+  const named = teamId === undefined ? null : await ctx.db.get("teams", teamId);
+  const fromElsewhere = named !== null && named.leagueId !== leagueId;
+  const team = teamId === undefined || fromElsewhere ? own : await teamIn(ctx, leagueId, teamId);
   if (team === undefined) return { kind: "noTeam" as const };
   return { kind: "team" as const, league, season, team };
 }
