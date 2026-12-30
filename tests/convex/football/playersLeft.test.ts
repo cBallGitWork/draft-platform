@@ -2,11 +2,12 @@ import { describe, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { offerClosedLetter } from "../../../convex/mail/tradeLetterWords";
 import { claimWithdrawnLetter } from "../../../convex/mail/waiverLetterWords";
-import { playerSoldAbroad } from "../../support/convex/draftLists.harness";
+import { playerSoldAbroad, playersLeftInRun } from "../../support/convex/draftLists.harness";
+import { readLeavingOut } from "../../support/convex/footballRows.harness";
 import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
 import { BOB, ANN, CAT, COMMISSIONER, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
-import { pendingJobs } from "../../support/convex/test.harness";
+import { pendingJobs, type TestConvex } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, tradeLeague } from "../../support/convex/trades.harness";
 import { waiverLeague } from "../../support/convex/waivers.harness";
 
@@ -46,12 +47,12 @@ describe("a pending claim for him", () => {
   });
 });
 
-describe("a pending trade holding him", () => {
-  const cancelled = offerClosedLetter(
-    { fromTeamName: TEAM_1, toTeamName: TEAM_2, gives: [nameOf(ANNS_FIRST_DROP)], gets: [nameOf(SAKA)], note: null },
-    { why: "leftPremierLeague", playerName: nameOf(SAKA) },
-  );
+const cancelled = offerClosedLetter(
+  { fromTeamName: TEAM_1, toTeamName: TEAM_2, gives: [nameOf(ANNS_FIRST_DROP)], gets: [nameOf(SAKA)], note: null },
+  { why: "leftPremierLeague", playerName: nameOf(SAKA) },
+);
 
+describe("a pending trade holding him", () => {
   test("is cancelled while open, both managers told by letter; one without him stays (S08.25)", async () => {
     const w = await tradeLeague();
     await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
@@ -74,5 +75,48 @@ describe("a pending trade holding him", () => {
     expect(await pendingJobs(w.t, internal.trades.tradeReview.finish)).toEqual([]);
     for (const email of [ANN, BOB]) expect(await w.lettersTo(email)).toContainEqual(cancelled);
     expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+  });
+});
+
+// One read can leave a man out by mistake, mid-move between clubs say: only the next read in a row
+// leaving him out too marks him gone and ends his claims and trades (#4730).
+describe("a man one read leaves out", () => {
+  /** One read leaving him out, then one sending him back, each followed through every league. */
+  const outThenBack = async (t: TestConvex) => {
+    for (const leftOut of [[SAKA], []]) {
+      await readLeavingOut(t, "players", leftOut);
+      await playersLeftInRun(t);
+    }
+  };
+  const twoReadsWithout = async (t: TestConvex) => {
+    for (let read = 0; read < 2; read += 1) await readLeavingOut(t, "players", [SAKA]);
+    await playersLeftInRun(t);
+  };
+
+  test("keeps the claims for him, its manager told nothing; two reads running withdraw them (S08.24)", async () => {
+    const w = await waiverLeague();
+    await w.onWaivers([SAKA, PALMER]);
+    await w.claim(BOB, SAKA);
+
+    await outThenBack(w.t);
+    expect((await w.pending(BOB)).map(({ claim }) => claim.playerCode)).toEqual([SAKA]);
+    expect(await w.lettersTo(BOB)).not.toContainEqual(claimWithdrawnLetter(nameOf(SAKA)));
+
+    await twoReadsWithout(w.t);
+    expect(await w.pending(BOB)).toEqual([]);
+    expect(await w.lettersTo(BOB)).toContainEqual(claimWithdrawnLetter(nameOf(SAKA)));
+  });
+
+  test("keeps a trade in review holding him, nobody told; two reads running cancel it (S08.25)", async () => {
+    const w = await tradeLeague();
+    await w.annTradesForSaka();
+
+    await outThenBack(w.t);
+    expect(await w.offers()).toHaveLength(1);
+    for (const email of [ANN, BOB]) expect(await w.lettersTo(email)).not.toContainEqual(cancelled);
+
+    await twoReadsWithout(w.t);
+    expect(await w.offers()).toEqual([]);
+    for (const email of [ANN, BOB]) expect(await w.lettersTo(email)).toContainEqual(cancelled);
   });
 });

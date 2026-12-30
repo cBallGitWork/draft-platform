@@ -20,6 +20,7 @@ import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 const FIRST_SYNC = Date.parse("2026-10-19T06:00:00Z");
 const SECOND_SYNC = Date.parse("2026-10-19T12:00:00Z");
 const THIRD_SYNC = Date.parse("2026-10-19T18:00:00Z");
+const FOURTH_SYNC = Date.parse("2026-10-20T00:00:00Z");
 const ONE_MARKED = { ...NOTHING_CHANGED, marked: 1 };
 const ONE_UNMARKED = { ...NOTHING_CHANGED, unmarked: 1 };
 const NO_ROW_MARKED = { clubs: [], players: [], fixtures: [], rounds: [] };
@@ -58,26 +59,29 @@ beforeEach(() => {
   vi.setSystemTime(FIRST_SYNC);
 });
 
-test("a row missing from a re-sync is kept, marked with the sync's time, and counted on its run row", async () => {
+/** The recording less one of each, read at the second sync and again at the third. */
+async function twoReadsWithOneOfEachDropped(t: TestConvex) {
+  const { payloads, dropped } = withOneOfEachDropped();
+  vi.setSystemTime(SECOND_SYNC);
+  const second = await syncRun(t, payloads);
+  vi.setSystemTime(THIRD_SYNC);
+  const third = await syncRun(t, payloads);
+  return { dropped, second, third };
+}
+
+test("a club or round missing from a re-sync is kept and marked with its time, a man or match with a kickoff only on the second read in a row without it, each counted on its run row (#4730)", async () => {
   const t = freshConvex();
   await syncWith(t, recordedOpening());
-  const { payloads, dropped } = withOneOfEachDropped();
 
-  vi.setSystemTime(SECOND_SYNC);
-  const run = await syncRun(t, payloads);
+  const { dropped, second, third } = await twoReadsWithOneOfEachDropped(t);
 
-  expect(run.ranAt).toBe(SECOND_SYNC);
-  expect(run.outcome).toMatchObject({
-    ok: true,
-    clubs: ONE_MARKED,
-    players: ONE_MARKED,
-    fixtures: ONE_MARKED,
-    rounds: ONE_MARKED,
-  });
+  expect(second.ranAt).toBe(SECOND_SYNC);
+  expect(second.outcome).toMatchObject({ ok: true, clubs: ONE_MARKED, players: NOTHING_CHANGED, fixtures: NOTHING_CHANGED, rounds: ONE_MARKED });
+  expect(third.outcome).toMatchObject({ ok: true, clubs: NOTHING_CHANGED, players: ONE_MARKED, fixtures: ONE_MARKED, rounds: NOTHING_CHANGED });
   expect(await marks(t)).toEqual({
     clubs: [[dropped.club, SECOND_SYNC]],
-    players: [[dropped.player, SECOND_SYNC]],
-    fixtures: [[dropped.fixture, SECOND_SYNC]],
+    players: [[dropped.player, THIRD_SYNC]],
+    fixtures: [[dropped.fixture, THIRD_SYNC]],
     rounds: [[dropped.gameweek, SECOND_SYNC]],
   });
   expect(await heldCounts(t)).toEqual(RECORDED_COUNT);
@@ -86,14 +90,12 @@ test("a row missing from a re-sync is kept, marked with the sync's time, and cou
 test("a marked row sent again is unmarked, updated if it changed, and counted on its run row", async () => {
   const t = freshConvex();
   await syncWith(t, recordedOpening());
-  const { payloads, dropped } = withOneOfEachDropped();
-  vi.setSystemTime(SECOND_SYNC);
-  await syncWith(t, payloads);
+  const { dropped } = await twoReadsWithOneOfEachDropped(t);
 
   // Raya comes back under a new display name.
   const sentAgain = recordedOpening();
   for (const man of sentAgain.teams.flatMap((team) => team.players!)) if (man.player_id === dropped.player) man.player!.display_name = "David Raya";
-  vi.setSystemTime(THIRD_SYNC);
+  vi.setSystemTime(FOURTH_SYNC);
   const outcome = await syncWith(t, sentAgain);
 
   expect(outcome).toMatchObject({
@@ -106,16 +108,17 @@ test("a marked row sent again is unmarked, updated if it changed, and counted on
   expect(await marks(t)).toEqual(NO_ROW_MARKED);
   const rows = await held(t);
   expect(rows.players.find((player) => player.code === dropped.player)?.name).toBe("David Raya");
+  expect(rows.players.filter((player) => "unsentAt" in player)).toEqual([]);
+  expect(rows.fixtures.filter((fixture) => "unsentAt" in fixture)).toEqual([]);
 });
 
 test("a re-run while a row is still missing changes nothing, and its mark keeps the first time", async () => {
   const t = freshConvex();
   await syncWith(t, recordedOpening());
-  vi.setSystemTime(SECOND_SYNC);
-  await syncWith(t, withOneOfEachDropped().payloads);
+  await twoReadsWithOneOfEachDropped(t);
   const before = await held(t);
 
-  vi.setSystemTime(THIRD_SYNC);
+  vi.setSystemTime(FOURTH_SYNC);
   const outcome = await syncWith(t, withOneOfEachDropped().payloads);
 
   expect(outcome).toMatchObject({
@@ -180,6 +183,8 @@ test("held rows past the first page are checked too, and each missing one is mar
   const kept = 10;
   crowded.teams[0].players = crowded.teams[0].players!.slice(0, kept);
   vi.setSystemTime(SECOND_SYNC);
+  expect(await syncWith(t, crowded)).toMatchObject({ ok: true, players: { received: kept, marked: 0 } });
+  vi.setSystemTime(THIRD_SYNC);
   const outcome = await syncWith(t, crowded);
 
   expect(outcome).toMatchObject({ ok: true, players: { received: kept, marked: count - kept } });
@@ -206,7 +211,9 @@ test("past several pages of every table, only unsent rows not yet marked are mar
         const key = UNSENT_KEY_FROM + index;
         const alreadyMarked = index % 2 === 0;
         const keyed = table === "rounds" ? { number: key } : { code: key };
-        const mark = alreadyMarked ? { droppedAt: FIRST_SYNC } : {};
+        // A man or match not yet marked was left out of the read before too, so this one marks it (#4730).
+        const missedBefore = table === "players" || table === "fixtures" ? { unsentAt: FIRST_SYNC } : {};
+        const mark = alreadyMarked ? { droppedAt: FIRST_SYNC } : missedBefore;
         // The template is the table's own row, so only its key and mark change.
         await ctx.db.insert(table, { ...template, ...keyed, ...mark } as never);
         marksBy[table].push([key, alreadyMarked ? FIRST_SYNC : SECOND_SYNC]);

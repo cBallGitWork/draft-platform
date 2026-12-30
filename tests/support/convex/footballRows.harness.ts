@@ -4,8 +4,13 @@
 // test, whose row's starts, approvals or PL label are what it tests, writes that row in full.
 
 import type { WithoutSystemFields } from "convex/server";
+import type { Infer } from "convex/values";
+import { internal } from "../../../convex/_generated/api";
 import type { Doc } from "../../../convex/_generated/dataModel";
-import type { MutationCtx } from "../../../convex/_generated/server";
+import type { ActionCtx, MutationCtx } from "../../../convex/_generated/server";
+import { syncFixtures, syncTable } from "../../../convex/football/matches/footballRows";
+import { fixtureRecord, playerRecord } from "../../../convex/schema";
+import type { TestConvex } from "./test.harness";
 import { recordGameweekStarts } from "../../../convex/gameweeks/gameweekStarts";
 import { heldGameweeksSeason } from "../../../convex/gameweeks/seasonGameweeks";
 import type { Position } from "../../../convex/positions/positionTables";
@@ -104,6 +109,22 @@ export const insertDroppedPlayer = async (ctx: MutationCtx, player: PlayerRow, d
 
 /** The season the tests' matches are played in, by the year it starts, unless a test says. */
 export const TESTS_SEASON = 2026;
+
+/** One six-hourly read of the Premier League's men or matches, written as the sync writes it
+ *  (`syncTable`, #4730): every one held and not marked gone sent as held, but those coded in `leftOut`. */
+export async function readLeavingOut(t: TestConvex, table: "players" | "fixtures", leftOut: readonly number[]) {
+  const record = table === "players" ? playerRecord : fixtureRecord;
+  const rows = await t.run(async (ctx) =>
+    (await ctx.db.query(table).collect())
+      .filter((row) => row.droppedAt === undefined && inPremierLeague(row) && !leftOut.includes(row.code))
+      .map((row) => Object.fromEntries(Object.keys(record.fields).filter((field) => field in row).map((field) => [field, row[field as keyof typeof row]]))),
+  );
+  const ctx = { runMutation: t.mutation } as unknown as ActionCtx;
+  const run = { competition: PREMIER_LEAGUE, ranAt: Date.now() };
+  // Each row holds its record's fields alone, as held.
+  if (table === "fixtures") return await syncFixtures(ctx, rows as unknown as Infer<typeof fixtureRecord>[], run);
+  return await syncTable(ctx, "players", internal.football.matches.footballRows.upsertPlayers, rows as unknown as Infer<typeof playerRecord>[], run);
+}
 
 /** A Premier League match record that has arrived, of a player who started and played, in
  *  TESTS_SEASON, unless `parts` says. */

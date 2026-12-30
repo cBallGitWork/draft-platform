@@ -140,6 +140,11 @@ export const scoreWrites = v.object({ received: v.number(), written: v.number(),
  *  its key as ever: a player by his `code` (#64). */
 export const droppedAt = v.optional(v.number());
 
+/** When the six-hourly read first left out a held man, or a match with a kickoff, not yet marked
+ *  `droppedAt`: one short read never marks him gone, only the next read in a row that leaves him out
+ *  too (#4730). Absent while the row is sent, and taken off when it is sent again. */
+const unsentAt = v.optional(v.number());
+
 /** The season, by the year it starts, in which a match's line-up named a man no squad had sent
  *  (S20.52): the six-hourly read leaves him at his club until that season ends. Absent on every man a
  *  squad has sent, and taken off one it sends later. */
@@ -179,7 +184,7 @@ export const footballTables = {
     .index("by_code", ["code"])
     .index("by_droppedAt", ["droppedAt"])
     .index("by_competition", ["competition"]),
-  players: defineTable(playerRecord.extend({ droppedAt, competition, lineupSeason, clubSince }))
+  players: defineTable(playerRecord.extend({ droppedAt, unsentAt, competition, lineupSeason, clubSince }))
     .index("by_code", ["code"])
     .index("by_clubCode_and_droppedAt", ["clubCode", "droppedAt"])
     .index("by_droppedAt", ["droppedAt"])
@@ -189,6 +194,7 @@ export const footballTables = {
   fixtures: defineTable(
     fixtureRecord.extend({
       droppedAt,
+      unsentAt,
       competition,
       /** The feed's round for a Premier League match, kept while its kickoff or the admin puts it
        *  in another gameweek or none, so the game log keeps its row in that round (spec/12, The

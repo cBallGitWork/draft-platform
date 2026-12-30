@@ -44,18 +44,23 @@ test("a run fills the Scottish clubs, players, fixtures and rounds by Sportmonks
   });
 });
 
-test("a run again changes nothing held, and marks a man no squad sends any more as dropped, kept", async () => {
+test("a run again changes nothing held, and marks a man no squad sends on two runs in a row as dropped, kept (#4730)", async () => {
   const t = freshConvex();
   await sync(t);
   const season = sportmonksSeason();
   const celtic = season.teams.find((team) => team.id === SM.celtic)!;
   celtic.players = celtic.players!.filter((man) => man.player_id !== SM.kyogo);
+  const kyogo = () => t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SM.kyogo)).unique());
+  await sync(t, { season });
+  expect(await kyogo()).toMatchObject({ unsentAt: LIVE_NOW });
+  expect(await kyogo()).not.toHaveProperty("droppedAt");
   await sync(t, { season });
 
-  const [, second] = await syncs(t);
-  expect(second.outcome).toMatchObject({ ok: true, clubs: { ...WRITES(3), inserted: 0 }, players: { received: 2, inserted: 0, updated: 0, marked: 1, unmarked: 0 } });
-  const kyogo = await t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SM.kyogo)).unique());
-  expect(kyogo?.droppedAt).toBe(LIVE_NOW);
+  const [, second, third] = await syncs(t);
+  const unchanged = { received: 2, inserted: 0, updated: 0, unmarked: 0 };
+  expect(second.outcome).toMatchObject({ ok: true, clubs: { ...WRITES(3), inserted: 0 }, players: { ...unchanged, marked: 0 } });
+  expect(third.outcome).toMatchObject({ ok: true, players: { ...unchanged, marked: 1 } });
+  expect((await kyogo())?.droppedAt).toBe(LIVE_NOW);
 });
 
 test("a club held with players but sent with none fails the run and marks nobody as gone (S20.39)", async () => {

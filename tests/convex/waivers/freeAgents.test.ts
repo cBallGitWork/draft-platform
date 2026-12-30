@@ -95,8 +95,10 @@ describe("in the window", () => {
     const before = await sakasRow();
     expect(before).not.toHaveProperty("droppedAt");
 
+    // Left out on two reads running, not one (#4730).
+    const unsentAt = await syncSends(everyone.filter((code) => code !== SAKA));
     const droppedAt = await syncSends(everyone.filter((code) => code !== SAKA));
-    expect(await sakasRow()).toEqual({ ...before, droppedAt });
+    expect(await sakasRow()).toEqual({ ...before, unsentAt, droppedAt });
     await expectRefused(pickUp(BOB, SAKA), pickUpRefusals.playerGone(nameOf(SAKA)));
 
     await syncSends(everyone);

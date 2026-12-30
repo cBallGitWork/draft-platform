@@ -5,7 +5,7 @@ import type { Doc } from "../../_generated/dataModel";
 import { internalMutation, type ActionCtx, type MutationCtx } from "../../_generated/server";
 import { clubRow, fixtureRecord, playerRecord, roundRecord, sportmonksLineupMan, type tableWrites } from "../../schema";
 import { inPremierLeague, PREMIER_LEAGUE } from "../../shared/competitions";
-import { footballTable, heldByCode, keyOf, unmarkedPage, upserted, upsertEach, type FootballTable, type Keyed, type Upserted } from "./heldRows";
+import { footballTable, heldByCode, keyOf, unmarkedPage, upserted, upsertEach, waitsForSecondRead, type FootballTable, type Keyed, type Upserted } from "./heldRows";
 import { heldFixturesSeason } from "./fixtures";
 import { inOneOf, leavingTestGameweeks, testGameweeksHeld } from "../../shared/testGameweeks";
 import { isLikelierToMiss } from "../../shared/playerAvailability";
@@ -213,17 +213,19 @@ export const addPast = internalMutation({
 });
 
 /** One page of the competition's held rows in `table` not yet marked: each not in `sentKeys` is
- *  marked `droppedAt`. A page at a time, because a table's every unmarked row is read. */
+ *  marked `droppedAt`. A page at a time, because a table's every unmarked row is read. Where
+ *  `secondReadDecides` (the sync's), a man or a match with a kickoff waits a read (#4730). */
 export const markDropped = internalMutation({
   args: {
     table: footballTable,
     competition,
     sentKeys: v.array(v.number()),
     droppedAt: v.number(),
+    secondReadDecides: v.optional(v.boolean()),
     paginationOpts: paginationOptsValidator,
   },
   returns: markedPage,
-  handler: async (ctx, { table, competition, sentKeys, droppedAt, paginationOpts }): Promise<MarkedPage> => {
+  handler: async (ctx, { table, competition, sentKeys, droppedAt, secondReadDecides = false, paginationOpts }): Promise<MarkedPage> => {
     const isSite = competition === PREMIER_LEAGUE;
     // Dropping a match can move its gameweek's first kickoff: as upsertFixtures (#150).
     const season = isSite && table === "fixtures" ? await heldFixturesSeason(ctx) : null;
@@ -232,7 +234,10 @@ export const markDropped = internalMutation({
     const page = await unmarkedPage(ctx, table, competition, paginationOpts);
     // A man this season's line-ups named, whom no squad sends, stays until it ends (S20.52).
     const inLineups = (held: Doc<FootballTable>) => "lineupSeason" in held && held.lineupSeason === seasonStartYear(droppedAt);
-    const unsent = page.page.filter((held) => !sent.has(keyOf(held)) && !inLineups(held));
+    const notSent = page.page.filter((held) => !sent.has(keyOf(held)) && !inLineups(held));
+    const missedOnce = secondReadDecides ? notSent.filter((held) => waitsForSecondRead(table, held)) : [];
+    await Promise.all(missedOnce.map((held) => ctx.db.patch(table, held._id, { unsentAt: droppedAt })));
+    const unsent = notSent.filter((held) => !missedOnce.includes(held));
     const testPlayed = isSite && table === "fixtures" ? await testGameweeksHeld(ctx) : null;
     // On the fixtures table, its page holds fixtures: one in a gameweek test mode has finished stays (S20.47).
     const dropped = testPlayed === null ? unsent : unsent.filter((held) => !inOneOf(testPlayed, held as Doc<"fixtures">));
@@ -266,7 +271,7 @@ interface SyncOf {
 }
 
 /** Every row the feed sent for the competition, upserted in batches of `BATCH_SIZE`; then every
- *  held row of it the feed did not send is marked as dropped at `ranAt`. */
+ *  held row of it the feed did not send is marked as dropped at `ranAt` (`markDropped`, #4730). */
 export async function syncTable<Row extends Keyed>(
   ctx: ActionCtx,
   table: FootballTable,
@@ -286,7 +291,7 @@ export async function syncTable<Row extends Keyed>(
   for (let isDone = false; !isDone; ) {
     const page: MarkedPage = await ctx.runMutation(
       internal.football.matches.footballRows.markDropped,
-      { table, competition, sentKeys, droppedAt: ranAt, paginationOpts: { cursor, numItems: BATCH_SIZE } },
+      { table, competition, sentKeys, droppedAt: ranAt, secondReadDecides: true, paginationOpts: { cursor, numItems: BATCH_SIZE } },
     );
     writes.marked += page.marked;
     ({ cursor, isDone } = page);

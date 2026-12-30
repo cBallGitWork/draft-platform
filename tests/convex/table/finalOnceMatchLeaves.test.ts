@@ -4,6 +4,7 @@ import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DAY_MS } from "../../../convex/shared/time";
 import { GAMEWEEK, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, holdMovedIn, lockMatch, MOVED_IN } from "../../support/convex/gameweekScoresMatch.harness";
+import { readLeavingOut } from "../../support/convex/footballRows.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
@@ -53,6 +54,38 @@ test.each(Object.entries(leaves))("S05.54: the last unlocked match %s out of the
   await leave();
   await everyJobRuns(league.t);
   expect(await storedNow()).toEqual(STORED);
+});
+
+const movedIn = () => league.t.run((ctx) => ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", MOVED_IN)).unique());
+
+test("S05.54: one read leaving out the last unlocked match stores nothing; sent back, it is held as before (#4730)", async () => {
+  await everyJobRuns(league.t);
+  const before = await movedIn();
+
+  expect(await readLeavingOut(league.t, "fixtures", [MOVED_IN])).toMatchObject({ marked: 0 });
+  await everyJobRuns(league.t);
+  expect(await storedNow()).toEqual(NOTHING_STORED);
+  expect(await movedIn()).toMatchObject({ unsentAt: expect.any(Number) });
+  expect(await movedIn()).not.toHaveProperty("droppedAt");
+
+  await readLeavingOut(league.t, "fixtures", []);
+  await everyJobRuns(league.t);
+  expect(await storedNow()).toEqual(NOTHING_STORED);
+  expect(await movedIn()).toMatchObject(before!);
+  expect(await movedIn()).not.toHaveProperty("unsentAt");
+});
+
+test("S05.54: two reads in a row leaving out the last unlocked match make the gameweek final (#4730)", async () => {
+  await readLeavingOut(league.t, "fixtures", [MOVED_IN]);
+  await everyJobRuns(league.t);
+  expect(await readLeavingOut(league.t, "fixtures", [MOVED_IN])).toMatchObject({ marked: 1 });
+  await everyJobRuns(league.t);
+  expect(await storedNow()).toEqual(STORED);
+});
+
+test("S05.54: a postponed match with no kickoff left out of one read leaves at once (#4730)", async () => {
+  await league.t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...movedInRow, gameweek: null, kickoff: null }] });
+  expect(await readLeavingOut(league.t, "fixtures", [MOVED_IN])).toMatchObject({ marked: 1 });
 });
 
 test("S05.54: a match re-timed in a gameweek still being played stores nothing", async () => {

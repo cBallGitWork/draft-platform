@@ -58,6 +58,11 @@ export const playerLeaves = (t: TestConvex, code: number) =>
 export async function playerSoldAbroad(t: TestConvex, code: number): Promise<void> {
   await playerLeaves(t, code);
   await t.run((ctx) => afterPlayersDropped(ctx, [code]));
+  await playersLeftInRun(t);
+}
+
+/** Each league's share of the players a sync marked gone, as the scheduler runs it. */
+export async function playersLeftInRun(t: TestConvex): Promise<void> {
   for (const job of await pendingJobs(t, internal.football.matches.afterFootballSync.playersLeftIn)) {
     await t.mutation(internal.football.matches.afterFootballSync.playersLeftIn, job.args[0] as { leagueId: Id<"leagues">; playerCodes: number[] });
   }
