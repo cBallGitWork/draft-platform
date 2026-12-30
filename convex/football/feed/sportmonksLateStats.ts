@@ -12,7 +12,7 @@ import { lateRunFields, recordLateRun } from "../../stats/matchStats";
 import { getData, sportmonksToken } from "./sportmonks";
 import { liveFixturesUrl } from "./sportmonksUrls";
 import { onPlayerStats, storeMatch } from "./sportmonksStoreMatch";
-import type { RawFixture } from "./sportmonksRaw";
+import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import { competitionNamed, competitionsHeld } from "./sportmonksSync";
 
 // Late stats from Sportmonks (#3457; spec/07, spec/20 "Timed jobs"), every 10 minutes (crons.ts):
@@ -107,8 +107,10 @@ async function readMatches(ctx: ActionCtx, token: string, competition: number, c
         const read = records();
         const short = goalsShort();
         const upserted = await ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureCode, competition, readAt, records: read, goalsShort: short !== null });
-        // Stored, to lock when the dubious goals close, and till then the run's failure, so the admin is emailed (#4446).
-        if (short !== null && upserted.state !== "locked") throw new Error(short);
+        // Stored, to lock when the dubious goals close, and till then the run's failure, so the admin
+        // is emailed (#4446); so is one no read has given line-ups (#4580).
+        const failure = short ?? (read.length === 0 ? noLineUps(fixtureCode) : null);
+        if (failure !== null && upserted.state !== "locked") throw new Error(failure);
         return { players: read.length, ...upserted };
       });
       matches.push({ fixtureCode, ok: true, ...written });
@@ -118,6 +120,9 @@ async function readMatches(ctx: ActionCtx, token: string, competition: number, c
   }
   return { matches, waiting, teamStats };
 }
+
+/** What a finished match's late stats fail with while no read of it has had line-ups. */
+export const noLineUps = (fixtureCode: number): string => `${SPORTMONKS} sent no line-ups for match ${fixtureCode}`;
 
 export const record = internalMutation({
   args: lateRunFields,
