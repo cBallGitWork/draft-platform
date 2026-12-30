@@ -82,8 +82,9 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
   test("S12.14: heads the opponent's line-up with his team's name on the phone", async ({ page }) => {
     await page.goto(previewUrl(MATCHUP_PATH, "manager"));
     const heading = page.getByRole("heading", { name: previewOpponent, exact: true });
-    await expect(heading.getByText(previewOpponent, { exact: true })).toBeVisible();
-    expect((await heading.getByText(previewOpponent, { exact: true }).boundingBox())!.width).toBeGreaterThan(1);
+    const name = heading.getByRole("link", { name: previewOpponent, exact: true });
+    await expect(name).toBeVisible();
+    expect((await name.boundingBox())!.width).toBeGreaterThan(1);
     await expect(heading.getByText(LINEUP_TITLE)).toBeHidden();
     await expectFitsThePhone(page);
   });
