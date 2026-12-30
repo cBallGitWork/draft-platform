@@ -38,8 +38,9 @@ export interface FirstLineupRules extends RulesInMode {
  *  later pick never moves an earlier one; with none open, or no positions yet, or kept there (`keptOnBench`), he goes on the bench in pick order.
  *  If that leaves a slot empty, or the league's limits refuse it, it is the first of the league's
  *  presets the squad fills completely within them instead; in classic mode, which has no presets,
- *  the eleven filled in pick order within the line limits (spec/22 `S22.8`). If none does, the
- *  4-4-2 stands as it is: an empty slot scores nothing. `rules` is null for a league with no rules yet, which has only the
+ *  the most men filled in pick order within the line limits (spec/22 `S22.8`), every empty slot
+ *  one the short lines need. If none does, the 4-4-2 stands as it is: an empty slot scores
+ *  nothing. `rules` is null for a league with no rules yet, which has only the
  *  4-4-2. In classic mode each eleven is judged on its lines, and a player with none stays on the
  *  bench (spec/22 `S22.21`). Until the draft is built, the order players joined the squad stands in
  *  for the order they were picked. */
@@ -61,10 +62,9 @@ export function firstLineup(
     const filled = filledInPickOrder(cells, pickOrder, positions, benched);
     if (filled !== null && stands(filled)) return filled;
   }
-  if (mode?.classic) {
-    const filled = filledInLines(pickOrder, positions, mode, benched);
-    if (filled !== null && stands(filled)) return filled;
-  }
+  // Classic has no formations to hold men to (`S22.8`): short of eleven, it starts the most the
+  // line limits allow, never the 4-4-2 by real positions, which no limit checks (#4795).
+  if (mode?.classic) return filledInLines(pickOrder, positions, mode, benched);
   return fourFourTwo;
 }
 
@@ -140,35 +140,45 @@ function filledInPickOrder(
 }
 
 /** A classic squad's eleven in pick order (spec/22 `S22.8`): each pick starts while the picks after
- *  him can still make it up inside every line's limits, the rest on the bench in pick order; null
- *  when the squad can't field eleven. Only a starter's line counts in classic mode, so each takes
+ *  him can still make it up inside every line's limits, the rest on the bench in pick order. A
+ *  squad that can't field eleven starts as many as it can with no line over its maximum and no
+ *  more men short of the minimums than slots left empty, so only empty slots stand against it
+ *  (emptySlots.ts, `S05.49`; #4795). Only a starter's line counts in classic mode, so each takes
  *  the deepest free cell of his line he plays, else the first of his line, else any. */
 function filledInLines(
   pickOrder: readonly number[],
   positions: PlayerPositions,
   { lines, lineLimits }: ClassicLineup,
   keptOnBench: ReadonlySet<number>,
-): FirstLineup | null {
+): FirstLineup {
   const lineOfPick = (playerCode: number) => (keptOnBench.has(playerCode) ? null : (lines.get(playerCode) ?? null));
   const counts = new Map<Line, number>();
-  const fits = (laterPicks: readonly number[]) => {
-    const left = STARTER_COUNT - [...counts.values()].reduce((sum, count) => sum + count, 0);
+  // Whether the later picks can take the side to `fielded` men with no line over its maximum and
+  // no more men short of the minimums than the slots left empty. A man added to a line short of
+  // its minimum cuts the shortfall as he takes a slot, so those are counted first.
+  const fits = (fielded: number, laterPicks: readonly number[]) => {
+    const left = fielded - [...counts.values()].reduce((sum, count) => sum + count, 0);
     let most = 0;
+    let short = 0;
+    let shortFilled = 0;
     for (const line of LINE_NAMES) {
       const mostMore = Math.min(lineLimits[line].maximum - (counts.get(line) ?? 0), laterPicks.filter((playerCode) => lineOfPick(playerCode) === line).length);
-      if (shortOfMinimum(line, counts, lineLimits) > mostMore) return false;
+      if (mostMore < 0) return false;
+      short += shortOfMinimum(line, counts, lineLimits);
+      shortFilled += Math.min(shortOfMinimum(line, counts, lineLimits), mostMore);
       most += mostMore;
     }
-    return leavesRoomForMinimums(counts, left, lineLimits) && left <= most;
+    return left >= 0 && left <= most && short - Math.min(left, shortFilled) <= STARTER_COUNT - fielded;
   };
-  if (!fits(pickOrder)) return null;
+  let fielded = STARTER_COUNT;
+  while (fielded > 0 && !fits(fielded, pickOrder)) fielded--;
   const starting: { playerCode: number; line: Line }[] = [];
   const bench: number[] = [];
   pickOrder.forEach((playerCode, index) => {
     const line = lineOfPick(playerCode);
     if (line !== null) {
       counts.set(line, (counts.get(line) ?? 0) + 1);
-      if (fits(pickOrder.slice(index + 1))) {
+      if (fits(fielded, pickOrder.slice(index + 1))) {
         starting.push({ playerCode, line });
         return;
       }
@@ -191,8 +201,8 @@ const shortOfMinimum = (line: Line, counts: ReadonlyMap<Line, number>, lineLimit
   Math.max(0, lineLimits[line].minimum - (counts.get(line) ?? 0));
 
 /** Whether the men every line still needs to reach its minimum (spec/22 `S22.9`), with `counts`
- *  starting in each, fit in the `placesLeft` of the eleven: the half of `filledInLines`' check that
- *  a classic pick after a mid-draft save is held to, when the later picks aren't known (#4585). */
+ *  starting in each, fit in the `placesLeft` of the eleven: what `filledInLines` asks of a full
+ *  eleven, and a classic pick after a mid-draft save is held to, when the later picks aren't known (#4585). */
 export function leavesRoomForMinimums(counts: ReadonlyMap<Line, number>, placesLeft: number, lineLimits: ClassicLineup["lineLimits"]): boolean {
   return LINE_NAMES.reduce((sum, line) => sum + shortOfMinimum(line, counts, lineLimits), 0) <= placesLeft;
 }
