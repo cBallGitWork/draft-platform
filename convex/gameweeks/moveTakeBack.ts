@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { fixtureByCode, seasonOfMatches } from "../football/matches/fixtures";
+import { draftOf, isOver, lastPickIn } from "../draft/draftRow";
 import { dropUnwrittenRecap } from "../home/recaps";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { unlockDeadlineLetters } from "../mail/deadlineLetter";
@@ -8,6 +9,7 @@ import { historyOf, inForce } from "../rules/rulesHistory";
 import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
 import { seasonStartAt } from "../shared/time";
+import { waiverOrderRow } from "../waivers/orderSwitch";
 import { isLocked, leagueDeadline, type ScheduledMatch } from "./deadline";
 import { firstKickoffs } from "./gameweekStarts";
 import { scheduledMatches } from "./leagueDeadlines";
@@ -60,7 +62,8 @@ async function movesInto(ctx: MutationCtx, gameweek: number, made: Id<"matchMove
  *  kicked off; and in each league a deadline recorded while one was, where its own matches now put
  *  it still to come and the moved matches, as they are now scheduled, would still put it where it
  *  fell, with its benches' stars, its stored fixtures, "locked" on its deadline letters and a recap
- *  still being written, and the line-ups saved since for the gameweek after made its own, so it opens again until its own deadline and is recorded again as that passes.
+ *  still being written, the line-ups saved since for the gameweek after made its own, and a waiver
+ *  run skipped since unmade, so it opens again until its own deadline and is recorded again as that passes.
  *  `made` is the log row of the move taking it back. */
 export async function takeBackPassed(ctx: MutationCtx, gameweek: number, made: Id<"matchMoveLog">, now: number): Promise<void> {
   const matches = await scheduledMatches(ctx);
@@ -120,6 +123,22 @@ async function takeBackDeadline(
   if (stored !== null) await ctx.db.delete("playedFixtures", stored._id);
   await unlockDeadlineLetters(ctx, leagueId, gameweek);
   await dropUnwrittenRecap(ctx, leagueId, gameweek);
+  await takeBackSkippedRun(ctx, leagueId, passed.recordedAt);
+}
+
+/** A waiver run skipped since `lockedAt`, when a deadline was wrongly recorded as passed, is unmade
+ *  again, as test mode's ../waivers/bringRunForward.ts winds one back: the next look makes it,
+ *  judged by its own time (waiverLock.ts's `runInWaiverLock`, S08.11), so one rightly skipped is
+ *  skipped again (#4643). Never where a run has been made since, which would be made twice, nor
+ *  where the draft was still on then, as a run skipped for that would be made now. */
+async function takeBackSkippedRun(ctx: MutationCtx, leagueId: Id<"leagues">, lockedAt: number): Promise<void> {
+  const held = await waiverOrderRow(ctx, leagueId);
+  if (held === null || held.ranAt < lockedAt || (held.madeAt ?? -Infinity) >= lockedAt) return;
+  const draft = await draftOf(ctx, leagueId);
+  if (draft?.started === undefined || !(await isOver(ctx, draft))) return;
+  // Over at its last pick, or as it started where it had none to make.
+  if (((await lastPickIn(ctx, leagueId))?.at ?? draft.started.at) >= lockedAt) return;
+  await ctx.db.patch("waiverOrders", held._id, { ranAt: lockedAt - 1 });
 }
 
 /** While the deadline wrongly stood, each save, the manager's or one a signing, drop or trade made,
