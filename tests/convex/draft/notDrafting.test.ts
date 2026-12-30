@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { notDraftingRefusals } from "../../../convex/draft/notDrafting";
 import { draftStartRefusals } from "../../../convex/draft/draftStart";
-import { notDraftingLetter } from "../../../convex/mail/draftLetterWords";
+import { NO_DRAFT_SUBJECT } from "../../../convex/mail/draftLetterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS } from "../../../convex/shared/time";
 import { actingAs, ANN, BOB, CAT, COMMISSIONER, teamName } from "../../support/convex/leagues.harness";
@@ -44,7 +44,7 @@ describe("the not-drafting button (S04.54)", () => {
     await w.fillTheRest();
     await press();
     expect(await read()).toEqual({ notDrafting: true, canPress: false });
-    expect((await w.lettersTo(ANN)).map(({ subject }) => subject)).toContain(notDraftingLetter("").subject);
+    expect((await w.lettersTo(ANN)).map(({ subject }) => subject)).toContain(NO_DRAFT_SUBJECT);
 
     await w.annTradesForSaka();
     expect(await w.offers()).toEqual([expect.objectContaining({ review: expect.anything() })]);

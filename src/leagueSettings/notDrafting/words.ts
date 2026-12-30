@@ -2,11 +2,12 @@
 // commissioner filled by hand, beside the tab's own words (../words.ts). Why the server refused is
 // in convex/draft/notDrafting.ts.
 
+import { NO_DRAFT_SUBJECT } from "../../../convex/mail/draftLetterWords";
 import { failedWords } from "../../shared/words";
 
 /** The button's row, its hint, what it asks once more, and the Starts row's words once pressed. */
 export const notDraftingWords = {
-  label: "No draft",
+  label: NO_DRAFT_SUBJECT,
   button: "We're not drafting",
   hint: "Every squad is full. This opens trades, free agents and waivers now, with no draft.",
   question: "Open trades, free agents and waivers with no draft?",

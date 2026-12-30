@@ -143,12 +143,15 @@ export function draftPutOnAutoPickLetter(who: string, teamName: string): Words {
   };
 }
 
+/** The not-drafting letter's subject, which League settings' Draft tab names its row too (S04.54). */
+export const NO_DRAFT_SUBJECT = "No draft";
+
 /** To the whole league when the commissioner, `who`, presses "We're not drafting" in a league whose
  *  squads were filled by hand (S04.54). */
 export function notDraftingLetter(who: string): Words {
   return {
-    subject: "No draft",
-    body: `${who} says the league isn't drafting, so the squads stay as they were filled by hand. Trades, free agents and waivers are open.`,
+    subject: NO_DRAFT_SUBJECT,
+    body: `${who} says the league won't draft, so squads stay as they are. You can now trade, sign free agents and bid for released players.`,
   };
 }
 
