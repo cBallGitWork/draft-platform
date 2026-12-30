@@ -123,9 +123,9 @@ export const rebuild = internalMutation({
 });
 
 /** Whether a match is still live, so counted nowhere yet (#2006, livePrints.ts), each read once. */
-type LiveReader = (fixtureCode: number) => Promise<boolean>;
+export type LiveReader = (fixtureCode: number) => Promise<boolean>;
 
-const liveReader = (ctx: QueryCtx): LiveReader => readOnce((fixtureCode: number) => countedNowhere(ctx, fixtureCode));
+export const liveReader = (ctx: QueryCtx): LiveReader => readOnce((fixtureCode: number) => countedNowhere(ctx, fixtureCode));
 
 /** One player's totals for `season`, set to his records in it added up, a match still live left for
  *  its full time to count. His other seasons are neither read nor moved. */
