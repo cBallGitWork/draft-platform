@@ -224,6 +224,19 @@ test("S20.52: squads that still leave him out keep him until the season ends, an
   expect([sent.droppedAt, sent.lineupSeason]).toEqual([undefined, undefined]);
 });
 
+test("S20.52: a man the last read left out, then named on his match's sheets, is still current two reads later (#4758)", async () => {
+  const read = (droppedAt: number) =>
+    t.mutation(markDropped, { table: "players", competition: PREMIER_LEAGUE, sentKeys: [], droppedAt, secondReadDecides: true, paginationOpts: { cursor: null, numItems: 100 } });
+  await read(SHEETS_OPEN - 60 * MINUTE_MS);
+  expect((await donovanHeld())!.unsentAt).toBeDefined();
+  await sheetsTick(SHEETS_OPEN, beforeKickoff());
+  await read(SM_KICKOFF + 3 * 60 * MINUTE_MS);
+  await read(SM_KICKOFF + 9 * 60 * MINUTE_MS);
+  const kept = (await donovanHeld())!;
+  // Still current, so nothing for him ends and no letter goes: those follow only his being marked gone.
+  expect([kept.droppedAt, kept.unsentAt, kept.lineupSeason]).toEqual([undefined, undefined, 2026]);
+});
+
 test("S20.52: a man who had left the league, named in a line-up, is back in his own row at the club he is named for", async () => {
   const before = (await donovanHeld())!;
   await t.run((ctx) => ctx.db.patch("players", before._id, { droppedAt: 1, clubCode: SM_REAL.kilmarnock, fullName: "Colby Donovan", photo: "https://example.test/donovan.png" }));
