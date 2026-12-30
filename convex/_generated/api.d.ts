@@ -491,6 +491,7 @@ import type * as squads_squadPoints from "../squads/squadPoints.js";
 import type * as squads_squadRulesView from "../squads/squadRulesView.js";
 import type * as squads_squadSchedule from "../squads/squadSchedule.js";
 import type * as squads_squads from "../squads/squads.js";
+import type * as squads_starterTaken from "../squads/starterTaken.js";
 import type * as squads_teamSquad from "../squads/teamSquad.js";
 import type * as squads_teamSquadAt from "../squads/teamSquadAt.js";
 import type * as squads_teamTransactions from "../squads/teamTransactions.js";
@@ -1079,6 +1080,7 @@ declare const fullApi: ApiFromModules<{
   "squads/squadRulesView": typeof squads_squadRulesView;
   "squads/squadSchedule": typeof squads_squadSchedule;
   "squads/squads": typeof squads_squads;
+  "squads/starterTaken": typeof squads_starterTaken;
   "squads/teamSquad": typeof squads_teamSquad;
   "squads/teamSquadAt": typeof squads_teamSquadAt;
   "squads/teamTransactions": typeof squads_teamTransactions;

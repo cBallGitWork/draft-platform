@@ -1,5 +1,6 @@
 // What a manager is told when a lineup they save is refused (#8): each of lineup.ts's problems in
-// words, and the refusals of saving one; and the Mail when a removed role moves his starters.
+// words, and the refusals of saving one; the Mail when a removed role moves his starters, and when
+// the commissioner takes one of them off his team.
 
 import type { Words } from "../mail/letterShape";
 import { andListWords } from "../shared/moments";
@@ -101,5 +102,26 @@ export function changedRolesLetter(changes: readonly RoleChange[]): Words {
       ...changes.map(({ name, from, to }) => `- ${name}: ${cutRoleWords(from)} → ${roleName(to)}`),
       PICK_ANOTHER,
     ].join("\n"),
+  };
+}
+
+/** A starter the commissioner, co-commissioner or admin took off a team (spec/05 `S05.92`): who took
+ *  him, as `bylineOf` names them, his name, the team's and the gameweek the line-up changed from. */
+export type TakenStarter = { by: string; taken: string; teamName: string; fromGameweek: number };
+
+/** The Mail to that team's manager naming the sub who comes in for him (spec/16 `S16.22`). */
+export function subCameInLetter({ by, taken, teamName, fromGameweek }: TakenStarter, sub: string): Words {
+  return {
+    subject: `${sub} comes in for ${taken}`,
+    body: `${by} took ${taken} off ${teamName}, so ${sub} comes in from the bench. He starts from gameweek ${fromGameweek}.`,
+  };
+}
+
+/** The Mail to that team's manager when none of his subs can take the slot, so it is left empty
+ *  (spec/16 `S16.23`). */
+export function nobodyCameInLetter({ by, taken, teamName, fromGameweek }: TakenStarter): Words {
+  return {
+    subject: `Nobody comes in for ${taken}`,
+    body: `${by} took ${taken} off ${teamName} and none of your subs can take his place. It's empty from gameweek ${fromGameweek}.`,
   };
 }
