@@ -10,7 +10,7 @@ import schema from "../../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../../convex/shared/competitions";
 import { BATCH_SIZE } from "../../../../convex/shared/syncRuns";
 import { HOUR_MS, seasonStartYear } from "../../../../convex/shared/time";
-import { ARSENAL, insertClubs, insertPlayers, SAKA } from "../../../support/convex/footballRows.harness";
+import { ARSENAL, insertClubs, insertDroppedPlayer, insertPlayers, SAKA } from "../../../support/convex/footballRows.harness";
 import { held, NOTHING_CHANGED } from "../../../support/convex/seasonSync.harness";
 import { PL_SHIFT, premierLeagueOn, SCOTTISH, sync, syncs, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { freshConvex, pendingJobs, type TestConvex } from "../../../support/convex/test.harness";
@@ -113,6 +113,54 @@ test("S12.3: a man who changes club before the season has begun gets a fresh dat
   const before = Date.now();
   await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ ...MAN, clubCode: ARSENAL.code + 1 }] });
   expect((await manHeld(MAN.code))?.clubSince).toBeGreaterThanOrEqual(before);
+});
+
+/** MAN's held row with `fields` changed. */
+const patchMan = (fields: Partial<Doc<"players">>) =>
+  t.run(async (ctx) => {
+    const man = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", MAN.code)).unique())!;
+    await ctx.db.patch("players", man._id, fields);
+  });
+
+test("S12.3: only a man coming to the league once the season has begun is dated as arriving, never one who changes club (#4806)", async () => {
+  await seasonBegun();
+  const before = Date.now();
+  await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [MAN] });
+  expect((await manHeld(MAN.code))?.arrivedAt).toBeGreaterThanOrEqual(before);
+  await patchMan({ arrivedAt: undefined });
+  await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ ...MAN, clubCode: ARSENAL.code + 1 }] });
+  expect(await manHeld(MAN.code)).not.toHaveProperty("arrivedAt");
+});
+
+const { holdTeamSheetMen } = internal.football.matches.footballRows;
+/** A team sheet naming `men`, each by his code, at `clubCode`. */
+const namedOnSheet = (clubCode: number, ...men: (typeof MAN)[]) =>
+  t.mutation(holdTeamSheetMen, { fixtureCode: 1, men: men.map(({ code, name }) => ({ playerId: code, teamId: clubCode, name })) });
+
+test("S20.52: once the season has begun, a man a team sheet brings from another competition, or names for the first time, is dated at his club as arriving (#4806)", async () => {
+  await seasonBegun();
+  await t.run((ctx) => insertPlayers(ctx, [{ ...SCOTSMAN, competition: SCOTTISH, positions: ["CB"] }]));
+  const before = Date.now();
+  await namedOnSheet(ARSENAL.code, SCOTSMAN, MAN);
+  for (const code of [SCOTSMAN.code, MAN.code]) {
+    const man = await manHeld(code);
+    expect(man?.clubSince).toBeGreaterThanOrEqual(before);
+    expect(man?.arrivedAt).toBe(man?.clubSince);
+  }
+});
+
+test("S20.52: a man a team sheet brings back to the league at another club loses his old date, before the season or after it has begun (#4806)", async () => {
+  await t.run((ctx) => insertDroppedPlayer(ctx, { ...MAN, clubSince: 1, arrivedAt: 1 }, 2));
+  const before = Date.now();
+  await namedOnSheet(ARSENAL.code + 1, MAN);
+  expect((await manHeld(MAN.code))?.clubSince).toBeGreaterThanOrEqual(before);
+
+  await seasonBegun();
+  await patchMan({ clubSince: 1, droppedAt: 2 });
+  await namedOnSheet(ARSENAL.code, MAN);
+  const back = await manHeld(MAN.code);
+  expect({ clubSince: back?.clubSince, arrivedAt: back?.arrivedAt }).toEqual({ clubSince: expect.any(Number), arrivedAt: back?.clubSince });
+  expect(back!.clubSince).toBeGreaterThanOrEqual(before);
 });
 
 test("S20.39: a man in both leagues' squads stays the Premier League's, and moves once the Premier League stops sending him", async () => {
