@@ -8,7 +8,7 @@ import { leagueLabel, logFailure } from "../shared/errors";
 import { everyLeague } from "../shared/cappedRead";
 import { isLocked, nextDeadline, type ScheduledMatch } from "./deadline";
 import { recordGameweekStarts } from "./gameweekStarts";
-import { fixedDeadlinesOf, passedDeadlinesOf, seasonOfDeadlines } from "./passedDeadlines";
+import { fixedDeadlinesOf, passedDeadlinesOf, seasonOfDeadlines, seasonsOverBefore } from "./passedDeadlines";
 import { seasonStartYear } from "../shared/time";
 import { seasonRules } from "../rules/rulesHistory";
 import { leagueDeadlinesIn, scheduledMatches } from "./leagueDeadlines";
@@ -148,7 +148,7 @@ async function recordLeague(
   // Until then, a season whose last deadline fell before the league was made is one it never played,
   // as last season's for a league made between seasons, its matches held while next season's load
   // (#4732). One made mid-season still has the gameweeks it missed recorded.
-  const over = season === null ? seasonsOverBefore(held, league._creationTime) : new Set<number>();
+  const over = season === null ? seasonsOverBefore(held.map(([, deadline]) => deadline), league._creationTime) : new Set<number>();
   const deadlines = new Map(
     held.filter(([, deadline]) => deadline === null || (season === null ? !over.has(seasonStartYear(deadline)) : seasonStartYear(deadline) === season)),
   );
@@ -168,17 +168,6 @@ async function recordLeague(
   // Once a gameweek has begun, its fixtures are stored, so nothing after can redraw them (#137).
   await storeBegunFixtures(ctx, league, rules, deadlines, now);
   return { recorded, soonestToCome: nextDeadline(deadlines, now)?.at ?? null };
-}
-
-/** The seasons, by the year each starts, whose last of `deadlines` fell before `made`. */
-function seasonsOverBefore(deadlines: readonly (readonly [number, number | null])[], made: number): Set<number> {
-  const last = new Map<number, number>();
-  for (const [, deadline] of deadlines) {
-    if (deadline === null) continue;
-    const year = seasonStartYear(deadline);
-    last.set(year, Math.max(last.get(year) ?? deadline, deadline));
-  }
-  return new Set([...last].filter(([, at]) => at < made).map(([year]) => year));
 }
 
 /** A league whose step threw: named in the log, kept for the feeds page, and emailed to the admin as

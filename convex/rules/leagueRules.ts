@@ -1,7 +1,6 @@
 import { v, type Validator } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import type { DeadlineRule } from "../gameweeks/deadline";
 import { areaMinimumsOf, classicFormationsOf, draftRulesOf, FIRST_RULES, instructionsOf, lineLimitsOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
 import { getLeague, memberOf, refuse, runnerOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
@@ -13,7 +12,7 @@ import { roundsInARoundRobin } from "../table/roundRobin";
 import { heldRules, leagueRulesShape, type LeagueRules } from "./leagueRulesShape";
 import { sortedJson } from "../shared/sortedJson";
 import { changesFromAt, changesFromTimes, changesFromTimesWith, deadlinesOf, leavesNoGameweek, type ChangesFromTimes } from "../gameweeks/nextGameweek";
-import { fixedDeadlinesOf } from "../gameweeks/passedDeadlines";
+import { fixedDeadlinesOf, ofSeasonsItPlays } from "../gameweeks/passedDeadlines";
 import { FIRST_GAMEWEEK, seasonGameweeks } from "../gameweeks/usedGameweeks";
 import { formatChangeFrom, refuseClassicChange, savedFromOf, type SavedFrom } from "./formatLock";
 import { momentIn } from "../shared/moments";
@@ -179,11 +178,12 @@ export function changedParts(from: LeagueRules | undefined, to: LeagueRules): (k
  *  and a row from before a waiting one would be overridden by it. */
 export async function changesFromTimesOf(ctx: QueryCtx, leagueId: Id<"leagues">, history: readonly RulesRow[], rules: LeagueRules): Promise<ChangesFromTimes> {
   // The season's gameweeks by count, as leagueDeadlines and siteVersions walk them (#1764).
-  const gameweeks = seasonGameweeks(await seasonGameweekCount(ctx)).map((number) => ({ number }));
+  const season = seasonGameweeks(await seasonGameweekCount(ctx)).map((number) => ({ number }));
   const matches = await scheduledMatches(ctx);
   const passed = await fixedDeadlinesOf(ctx, leagueId);
-  const deadlinesUnder = (deadlineFor: (gameweek: number) => DeadlineRule) => deadlinesOf(gameweeks, matches, deadlineFor, passed);
-  const inForceDeadlines = deadlinesUnder((gameweek) => (inForce(history, gameweek)?.rules ?? rules).deadline);
+  // So a league made between seasons changes its rules from next season's gameweek 1 (#4836).
+  const inForceDeadlines = await ofSeasonsItPlays(ctx, leagueId, deadlinesOf(season, matches, (gameweek) => (inForce(history, gameweek)?.rules ?? rules).deadline, passed));
+  const gameweeks = inForceDeadlines.map(({ gameweek }) => ({ number: gameweek }));
   return changesFromTimesWith({ inForce: inForceDeadlines, waiting: history.at(-1)?.fromGameweek ?? FIRST_GAMEWEEK, gameweeks, matches, passed }, rules.deadline);
 }
 
