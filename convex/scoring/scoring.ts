@@ -127,14 +127,14 @@ export function scoreMatch(record: MatchStats | null, set: ScoringSet, at: Cell 
   return { total, categories, ...(adjusted !== undefined && { role: adjusted }), ...(instructed.length > 0 && { instructions: instructed }) };
 }
 
-/** His record as a set scores it: a sending-off for a second yellow counted as a straight red,
- *  never his first yellow on top, whether or not the feed's red cards count it (spec/14 `S14.27`);
- *  then the site's own stats worked out (ownStats.ts). */
-export function scoredRecord(record: MatchStats, set: ScoringSet): MatchStats {
+/** One match's cards: a second yellow a straight red, his first yellow gone, red or no red from the feed (`S14.27`). */
+export function cardsCounted(record: MatchStats): MatchStats {
   const sentOff = statIn(record, SECOND_YELLOWS);
-  const cards = sentOff === 0 ? record : { ...record, [YELLOW_CARDS]: 0, [RED_CARDS]: Math.max(statIn(record, RED_CARDS), sentOff) };
-  return withOwnStats(cards, set);
+  return sentOff === 0 ? record : { ...record, [YELLOW_CARDS]: 0, [RED_CARDS]: Math.max(statIn(record, RED_CARDS), sentOff) };
 }
+
+/** His record as a set scores it: `cardsCounted`, then the site's own stats (ownStats.ts). */
+export const scoredRecord = (record: MatchStats, set: ScoringSet): MatchStats => withOwnStats(cardsCounted(record), set);
 
 /** What `role` gives a man with this record under `set`, own stats worked out: 0 for no role, or
  *  one the set doesn't score. */
