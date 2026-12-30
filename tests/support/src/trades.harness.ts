@@ -71,6 +71,9 @@ export const screenTeam = (
   ...rest,
 });
 
+/** The id the fake server gives an offer or counter it makes. */
+export const SENT_OFFER = "sent-1" as Id<"tradeOffers">;
+
 /** An offer from Team 2 to Team 1, Palmer for Saka, open until gameweek 10's deadline, unless `rest` says. */
 export const screenOffer = (rest: Partial<ScreenOffer> = {}): ScreenOffer => ({
   offerId: "offer-1" as Id<"tradeOffers">,
@@ -186,8 +189,8 @@ export function fakeTrades({
   refusal = null,
 }: TradesData = {}) {
   const changes = {
-    offer: vi.fn<TradeChanges["offer"]>(async () => refusal),
-    counter: vi.fn<TradeChanges["counter"]>(async () => refusal),
+    offer: vi.fn<TradeChanges["offer"]>(async () => refusal ?? { offerId: SENT_OFFER }),
+    counter: vi.fn<TradeChanges["counter"]>(async () => refusal ?? { offerId: SENT_OFFER }),
     accept: vi.fn<TradeChanges["accept"]>(async () => refusal),
     reject: vi.fn<TradeChanges["reject"]>(async () => refusal),
     withdraw: vi.fn<TradeChanges["withdraw"]>(async () => refusal),

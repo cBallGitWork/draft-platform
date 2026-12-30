@@ -10,7 +10,7 @@ import { OfferPanel } from "./OfferPanel";
 import { OFFER_GROUPS, sidesOf } from "./offerSides";
 import { myTeamOf } from "./offerStart";
 import { OffersTable } from "./OffersTable";
-import { offerLink } from "./paths";
+import { offerLink, wasSentHere } from "./paths";
 import { ReviewPanel } from "./ReviewPanel";
 import type {
   TradeChanges,
@@ -114,13 +114,16 @@ function OffersBody({
   const [chosen, choose] = useState<Id<"tradeOffers"> | null>(asked ?? null);
   // An address naming an offer already closed (an old Mail letter's link) says so and opens no
   // other offer in its place until a row is picked (#4465); one that closes while selected moves on.
-  const [closedAsk, markClosedAsk] = useState(asked !== undefined && !isOpen(asked));
+  // One just sent here is never called closed, though the list may not have it yet (#4515).
+  const askedClosed = (offerId: Id<"tradeOffers"> | undefined) =>
+    offerId !== undefined && !isOpen(offerId) && !wasSentHere(offerId);
+  const [closedAsk, markClosedAsk] = useState(askedClosed(asked));
   // The page stays up as the address names another offer (Continue), so each newly named one is selected.
   const [followed, follow] = useState(asked);
   if (followed !== asked) {
     follow(asked);
     if (asked !== undefined) choose(asked);
-    markClosedAsk(asked !== undefined && !isOpen(asked));
+    markClosedAsk(askedClosed(asked));
   }
   // A row picked here puts its offer in the address too, so Continue naming the offer the address
   // named before still changes it and selects that one again (#4304).
