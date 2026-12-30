@@ -7,6 +7,7 @@ import { expect, test } from "vitest";
 import { goalsRead } from "../../../../convex/football/feed/sportmonksGoals";
 import { SM_STATE } from "../../../../convex/football/feed/sportmonksIds";
 import { sportmonksPlayerStats, WORKED_OUT } from "../../../../convex/football/feed/sportmonksPlayerStats";
+import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/feed/sportmonksStats";
 import { oldFirmRead as oldFirm } from "../../../support/convex/sportmonks.harness";
 import { recordOf } from "../../../support/convex/teamPoints.harness";
 import { SM } from "../../../support/recorded/sportmonks.payloads";
@@ -91,4 +92,18 @@ test("S07.10, S20.32: at full time a goal whose score a later one goes back on w
   ]);
   expect(goalsRead(match).goals.map(({ eventId, side }) => [eventId, side])).toEqual([[602, "away"], [604, "home"]]);
   expect(recordOf(sportmonksPlayerStats(match), SM.schmeichel)).toMatchObject({ [WORKED_OUT.cleanSheet]: 0 });
+});
+
+test("S20.32: with the goals not adding up, a man's own goals conceded as sent settle his clean sheet, even where the goal missing is his own side's", () => {
+  // Celtic win 1-0, their goal never sent: no goal Celtic let in is missing, yet Schmeichel's figure counts.
+  const unsentWinner = (sent: number) =>
+    oldFirm(SM_STATE.fullTime, (raw) => {
+      raw.events = raw.events!.filter((event) => event.result === null || event.result === undefined);
+      raw.scores!.filter((row) => row.description === "CURRENT").forEach((row, side) => (row.score.goals = [1, 0][side]));
+      const details = raw.lineups!.find((man) => man.player_id === SM.schmeichel)!.details!;
+      details.find((detail) => detail.type_id === SPORTMONKS_STAT_IDS.goals_conceded)!.data!.value = sent;
+    });
+  expect(goalsRead(unsentWinner(1)).short).toContain("its score 1-0");
+  expect(recordOf(sportmonksPlayerStats(unsentWinner(1)), SM.schmeichel)).toMatchObject({ goals_conceded: 1, [WORKED_OUT.cleanSheet]: 0 });
+  expect(recordOf(sportmonksPlayerStats(unsentWinner(0)), SM.schmeichel)).toMatchObject({ goals_conceded: 0, [WORKED_OUT.cleanSheet]: 1 });
 });
