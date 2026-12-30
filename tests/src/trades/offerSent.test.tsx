@@ -1,14 +1,16 @@
 // New offer once sent (#4515): Trades opens on the offer just sent, whatever else is open, and never
-// calls it closed while the list catches up; a counter likewise. And the note box, which keeps a
-// note past the limit whole and says so by the box rather than cutting it. The rest of New offer is
+// calls it closed while the list catches up, though once the list has held it a link to it gone can
+// (#4713); a counter likewise. And the note box, which keeps a note past the limit whole and says so
+// by the box rather than cutting it. The rest of New offer is
 // in newOffer.test.tsx, a counter's start in counter.test.tsx.
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { TRADES_NEW_PATH } from "../../../src/frame/menu";
+import { TRADES_NEW_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import {
+  acceptWords,
   noteLabel,
   NOTE_MOST,
   noteTooLongWords,
@@ -73,6 +75,24 @@ describe("once sent (#4515)", () => {
     app.trades.showView({ ...quietTrades, offers: [older, justSent] });
     await waitFor(async () => expect((await panel(yourOfferToTitle("Team 2"))).textContent).toContain(JAMES.name));
     expect(screen.queryByText(offerClosedWords)).toBeNull();
+  });
+
+  it("S16.2: once Trades' list has held the offer sent here, a link to it after it has gone says closed and opens no other (#4713, #4465)", async () => {
+    const saka = screenOffer({ ...mine, offerId: "offer-saka" as Id<"tradeOffers">, gives: [SAKA], gets: [JAMES] });
+    const app = openNewOffer({ view: { ...quietTrades, offers: [toMe] } });
+    app.trades.offer.mockImplementation(async () => {
+      app.trades.showView({ ...quietTrades, offers: [toMe, saka] });
+      return { offerId: saka.offerId };
+    });
+    await sendSakaForJames();
+    await waitFor(() => expect(app.search()).toBe(`?offer=${saka.offerId}`));
+    expect((await panel(yourOfferToTitle("Team 2"))).textContent).toContain(JAMES.name);
+    app.go(TRADES_NEW_PATH);
+    await screen.findByRole("button", { name: sendOfferWords });
+    app.trades.showView({ ...quietTrades, offers: [toMe] });
+    app.go(`${TRADES_PATH}?offer=${saka.offerId}`);
+    expect(await screen.findByText(offerClosedWords)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: acceptWords })).toBeNull();
   });
 
   it("opens Trades on the counter just sent, not another offer open (#4515)", async () => {
