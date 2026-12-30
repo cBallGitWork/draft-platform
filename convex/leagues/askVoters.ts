@@ -28,6 +28,15 @@ export async function runningVoteIn(ctx: QueryCtx, leagueId: Id<"leagues">): Pro
   return running === undefined ? null : { ...running, vote: running.vote! };
 }
 
+/** The league has its commissioner, however it got one: every ask still waiting is refused, and a
+ *  running vote ends with its timer, so no letter offers For or Against (S01.8, #4798). */
+export async function endAsksIn(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
+  for (const each of await waitingAsksIn(ctx, leagueId)) {
+    if (each.vote !== undefined) await ctx.scheduler.cancel(each.vote.scheduledId);
+    await ctx.db.patch("commissionerAsks", each._id, { decision: "refused" });
+  }
+}
+
 /** Who votes on `email`'s ask: the managers of the league's other teams still playing (S01.6). */
 export async function votersOnAsk(ctx: QueryCtx, leagueId: Id<"leagues">, email: string): Promise<string[]> {
   const teams = await teamsOf(ctx, leagueId);

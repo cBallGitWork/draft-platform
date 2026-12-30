@@ -51,10 +51,9 @@ export async function askStanding(ctx: QueryCtx, league: Doc<"leagues">, email: 
   return { asked: (await waitingAskOf(ctx, league._id, email)) !== null, voteRunning: running !== null && running.email !== email };
 }
 
-/** `email` is the league's commissioner, voted in: any other ask still waiting is refused, and the
- *  whole league gets the usual letter (S01.9). */
+/** `email` is the league's commissioner, voted in: any other ask still waiting is refused
+ *  (`handOver`), and the whole league gets the usual letter (S01.9). */
 async function votedIn(ctx: MutationCtx, league: Doc<"leagues">, email: string): Promise<void> {
-  await refuseTheRest(ctx, league._id);
   await handOver(ctx, league, email, { kind: "commissionerNamed", email, replaced: null, byVote: true });
 }
 
@@ -124,10 +123,13 @@ export const askVoteShape = v.object({ leagueId: v.id("leagues"), mine: v.union(
 export type AskVote = Infer<typeof askVoteShape>;
 
 /** Where `email` stands on the vote on `askId` a letter asks them for (S01.8): their league and
- *  their own vote while it runs and they may vote, never the count; null once it has ended. */
+ *  their own vote while it runs and they may vote, never the count; null once it has ended or the
+ *  league has a commissioner. */
 export async function askVoteStanding(ctx: QueryCtx, askId: Id<"commissionerAsks">, email: string): Promise<AskVote | null> {
   const ask = await ctx.db.get("commissionerAsks", askId);
   if (ask === null || ask.decision !== undefined || ask.vote === undefined) return null;
+  // A vote left running in a league that found a commissioner since is over (#4798).
+  if ((await ctx.db.get("leagues", ask.leagueId))?.commissionerEmail !== undefined) return null;
   if (!(await votersOnAsk(ctx, ask.leagueId, ask.email)).includes(email)) return null;
   return { leagueId: ask.leagueId, mine: voteOf(ask.vote, email) };
 }
@@ -178,11 +180,6 @@ export async function endAskOf(ctx: MutationCtx, leagueId: Id<"leagues">, email:
   if (ask === null) return;
   if (ask.vote !== undefined) await ctx.scheduler.cancel(ask.vote.scheduledId);
   await ctx.db.patch("commissionerAsks", ask._id, { decision: "refused" });
-}
-
-/** The other asks waiting in the league, refused once one is approved: the league has its commissioner. */
-async function refuseTheRest(ctx: MutationCtx, leagueId: Id<"leagues">) {
-  for (const each of await waitingAsksIn(ctx, leagueId)) await ctx.db.patch("commissionerAsks", each._id, { decision: "refused" });
 }
 
 /** The asks still waiting from before the vote, once the admin's panel went (#3179; Craig, 24 Dec
