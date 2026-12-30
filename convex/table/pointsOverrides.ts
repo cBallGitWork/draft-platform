@@ -16,6 +16,8 @@ import { hasBegun, workedOutGameweek } from "../gameweekScorer/gameweekScores";
 import { OVERRIDE_POINTS_MOST, OVERRIDE_REASON_MAX } from "./overrideLimits";
 import { overrideOf } from "../gameweekScorer/heldMatches";
 import { leagueReads, pointsInMatch, type LeagueReads } from "../gameweekScorer/teamGameweek";
+import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
+import { seasonStartYear } from "../shared/time";
 
 // A commissioner overrides one player's points for one match, with a reason (spec/14, Changes and
 // corrections; #32). The override is a row teamGameweek.ts reads with the match's records, so the
@@ -122,7 +124,7 @@ async function overridable(ctx: MutationCtx, leagueId: Id<"leagues">, fixtureCod
   const { email: by, league } = await runnerOf(ctx, leagueId);
   const season = await seasonRules(ctx, leagueId);
   const fixture = await fixtureByCode(ctx, fixtureCode);
-  if (fixture === null || fixture.droppedAt !== undefined || fixture.gameweek === null) refuse(overrideRefusals.noMatch);
+  if (fixture === null || fixture.gameweek === null || !(await isLeaguesMatch(ctx, leagueId, fixture))) refuse(overrideRefusals.noMatch);
   const { gameweek } = fixture;
   if (!(await hasBegun(ctx, league, gameweek))) refuse(overrideRefusals.notBegun(gameweek));
   const playerName = await nameInMatch(ctx, fixture, playerCode);
@@ -137,6 +139,15 @@ async function overridable(ctx: MutationCtx, leagueId: Id<"leagues">, fixtureCod
     named,
   };
   return { by, match };
+}
+
+/** Whether the match is one of the league's season: while it plays the season held, one the feed
+ *  still sends; once that season is over, one that kicked off in it, all dropped since, never a
+ *  later season's (`finishedSeasonOf`, #4827). */
+async function isLeaguesMatch(ctx: MutationCtx, leagueId: Id<"leagues">, fixture: Doc<"fixtures">): Promise<boolean> {
+  const finished = await finishedSeasonOf(ctx, leagueId);
+  if (finished === null) return fixture.droppedAt === undefined;
+  return fixture.kickoff !== null && seasonStartYear(fixture.kickoff) === finished;
 }
 
 /** His name, if a team sheet named him for the match or his club plays in it; for a man the

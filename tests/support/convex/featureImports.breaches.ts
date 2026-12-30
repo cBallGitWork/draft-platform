@@ -151,7 +151,6 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/table/standings",
   "convex/trades/tradeClose",
   "convex/waivers/waiverPlayers",
-  // A clash of #4846 and #4824 on main; its move to shared/ is #4860.
   "convex/waivers/waiverTimes",
   "src/myTeam/claims/words",
 ];
