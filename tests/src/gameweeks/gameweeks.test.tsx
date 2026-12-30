@@ -225,6 +225,27 @@ describe("the season widget", () => {
     expect(await seasonFact(seasonWords.locks)).toBe(countdownWords(next - Date.now()));
   });
 
+  it("S13.16: names the very next gameweek's deadline when it is unticked, as it still locks line-ups and free agency", async () => {
+    const app = openApp(COMMISSIONER_PATH, commissioner);
+    const gameweeks = season([BEGUN + 1]);
+    app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...app.gameweeks.view, gameweeks });
+    app.becomes(commissioner);
+
+    const next = gameweeks[BEGUN].deadline!;
+    expect(await seasonFact(seasonWords.nextDeadline)).toBe(`${gameweekShort(BEGUN + 1)} ${whenWords(next)}`);
+    expect(await seasonFact(seasonWords.locks)).toBe(countdownWords(next - Date.now()));
+  });
+
+  it("S13.16: reads None once only the gameweeks after the league's last are still to come", async () => {
+    const app = openApp(COMMISSIONER_PATH, commissioner);
+    const afterLast = Array.from({ length: PL_GAMEWEEKS - BEGUN }, (_, at) => BEGUN + 1 + at);
+    app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...app.gameweeks.view, gameweeks: season(afterLast) });
+    app.becomes(commissioner);
+
+    expect(await seasonFact(seasonWords.nextDeadline)).toBe(seasonWords.none);
+    expect(await seasonFact(seasonWords.locks)).toBe(seasonWords.none);
+  });
+
   it("its Edit › opens the league's settings in the Commissioner section", async () => {
     const app = openApp(COMMISSIONER_PATH, commissioner);
     await userEvent.click(within(await panel(seasonWidgetTitle)).getByRole("link", { name: seasonWords.edit }));
