@@ -1,6 +1,6 @@
 // The commissioner panel's "Put <team> on auto-pick" (spec/04, The commissioner, S04.45): while the
-// draft runs, paused or not, it puts the team on the clock on auto-pick, when that team has a
-// manager, isn't on auto-pick already and isn't the commissioner's own.
+// draft runs, paused or not, it puts any team on auto-pick, on the clock or not (#4702), when that
+// team has a manager, isn't on auto-pick already and isn't the commissioner's own.
 
 import { cleanup, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -15,7 +15,7 @@ const commissionerPanel = () => panel(COMMISSIONER_TITLE);
 const button = async (name: string) => within(await commissionerPanel()).getByRole("button", { name });
 const putOnTeam = async (name: string) => within(await commissionerPanel()).queryByRole("button", { name: putOnAutoPickWords(name) });
 
-describe("S04.45: Put the team on the clock on auto-pick", () => {
+describe("S04.45: Put a team on auto-pick", () => {
   // Team 1, with a manager, is on the clock; the commissioner's own team is Team 2 (the board's).
   it("S04.45: puts the team on the clock on auto-pick, paused or not", async () => {
     const app = openAs(commissioner, { draft: liveDraft({ picksMade: 0 }) });
@@ -24,6 +24,13 @@ describe("S04.45: Put the team on the clock on auto-pick", () => {
     cleanup();
     openAs(commissioner, { draft: liveDraft({ picksMade: 0, paused: true }) });
     expect(await button(putOnAutoPickWords("Team 1"))).toBeTruthy();
+  });
+
+  it("S04.45: puts a team that isn't on the clock on auto-pick", async () => {
+    // Team 3, with no manager, is on the clock; Team 1 is not.
+    const app = openAs(commissioner, { draft: liveDraft({ picksMade: 2 }) });
+    await userEvent.click(await button(putOnAutoPickWords("Team 1")));
+    expect(app.draft.changes.putOnAutoPick).toHaveBeenCalledWith(league.leagueId, draftOrder[0].teamId);
   });
 
   it("S04.45: the co-commissioner has it too", async () => {

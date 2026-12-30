@@ -69,6 +69,19 @@ describe("S04.45: the commissioner puts a team on auto-pick", () => {
     expect((await picked())[3]).toEqual({ pick: 4, teamId: teams[0], auto: true });
   });
 
+  test("S04.45: a team put on while another is on the clock runs its full clock at its own turn, then picks at once", async () => {
+    await start();
+    await putOn(teams[1]);
+    await pick(ANN, P1);
+    await pass(PICK_GAP_MS + SHORT_PICK_MS - 1);
+    expect(await picked()).toHaveLength(1);
+    await pass(1);
+    expect((await picked())[1]).toEqual({ pick: 2, teamId: teams[1], auto: true });
+
+    await pass(PICK_GAP_MS);
+    expect((await picked())[2]).toEqual({ pick: 3, teamId: teams[1], auto: true });
+  });
+
   test("S04.45: its manager takes control back, his clock his own again", async () => {
     await start();
     await putOn(teams[0]);

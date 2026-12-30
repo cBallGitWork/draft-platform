@@ -139,9 +139,9 @@ export function CommissionerPanel({
 
 /** While the draft runs: pause or resume it, undo the last pick, and pick for the team on the clock
  *  with the selected player, greyed by that team's squad rules, not his own (Craig, 5 Nov 2026, on
- *  #1101), saying why when that team can't take him; put that team on auto-pick, when it has a
- *  manager, isn't on it already and isn't his own, which has its Auto-pick panel (S04.45); then
- *  the last pick. */
+ *  #1101), saying why when that team can't take him; put any team on auto-pick, on the clock or
+ *  not, when it has a manager, isn't on it already and isn't his own, which has its Auto-pick
+ *  panel (S04.45; #4702); then the last pick. */
 function LiveActions({
   leagueId,
   seam,
@@ -173,11 +173,13 @@ function LiveActions({
   // No team is on the clock in the 10 seconds after the last pick, so there is no one to pick for.
   const onTheClock = draft.status === "live" ? draft.onTheClock : null;
   const team = onTheClock?.name ?? null;
-  const canPutOnAutoPick =
-    onTheClock !== null &&
-    onTheClock.teamId !== board.yourTeamId &&
-    !view.onAutoPick.includes(onTheClock.teamId) &&
-    !view.unmanaged.some(({ teamId }) => teamId === onTheClock.teamId);
+  // None once the last pick is in, as the draft is over.
+  const forAutoPick =
+    onTheClock === null
+      ? []
+      : draft.order.filter(
+          ({ teamId }) => teamId !== board.yourTeamId && !view.onAutoPick.includes(teamId) && !view.unmanaged.some((each) => each.teamId === teamId),
+        );
   const last = board.picks.at(-1);
   const whyNot = selected === null ? null : whyNotWords(selected, greyed?.find(({ code }) => code === selected.code)?.reason);
   return (
@@ -194,11 +196,11 @@ function LiveActions({
             {pickForWords(team)}
           </Action>
         )}
-        {canPutOnAutoPick && (
-          <Action disabled={busy} onClick={() => putOnAutoPick(onTheClock.teamId)}>
-            {putOnAutoPickWords(onTheClock.name)}
+        {forAutoPick.map(({ teamId, name }) => (
+          <Action key={teamId} disabled={busy} onClick={() => putOnAutoPick(teamId)}>
+            {putOnAutoPickWords(name)}
           </Action>
-        )}
+        ))}
       </div>
       {team !== null && selected === null && <p className="text-soft">{pickForNobodyWords}</p>}
       {team !== null && selected !== null && whyNot !== null && <p className="text-soft">{pickForWhyNotWords(selected.name, team, whyNot)}</p>}
