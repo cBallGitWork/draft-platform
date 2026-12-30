@@ -86,12 +86,14 @@ function withHandoversIn(lineup: Eleven, handovers: readonly Handover[], players
     const subs = before.bench.filter(canComeOn);
     const comers = free.filter(canComeOn);
     const fitting = rules.mode.classic ? undefined : comers.find((code) => playsCell(positions.get(code) ?? [], slot));
-    const after =
+    const after: Lineup | undefined =
       fitting !== undefined
         ? { starters: starters.map((starter) => (starter === slot ? droppedStarter(fitting, slot, starters, ratingsOf(fitting), positions.get(fitting) ?? []) : starter)), bench: before.bench }
         : firstSubFor(before, slot, rules.mode.classic ? [...comers, ...subs] : subs, positions, rules, ratingsOf)?.lineup;
     if (after === undefined) continue;
-    starters = after.starters.map(({ playerCode, role, ...cell }) => ({ playerCode, ...heldCell(cell), ...(role !== undefined && { role }) }));
+    // Each left in place keeps the line he was set on; the man coming on has none, so he takes his
+    // line today when the row is written (`withLinesSet`, spec/22 `S22.6`).
+    starters = after.starters.map(({ playerCode, role, line, ...cell }) => ({ playerCode, ...heldCell(cell), ...(role !== undefined && { role }), ...(line !== undefined && { line }) }));
     bench = after.bench.filter((playerCode) => playerCode !== dropped);
     anyIn = true;
   }

@@ -8,10 +8,12 @@ import type { Start } from "../../../convex/positions/positions";
 import type { Line } from "../../../convex/shared/lineNames";
 import { setLines } from "../../support/convex/footballRows.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { actingAs, ANN, COMMISSIONER, freshLeague, lettersTo, type TestConvex } from "../../support/convex/leagues.harness";
+import { actingAs, ANN, BOB, COMMISSIONER, freshLeague, lettersTo, type TestConvex } from "../../support/convex/leagues.harness";
 import { CENTRE_BACK, HOLDING, LEFT_WINGER, played, times, type Place } from "../../support/convex/positionStarts.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { availabilityIs, FOUR_FOUR_TWO, holdSquad, nameOf, NEXT, passNextDeadline, REVERSED_BENCH, sent, squadMoves } from "../../support/convex/lineupSquad.harness";
+import { tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
+import { NEXT as WAIVERS_NEXT, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 
 // A classic league's line count is weighed on the line each starter left in place was set on, and
 // a man coming on on his line today (spec/22 `S22.6`, `S22.11`, `S22.12`; #4496): a bench man
@@ -38,16 +40,18 @@ const annSaves = async (lineup: Lineup) => (await actingAs(t, ANN)).mutation(api
 const heldFor = (gameweek: number) => t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek));
 const startersOf = async (gameweek: number) => (await heldFor(gameweek)).starters.map(({ playerCode }) => playerCode);
 /** His positions row as the feed and the admin leave it: no admin line, these starts, this label. */
-const asFed = (playerCode: number, starts: Start[], plLabel?: string) =>
+const asFedIn = (t: TestConvex, playerCode: number, starts: Start[], plLabel?: string) =>
   t.run(async (ctx) => {
     const row = (await ctx.db.query("playerPositions").collect()).find(({ code }) => code === playerCode)!;
     await ctx.db.patch("playerPositions", row._id, { line: undefined, starts, plLabel });
   });
-const deadlinePasses = async () => {
+const asFed = (playerCode: number, starts: Start[], plLabel?: string) => asFedIn(t, playerCode, starts, plLabel);
+const deadlinePassesIn = async (t: TestConvex) => {
   await passNextDeadline(t);
   vi.advanceTimersByTime(0);
   await t.finishInProgressScheduledFunctions();
 };
+const deadlinePasses = () => deadlinePassesIn(t);
 
 describe("S22.11 S22.6 a bench man a run moved off DEF, with three DEF starting, the fewest allowed", () => {
   const setUp = async (benchDefender: Line) => {
@@ -122,5 +126,58 @@ describe.each(changes)("S22.6 S22.24 S06.7 the only FWD, %s, left in place", (_,
       problemWords({ kind: "lineBelowMinimum", line: "FWD", starterCount: 0, minimum: 1 }, nameOf),
     ].join(" ");
     await expectRefused(annSaves(sixthMidfielder), refusal);
+  });
+});
+
+// Each way a starter's slot is handed on (spec/05 `S05.76`, `S05.78`, `S05.79`, `S05.92`): a CM goes
+// and a CM comes on, and every starter left in place keeps the line he was set on (#4683).
+const [leavingMidfielder, outMidfielder] = inArea("midfield");
+/** Each route, and the league it runs in: Saka, a CM, is a free agent in waiverLeague and Bob's in tradeLeague. */
+const handovers: [string, () => Promise<WaiverLeague>, (w: WaiverLeague) => Promise<unknown>][] = [
+  ["S05.79 dropped by Ann", () => waiverLeague(false, true), (w) => w.drop(ANN, leavingMidfielder)],
+  ["S05.92 released by the commissioner", () => waiverLeague(false, true), async (w) => (await squadMoves(w.t, w.leagueId, COMMISSIONER)).release(leavingMidfielder)],
+  ["S05.76 swapped for a signing", () => waiverLeague(false, true), async (w) => (await w.runWaivers(), w.pickUp(ANN, SAKA, leavingMidfielder))],
+  [
+    "S05.78 traded away",
+    () => tradeLeague({ classic: true }),
+    async (w) => {
+      const trades = w as TradeLeague;
+      const { offerId } = await trades.offer(ANN, w.bobsTeam, [leavingMidfielder], [SAKA]);
+      await trades.accept(BOB, offerId);
+      // A new league's trades wait out the commissioner's veto before they're made.
+      await trades.reviewEnds(offerId);
+    },
+  ],
+];
+
+describe.each(handovers)("S22.6 S06.7 the only FWD turns AM, then a CM %s and a CM comes on", (_, league, handOn) => {
+  let w: WaiverLeague;
+  const heldNow = () => w.t.run((ctx) => lineupInGameweek(ctx, w.leagueId, w.annsTeam, WAIVERS_NEXT));
+  const codesNow = async () => (await heldNow()).starters.map(({ playerCode }) => playerCode);
+  beforeEach(async () => {
+    w = await league();
+    await w.t.run((ctx) => setLines(ctx, new Map<number, Line>([[MADE_MIDFIELD_STRIKER, "CM"]])));
+    await asFedIn(w.t, SIGNING, [], "Attacker");
+    expect(await (await actingAs(w.t, ANN)).mutation(api.lineup.lineups.save, { leagueId: w.leagueId, lineup: sent(FOUR_FOUR_TWO) })).toBe(WAIVERS_NEXT);
+    await asFedIn(w.t, SIGNING, played(LEFT_WINGER), "Attacker");
+    await handOn(w);
+    expect(await codesNow()).not.toContain(leavingMidfielder);
+    expect(await codesNow()).toContain(SIGNING);
+  });
+
+  test("S22.6 S06.7 a bench reorder still saves", async () => {
+    const { starters, bench } = await heldNow();
+    const reordered = { starters: starters.map(({ playerCode, area, lane, role }) => ({ playerCode, area, lane, ...(role !== undefined && { role }) })), bench: bench.toReversed() };
+    expect(await (await actingAs(w.t, ANN)).mutation(api.lineup.lineups.save, { leagueId: w.leagueId, lineup: reordered })).toBe(WAIVERS_NEXT);
+  });
+
+  test("S22.6 S06.7 the same eleven stands at the deadline, and no letter goes out", async () => {
+    // Out, so a lineup the deadline took as illegal would be picked again without him.
+    await availabilityIs(w.t, outMidfielder, "out");
+    const eleven = await codesNow();
+    const lettersBefore = await lettersTo(w.t, ANN);
+    await deadlinePassesIn(w.t);
+    expect(await codesNow()).toEqual(eleven);
+    expect(await lettersTo(w.t, ANN)).toEqual(lettersBefore);
   });
 });
