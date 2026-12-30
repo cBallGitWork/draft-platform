@@ -58,6 +58,7 @@ export const liveDraft: DraftSeam = {
     const undo = useMutation(api.draft.draftCommissioner.undoPick);
     const setPickTime = useMutation(api.draft.draftCommissioner.setPickTime);
     const mark = useMutation(api.draft.draftCommissioner.markForCommissioner);
+    const putOnAutoPick = useMutation(api.draft.draftCommissioner.putOnAutoPick);
     const pickFor = useMutation(api.draft.draftPicks.pickFor);
     return useMemo<CommissionerChanges>(
       () => ({
@@ -67,9 +68,10 @@ export const liveDraft: DraftSeam = {
         undo: (leagueId, pick) => refusalOf(() => undo({ leagueId, pick }), "Undoing the last pick", commissionerFailedWords),
         setPickTime: (leagueId, pickSeconds) => refusalOf(() => setPickTime({ leagueId, pickSeconds }), "Setting the pick time", commissionerFailedWords),
         markForCommissioner: (leagueId, teamId, marked) => refusalOf(() => mark({ leagueId, teamId, marked }), "Marking a team to pick for", commissionerFailedWords),
+        putOnAutoPick: (leagueId, teamId) => refusalOf(() => putOnAutoPick({ leagueId, teamId }), "Putting a team on auto-pick", commissionerFailedWords),
         pickFor: (leagueId, teamId, pick, playerCode) => refusalOf(() => pickFor({ leagueId, teamId, pick, playerCode }), "Picking for the team on the clock", pickFailedWords),
       }),
-      [start, pause, resume, undo, setPickTime, mark, pickFor],
+      [start, pause, resume, undo, setPickTime, mark, putOnAutoPick, pickFor],
     );
   },
 };

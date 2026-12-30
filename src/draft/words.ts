@@ -137,11 +137,15 @@ export const missedPicksHead = "Missed picks";
 /** After "Missed picks 1 of 2": what the limit does, or that the league has none. */
 export const missedPicksWords = (limit: number | null) =>
   limit === null ? "Your league never puts you on auto-pick." : `After ${limit === 1 ? "1 missed pick" : `${limit} missed picks`} you go on auto-pick. It picks from your queue first, then the site's ranking.`;
-/** While on it: his last pick, if the draft made it (Craig, 5 Nov 2026, on #1100). */
-export const onAutoPickWords = (lastAutoSlot: string | null) =>
-  lastAutoSlot === null
-    ? "You're on auto-pick. Your picks are made at once, from your queue first, then the site's ranking."
-    : `You're on auto-pick. It made your last pick, ${lastAutoSlot}`;
+/** While on it: his last pick, if the draft made it (Craig, 5 Nov 2026, on #1100), or, before it
+ *  has made one, whether his full clock is still to run (`fullClock`; S04.45), as the room's
+ *  notice will say it (docs/design/approved/draft-room/README.md). */
+export const onAutoPickWords = (lastAutoSlot: string | null, fullClock: boolean) =>
+  lastAutoSlot !== null
+    ? `You're on auto-pick. It made your last pick, ${lastAutoSlot}`
+    : fullClock
+      ? "You're on auto-pick. Your next pick is still yours. Miss it and the rest are made for you at once, from your queue first, then the site's ranking."
+      : "You're on auto-pick. Your picks are made at once, from your queue first, then the site's ranking.";
 export const turnOnAutoPickWords = "Turn auto-pick on";
 export const takeControlBackWords = "Take control back";
 
@@ -223,6 +227,8 @@ export const pickForTeamWords = (team: string) => `I'll pick for ${team}`;
 export const stopPickingForWords = (team: string) => `Stop picking for ${team}`;
 /** While the draft runs: he makes the pick for the team on the clock, with the selected player. */
 export const pickForWords = (team: string) => `Pick for ${team}`;
+/** While the draft runs: he puts the team on the clock, one with a manager, on auto-pick (S04.45). */
+export const putOnAutoPickWords = (team: string) => `Put ${team} on auto-pick`;
 /** Why the team on the clock can't take the selected player: "Rice for Saka Potatoes: Club full". */
 export const pickForWhyNotWords = (player: string, team: string, why: string) => `${player} for ${team}: ${why}`;
 export const unmanagedWords = (team: string) => `${team} has no manager. It's on auto-pick unless you pick for it`;

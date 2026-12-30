@@ -310,7 +310,7 @@ describe("turning auto-pick on himself", () => {
     await pick(BOB, ZOLA);
 
     expect((await board(BOB)).picks.map(({ auto }) => auto)).toEqual([true, false]);
-    expect((await board(ANN)).yourAutoPick).toEqual({ on: true, timeouts: 1, limit: 1 });
+    expect((await board(ANN)).yourAutoPick).toEqual({ on: true, timeouts: 1, limit: 1, fullClock: true });
     expect((await board(BOB)).yourAutoPick).toEqual({ on: false, timeouts: 0, limit: 1 });
     expect((await board(COMMISSIONER)).yourAutoPick).toBeNull();
   });
