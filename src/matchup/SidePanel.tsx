@@ -12,8 +12,8 @@ import { averageWords, customFormationWords, leagueAverageWords, LINEUP_TITLE } 
 
 // One side of a scored matchup (spec/10, The matchup, as a live match), as the approved picture
 // draws it: a "Line-up" panel (its team's name on a phone, the names being a screen above, #4530,
-// a link opening its team, S12.68), its team's "Auto team" tag beside the title while nobody runs it, then its Runs switch and
-// formation, its pitch and bench; or the league's average.
+// a link opening its team, S12.68), its team's "Auto team" tag beside the title while nobody runs
+// it, then its Runs switch and formation, its pitch and bench; or the league's average.
 
 /** A side's panel, named by its team for screen readers: tapping a man opens his breakdown (#798).
  *  Its pitch's runs show until its own switch hides them, one on each side (spec/05 Runs; Craig,
