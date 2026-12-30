@@ -56,6 +56,21 @@ describe("S05.76 two bids won in one run, each for a starter, where only the sec
     expect(lineup!.bench).toContain(RICE);
   });
 
+  test.each(inEitherOrder.flatMap(([order, inOrder]) => [false, true].map((injuredStriker) => [order, injuredStriker, inOrder] as const)))(
+    "S05.76 SAKA, who can play up front and his own centre mid's slot, goes into his own, %s, with an injured sub who plays up front %s",
+    (_, injuredStriker, inOrder) => {
+      // #4760: while the striker's slot was filled SAKA, at the end of the bench, was offered as its sub.
+      const players = normal(
+        positionsWith([[SAKA, ["ST", "CM"]], ...(injuredStriker ? [[firstSub, ["ST"]] as [number, ["ST"]]] : [])]),
+        squadAfter([striker.playerCode, centreMid.playerCode], [RICE, SAKA]),
+        injuredStriker ? [firstSub] : [],
+      );
+      const lineup = withSigningsIn(ELEVEN, inOrder, players);
+      expect(withoutRoles(lineup!.starters).find(({ playerCode }) => playerCode === SAKA)).toEqual({ ...withoutRoles([centreMid])[0], playerCode: SAKA });
+      expect(lineup!.bench).toContain(RICE);
+    },
+  );
+
   test.each(inEitherOrder)("S05.76 in a classic league a keeper won by the other bid goes in goal and the first sub takes the other slot, %s", (_, inOrder) => {
     // RICE for the keeper can't keep goal; SAKA, a keeper, signed for the centre mid, can.
     const keeperSwaps = inOrder.map((swapped) => (swapped.dropped === striker.playerCode ? { ...swapped, dropped: keeper.playerCode } : swapped));
