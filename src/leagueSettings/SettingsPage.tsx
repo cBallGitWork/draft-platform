@@ -188,7 +188,7 @@ function Editor({
             />
           )}
           {tab === "squad" && <SquadPanel draft={draft} edit={edit} bar={bar} />}
-          {tab === "draft" && <DraftPanel draft={draft.draft} edit={(draftRules) => edit({ ...draft, draft: draftRules })} start={start} bar={bar} />}
+          {tab === "draft" && <DraftPanel leagueId={league.leagueId} seam={seam} draft={draft.draft} edit={(draftRules) => edit({ ...draft, draft: draftRules })} start={start} bar={bar} />}
           {tab === "waivers" && <WaiversPanel waivers={draft.waivers} edit={(waivers) => edit({ ...draft, waivers })} bar={bar} />}
           {tab === "trades" && <TradesPanel trades={draft.trades} seasonGameweeks={view.seasonGameweeks} edit={(trades) => edit({ ...draft, trades })} bar={bar} />}
           {tab === "draftOrder" && <TeamOrderPanel leagueId={league.leagueId} seam={seam} />}

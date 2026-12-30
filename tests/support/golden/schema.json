@@ -30729,6 +30729,12 @@
             },
             "optional": true
           },
+          "notDrafting": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "tradedPicks": {
             "fieldType": {
               "type": "array",

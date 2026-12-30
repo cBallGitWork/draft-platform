@@ -63,6 +63,12 @@ export type LeagueSettingsSeam = {
    *  date as it now stands, `setNow`, when someone has changed it since, and nothing is saved; or
    *  with the words saying why not. It never rejects. */
   setDraftStart(leagueId: Id<"leagues">, startsAt: number | null, from: number | null): Promise<{ setNow: number | null } | string | null>;
+  /** Live (a hook): whether the league has said "We're not drafting", and whether its button shows,
+   *  every squad filled and no draft started (S04.54); undefined while it loads. */
+  useNotDrafting(leagueId: Id<"leagues">): NotDrafting | undefined;
+  /** Presses "We're not drafting" (S04.54): resolves with null once done, or the words saying why
+   *  not. It never rejects. */
+  markNotDrafting(leagueId: Id<"leagues">): Change;
   /** The waiver order and the runs, as My team's Transactions tab reads them (#1200). */
   useWaivers: ClaimsSeam["useWaivers"];
   /** Every team's pending claims, as My team's Transactions tab reads them, for a commissioner
@@ -107,3 +113,7 @@ type TeamOrder = { teams: TeamInOrder[]; started: boolean; over: boolean };
  *  (convex/draft/draftStart.ts); its rounds (null: the league has no squad size limit) and how
  *  many teams it has. */
 export type DraftStart = { startsAt: number | null; started: boolean; over: boolean; rounds: number | null; teams: number };
+
+/** Whether the league has said "We're not drafting", and whether its button shows (S04.54;
+ *  convex/draft/notDrafting.ts). */
+export type NotDrafting = FunctionReturnType<typeof api.draft.notDrafting.ofLeague>;

@@ -87,6 +87,8 @@
   "draft/draftStart:start": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
   "draft/draftStart:startOnDate": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "draft/draftStart:startOnDateFailed": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"error":{"fieldType":{"type":"string"},"optional":false}}},
+  "draft/notDrafting:markNotDrafting": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
+  "draft/notDrafting:ofLeague": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
   "draft/pickWindow:clockStarts": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"pick":{"fieldType":{"type":"number"},"optional":false}}},
   "draft/pickWindow:endDraft": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "draft/pickWindow:makeClockStart": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"pick":{"fieldType":{"type":"number"},"optional":false}}},
