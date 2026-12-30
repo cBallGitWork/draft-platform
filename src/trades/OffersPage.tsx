@@ -130,16 +130,18 @@ function OffersBody({
   const unseen = asked !== undefined && followed !== asked && !isOpen(asked) && !wasSentHere(asked);
   const closedOnServer = useOfferClosed(leagueId, unseen ? asked : undefined);
   const settling = unseen && closedOnServer === undefined;
+  // On a phone the picked one's panel is under every list, so it is scrolled to, as is one the
+  // address names, on opening or from Continue (#4837); one open by default isn't.
+  const [panel, reveal] = useRevealOnPhone<HTMLDivElement>();
   if (followed !== asked && !settling) {
     follow(asked);
     if (asked !== undefined) choose(asked);
+    if (asked !== undefined && !(unseen && closedOnServer === true)) reveal();
     markClosedAsk(unseen && closedOnServer === true);
   }
   // A row picked here puts its offer in the address too, so Continue naming the offer the address
   // named before still changes it and selects that one again (#4304).
   const navigate = useNavigate();
-  // On a phone the picked one's panel is under every list, so it is scrolled to; one open by default isn't.
-  const [panel, reveal] = useRevealOnPhone<HTMLDivElement>();
   const pick = (offerId: Id<"tradeOffers">) => {
     choose(offerId);
     markClosedAsk(false);

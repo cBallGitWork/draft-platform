@@ -33,11 +33,18 @@ export function useRevealOnPhone<T extends HTMLElement>({ ready = true, atOpen =
     if (besideQuery().matches) return;
     target.current?.scrollIntoView({ block: "start" });
     if (router === undefined || router.state.status === "idle") return;
+    let rendered = false;
     const drawn = router.subscribe("onRendered", () => {
+      rendered = true;
       drawn();
       target.current?.scrollIntoView({ block: "start" });
     });
-    return drawn;
+    // Torn down before the router drew it (React runs a new page's effects twice in development),
+    // the reveal is still owed, so the effect run next makes it again (#4837).
+    return () => {
+      drawn();
+      if (!rendered) done.current = 0;
+    };
   }, [asked, ready, router]);
   const reveal = useCallback(() => ask((times) => times + 1), []);
   return [target, reveal] as const;
