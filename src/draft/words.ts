@@ -268,7 +268,7 @@ export const pickForWhyNotWords = (player: string, team: string, why: { on: stri
   typeof why === "object" ? `${player} is already on ${why.on}` : pickForNotLegalWords[why](player, team);
 const pickForNotLegalWords: Record<keyof typeof notLegalWords, (player: string, team: string) => string> = {
   squadFull: (_player, team) => `${team} has a full squad`,
-  clubFull: (player, team) => `${team} already has the most it can from ${player}'s club`,
+  clubFull: (player, team) => `${team} can't take another player from ${player}'s club`,
   areasShort: (player, team) => `${player} would leave ${team} short in a position`,
   noFinish: (player, team) => `${team} couldn't complete its squad after ${player}`,
   othersShort: (player) => `${player} would leave another team short`,

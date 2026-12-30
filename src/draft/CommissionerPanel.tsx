@@ -179,8 +179,9 @@ function LiveActions({
   const forAutoPick = onTheClock === null ? [] : managed.filter(({ teamId }) => !view.onAutoPick.includes(teamId));
   const onAutoPick = managed.filter(({ teamId }) => view.onAutoPick.includes(teamId));
   const last = board.picks.at(-1);
-  const reason = selected === null ? undefined : greyed?.find(({ code }) => code === selected.code)?.reason;
-  const whyNot = selected === null ? null : selected.ownerTeamName !== null ? { on: selected.ownerTeamName } : (reason ?? null);
+  // The team he is already on, or the squad rule the pick would break for the team on the clock.
+  const whyNot =
+    selected === null ? null : selected.ownerTeamName !== null ? { on: selected.ownerTeamName } : (greyed?.find(({ code }) => code === selected.code)?.reason ?? null);
   return (
     <>
       <div className="flex flex-wrap gap-2">
