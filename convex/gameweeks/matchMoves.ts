@@ -81,14 +81,14 @@ export const move = mutation({
     const before = await scheduledMatches(ctx);
     if (held !== null) await ctx.db.delete("matchMoves", held._id);
     if (gameweek !== null) await ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureCode, gameweek, unmoved, movedAt: now });
-    await ctx.db.insert("matchMoveLog", { fixtureCode, from: match.gameweek, to: gameweek, at: now });
+    const logged = await ctx.db.insert("matchMoveLog", { fixtureCode, from: match.gameweek, to: gameweek, at: now });
     if (to === match.gameweek) return { warnings: [] };
     await ctx.db.patch("fixtures", match._id, { gameweek: to });
     await keepGameweekKickoffs(ctx, [match.gameweek, to]);
     await repriceMatches(ctx, [match]);
     // His move taken back takes back what only it made pass in the gameweek the match leaves (#4441).
     const reopened = held === null ? null : match.gameweek;
-    if (held !== null && reopened !== null) await takeBackPassed(ctx, reopened, held.movedAt, now);
+    if (held !== null && reopened !== null) await takeBackPassed(ctx, reopened, logged, now);
     // A waiting patch follows its gameweek's first kickoff (patchKickoffs.ts, #901), and one from
     // the gameweek just reopened goes back to its deadline, so after the take-back (#4583).
     await followKickoffs(ctx, now, reopened);
