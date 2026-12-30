@@ -60,10 +60,10 @@ const FIX_MID = { kind: "fix" as const, takesEffectAt: AT + 100 };
 const PATCH_AFTER = { kind: "patch" as const, takesEffectAt: AT + 200 };
 const FIX_LATER = { kind: "fix" as const, takesEffectAt: AT + 300 };
 /** The gameweek the moments below are for. */
-const GAMEWEEK = { gameweek: 10, season: 2026 };
-const UNDER_WAY = { ...GAMEWEEK, deadline: AT, fixesUntil: Infinity };
+const SCORED = { gameweek: 10, season: 2026 };
+const UNDER_WAY = { ...SCORED, deadline: AT, fixesUntil: Infinity };
 /** Went final between FIX_MID and FIX_LATER: a gameweek reopened since keeps the moment. */
-const WENT_FINAL = { ...GAMEWEEK, deadline: AT, fixesUntil: AT + 150 };
+const WENT_FINAL = { ...SCORED, deadline: AT, fixesUntil: AT + 150 };
 
 describe("the version a gameweek scores under", () => {
   test("S14.39: the gameweek under way gets a fix made mid-gameweek", () => {
@@ -71,7 +71,7 @@ describe("the version a gameweek scores under", () => {
   });
 
   test("S14.39: a final gameweek keeps its version", () => {
-    expect(versionInGameweek([PATCH_BEFORE, FIX_MID], { ...GAMEWEEK, deadline: AT, fixesUntil: AT + 50 })).toBe(PATCH_BEFORE);
+    expect(versionInGameweek([PATCH_BEFORE, FIX_MID], { ...SCORED, deadline: AT, fixesUntil: AT + 50 })).toBe(PATCH_BEFORE);
   });
 
   test("S14.41: a reopened gameweek keeps the version it went final under, a fix since never reaching it", () => {
@@ -80,7 +80,7 @@ describe("the version a gameweek scores under", () => {
 
   test("S14.1: a patch still starts at its deadline, and a fix made after it never carries it into the gameweek under way", () => {
     expect(versionInGameweek([PATCH_BEFORE, PATCH_AFTER, FIX_LATER], UNDER_WAY)).toBe(PATCH_BEFORE);
-    expect(versionInGameweek([PATCH_BEFORE, PATCH_AFTER, FIX_LATER], { ...GAMEWEEK, deadline: PATCH_AFTER.takesEffectAt, fixesUntil: Infinity })).toBe(FIX_LATER);
+    expect(versionInGameweek([PATCH_BEFORE, PATCH_AFTER, FIX_LATER], { ...SCORED, deadline: PATCH_AFTER.takesEffectAt, fixesUntil: Infinity })).toBe(FIX_LATER);
   });
 
   test("S14.26: a patch from a later gameweek pulled back to this one's deadline never reaches it, nor a fix made from it", () => {
