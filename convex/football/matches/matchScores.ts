@@ -9,6 +9,7 @@ import { callerEmail } from "../../shared/leagueAccess";
 import { clubByCode, clubOf } from "../clubs/players";
 import { inBatches } from "../../shared/syncRuns";
 import { inTestGameweek } from "../../shared/testGameweeks";
+import { MINUTE_MS } from "../../shared/time";
 import type { ScoreRead, ScoreReads } from "./scoreReads";
 
 // Each match's score and clock, stored (#49, #50; spec/18), for every competition read, each row
@@ -106,17 +107,32 @@ export async function resetScore(ctx: MutationCtx, fixtureCode: number): Promise
   await ctx.db.patch("matchScores", held._id, { state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, stoppage: undefined, fullTimeAt: undefined });
 }
 
+/** Ninety minutes and a fifteen-minute half-time: no match reaches full time sooner after kickoff. */
+export const EARLIEST_FULL_TIME_MS = 105 * MINUTE_MS;
+
+/** Whether a read at `readAt` is too soon after the match's kickoff for it to be at full time: one
+ *  saying so is wrong, and the match is still being played (#4825). */
+export async function tooSoonForFullTime(ctx: QueryCtx, fixtureCode: number, readAt: number): Promise<boolean> {
+  const kickoff = await kickoffOf(ctx, fixtureCode);
+  return kickoff !== null && readAt < kickoff + EARLIEST_FULL_TIME_MS;
+}
+
+/** The match's kickoff, null with none. Of any competition, where football/matches/fixtures.ts's
+ *  reads are the Premier League's alone. */
+async function kickoffOf(ctx: QueryCtx, fixtureCode: number): Promise<number | null> {
+  const match = await ctx.db
+    .query("fixtures")
+    .withIndex("by_code", (q) => q.eq("code", fixtureCode))
+    .unique();
+  return match?.kickoff ?? null;
+}
+
 /** When a match that kicked off longer before the read than one is polled for had ended by, at the
  *  latest; null for any other. First read at full time then, as a season's first load reads every
  *  match played, the read says nothing of when it ended, and a gameweek long over would seem to
  *  have ended at the load (S20.39), and its matches' windows to have just begun (matchStats.ts). */
 export async function longOverBy(ctx: QueryCtx, fixtureCode: number, readAt: number): Promise<number | null> {
-  // Of any competition, where football/matches/fixtures.ts's reads are the Premier League's alone.
-  const match = await ctx.db
-    .query("fixtures")
-    .withIndex("by_code", (q) => q.eq("code", fixtureCode))
-    .unique();
-  const kickoff = match?.kickoff ?? null;
+  const kickoff = await kickoffOf(ctx, fixtureCode);
   return kickoff !== null && kickoff < readAt - LIVE_WINDOW_MS ? kickoff + LIVE_WINDOW_MS : null;
 }
 

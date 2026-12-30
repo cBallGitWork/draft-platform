@@ -64,7 +64,7 @@ export const runFailed = internalMutation({
     if (held !== null) await ctx.db.patch("waiverOrders", held._id, { delayedRun: at });
     else {
       // A league never run gets its row here, its run still due: `at` is after `ranAt`.
-      const gameweek = await latestEnded(ctx, await leagueDeadlines(ctx, leagueId), Date.now());
+      const gameweek = await latestEnded(ctx, leagueId, await leagueDeadlines(ctx, leagueId), Date.now());
       await ctx.db.insert("waiverOrders", { leagueId, winners: [], gameweek, ranAt: at - 1, delayedRun: at });
     }
     await emailLeagueJobFailed(ctx, "waiverRun", league, { at, ...runFailedWords(error) });

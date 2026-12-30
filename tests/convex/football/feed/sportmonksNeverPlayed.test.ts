@@ -11,6 +11,7 @@ import type { RawFixture } from "../../../../convex/football/feed/sportmonksRaw"
 import { SM_STATE } from "../../../../convex/football/feed/sportmonksIds";
 import { WORKED_OUT } from "../../../../convex/football/feed/sportmonksPlayerStats";
 import { gameweekEnd } from "../../../../convex/gameweeks/gameweekEnd";
+import { heldFixtures } from "../../../../convex/gameweekScorer/heldMatches";
 import { matchWords, unabandonedSubject } from "../../../../convex/mail/letterWords";
 import { LIVE_WINDOW_MS } from "../../../../convex/football/feed/dueMatches";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../../../convex/shared/time";
@@ -79,18 +80,18 @@ describe("a match read as it is played", () => {
     expect(await recordsOf(t)).toEqual([]);
     expect(await statusOfMatch(t)).toBe("locked");
     expect(await scoreOf(t)).toMatchObject({ state: "upcoming", homeGoals: null });
-    expect(await t.run((ctx) => gameweekEnd(ctx, 6))).toEqual({ underWay: false, endedAt: next });
+    expect(await t.run((ctx) => gameweekEnd(ctx, (gameweek) => heldFixtures(ctx, gameweek), 6))).toEqual({ underWay: false, endedAt: next });
     const letters = await lettersAbout(t, `${MATCH_NAME} was abandoned`);
     expect(letters.map(({ to }) => to)).toContain(ADMIN);
     expect(letters[0].body).toMatch(new RegExp(`^${MATCH_NAME}, gameweek 6, was abandoned\\. .*Only the replay counts\\.$`));
     for (const letter of letters) expect([letter.sender, letter.readAt]).toEqual([undefined, undefined]);
 
-    // Said again, by the six-hourly read say, nothing more happens; and the match is read no more.
+    // Said again, by the six-hourly read say, nothing more happens; read on in case the feed takes it back (#4825).
     expect(await t.mutation(calledByFeed, { fixtureCode: HULL_EVERTON, called: "abandoned" })).toBe("marked");
     await elapse(t, 0);
+    expect(await runAt("tick", next + MINUTE_MS, liveRead(abandoned))).toBe(true);
     expect(await marksOf(t)).toHaveLength(1);
     expect(await lettersAbout(t, `${MATCH_NAME} was abandoned`)).toHaveLength(letters.length);
-    expect(await runAt("tick", next + MINUTE_MS, liveRead(abandoned))).toBe(false);
   });
 
   test("S05.70: an awarded match gives no points and its gameweek finishes, its score as given, the letter naming no replay", async () => {
@@ -102,7 +103,7 @@ describe("a match read as it is played", () => {
     expect(await recordsOf(t)).toEqual([]);
     expect(await statusOfMatch(t)).toBe("locked");
     expect(await scoreOf(t)).toMatchObject({ state: "fullTime", homeGoals: 0, awayGoals: 3 });
-    expect(await t.run((ctx) => gameweekEnd(ctx, 6))).toMatchObject({ underWay: false });
+    expect(await t.run((ctx) => gameweekEnd(ctx, (gameweek) => heldFixtures(ctx, gameweek), 6))).toMatchObject({ underWay: false });
     const [letter] = await lettersAbout(t, `${MATCH_NAME} was awarded`);
     expect(letter.body).toContain("It counts as never played.");
     expect(letter.body).not.toContain("replay");
@@ -191,7 +192,7 @@ describe("a match read as it is played", () => {
 
   const overridesIn = () => t.run((ctx) => ctx.db.query("pointsOverrides").collect());
   const storedScores = () => t.run((ctx) => ctx.db.query("finalScores").collect());
-  const gameweekSix = () => t.run((ctx) => gameweekEnd(ctx, 6));
+  const gameweekSix = () => t.run((ctx) => gameweekEnd(ctx, (gameweek) => heldFixtures(ctx, gameweek), 6));
 
   test.each(UNMARKED)("S05.7 S05.46: an %s match the admin counted as played is one to come once it has a new date: its first game's stats and overrides go, and its gameweek waits for the replay, read live", async (_, change) => {
     await runAt("tick", LEAGUE_LIVE_READ, liveRead());
@@ -309,7 +310,7 @@ describe("a match read as it is played", () => {
 describe("the six-hourly read", () => {
   useSportmonks();
   const GAMEWEEK = 12;
-  const end = (t: TestConvex) => t.run((ctx) => gameweekEnd(ctx, GAMEWEEK));
+  const end = (t: TestConvex) => t.run((ctx) => gameweekEnd(ctx, (gameweek) => heldFixtures(ctx, gameweek), GAMEWEEK));
   /** The Premier League's season with the Old Firm at full time, `match` changed by `change`. */
   const season = (match: number, change: (raw: RawFixture) => void) => {
     const payloads = sportmonksSeason();

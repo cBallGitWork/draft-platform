@@ -37,7 +37,7 @@ export const putBackOnWaivers = internalMutation({
     else {
       // A league that has never run waivers gets its row here, a run due only if its time came
       // within FIRST_RUN_WITHIN_MS, as with no row.
-      const gameweek = await latestEnded(ctx, deadlines, now);
+      const gameweek = await latestEnded(ctx, leagueId, deadlines, now);
       await ctx.db.insert("waiverOrders", { leagueId, winners: [], gameweek, ranAt: now - FIRST_RUN_WITHIN_MS, backOnWaivers: deadline });
     }
     return null;

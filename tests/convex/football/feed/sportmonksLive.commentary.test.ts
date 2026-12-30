@@ -13,7 +13,7 @@ import { MATCH_NOT_READ } from "../../../../convex/football/feed/sportmonksLive"
 import type { RawComment, RawFixture } from "../../../../convex/football/feed/sportmonksRaw";
 import { HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { insertClubs } from "../../../support/convex/footballRows.harness";
-import { annsScoredGame, GAMEWEEK, nameOf, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
+import { annsScoredGame, GAMEWEEK, LEAGUE_FULL_TIME_READ, nameOf, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
 import { actingAs, ANN, freshLeague } from "../../../support/convex/leagues.harness";
 import { matchAs } from "../../../support/convex/matchPage.harness";
 import { HULL_EVERTON } from "../../../support/convex/matchStats.harness";
@@ -155,9 +155,9 @@ describe("in a league's match", () => {
   });
 
   test("once the match is over its commentary is read no more by the tick, its lines kept as written", async () => {
-    await tickReading(t, LEAGUE_LIVE_READ, fullTimeRead());
+    await tickReading(t, LEAGUE_FULL_TIME_READ, fullTimeRead());
     const atFullTime = await commentaryOf(t);
-    await tickReading(t, LEAGUE_LIVE_READ + MINUTE_MS, null);
+    await tickReading(t, LEAGUE_FULL_TIME_READ + MINUTE_MS, null);
     expect(await commentaryOf(t)).toEqual(atFullTime);
   });
 
