@@ -6,6 +6,7 @@ import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
 import { moveEmail } from "../../../convex/signIn/emailMove";
 import { ADMIN, ANN, BOB, COMMISSIONER, TEAM_1, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { ARSENAL, SAKA, insertClubs, insertPlayerRows } from "../../support/convex/footballRows.harness";
+import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
 import { everyJobRuns, expectRefused } from "../../support/convex/test.harness";
 
 // A manager's one display name across his leagues (spec/25 S25.2, S25.3).
@@ -131,6 +132,28 @@ describe("S25.3: 1 to 30 characters, an emoji one, unique in each of his leagues
     await addManager(t, leagueId, "craig@home.example");
     await (await actingAs(t, "craig@home.example")).mutation(api.leagues.leagues.handOnSetUp, { leagueId, email: "craig@work.example" });
     expect(await nameHeld(t, "craig@work.example")).toBe("craig2");
+  });
+
+  test("S25.3 S25.16: a league being deleted still counts when names are compared, until it is gone for good (#4797)", async () => {
+    const { t, leagueId } = await freshLeague({ managers: [ANN, BOB] });
+    await deletes(t, COMMISSIONER, leagueId);
+    await expectRefused(changes(t, ANN, "bob"), displayNameRefusals.taken("bob"));
+    await undoes(t, COMMISSIONER, leagueId);
+    expect(await nameHeld(t, ANN)).toBe("ann");
+
+    await deletes(t, COMMISSIONER, leagueId);
+    await everyJobRuns(t);
+    await changes(t, ANN, "bob");
+    expect(await nameHeld(t, ANN)).toBe("bob");
+  });
+
+  test("S25.3: a joiner's number skips a name held in his league being deleted (#4797)", async () => {
+    const { t, leagueId } = await freshLeague({ managers: ["craig@one.example", "craig2@one.example"] });
+    await deletes(t, COMMISSIONER, leagueId);
+    const other = await adminCreatesLeague(t, 4, "Sunday League");
+    await addManager(t, other, "craig@two.example");
+    await addManager(t, other, "craig@one.example");
+    expect(await nameHeld(t, "craig@one.example")).toBe("craig3");
   });
 
   test("a numbered name stays within 30 characters", async () => {
