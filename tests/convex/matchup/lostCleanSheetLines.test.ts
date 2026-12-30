@@ -31,7 +31,7 @@ type Read = { stats: Stats; minute: number | null };
  *  keeps them: at the clock's minute, or untimed at the end of the match. */
 function stepsOver(reads: readonly Read[]): StoredStep[] {
   return reads.flatMap(({ stats, minute }, index) => {
-    const before = index === 0 ? {} : reads[index - 1].stats;
+    const before: Partial<Stats> = index === 0 ? {} : reads[index - 1].stats;
     return thresholdSteps(before, stats, SET).map((step) => ({
       playerCode: SALIBAS_CODE,
       ...step,

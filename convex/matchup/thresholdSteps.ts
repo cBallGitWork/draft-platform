@@ -130,7 +130,7 @@ function adjustedStats(set: ScoringSet): Set<string> {
 /** His minutes before a stored step, as the read before it held them (#4829). A step stored before
  *  they were kept has his minutes then, but one whose total didn't move, stored because his minutes
  *  passed a rule's minimum, none. */
-export function minutesBeforeOf(step: Pick<StoredStep, "from" | "to" | "minutes" | "minutesBefore">): number {
+function minutesBeforeOf(step: Pick<StoredStep, "from" | "to" | "minutes" | "minutesBefore">): number {
   return step.minutesBefore ?? (step.from === step.to ? NO_MINUTES : step.minutes);
 }
 
