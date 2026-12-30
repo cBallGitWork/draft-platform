@@ -31,10 +31,12 @@ type SavedDraft = { part: Scoring; savedAt: number };
 
 /** The site's scoring set, the version it is, the gameweek a change saved now would take effect
  *  from, and whether the reader may change it: only the admin may. `inForce` is the set in force,
- *  which `part` is ahead of for the admin while a patch waits. Every version, oldest first; and, for the
+ *  which `part` is ahead of for the admin while a patch waits, and `inForceRevision` its version,
+ *  which a fix is made from. Every version, oldest first; and, for the
  *  admin alone, the draft patch and the gameweeks a patch can take effect from. */
 export type ScoringView = RulesView<Scoring, SiteRevision> & {
   inForce: Scoring;
+  inForceRevision: SiteRevision;
   canEdit: boolean;
   versions: readonly ScoringVersion[];
   draft: SavedDraft | null;
@@ -47,7 +49,7 @@ type Announced = { name: string; fromGameweek: number };
 export type ScoringSeam = {
   /** Live (a hook): undefined while it loads. */
   useScoring(): ScoringView | undefined;
-  /** Saves the set as a fix, edited from the version `revision` names: resolves with the gameweek
+  /** Saves the set as a fix, edited from the version in force, `revision`: resolves with the gameweek
    *  it takes effect from, or the words saying why not. It never rejects. */
   save(scoring: Scoring, revision: SiteRevision): Promise<number | string>;
   /** Saves the set as the draft patch, made from `revision`, over the draft saved at
