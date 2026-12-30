@@ -211,13 +211,22 @@ export function windowOpenAt(deadlines: LeagueDeadlines, madeAt: number | null, 
 }
 
 /** The league's waivers as Claims shows them at `now` (#2008), from what waiverOrder.ts's
- *  `ofLeague` sent for `now`'s hour: the order as the latest gameweek ended at `now` left it, the
- *  next runs and the free agent window. */
-export function waiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: number): WaiversView {
+ *  `ofLeague` sent for `now`'s hour, which holds every order a minute of it can see
+ *  (`endedInHour`), so none missing is a fault, never a wait. */
+export function waiversAt(held: HeldWaivers, now: number): WaiversView {
+  const shown = heldWaiversAt(held, now);
+  if (shown === undefined) throw new Error(`The waiver order sent holds none with gameweek ${endedAt(deadlineMapOf(held.clock.gameweeks), held.clock.underWay, now)} the latest ended, at ${new Date(now).toISOString()}`);
+  return shown;
+}
+
+/** `waiversAt` from an answer sent for an earlier hour, held while `now`'s loads (#4731): the order
+ *  as the latest gameweek ended at `now` left it, the next runs and the free agent window, or
+ *  undefined once a deadline past that hour ends a gameweek it sent no order for. */
+export function heldWaiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: number): WaiversView | undefined {
   const deadlines = deadlineMapOf(clock.gameweeks);
   const ended = endedAt(deadlines, clock.underWay, now);
   const order = orders.find((each) => each.ended === ended);
-  if (order === undefined) throw new Error(`The waiver order sent holds none with gameweek ${ended} the latest ended, at ${new Date(now).toISOString()}`);
+  if (order === undefined) return undefined;
   const underWay = underWayAt(deadlines, clock.underWay, now);
   const locked = underWay !== null;
   // The run due stays the next until it is made, as `firstRunsAt` tells the bids in it.
