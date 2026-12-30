@@ -3,7 +3,8 @@
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { gameModeOf } from "../../../convex/rules/gameMode";
 import { vi } from "vitest";
-import type { AutoTeamChanges, LastGameweek, MyAutoTeam, MyTeamSeam, OtherSquad, OwnTeamRoom, SquadNumberChanges, TeamFixtures, TeamSettings, TeamSettingsChanges, TeamSquad, TeamTransactions } from "../../../src/myTeam/seam";
+import type { OwnTeamRoom } from "../../../convex/joining/joinRequests";
+import type { AutoTeamChanges, LastGameweek, MyAutoTeam, MyTeamSeam, OtherSquad, SquadNumberChanges, TeamFixtures, TeamSettings, TeamSettingsChanges, TeamSquad, TeamTransactions } from "../../../src/myTeam/seam";
 import { idOf } from "../../../src/table/drawnTable";
 import type { LeagueTable } from "../../../src/table/seam";
 import { serverStore } from "./serverStore";

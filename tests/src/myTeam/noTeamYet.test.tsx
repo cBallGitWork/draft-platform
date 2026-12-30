@@ -10,7 +10,7 @@ import { openSquad } from "../../support/src/squadTab.harness";
 // My team for someone running no team in the league (spec/13 S13.23; #4938).
 
 describe("S13.23: a commissioner with no team", () => {
-  it("gets Make your team under the no-team line, which makes it in one press", async () => {
+  it("gets a button under the no-team line that makes his team in one press", async () => {
     const app = openSquad({}, commissioner);
     expect(await screen.findByText(noTeamWords)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: makeYourTeamWords }));

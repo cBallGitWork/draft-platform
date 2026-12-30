@@ -21,7 +21,7 @@ beforeEach(async () => {
 const room = async (email = COMMISSIONER) => (await actingAs(t, email)).query(api.joining.joinRequests.ownTeamRoom, { leagueId });
 const makeOwnTeam = async (email = COMMISSIONER) => (await actingAs(t, email)).mutation(api.joining.joinRequests.makeOwnTeam, { leagueId });
 
-describe("S13.23: the commissioner's Make your team", () => {
+describe("S13.23: the commissioner making his own team", () => {
   test("makes him a new team, numbered like any, filed for Mail as a request he approved, and sends no email", async () => {
     await addManagers(t, leagueId, [ANN, BOB]);
     expect(await room()).toEqual({ noRoom: null });

@@ -16,7 +16,7 @@ import type { SquadSeam } from "./squad/seam";
 import type { ClaimsSeam } from "./claims/seam";
 import type { TableSeam } from "../table/seam";
 
-export type { LastGameweek, OtherSquad, OwnTeamRoom, TeamFixtures, TeamSettings, TeamSquad, TeamTransactions };
+export type { LastGameweek, OtherSquad, TeamFixtures, TeamSettings, TeamSquad, TeamTransactions };
 
 /** The manager's own team's auto team (spec/09): its id, on or off, the gameweek it ends after, and
  *  the gameweeks he may name for it to end after: those the league plays, from the next not begun. */
