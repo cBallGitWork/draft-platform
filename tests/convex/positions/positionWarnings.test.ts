@@ -436,7 +436,7 @@ describe("S22.6 a classic league's lines", () => {
     );
   });
 
-  test("S22.29 his first three starts taking over from his label send the same warning; a run sends one letter, not two", async () => {
+  test("S22.29 his first three starts taking over his line from Sportmonks' label send the same warning; a run sends one letter, not two", async () => {
     await t.run(async (ctx) => {
       const team = (await ctx.db.get("teams", bobsTeam))!;
       await ctx.db.insert("squadPlayers", { leagueId: team.leagueId, teamId: bobsTeam, playerCode: BARNES.code });
