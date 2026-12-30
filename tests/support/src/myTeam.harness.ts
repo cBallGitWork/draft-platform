@@ -3,7 +3,7 @@
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { gameModeOf } from "../../../convex/rules/gameMode";
 import { vi } from "vitest";
-import type { AutoTeamChanges, LastGameweek, MyAutoTeam, MyTeamSeam, OtherSquad, SquadNumberChanges, TeamFixtures, TeamSettings, TeamSettingsChanges, TeamSquad, TeamTransactions } from "../../../src/myTeam/seam";
+import type { AutoTeamChanges, LastGameweek, MyAutoTeam, MyTeamSeam, OtherSquad, OwnTeamRoom, SquadNumberChanges, TeamFixtures, TeamSettings, TeamSettingsChanges, TeamSquad, TeamTransactions } from "../../../src/myTeam/seam";
 import { idOf } from "../../../src/table/drawnTable";
 import type { LeagueTable } from "../../../src/table/seam";
 import { serverStore } from "./serverStore";
@@ -47,6 +47,10 @@ export type MyTeamData = TacticsData & {
   teamSettings?: Partial<TeamSettings>;
   /** What renaming it or setting its colours answers: null once made, or the words why not. */
   settingsAnswer?: string | null;
+  /** Whether the commissioner, running no team, can make one (S13.23): yes by default. */
+  ownTeamRoom?: OwnTeamRoom;
+  /** What making it answers: null once made, or the words why not. */
+  makeOwnTeamAnswer?: string | null;
   loading?: boolean;
 };
 
@@ -73,6 +77,8 @@ export function fakeMyTeam({
   autoTeamAnswer = null,
   teamSettings = {},
   settingsAnswer = null,
+  ownTeamRoom = { noRoom: null },
+  makeOwnTeamAnswer = null,
   loading = false,
   ...tactics
 }: MyTeamData = {}) {
@@ -81,6 +87,7 @@ export function fakeMyTeam({
     rename: vi.fn<TeamSettingsChanges["rename"]>(async () => settingsAnswer),
     setColours: vi.fn<TeamSettingsChanges["setColours"]>(async () => settingsAnswer),
   };
+  const makeOwnTeam = vi.fn<ReturnType<MyTeamSeam["useMakeOwnTeam"]>>(async () => makeOwnTeamAnswer);
   const numbers = { set: vi.fn<SquadNumberChanges["set"]>(async () => numberAnswer) };
   const autoTeamChanges = { set: vi.fn<AutoTeamChanges["set"]>(async () => autoTeamAnswer) };
   const claimChanges = {
@@ -116,5 +123,8 @@ export function fakeMyTeam({
     serverHoldsSettings: heldSettings.set,
     useTeamSettingsChanges: () => settingsChanges,
     settingsChanges,
+    useOwnTeamRoom: vi.fn<MyTeamSeam["useOwnTeamRoom"]>(() => (loading ? undefined : ownTeamRoom)),
+    useMakeOwnTeam: () => makeOwnTeam,
+    makeOwnTeam,
   };
 }

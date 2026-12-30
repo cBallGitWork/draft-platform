@@ -1,5 +1,5 @@
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
-import { NoTeam } from "../../ui/NoTeam";
+import { NoTeamYet } from "../NoTeamYet";
 import { Loading, PanelNote } from "../../ui/Panel";
 import { useMinute } from "../../shared/useMinute";
 import { TeamPage } from "../header/TeamHeader";
@@ -14,7 +14,7 @@ import { seasonOverWords, TACTICS_TITLE, tacticsLoadingWords } from "./words";
  *  dropped into a slot starts on his best-star role (#11). `selected`, from the address, opens that
  *  player's panel (#1008). */
 export function TacticsPage({ league, seam, selected }: { league: LeagueSummary; seam: MyTeamSeam; selected?: number }) {
-  if (league.teamName === null) return <NoTeam title={TACTICS_TITLE} />;
+  if (league.teamName === null) return <NoTeamYet title={TACTICS_TITLE} league={league} seam={seam} />;
   return <TacticsBody league={league} teamName={league.teamName} seam={seam} selected={selected} />;
 }
 

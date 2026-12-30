@@ -134,9 +134,12 @@ export const approve = mutation({
 /** For the "Make your team" button on My team (S13.23): null unless the caller is the league's
  *  commissioner and runs no team in it; otherwise why no new team can be made, `noRoom`, null
  *  when one can. */
+const ownTeamRoomData = v.union(v.null(), v.object({ noRoom: v.union(v.string(), v.null()) }));
+export type OwnTeamRoom = Infer<typeof ownTeamRoomData>;
+
 export const ownTeamRoom = query({
   args: { leagueId: v.id("leagues") },
-  returns: v.union(v.null(), v.object({ noRoom: v.union(v.string(), v.null()) })),
+  returns: ownTeamRoomData,
   handler: async (ctx, { leagueId }) => {
     const email = await signedInEmail(ctx);
     const league = await ctx.db.get("leagues", leagueId);

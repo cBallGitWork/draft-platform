@@ -10,12 +10,13 @@ import type { TeamTransactions } from "../../convex/squads/teamTransactions";
 import type { TeamFixtures } from "../../convex/table/teamFixtures";
 import type { TeamSettings } from "../../convex/leagues/teamSettings";
 import type { TeamColour } from "../../convex/shared/teamColours";
+import type { OwnTeamRoom } from "../../convex/joining/joinRequests";
 import type { TacticsSeam } from "./tactics/seam";
 import type { SquadSeam } from "./squad/seam";
 import type { ClaimsSeam } from "./claims/seam";
 import type { TableSeam } from "../table/seam";
 
-export type { LastGameweek, OtherSquad, TeamFixtures, TeamSettings, TeamSquad, TeamTransactions };
+export type { LastGameweek, OtherSquad, OwnTeamRoom, TeamFixtures, TeamSettings, TeamSquad, TeamTransactions };
 
 /** The manager's own team's auto team (spec/09): its id, on or off, the gameweek it ends after, and
  *  the gameweeks he may name for it to end after: those the league plays, from the next not begun. */
@@ -62,6 +63,11 @@ export type MyTeamSeam = TacticsSeam & TableSeam & SquadSeam & ClaimsSeam & {
   useOtherTeamSettings(leagueId: Id<"leagues">, teamId: Id<"teams">): TeamSettings | undefined;
   /** Renaming a team and setting its colours (a hook). */
   useTeamSettingsChanges(): TeamSettingsChanges;
+  /** For the league's commissioner running no team, whether he can make one, `noRoom` saying why
+   *  not; null for anyone else (S13.23), live (a hook): undefined while it loads. */
+  useOwnTeamRoom(leagueId: Id<"leagues">): OwnTeamRoom | undefined;
+  /** The commissioner making his own team in one press (a hook). */
+  useMakeOwnTeam(): (leagueId: Id<"leagues">) => Change;
 };
 
 export type TeamSettingsChanges = {

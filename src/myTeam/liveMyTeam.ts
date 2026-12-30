@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
 import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import { clockHourOf } from "../../convex/home/homeAt";
 import { teamSquadAt } from "../../convex/squads/teamSquadAt";
 import { refusalOf } from "../shared/refusal";
@@ -66,5 +67,10 @@ export const liveMyTeam: MyTeamSeam = {
       }),
       [rename, setColours],
     );
+  },
+  useOwnTeamRoom: (leagueId) => useQuery(api.joining.joinRequests.ownTeamRoom, { leagueId }),
+  useMakeOwnTeam: function useMakeOwnTeam() {
+    const make = useMutation(api.joining.joinRequests.makeOwnTeam);
+    return useMemo(() => (leagueId: Id<"leagues">) => refusalOf(() => make({ leagueId }), "Making the commissioner's team", changeFailedWords), [make]);
   },
 };
