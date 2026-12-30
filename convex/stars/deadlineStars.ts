@@ -18,6 +18,7 @@ import { leagueLabel, logFailure } from "../shared/errors";
 import { heldFixturesSeason } from "../football/matches/fixtures";
 import { teamsOf } from "../shared/leagueAccess";
 import { eachTeam, emailFailures } from "../shared/leagueJobFailures";
+import { numberNow } from "../squads/squadNumbers";
 import { squadMovesFrom } from "../squads/squadPlace";
 import { playerByCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
@@ -41,6 +42,8 @@ import type { RoleStars } from "../shared/starsShape";
 // position change counts from each league's own deadline" (spec/06, When positions change), so
 // scoring a begun gameweek reads him as he stood then (teamGameweek.ts), and a position lost or a
 // club changed weeks later never re-works its auto-subs, nor gives him his new club's match in it.
+//
+// With them, the number on his shirt then (spec/10 `S10.27`), which the matchup shows (matchup.ts).
 //
 // With no copy kept, a sub plays the slot's first role: a stable fallback, which no change of stars
 // moves, and a man is read with his positions now and his club now, or the one a record of his in
@@ -67,12 +70,13 @@ export const storeLeague = internalMutation({
     await keepTeams(ctx, leagueId, gameweek, async () => {
       const playerNow = playerReader(ctx, await playerPositionsNow(ctx, leagueId));
       const mode = gameModeOf((await seasonRules(ctx, leagueId)).inGameweek(gameweek));
-      return async (held) => ({
+      return async (held, teamId) => ({
         bench: keptBench(held.bench, mode.showsStars ? await starsOfPlayers(ctx, held.bench) : new Map(), mode),
         players: await Promise.all(
           namedCodes(held).map(async (playerCode) => {
             const { line, ...then } = await playerNow(playerCode);
-            return { playerCode, ...then, ...(mode.classic && line !== null && { line }) };
+            const number = await numberNow(ctx, leagueId, teamId, playerCode, await playerByCode(ctx, playerCode));
+            return { playerCode, ...then, ...(mode.classic && line !== null && { line }), number };
           }),
         ),
       });
@@ -89,7 +93,7 @@ async function keepTeams(
   ctx: MutationCtx,
   leagueId: Id<"leagues">,
   gameweek: number,
-  reader: (deadline: number) => Promise<((held: HeldLineup) => Promise<Pick<Doc<"deadlineStars">, "bench" | "players">>) | null>,
+  reader: (deadline: number) => Promise<((held: HeldLineup, teamId: Id<"teams">) => Promise<Pick<Doc<"deadlineStars">, "bench" | "players">>) | null>,
 ): Promise<void> {
   const league = await ctx.db.get("leagues", leagueId);
   const deadline = await passedDeadlineOf(ctx, leagueId, gameweek);
@@ -103,7 +107,7 @@ async function keepTeams(
     const movesSinceOf = squadMovesFrom(ctx, leagueId, deadline);
     failures = await eachTeam(gameweek, teams, ({ _id, name }) => notKept(`${name}'s (team ${_id})`), async ({ _id: teamId }) => {
       const lineups = await lineupsInGameweek(ctx, leagueId, [teamId], gameweek, movesSinceOf);
-      await ctx.db.insert("deadlineStars", { leagueId, gameweek, teamId, ...(await keptOf(lineups.get(teamId)!)) });
+      await ctx.db.insert("deadlineStars", { leagueId, gameweek, teamId, ...(await keptOf(lineups.get(teamId)!, teamId)) });
     });
   } catch (error: unknown) {
     failures = [`Gameweek ${gameweek}: ${logFailure(notKept(`${leagueLabel(league)}'s`), error)}`];
@@ -240,8 +244,9 @@ export function playerReader(ctx: QueryCtx, now: { positionsOf: PositionsNow; li
 }
 
 /** A man as a team's row kept him at the deadline: his line only in a classic league, and only
- *  while he had one (none in a row kept before #2637). */
-type KeptPlayer =Omit<LineupPlayer, "line"> & { line?: Line };
+ *  while he had one (none in a row kept before #2637); his shirt's number, null while he wore none,
+ *  absent from a row kept before #4894. */
+type KeptPlayer = Omit<LineupPlayer, "line"> & { line?: Line; number?: number | null };
 
 /** In a classic league (spec/22), each of `codes`' line as the team's row kept it at the deadline,
  *  so a line changed since never re-works the gameweek's auto-subs (`S22.6`), null for one

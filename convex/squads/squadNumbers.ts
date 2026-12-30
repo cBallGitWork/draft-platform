@@ -1,6 +1,6 @@
 import { v } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
-import { mutation } from "../_generated/server";
+import type { Doc, Id } from "../_generated/dataModel";
+import { mutation, type QueryCtx } from "../_generated/server";
 import { managerOf, refuse } from "../shared/leagueAccess";
 import { placeOf } from "./squadPlace";
 import { HIGHEST_NUMBER, LOWEST_NUMBER } from "./squadNumberRange";
@@ -16,6 +16,19 @@ import { HIGHEST_NUMBER, LOWEST_NUMBER } from "./squadNumberRange";
  *  football sync doesn't hold. */
 export const shirtNumber = (given: number | undefined, player: Pick<Doc<"players">, "clubNumber"> | null): number | null =>
   given ?? player?.clubNumber ?? null;
+
+/** The number a man wears for `teamId` now: the one its manager gave him while the team holds him,
+ *  else his club's, else none. */
+export async function numberNow(
+  ctx: QueryCtx,
+  leagueId: Id<"leagues">,
+  teamId: Id<"teams">,
+  playerCode: number,
+  player: Pick<Doc<"players">, "clubNumber"> | null,
+): Promise<number | null> {
+  const place = await placeOf(ctx, leagueId, playerCode);
+  return shirtNumber(place?.teamId === teamId ? place.number : undefined, player);
+}
 
 export const squadNumberRefusals = {
   notInSquad: "That player isn't in your squad.",
