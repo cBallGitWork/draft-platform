@@ -5,7 +5,7 @@ import { NEWS_PAGE, type LeagueNews } from "../../../convex/home/leagueNews";
 import type { LeagueEvent } from "../../../convex/schema";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { expectRefused } from "../../support/convex/test.harness";
-import { actingAs, addManagers, COMMISSIONER, OUTSIDER, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
+import { actingAs, addManagers, COMMISSIONER, CO_COMMISSIONER, OUTSIDER, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
 import { ARSENAL, insertClubs, insertPlayers, SAKA as SAKA_ROW } from "../../support/convex/footballRows.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { WEEK_MS } from "../../../convex/shared/time";
@@ -51,6 +51,20 @@ test("the commissioner reads it too, with the league's teams for the Team filter
   const news = await read({}, COMMISSIONER);
   expect(news.teams).toEqual(teams);
   expect(news.pinnedLetter?.subject).toBe("Christmas break");
+});
+
+test("S16.11: a manager's News holds no writer's email, from the commissioner or the co-commissioner, only the latest letter", async () => {
+  const commissioner = await actingAs(t, COMMISSIONER);
+  await commissioner.mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: CO_COMMISSIONER });
+  await commissioner.mutation(api.mail.mail.writeToLeague, { leagueId, subject: "Draft night", body: "Thursday" });
+  expect(Object.keys((await read()).pinnedLetter!).sort()).toEqual(["at", "body", "subject"]);
+
+  await (await actingAs(t, CO_COMMISSIONER)).mutation(api.mail.mail.writeToLeague, { leagueId, subject: "Kick-off", body: "Saturday" });
+  const news = await read();
+  expect(news.pinnedLetter).toMatchObject({ subject: "Kick-off", body: "Saturday" });
+  expect(Object.keys(news.pinnedLetter!).sort()).toEqual(["at", "body", "subject"]);
+  expect(JSON.stringify(news)).not.toContain(COMMISSIONER);
+  expect(JSON.stringify(news)).not.toContain(CO_COMMISSIONER);
 });
 
 describe("the moves", () => {

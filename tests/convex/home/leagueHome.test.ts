@@ -178,10 +178,23 @@ describe("the commissioner's letter", () => {
   test("the latest is pinned until a newer one, from the commissioner or the co-commissioner", async () => {
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: CO_COMMISSIONER });
     await write(COMMISSIONER, "Draft night");
-    expect((await read())?.pinnedLetter).toMatchObject({ from: COMMISSIONER, subject: "Draft night", body: "Draft night body" });
+    expect((await read())?.pinnedLetter).toMatchObject({ subject: "Draft night", body: "Draft night body" });
 
     vi.advanceTimersByTime(MINUTE_MS);
     await write(CO_COMMISSIONER, "Kick-off");
-    expect((await read())?.pinnedLetter).toMatchObject({ from: CO_COMMISSIONER, subject: "Kick-off", at: Date.now() });
+    expect((await read())?.pinnedLetter).toMatchObject({ subject: "Kick-off", at: Date.now() });
+  });
+
+  test("S16.11: a manager's Home holds no writer's email, from the commissioner or the co-commissioner", async () => {
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: CO_COMMISSIONER });
+    await write(COMMISSIONER, "Draft night");
+    expect((await read())?.pinnedLetter).toEqual({ at: Date.now(), subject: "Draft night", body: "Draft night body" });
+
+    vi.advanceTimersByTime(MINUTE_MS);
+    await write(CO_COMMISSIONER, "Kick-off");
+    const home = await read();
+    expect(home?.pinnedLetter).toEqual({ at: Date.now(), subject: "Kick-off", body: "Kick-off body" });
+    expect(JSON.stringify(home)).not.toContain(COMMISSIONER);
+    expect(JSON.stringify(home)).not.toContain(CO_COMMISSIONER);
   });
 });

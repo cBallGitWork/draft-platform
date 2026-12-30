@@ -42,8 +42,11 @@ const unemailedDeletionFields = {
 // Leagues (#24, spec/13). People are known by their email, trimmed and lower-cased, so a
 // commissioner or manager can be named before they have an account; the admin is ADMIN_EMAIL.
 
-/** A letter to the whole league, as league home pins it (spec/12). */
+/** A letter to the whole league, as league home pins it (spec/12); `from` is its writer's email. */
 export const pinnedLetter = v.object({ at: v.number(), from: v.string(), subject: v.string(), body: v.string() });
+
+/** The pinned letter as Home and News send it: never its writer's email (S16.11). */
+export const shownLetter = v.object({ at: v.number(), subject: v.string(), body: v.string() });
 
 const leagueFields = {
   name: v.string(),

@@ -165,7 +165,6 @@ const home: LeagueHome = {
   ],
   pinnedLetter: {
     at: Date.now() - 5 * HOUR_MS,
-    from: "commish@example.com",
     subject: "The trophy is up for grabs",
     body: "Last season's winner keeps it on his mantelpiece.\nFirst to the top by Christmas gets a pint from me.",
   },

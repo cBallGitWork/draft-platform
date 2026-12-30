@@ -3,14 +3,14 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { leaguePositionsNow } from "../positions/playerLines";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
-import { clubRecord, leaguePosition, namedPlayer, pinnedLetter, tradedSide } from "../schema";
+import { clubRecord, leaguePosition, namedPlayer, shownLetter, tradedSide } from "../schema";
 import { takeAllOrThrow, takeShown } from "../shared/cappedRead";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squads/squadPlace";
 import { shownPlayer } from "../trades/tradedPlayers";
-import { moveGameweekOf } from "./glance";
+import { moveGameweekOf, shownPinnedLetter } from "./glance";
 
 // League home's News tab (#1356; spec/12, League home; docs/design/approved/home/, The News tab):
 // every team's completed moves, newest first, over the whole season, from the squad events Mail and
@@ -96,7 +96,7 @@ export const leagueNews = v.object({
   older: v.union(newsCursor, v.null()),
   /** The league's teams for the Team filter, in the order they were made. */
   teams: v.array(v.object({ teamId: v.id("teams"), teamName: v.string() })),
-  pinnedLetter: v.union(v.null(), pinnedLetter),
+  pinnedLetter: v.union(v.null(), shownLetter),
 });
 export type LeagueNews = Infer<typeof leagueNews>;
 
@@ -239,7 +239,7 @@ export const ofLeague = query({
       moves: await listed(ctx, league, moves),
       older: cut && last ? { at: last.at, filed: last.filed } : end && cursorOf(end),
       teams: (await teamsOf(ctx, leagueId)).map((team) => ({ teamId: team._id, teamName: team.name })),
-      pinnedLetter: league.pinnedLetter ?? null,
+      pinnedLetter: shownPinnedLetter(league),
     };
   },
 });

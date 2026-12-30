@@ -49,7 +49,7 @@ const club = (code: number, shortName: string) => ({ code, name: shortName, shor
 
 describe("News", () => {
   it("pins the commissioner's latest letter on top, opening Mail", async () => {
-    const app = withHome({ pinnedLetter: { at: Date.now(), from: "commish@example.com", subject: "Draft night", body: "Friday at eight." } });
+    const app = withHome({ pinnedLetter: { at: Date.now(),subject: "Draft night", body: "Friday at eight." } });
     const pinned = within(await panel(NEWS_PANEL_TITLE)).getAllByRole("link")[0];
     expect(within(pinned).getByText(LETTER_TITLE)).toBeTruthy();
     expect(within(pinned).getByText("Draft night")).toBeTruthy();

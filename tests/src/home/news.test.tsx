@@ -162,7 +162,7 @@ describe("a trade (#1491)", () => {
 });
 
 it("pins the commissioner's latest letter on top, opening Mail", async () => {
-  const app = openNews({ news: () => ({ ...quietNews, pinnedLetter: { at: 1_000, from: "commish@example.com", subject: "Christmas break", body: "GW17 to GW19 are off" } }) });
+  const app = openNews({ news: () => ({ ...quietNews, pinnedLetter: { at: 1_000,subject: "Christmas break", body: "GW17 to GW19 are off" } }) });
   await userEvent.click(await screen.findByRole("link", { name: /Christmas break/ }));
   expect(app.path()).toBe(MAIL_PATH);
 });
