@@ -12,6 +12,7 @@ import {
   chooseDropWords,
   claimWords,
   confirmDropWords,
+  dropGoesWords,
   dropLockedWords,
   dropNobodyWords,
   dropWords,
@@ -129,6 +130,7 @@ export function WaiverAction({
           ) : (
             <>
               <span>{confirmDropWords(card.name)}</span>
+              {action.goes !== "gone" && <span className="text-soft">{dropGoesWords[action.goes]}</span>}
               <button type="button" disabled={change.busy} onClick={() => void change.run(() => changes.drop(leagueId, card.code))} className="danger-action">
                 {dropWords}
               </button>

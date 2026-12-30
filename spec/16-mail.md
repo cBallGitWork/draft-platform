@@ -44,6 +44,10 @@ letters, newest first. It reports; it never advises.
 - The letter telling a manager he was taken out of a league shows in the Mail of whichever league
   he has picked, unread until he opens it; his other letters from the lost league stay out, and
   nobody else sees it there (Craig, 29 Dec 2026, on #4389: "Yes, build them all"). `S16.21`
+- When the commissioner takes a starter off a team and a sub comes in for him
+  ([S05.92](05-tactics.md)), a letter to that team's manager, and only him, names the sub (Craig,
+  29 Dec 2026: "Yes file all", to "Commissioner takes one of your starters: a sub comes in, but
+  nobody tells you who. I'd name him in a letter to you, and only you."). `S16.22`
 - A letter ends with one link to where you act on it, such as a trade offer's to Trades (Craig,
   9 Nov 2026). `S16.2`
 - Needs you: the letters waiting on you are a lineup to set, a trade offer to you and, for the

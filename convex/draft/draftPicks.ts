@@ -10,7 +10,10 @@ import { playerPositionsNow, positionsNow } from "../positions/playerPositions";
 import { knownOnJoining } from "../positions/positionWarnings";
 import { managerOf, playerOrRefuse, refuse, runnerOf, teamIn } from "../shared/leagueAccess";
 import { hasLeft } from "../football/clubs/players";
+import { takeAllOrThrow } from "../shared/cappedRead";
+import { availabilityFrom, flagFrom, isInjured } from "../shared/playerAvailability";
 import { isTestManager } from "../shared/testManagers";
+import { LISTED_PLAYERS_MOST } from "../scouting/playersList";
 import { SECOND_MS } from "../shared/time";
 import { placeOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
@@ -216,6 +219,7 @@ async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"d
     await heldListsOf(ctx, turn.team),
     (await draftRanking(ctx))?.players.map(({ code }) => code) ?? [],
     await lastSeasonPoints(ctx, positionsOf, await cardLinesIn(ctx, leagueId, lookup)),
+    await injuredOf(ctx, players),
   );
   const byCode = new Map(players.map((player) => [player.code, player]));
   for (const code of order) {
@@ -223,6 +227,14 @@ async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"d
     if ((await whyNot(player)) === null) return player;
   }
   throw new Error(`League ${leagueId}'s pick ${turn.pick} has no legal player left for team ${turn.team}`);
+}
+
+/** The codes of those of `players` with the red cross (S04.46), the admin's settings read once for
+ *  them all: a pick walks the whole list, and Convex caps what one change may read. */
+async function injuredOf(ctx: QueryCtx, players: readonly Doc<"players">[]): Promise<number[]> {
+  const tooMany = `More than ${LISTED_PLAYERS_MOST} availability settings are held, so auto-pick can't tell who is injured`;
+  const settings = new Map((await takeAllOrThrow(ctx.db.query("availabilitySettings"), LISTED_PLAYERS_MOST, tooMany)).map((row) => [row.code, row]));
+  return players.filter((player) => isInjured(flagFrom(player, availabilityFrom(player, settings.get(player.code) ?? null)))).map(({ code }) => code);
 }
 
 /** The draft picks for the team on the clock: when its clock runs out, whether or not its manager is

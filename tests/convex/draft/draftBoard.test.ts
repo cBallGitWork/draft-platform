@@ -7,6 +7,7 @@ import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer } from ".
 import { expectRefused } from "../../support/convex/test.harness";
 import { ADMIN, COMMISSIONER, OUTSIDER, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { draftSteps } from "../../support/convex/draft.harness";
+import { pickGapPasses } from "../../support/convex/pickWindow.harness";
 
 // The draft room's reads (spec/04, The draft room; #1098): the board's picks, each with its
 // player's club and position, the caller's team and the pick time; and whether the room is in the
@@ -21,7 +22,7 @@ const PALMER: HeldPlayer = { code: 201, name: "Palmer", fullName: "Cole Palmer",
 /** A striker the admin has also given support striker, SS first (#1790). */
 const JACKSON: HeldPlayer = { code: 202, name: "Jackson", fullName: "Nicolas Jackson", clubCode: CHELSEA.code, positions: ["SS", "ST"] };
 
-const { as, pickAndWait: pick } = draftSteps(() => ({ t, leagueId }));
+const { as, pickAndWait: pick, pick: pickNoWait } = draftSteps(() => ({ t, leagueId }));
 const board = async (email: string) => (await as(email)).query(api.draft.draftBoard.ofLeague, { leagueId });
 const inMenu = async (email: string) => (await as(email)).query(api.draft.draftBoard.inMenu, { leagueId });
 
@@ -92,5 +93,43 @@ describe("the draft room is in the menu", () => {
     expect(await inMenu(ANN)).toBe(true);
     await pick(BOB, PALMER.code);
     expect(await inMenu(ANN)).toBe(false);
+  });
+});
+
+describe("whose pick is on the clock, for the top bar", () => {
+  const yourPickNow = async (email: string) => (await as(email)).query(api.draft.draftBoard.yourPickNow, { leagueId });
+  const start = async () => (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
+
+  test("S12.67 yes for the team on the clock and no for the others, then yes for the next team as soon as the pick is made", async () => {
+    expect(await yourPickNow(ANN)).toBe(false);
+    await start();
+    expect(await yourPickNow(ANN)).toBe(true);
+    expect(await yourPickNow(BOB)).toBe(false);
+    await pickNoWait(ANN, SAKA.code);
+    expect(await yourPickNow(ANN)).toBe(false);
+    expect(await yourPickNow(BOB)).toBe(true);
+    await pickGapPasses(t);
+    await pick(BOB, PALMER.code);
+    expect(await yourPickNow(BOB)).toBe(false);
+  });
+
+  test("S12.67 no while the draft is paused", async () => {
+    await start();
+    await (await as(COMMISSIONER)).mutation(api.draft.draftPause.pause, { leagueId });
+    expect(await yourPickNow(ANN)).toBe(false);
+  });
+
+  test("S12.67 no for a team auto-pick picks for as its clock starts", async () => {
+    await start();
+    await (await as(BOB)).mutation(api.draft.autoPickSwitch.turnOn, { leagueId });
+    await pickNoWait(ANN, SAKA.code);
+    expect(await yourPickNow(BOB)).toBe(false);
+  });
+
+  test("S12.67 no, never a refusal, for someone with no team in the league or signed out", async () => {
+    await start();
+    expect(await yourPickNow(COMMISSIONER)).toBe(false);
+    expect(await yourPickNow(OUTSIDER)).toBe(false);
+    expect(await t.query(api.draft.draftBoard.yourPickNow, { leagueId })).toBe(false);
   });
 });

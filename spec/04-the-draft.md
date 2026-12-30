@@ -329,6 +329,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   unpaused. The commissioner can mark and unmark "I'll pick for this one" until the start; a
   manager joining the team takes the mark off (Craig, 5 Nov 2026, on #1095, "all recommendations").
   `S04.44`
+- In League settings' Draft order, the "I'll pick" column shows only while a team has no manager.
+  When every team has one, it is hidden (Craig, 29 Dec 2026: "Yes file all", to "I'd hide it until
+  a team has none"). `S04.49`
 
 ## After the draft
 

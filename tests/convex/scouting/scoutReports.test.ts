@@ -3,7 +3,7 @@ import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { slotLabelOf } from "../../../convex/lineup/pitch";
 import { roleIn } from "../../../convex/lineup/roles";
-import { WEEK_MS } from "../../../convex/shared/time";
+import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { addManagers, type TestConvex, ANN, freshLeague } from "../../support/convex/leagues.harness";
@@ -11,9 +11,10 @@ import { holdPlayers, holdSquad, NEXT, SQUAD_CLUB, STARTERS } from "../../suppor
 import { HULL_SCORER } from "../../support/convex/gameweekScores.harness";
 import { pointsOnCard, scorerFreeLeague, scorerWithNoPosition } from "../../support/convex/matchPage.harness";
 import { CENTRE_BACK, played } from "../../support/convex/positionStarts.harness";
-import { ARSENAL, CHELSEA, SAKA, completeRecord } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA, COVENTRY, RICE, SAKA, completeRecord, insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { PLAYED_FROM, playGameweeks, scoutingLeague } from "../../support/convex/scouting.harness";
-import { missedWords } from "../../../convex/scouting/scoutWords";
+import { missedWords, NO_MINUTES_WORDS } from "../../../convex/scouting/scoutWords";
+import { MINUTES_STAT, STARTS_STAT } from "../../../convex/stats/matchRecords";
 
 // The manager's formation a scout's report is written from (spec/19, The report; #1738): the
 // lineup every other screen reads, through lineups.ts, so a slot whose starter has left the squad
@@ -106,4 +107,47 @@ test("S19.9: a scout's brief on a man unused since gameweek 2 says he had no min
   if (brief?.kind !== "brief") throw new Error(`No brief: ${JSON.stringify(brief)}`);
   expect(brief.prompt).toContain("- GW2 v Chelsea (home): started, 90 minutes");
   expect(brief.prompt).toContain(missedWords(3));
+});
+
+/** Ann's scout on `playerCode` in the league, and the prompt of his brief at `now`. */
+const briefPrompt = async (league: Awaited<ReturnType<typeof scoutingLeague>>, playerCode: number, now: number) => {
+  const scout = await league.t.run((ctx) => ctx.db.insert("scouts", { leagueId: league.leagueId, teamId: league.teams[0], playerCode, sentAt: now, dueAt: now, state: "out" }));
+  const brief = await league.t.query(internal.scouting.scoutReports.brief, { scoutId: scout, now });
+  if (brief?.kind !== "brief") throw new Error(`No brief: ${JSON.stringify(brief)}`);
+  return brief.prompt;
+};
+
+/** Arsenal v Chelsea in each of gameweeks 1 to 6. */
+const ARSENAL_CHELSEA = Object.fromEntries([1, 2, 3, 4, 5, 6].map((gameweek) => [gameweek, [ARSENAL.code, CHELSEA.code]])) as Record<number, [number, number]>;
+
+// #4584: his club's match counts once it is read at full time, though its gameweek's last match,
+// a day later, isn't yet, and that gameweek's start isn't recorded yet either.
+test("S19.9: mid-gameweek, a scout's brief counts his club's match read at full time, played in or left out of", async () => {
+  vi.useRealTimers();
+  const league = await scoutingLeague([SAKA, RICE]);
+  await playGameweeks(league.t, ARSENAL_CHELSEA, 6, { [SAKA.code]: [1, 2, 3, 4, 5, 6], [RICE.code]: [1] });
+  const gameweek7 = PLAYED_FROM + 6 * WEEK_MS;
+  await league.t.run(async (ctx) => {
+    await ctx.db.insert("fixtures", { code: 7, gameweek: 7, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff: gameweek7 });
+    await insertLockedStatus(ctx, 7, gameweek7);
+    await ctx.db.insert("fixtures", { code: 70, gameweek: 7, homeClubCode: COVENTRY.code, awayClubCode: 20, kickoff: gameweek7 + DAY_MS });
+    await ctx.db.insert("playerMatchStats", completeRecord(RICE.code, 7, { [MINUTES_STAT]: 90, [STARTS_STAT]: 1 }));
+    await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, 7, {}, { started: false, played: false }));
+  });
+  const sunday = gameweek7 + DAY_MS / 2;
+  expect(await briefPrompt(league, RICE.code, sunday)).toContain(missedWords(0));
+  expect(await briefPrompt(league, SAKA.code, sunday)).toContain(missedWords(1));
+});
+
+// #4584: a man with no minutes this season may have joined since his club's matches, so they
+// aren't counted against him; one who played and then sat out still has his run counted.
+test("S19.9: a scout's brief on a man with no minutes this season says so, with no count of his club's matches", async () => {
+  vi.useRealTimers();
+  const league = await scoutingLeague([SAKA, RICE]);
+  await playGameweeks(league.t, ARSENAL_CHELSEA, 5, { [SAKA.code]: [1, 2] });
+  const after = PLAYED_FROM + 5 * WEEK_MS;
+  const signing = await briefPrompt(league, RICE.code, after);
+  expect(signing).toContain(NO_MINUTES_WORDS);
+  expect(signing).not.toContain(missedWords(5));
+  expect(await briefPrompt(league, SAKA.code, after)).toContain(missedWords(3));
 });

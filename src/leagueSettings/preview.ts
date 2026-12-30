@@ -36,6 +36,7 @@ const PREVIEW_PICKED_FOR = 6;
 const teamOrder = {
   teams: previewTeamNames.map((name, place) => ({ teamId: previewIdOf(name), name, commissionerPicks: place === PREVIEW_PICKED_FOR })),
   started: false,
+  over: false,
 };
 /** The gameweeks screen's made-up season, begun, scoring from the start the gameweeks screen shows. */
 const scoringStart = {
@@ -45,7 +46,7 @@ const scoringStart = {
 };
 
 /** The draft waiting for the commissioner, with no date set, its rounds the first rules' squad. */
-const draftStart = { startsAt: null, started: false, rounds: view.part.squadMaximum, teams: teamOrder.teams.length };
+const draftStart = { startsAt: null, started: false, over: false, rounds: view.part.squadMaximum, teams: teamOrder.teams.length };
 
 /** One trade in review between two other teams, ending tomorrow: the commissioner's to review. */
 const tradesInReview = [

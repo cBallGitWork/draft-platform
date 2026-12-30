@@ -3,9 +3,9 @@ import { letterLink } from "../../mail/paths";
 import { offerLink } from "../../trades/paths";
 import type { LetterSummary } from "../../../convex/mail/mail";
 import { offerOf } from "../../../convex/mail/letterShape";
-import { MAIL_PATH, MY_TEAM_PATH } from "../menu";
+import { DRAFT_PATH, MAIL_PATH, MY_TEAM_PATH } from "../menu";
 import { menuWords } from "../../shared/words";
-import { answerOfferJob, setLineupJob } from "../words";
+import { answerOfferJob, makePickJob, setLineupJob } from "../words";
 
 // What the top bar tells a signed-in manager: Mail's unread count, and the next job and where it is.
 // Mail (#26) feeds the count (src/mail/liveMail.ts); the server says whether his lineup is due
@@ -27,13 +27,15 @@ export type TopBarState = {
 /** A letter waiting on the manager, as the next-job button needs it: what it is and where it opens. */
 export type WaitingLetter = Pick<LetterSummary, "letterId" | "subject" | "link">;
 
-/** The next job, walking Mail's Needs you first (spec/12 S12.21, S16.3): a lineup before the
+/** The next job: his pick, while it is on the clock in the draft, in the draft room, ahead of
+ *  everything (S12.67); then walking Mail's Needs you (spec/12 S12.21, S16.3): a lineup before the
  *  deadline (his Tactics tab, My team's own page), then the newest letter waiting on him, by its
  *  link (S16.2: an offer is answered in Offers) or, with none, opened in Mail under its subject;
  *  then his first doubtful or out starter (`starter`, "Saka doubtful"; S16.7), after
  *  the letters because he may mean to start him, and that must not hide an offer; then an unread
  *  letter; with none, nowhere. */
-export function nextStep({ unreadMail, lineupDue, waiting, starter }: { unreadMail: number; lineupDue: boolean; waiting: WaitingLetter | null; starter: string | null }): NextStep | null {
+export function nextStep({ pickNow, unreadMail, lineupDue, waiting, starter }: { pickNow: boolean; unreadMail: number; lineupDue: boolean; waiting: WaitingLetter | null; starter: string | null }): NextStep | null {
+  if (pickNow) return { path: DRAFT_PATH, job: makePickJob, place: menuWords.draft };
   if (lineupDue) return { path: MY_TEAM_PATH, job: setLineupJob, place: menuWords.tactics };
   if (waiting !== null) {
     const offer = offerOf(waiting.link);

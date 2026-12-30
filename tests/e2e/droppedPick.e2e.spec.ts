@@ -45,7 +45,7 @@ test("DR-070, S04.20: Ann's network drops as she presses Draft and is back withi
   await expect(boardOn(runner.page).getByText(PICKED)).toHaveCount(0);
   await ann.context.setOffline(false);
 
-  await expect(ann.page.getByRole("button", { name: undoMyPickWords })).toBeVisible({ timeout: WAIT_MS });
+  await expect(ann.page.getByRole("button", { name: undoMyPickWords(PICKED) })).toBeVisible({ timeout: WAIT_MS });
   for (const { page } of [ann, runner]) await expect(boardOn(page).getByText(PICKED)).toHaveCount(1);
   await expect(ann.page.getByRole("alert")).toHaveCount(0);
 });

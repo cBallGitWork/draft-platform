@@ -16,6 +16,7 @@ import { tableTabLink } from "../../src/table/paths";
 import { SAKA } from "../support/smoke/previewSaka";
 import { closeBreakdownLabel, openBreakdownLabel } from "../../src/matchup/words";
 import { LETTERS_TITLE } from "../../src/mail/words";
+import { previewLongSenderName, previewLongSenderSubject } from "../../src/mail/preview";
 import { savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
 import { playerCardPath } from "../../src/playerCard/paths";
 import { previewMatch } from "../../src/competition/matchPreview";
@@ -109,6 +110,20 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
     // The letter opens under every other one, scrolled to with its title (#4519).
     await expect(page.getByRole("article").getByRole("heading")).toBeInViewport();
     await expect(first).toHaveAttribute("aria-current", "true");
+    await expectFitsThePhone(page);
+  });
+
+  // S16.11: a sender's name is the front of his email, so a long one is normal; cut short, it
+  // leaves the kind and the whole date on the open letter's plate (#4532).
+  test("S16.11 S12.14: a letter from a long-named sender keeps its date on the phone", async ({ page }) => {
+    expect(previewLongSenderName.length).toBeGreaterThanOrEqual(25);
+    await page.goto(previewUrl(MAIL_PATH, "manager"));
+    await page.getByRole("region", { name: LETTERS_TITLE }).getByRole("button").filter({ hasText: previewLongSenderSubject }).click();
+    const open = page.getByRole("region", { name: new RegExp(previewLongSenderName) });
+    await expect(open).toBeVisible();
+    const panel = (await open.boundingBox())!;
+    const date = (await open.locator("time").first().boundingBox())!;
+    expect(date.x + date.width).toBeLessThanOrEqual(panel.x + panel.width);
     await expectFitsThePhone(page);
   });
 });

@@ -16,6 +16,7 @@ import {
   claimWords,
   confirmDropWords,
   chooseDropWords,
+  dropGoesWords,
   dropLockedWords,
   dropNobodyWords,
   dropWords,
@@ -42,7 +43,7 @@ const withAction = (playerCode: number, action: CardAction, waiverRefusal: strin
 
 describe("a player in the manager's squad", () => {
   it("drops him once asked again, and keeps him on Keep him", async () => {
-    const app = openCard(SAKA, withAction(SAKA.code, { kind: "drop" }));
+    const app = openCard(SAKA, withAction(SAKA.code, { kind: "drop", goes: "waivers" }));
     await userEvent.click(await screen.findByRole("button", { name: dropWords }));
     expect(screen.getByText(confirmDropWords(SAKA.name))).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: keepWords }));
@@ -54,21 +55,33 @@ describe("a player in the manager's squad", () => {
     expect(app.playerCard.waiverChanges.drop).toHaveBeenCalledWith(league.leagueId, SAKA.code);
   });
 
+  it.each([
+    ["waivers", dropGoesWords.waivers],
+    ["freeAgent", dropGoesWords.freeAgent],
+    ["gone", null],
+  ] as const)("S08.45 says once asked where a drop sends him: %s (#4516)", async (goes, line) => {
+    openCard(SAKA, withAction(SAKA.code, { kind: "drop", goes }));
+    await screen.findByRole("button", { name: dropWords });
+    expect(screen.queryByText(dropGoesWords.waivers)).toBeNull(); // nothing changes before Drop is pressed
+    await userEvent.click(screen.getByRole("button", { name: dropWords }));
+    for (const words of Object.values(dropGoesWords)) expect(screen.queryByText(words) !== null).toBe(words === line);
+  });
+
   it("asks again on Drop when he is back in the squad after going (#1437)", async () => {
-    const actions = new Map<number, CardAction>([[RICE.code, { kind: "drop" }]]);
+    const actions = new Map<number, CardAction>([[RICE.code, { kind: "drop", goes: "waivers" }]]);
     openCard(RICE, { ...HELD, actions });
     await userEvent.click(await screen.findByRole("button", { name: dropWords }));
     // The card redraws as each change lands, the server's answer moved on by then.
     actions.set(RICE.code, { kind: "pickUp", squad: [], full: false });
     await userEvent.click(screen.getByRole("button", { name: dropWords }));
-    actions.set(RICE.code, { kind: "drop" });
+    actions.set(RICE.code, { kind: "drop", goes: "waivers" });
     await userEvent.click(await screen.findByRole("button", { name: pickUpWords }));
     await screen.findByRole("button", { name: dropWords });
     expect(screen.queryByText(confirmDropWords(RICE.name))).toBeNull();
   });
 
   it("says the server's refusal, as in the lock", async () => {
-    openCard(SAKA, withAction(SAKA.code, { kind: "drop" }, dropRefusals.locked));
+    openCard(SAKA, withAction(SAKA.code, { kind: "drop", goes: "waivers" }, dropRefusals.locked));
     await userEvent.click(await screen.findByRole("button", { name: dropWords }));
     await userEvent.click(screen.getByRole("button", { name: dropWords }));
     expect(await screen.findByText(dropRefusals.locked)).toBeTruthy();
@@ -258,7 +271,7 @@ describe("S08.14: from the deadline until the gameweek's last match is over (#45
   });
 
   it("his own man says he can't be dropped, with no Drop to ask", async () => {
-    openCard(SAKA, withAction(SAKA.code, { kind: "drop", shut: true }));
+    openCard(SAKA, withAction(SAKA.code, { kind: "drop", goes: "waivers", shut: true }));
     expect(await screen.findByText(dropLockedWords)).toBeTruthy();
     expect(screen.queryByRole("button", { name: dropWords })).toBeNull();
     expect(screen.queryByText(confirmDropWords(SAKA.name))).toBeNull();
@@ -278,9 +291,9 @@ describe("S08.14: from the deadline until the gameweek's last match is over (#45
     expect(await screen.findByRole("button", { name: claimWords })).toBeTruthy();
     expect(screen.queryByText(bidsLockedWords)).toBeNull();
 
-    app.playerCard.showActions(new Map([[RICE.code, { kind: "drop", shut: true }]]));
+    app.playerCard.showActions(new Map([[RICE.code, { kind: "drop", goes: "waivers", shut: true }]]));
     await screen.findByText(dropLockedWords);
-    app.playerCard.showActions(new Map([[RICE.code, { kind: "drop", shut: false }]]));
+    app.playerCard.showActions(new Map([[RICE.code, { kind: "drop", goes: "waivers", shut: false }]]));
     expect(await screen.findByRole("button", { name: dropWords })).toBeTruthy();
   });
 });

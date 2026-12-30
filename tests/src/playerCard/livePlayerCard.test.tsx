@@ -88,11 +88,11 @@ test("the waiver action is read from waivers/waivers:cardActionOn with the leagu
 
 test("S08.14: a drop waits for the clock to say whether the lock shuts it, and nothing to do is shown at once", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
-  convex.action.mockReturnValue({ kind: "drop" });
+  convex.action.mockReturnValue({ kind: "drop", pickedUpAt: null, gone: false });
   convex.clock.mockReturnValue(undefined);
   expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toBeUndefined();
   convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
-  expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toEqual({ kind: "drop", shut: false });
+  expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toEqual({ kind: "drop", shut: false, goes: "waivers" });
   convex.action.mockReturnValue({ kind: "none" });
   convex.clock.mockReturnValue(undefined);
   expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toEqual({ kind: "none" });

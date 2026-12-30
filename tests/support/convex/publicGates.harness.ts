@@ -90,6 +90,7 @@ export const gates: Record<string, Gate> = {
   "draft/autoPickSwitch:takeControlBack": "manager",
   "draft/autoPickSwitch:turnOn": "manager",
   "draft/draftBoard:inMenu": "member",
+  "draft/draftBoard:yourPickNow": "managerOrNothing",
   "draft/draftBoard:ofLeague": "member",
   "draft/draftCommissioner:markForCommissioner": "runner",
   "draft/draftCommissioner:panel": "runner",

@@ -50,6 +50,7 @@
   "draft/autoPickSwitch:turnOn": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
   "draft/draftBoard:inMenu": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
   "draft/draftBoard:ofLeague": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
+  "draft/draftBoard:yourPickNow": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
   "draft/draftCommissioner:markForCommissioner": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"teamId":{"fieldType":{"type":"id","tableName":"teams"},"optional":false},"marked":{"fieldType":{"type":"boolean"},"optional":false}},"public":true},
   "draft/draftCommissioner:panel": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
   "draft/draftCommissioner:setPickTime": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"pickSeconds":{"fieldType":{"type":"number"},"optional":false}},"public":true},

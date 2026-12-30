@@ -26,6 +26,11 @@ const NEWEST = previewOfferToYou.madeAt;
 const commissioner = startingName(proCommissioner);
 /** A letter he sent, or about what he did, is from him (#2969). */
 const fromCommissioner: LetterSummary["sender"] = { by: "person", name: commissioner, part: "commissioner" };
+/** A co-commissioner whose display name, the front of his email (S16.11), is a long one, so the
+ *  phone shows his letter's plate cut short and still dated (#4532). */
+export const previewLongSenderName = "commissioner-my8styx44w6l";
+/** His letter's subject, which the phone's test opens it by. */
+export const previewLongSenderSubject = "Away till Monday";
 
 type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "sender" | "kind" | "link" | "needsYou">>;
 const letter = (number: number, hoursAgo: number, { sender = fromCommissioner, kind = "commissioner", link = null, needsYou = false, ...made }: Made): LetterSummary => ({
@@ -124,6 +129,12 @@ const previewLetters: LetterSummary[] = [
     link: { to: "leagues" },
     read: true,
   }),
+  letter(11, 60, {
+    subject: previewLongSenderSubject,
+    body: `I'm away till Monday, so ask ${commissioner} anything before then.`,
+    sender: { by: "person", name: previewLongSenderName, part: "co-commissioner" },
+    read: true,
+  }),
   letter(5, 72, {
     subject: `${startingName(manager.email)} joined as manager of ${proLeague.teamName}`,
     body: `${commissioner} added ${startingName(manager.email)} as the manager of ${proLeague.teamName}.`,
@@ -160,7 +171,7 @@ const unreadLetters = previewLetters.filter((each) => !each.read);
 const unreadMail = previewAtLimits ? UNREAD_COUNTED + 1 : unreadLetters.length;
 // The preview's lineup locks more than a day off (myTeam/tactics/preview.ts), so it isn't due yet.
 // Continue leads to the unread letters, as the approved pictures show it, not the one waiting.
-export const previewTopBarWith = (starter: string | null): TopBarState => ({ unreadMail, next: nextStep({ unreadMail, lineupDue: false, waiting: null, starter }) });
+export const previewTopBarWith = (starter: string | null): TopBarState => ({ unreadMail, next: nextStep({ pickNow: false, unreadMail, lineupDue: false, waiting: null, starter }) });
 
 /** The newest of `letters` a screen's Mail panel shows (My team's Squad tab, League home), how many
  *  are unread, the newest of those, and those waiting on him. */

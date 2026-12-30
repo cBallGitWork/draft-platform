@@ -3,6 +3,8 @@
 import { assistWords } from "../../convex/football/matches/commentary";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import { shownPosition } from "../../convex/positions/positionTables";
+import { hoursWords } from "../../convex/shared/time";
+import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import type { FirstRun } from "../myTeam/claims/words";
 import { bottomBidsFirstWords, figureWords, placeWords, SEASON_POINTS_WORDS, signedWords, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
 import { noMatchWords, versusWords } from "../shared/match/words";
@@ -122,6 +124,13 @@ export const overrideRemovedWords = "Override removed. His scored points are bac
  *  a free agent pickup is a signing (SPEC.md Glossary, Craig, 18 Nov 2026). */
 export const dropWords = "Drop";
 export const confirmDropWords = (name: string) => `Drop ${name}?`;
+/** After the question, where the drop sends him (#4516, spec/08): on waivers for at least 24 hours,
+ *  or, signed and dropped with no deadline in between, straight back to the free agents. One who has
+ *  left the Premier League goes to nobody, so gets no line. */
+export const dropGoesWords = {
+  waivers: `He'll be released and open to bids for at least ${hoursWords(WAIVER_MS)}.`,
+  freeAgent: "He goes straight back to the free agents.",
+} as const;
 export const keepWords = "Keep him";
 export const claimWords = "Bid";
 export const pickUpWords = "Sign";

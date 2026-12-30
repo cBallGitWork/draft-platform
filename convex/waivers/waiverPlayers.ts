@@ -6,9 +6,10 @@ import type { DropWent } from "../mail/waiverLetterWords";
 import { tellShortlisters } from "../scouting/shortlist";
 import { LEAGUES_READ_MOST, takeAllOrThrow } from "../shared/cappedRead";
 import { placeOf } from "../squads/squadPlace";
-import { deadlinePassedSince, type LeagueDeadlines } from "../gameweeks/deadline";
+import type { LeagueDeadlines } from "../gameweeks/deadline";
 import { closeOffersHolding } from "../trades/tradeClose";
 import { waiverRowOf } from "./onWaivers";
+import { churnedAt } from "./runsAhead";
 import { WAIVER_MS } from "./waiverLimits";
 
 // Who is on waivers in a league (#1197, spec/08 Waivers and free agency): a row in waiverPlayers
@@ -51,7 +52,7 @@ async function dropFromSquad(
   now: number,
   waiversFrom = now,
 ): Promise<boolean> {
-  const churned = place.pickedUpAt !== undefined && !deadlinePassedSince(deadlines, place.pickedUpAt, now);
+  const churned = churnedAt(deadlines, place.pickedUpAt, now);
   await ctx.db.delete("squadPlayers", place._id);
   if (!churned) await putOnWaivers(ctx, place.leagueId, place.playerCode, waiversFrom + WAIVER_MS);
   return !churned;

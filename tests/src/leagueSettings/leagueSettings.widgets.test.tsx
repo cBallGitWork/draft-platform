@@ -11,8 +11,11 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { COMMISSIONER_PATH, COMMISSIONER_SETTINGS_PATH, DRAFT_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import { weeklySeason } from "../../../src/gameweeks/weeklySeason";
 import { GAMEWEEKS_SHOWN } from "../../../src/leagueSettings/SettingsWidgets";
+import { stateWords } from "../../../src/draft/words";
 import {
+  draftBegunWords,
   draftOrderLinkWords,
+  draftOverWords,
   draftRoomWords,
   draftWidgetTitle,
   editGameweeksWords,
@@ -85,6 +88,17 @@ describe("The draft widget (#2503)", () => {
 
     const facts = within(widget(draftWidgetTitle));
     expect(facts.getAllByRole("definition").map((value) => value.textContent)).toEqual([notSetWords, "15", "120", "8"]);
+  });
+
+  it("S04.18: shows a running draft's start as Started (#4537)", async () => {
+    await openedOn("draft", { draftStart: { started: true, rounds: 15, teams: 8 } });
+    expect(within(widget(draftWidgetTitle)).getAllByRole("definition")[0].textContent).toBe(draftBegunWords);
+  });
+
+  it("S04.18: shows a finished draft's start as Over, the draft room's word (#4537)", async () => {
+    await openedOn("draft", { draftStart: { started: true, over: true, rounds: 15, teams: 8 } });
+    expect(within(widget(draftWidgetTitle)).getAllByRole("definition")[0].textContent).toBe(draftOverWords);
+    expect(draftOverWords).toBe(stateWords.over);
   });
 
   it("S04.18: with no squad size limit, shows no rounds and no picks", async () => {

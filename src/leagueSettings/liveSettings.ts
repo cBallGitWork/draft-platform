@@ -35,12 +35,15 @@ const useTradesInReview: LeagueSettingsSeam["useTradesInReview"] = (leagueId) =>
 
 const useRunners: LeagueSettingsSeam["useRunners"] = (leagueId) => useQuery(api.leagues.leagueRunners.runners, { leagueId });
 
-/** The draft's date while it waits; one under way or over has started. Its rounds and teams either way. */
+/** The draft's date while it waits; one under way or over has started, and it is over only past its
+ *  last 10 seconds ("ending" is still running). Its rounds and teams either way. */
 const useDraftStart: LeagueSettingsSeam["useDraftStart"] = (leagueId) => {
   const draft = useQuery(api.draft.draftStart.ofLeague, { leagueId });
   if (draft === undefined) return undefined;
   const size = { rounds: draft.rounds, teams: draft.order.length };
-  return draft.status === "waiting" ? { startsAt: draft.startsAt, started: false, ...size } : { startsAt: null, started: true, ...size };
+  return draft.status === "waiting"
+    ? { startsAt: draft.startsAt, started: false, over: false, ...size }
+    : { startsAt: null, started: true, over: draft.status === "over", ...size };
 };
 
 /** League settings' seam filled in by Convex. A refusal comes back as the server's own words

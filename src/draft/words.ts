@@ -184,8 +184,9 @@ export const draftPlayerWords = (name: string) => `Draft ${name}`;
 export const pickLeftWords = (slot: string) => `Pick ${slot}, `;
 export const leftSuffixWords = " left";
 /** The Draft button for the 10 seconds after the reader's own pick (spec/04, The draft room;
- *  #1458): "Undo", and under it "0:07 left". */
-export const undoMyPickWords = "Undo";
+ *  #1458), naming the man it takes back: "Undo Guéhi", and under it "0:08 left"; "Undo" when the
+ *  football data has lost him (#4521). */
+export const undoMyPickWords = (name: string | null) => (name === null ? "Undo" : `Undo ${name}`);
 export { DRAFT_PAUSED_SUBJECT as pausedPickWords } from "../../convex/mail/draftLetterWords";
 export const takenWords = (teamName: string) => `On ${teamName}`;
 export const playsHead = "Plays";

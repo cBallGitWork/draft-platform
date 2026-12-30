@@ -80,7 +80,10 @@ organisation, never its colours.
 - **Tie-breaks:** Up and Down move each one; the first can't go up, the last can't go down.
 - **Auto-pick:** a tick for "never", and the missed picks before it.
 - **Trade deadline:** a tick to turn it off, and the last gameweek with trades.
-- **Draft order:** Up and Down per team, Draw at random, and an "I'll pick" tick per team.
+- **Draft order:** Up and Down per team, Draw at random, and an "I'll pick" tick on each team with no
+  manager. When every team has a manager the "I'll pick" column is hidden, and Up and Down move left
+  into its place (`spec/04` S04.49; Craig, 29 Dec 2026). The picture draws a league where no team has
+  a manager yet.
 - **Gameweeks widget:** read-only, the scoring start marked in cyan and an unused gameweek muted;
   Edit › opens the Gameweeks screen.
 - **The draft widget:** its start, rounds, picks and teams, with Draft room › and Draft order ›.

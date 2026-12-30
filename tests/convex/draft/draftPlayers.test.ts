@@ -183,6 +183,16 @@ describe("the draft room's figures", () => {
     expect(figures).toMatchObject({ lastSeason: 2025, statsSeason: 2025 });
   });
 
+  test("S04.46: keep a man's rank where it was when he is injured", async () => {
+    await t.run(async (ctx) => {
+      await insertSeasonPoints(ctx, 2025, ARSENAL_MID.code, { CM: 120 });
+      await insertSeasonPoints(ctx, 2025, CHELSEA_MID.code, { CM: 150 });
+      await ctx.db.insert("availabilitySettings", { code: CHELSEA_MID.code, availability: "out", sidelineKind: "injury" });
+    });
+    const of = byCodeOf(await figuresOf(ANN));
+    expect([CHELSEA_MID, ARSENAL_MID].map(({ code }) => of.get(code)?.rank)).toEqual([1, 2]);
+  });
+
   test("give the club maximum the draft picks by: the league's before the start, the one it started under after", async () => {
     await setSquadRules({ maxPerClub: 1 });
     expect((await clubMaximumOf(ANN))).toBe(1);

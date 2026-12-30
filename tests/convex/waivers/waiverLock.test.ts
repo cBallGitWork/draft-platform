@@ -72,7 +72,7 @@ describe("S08.14: the card's drop, bid or signing is shut in the lock (#4511)", 
   // longer under way on the clock.
   const DEADLINE = Date.UTC(2027, 0, 14, 10, 0);
   const actions: HeldCardAction[] = [
-    { kind: "drop" },
+    { kind: "drop", pickedUpAt: null, gone: false },
     { kind: "pickUp", squad: [], full: false },
     { kind: "claim", claimableFrom: 0, squad: [], full: false, won: null, bids: [] },
   ];

@@ -40,6 +40,19 @@ describe("auto-pick's order, on random players and lists (spec/04, Auto-pick)", 
     );
   });
 
+  test("S04.46: with injured men, tries every player there to take once, and no one else", () => {
+    fc.assert(
+      fc.property(
+        autoPickArb.chain((draft) => fc.record({ draft: fc.constant(draft), injured: fc.subarray(draft.players.map(({ code }) => code)) })),
+        ({ draft: { players, queue, doNotDraft, ranked, points }, injured }) => {
+          const order = autoPickOrder(players, { queue, doNotDraft }, ranked, points, injured);
+          expect([...order].sort((one, other) => one - other)).toEqual(players.map(({ code }) => code).sort((one, other) => one - other));
+        },
+      ),
+      RULE_RUNS,
+    );
+  });
+
   test("puts the do-not-draft list after everyone else, each part in the same order", () => {
     fc.assert(
       fc.property(autoPickArb, ({ players, queue, doNotDraft, ranked, points }) => {
