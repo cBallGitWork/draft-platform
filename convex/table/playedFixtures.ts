@@ -141,10 +141,10 @@ async function scheduleAround(
 }
 
 /** Stores each gameweek the league plays that has begun by `now`, by its `deadlines`
- *  (leagueDeadlines.ts's `leagueDeadlines`), and isn't stored yet: as `scheduleOf` reads it now, edits and all, when the league
- *  plays it head-to-head, and with no fixtures when it began before the league was made or drafted
- *  (S04.53), is
- *  played as total points, or has fewer than two teams to draw. A gameweek already stored is left
+ *  (leagueDeadlines.ts's `leagueDeadlines`), and isn't stored yet: as `scheduleOf` reads it now,
+ *  edits and all, when the league plays it head-to-head, and with no fixtures when it began before
+ *  the league was made or drafted (S04.53), is played as total points, or has fewer than two teams
+ *  to draw. A gameweek already stored is left
  *  as it is, so storing again does no harm. */
 export async function storeBegunFixtures(
   ctx: MutationCtx,

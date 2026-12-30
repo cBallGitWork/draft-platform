@@ -36,7 +36,9 @@ export type RunLeagueJobs = Infer<typeof runLeagueJobs>;
 
 /** Whether the league's draft is still to come or under way. A league with no draft row whose
  *  squads were filled without one, as one moved from Fantrax, skips it (Craig, 10 Dec 2026, on
- *  #2717). */
+ *  #2717). A draft row not yet started counts as to come even with squads filled by hand, where
+ *  scoring's `stillToDraft` (../draft/draftRow.ts) counts the league as playing: its squads score
+ *  until they are emptied for the draft. */
 export async function draftToCome(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
   if (await draftIsOver(ctx, leagueId)) return false;
   return (await draftOf(ctx, leagueId)) !== null || !(await anyoneHeld(ctx, leagueId));
