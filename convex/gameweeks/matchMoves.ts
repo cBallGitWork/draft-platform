@@ -81,7 +81,7 @@ export const move = mutation({
     const before = await scheduledMatches(ctx);
     if (held !== null) await ctx.db.delete("matchMoves", held._id);
     if (gameweek !== null) await ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureCode, gameweek, unmoved, movedAt: now });
-    await ctx.db.insert("matchMoveLog", { fixtureCode, from: match.gameweek, to: gameweek, at: now });
+    const logged = await ctx.db.insert("matchMoveLog", { fixtureCode, from: match.gameweek, to: gameweek, at: now });
     if (to === match.gameweek) return { warnings: [] };
     await ctx.db.patch("fixtures", match._id, { gameweek: to });
     await keepGameweekKickoffs(ctx, [match.gameweek, to]);
@@ -89,7 +89,7 @@ export const move = mutation({
     // A waiting patch follows its gameweek's first kickoff (patchKickoffs.ts, #901).
     await followKickoffs(ctx, now);
     // His move taken back takes back what only it made pass in the gameweek the match leaves (#4441).
-    if (held !== null && match.gameweek !== null) await takeBackPassed(ctx, match.gameweek, held.movedAt, now);
+    if (held !== null && match.gameweek !== null) await takeBackPassed(ctx, match.gameweek, logged, now);
     // Before a deadline the move puts in the past is recorded, when it would no longer read as moved.
     const warnings = to === null ? [] : await deadlineWarnings(ctx, to, before, now);
     // Recorded again, so the deadline alarm is set for the deadline moved, or it is recorded now

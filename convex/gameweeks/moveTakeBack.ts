@@ -1,11 +1,12 @@
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { seasonOfMatches } from "../football/matches/fixtures";
+import { fixtureByCode, seasonOfMatches } from "../football/matches/fixtures";
 import { dropUnwrittenRecap } from "../home/recaps";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { unlockDeadlineLetters } from "../mail/deadlineLetter";
 import { historyOf, inForce } from "../rules/rulesHistory";
 import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
+import { seasonStartAt } from "../shared/time";
 import { isLocked, leagueDeadline, type ScheduledMatch } from "./deadline";
 import { firstKickoffs } from "./gameweekStarts";
 import { scheduledMatches } from "./leagueDeadlines";
@@ -13,31 +14,70 @@ import { scheduledMatches } from "./leagueDeadlines";
 // The admin's move of a match taken back, by undoing it or moving the match on (matchMoves.ts,
 // #4441): a move into a gameweek can pass its deadline at once (#1417), and once recorded a passed
 // deadline wins over the kickoffs (deadline.ts), so the gameweek would stay locked, every save
-// going to the one after it, though the match has gone. What passed only because the match was in
-// it is taken back; what has passed by the gameweek's own matches stays where it fell (S05.25).
+// going to the one after it, though the match has gone. What passed only because a moved match was
+// in it is taken back, whichever of his moves is undone last (#4581); what has passed by the
+// gameweek's own matches, or by a moved match at its own kickoff before it was called off, stays
+// where it fell (S05.25).
 
-/** Takes back, in `gameweek`, the one a moved match has just left, what passed only because the
- *  match was in it: its first kickoff, recorded `since` the move, where none of its matches has now
- *  kicked off; and in each league a deadline recorded since the move that its own matches now put
- *  still to come, with its benches' stars, its stored fixtures, "locked" on its deadline letters and
- *  a recap still being written, so it opens again until its own deadline and is recorded again as that passes. */
-export async function takeBackPassed(ctx: MutationCtx, gameweek: number, since: number, now: number): Promise<void> {
+/** The most moves and clears of one season's log read at once: each is one by the admin's hand. */
+const MOVES_READ_MOST = 2000;
+
+/** What the season's log says of the matches the admin had moved into a gameweek. */
+interface MovesIn {
+  /** The matches he had moved into the gameweek at `at`, by code. */
+  at(at: number): ReadonlySet<number>;
+  /** Each match he has moved into it this season, in it now or not, as it is now scheduled there. */
+  scheduled: ReadonlyMap<number, ScheduledMatch>;
+}
+
+/** The season's moves into `gameweek` up to `now`, the one being made, `made`, set aside, so a
+ *  deadline recorded as it began still reads as passed with the moved match in. */
+async function movesInto(ctx: MutationCtx, gameweek: number, made: Id<"matchMoveLog">, now: number): Promise<MovesIn> {
+  const logged = await takeAllOrThrow(
+    ctx.db.query("matchMoveLog").withIndex("by_at", (q) => q.gte("at", seasonStartAt(now)).lte("at", now)),
+    MOVES_READ_MOST,
+    `More than ${MOVES_READ_MOST} match moves are logged this season, so some would keep a gameweek locked by a move taken back`,
+  );
+  const log = logged.filter(({ _id }) => _id !== made);
+  const scheduled = new Map<number, ScheduledMatch>();
+  for (const { fixtureCode, to } of log) {
+    if (to !== gameweek || scheduled.has(fixtureCode)) continue;
+    // A logged match was held when he moved it, and a match is never deleted (football/matches/fixtures.ts).
+    scheduled.set(fixtureCode, { gameweek, kickoff: (await fixtureByCode(ctx, fixtureCode))?.kickoff ?? null });
+  }
+  const at = (time: number) => {
+    const latest = new Map<number, Doc<"matchMoveLog">>();
+    for (const row of log) if (row.at <= time) latest.set(row.fixtureCode, row);
+    return new Set([...latest.values()].flatMap(({ fixtureCode, from, to }) => (to === gameweek && from !== gameweek ? [fixtureCode] : [])));
+  };
+  return { at, scheduled };
+}
+
+/** Takes back, in `gameweek`, the one a moved match has just left, what passed only because a moved
+ *  match was in it: its first kickoff, recorded while one was, where none of its matches has now
+ *  kicked off; and in each league a deadline recorded while one was, where its own matches now put
+ *  it still to come and the moved matches, as they are now scheduled, would still put it where it
+ *  fell, with its benches' stars, its stored fixtures, "locked" on its deadline letters and a recap
+ *  still being written, so it opens again until its own deadline and is recorded again as that passes.
+ *  `made` is the log row of the move taking it back. */
+export async function takeBackPassed(ctx: MutationCtx, gameweek: number, made: Id<"matchMoveLog">, now: number): Promise<void> {
   const matches = await scheduledMatches(ctx);
+  const moves = await movesInto(ctx, gameweek, made, now);
   const firstKickoff = firstKickoffs(matches).get(gameweek);
-  if (firstKickoff === undefined || firstKickoff > now) await takeBackStart(ctx, matches, gameweek, since);
+  if (firstKickoff === undefined || firstKickoff > now) await takeBackStart(ctx, matches, gameweek, moves);
   for (const league of await everyLeague(ctx, "so some would keep a gameweek locked by a move taken back")) {
-    await takeBackDeadline(ctx, league, matches, gameweek, since, now);
+    await takeBackDeadline(ctx, league, matches, gameweek, moves, now);
   }
 }
 
-async function takeBackStart(ctx: MutationCtx, matches: readonly ScheduledMatch[], gameweek: number, since: number): Promise<void> {
+async function takeBackStart(ctx: MutationCtx, matches: readonly ScheduledMatch[], gameweek: number, moves: MovesIn): Promise<void> {
   const season = seasonOfMatches(matches);
   if (season === null) return;
   const start = await ctx.db
     .query("gameweekStarts")
     .withIndex("by_season_and_gameweek", (q) => q.eq("season", season).eq("gameweek", gameweek))
     .unique();
-  if (start !== null && start.recordedAt >= since) await ctx.db.delete("gameweekStarts", start._id);
+  if (start !== null && moves.at(start.recordedAt).size > 0) await ctx.db.delete("gameweekStarts", start._id);
 }
 
 async function takeBackDeadline(
@@ -45,7 +85,7 @@ async function takeBackDeadline(
   league: Doc<"leagues">,
   matches: readonly ScheduledMatch[],
   gameweek: number,
-  since: number,
+  moves: MovesIn,
   now: number,
 ): Promise<void> {
   const leagueId = league._id;
@@ -53,10 +93,15 @@ async function takeBackDeadline(
     .query("passedDeadlines")
     .withIndex("by_leagueId_and_gameweek", (q) => q.eq("leagueId", leagueId).eq("gameweek", gameweek))
     .unique();
-  if (passed === null || passed.recordedAt < since) return;
+  if (passed === null) return;
+  const movedIn = [...moves.at(passed.recordedAt)].flatMap((code) => moves.scheduled.get(code) ?? []);
+  if (movedIn.length === 0) return;
   const rules = inForce(await historyOf(ctx, leagueId), gameweek)?.rules;
+  if (rules === undefined) return;
   // Its own deadline, as its matches now put it, the recorded one set aside.
-  if (rules === undefined || isLocked(leagueDeadline(gameweek, matches, rules.deadline, null), now)) return;
+  if (isLocked(leagueDeadline(gameweek, matches, rules.deadline, null), now)) return;
+  // A moved match called off or re-timed since no longer puts it where it fell: it fell at that match's own time.
+  if (leagueDeadline(gameweek, [...matches, ...movedIn], rules.deadline, null) !== passed.deadline) return;
   await ctx.db.delete("passedDeadlines", passed._id);
   const stars = await takeAllOrThrow(
     ctx.db.query("deadlineStars").withIndex("by_leagueId_and_gameweek_and_teamId", (q) => q.eq("leagueId", leagueId).eq("gameweek", gameweek)),
