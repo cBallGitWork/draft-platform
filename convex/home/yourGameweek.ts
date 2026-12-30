@@ -48,10 +48,10 @@ export const flaggedStarter = flaggedPlayer.omit("availabilityReason").extend({
 });
 export type FlaggedStarter = Infer<typeof flaggedStarter>;
 
-/** A lineup in a gameweek: `set` false while he has none saved, else its flagged starters in the
- *  pitch's order, and the latest of its starters' clubs' first kickoffs in it, null where none has a
- *  match dated. */
-const gameweekLineup = v.object({ set: v.boolean(), flagged: v.array(flaggedStarter), lastKickoff: v.union(v.number(), v.null()) });
+/** A lineup in a `gameweek`, which the strip names where the first box counts down to another (S12.22,
+ *  #4533): `set` false while he has none saved, else its flagged starters in the pitch's order, and
+ *  the latest of its starters' clubs' first kickoffs in it, null where none has a match dated. */
+const gameweekLineup = v.object({ gameweek: v.number(), set: v.boolean(), flagged: v.array(flaggedStarter), lastKickoff: v.union(v.number(), v.null()) });
 
 const premierLeagueMatch = v.object({
   fixtureCode: v.number(),
@@ -155,7 +155,7 @@ export async function yourGameweekOf(
  *  already read: a starter not among them is read here. */
 export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, gameweek: number, squad: readonly SquadMan[] = []) {
   const lineup = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
-  if (lineup.fromGameweek === null) return { set: false, flagged: [], lastKickoff: null };
+  if (lineup.fromGameweek === null) return { gameweek, set: false, flagged: [], lastKickoff: null };
   const byCode = new Map(squad.map((man) => [man.player.code, man]));
   const starters = lineup.starters.toSorted((one, other) => byPitchOrder(heldCell(one), heldCell(other)));
   // A begun gameweek's lineup is its squad at the deadline, so a starter who has left since still
@@ -173,7 +173,7 @@ export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: I
     .flat()
     .flatMap((man) => starterFlaggedOf(man).map(({ playerCode, name, availability }): FlaggedStarter => ({ playerCode, name, availability, kickoff: kickoffs.get(man.player.clubCode) ?? null })));
   const starterKickoffs = men.flat().flatMap(({ player }) => kickoffs.get(player.clubCode) ?? []);
-  return { set: true, flagged, lastKickoff: starterKickoffs.length === 0 ? null : Math.max(...starterKickoffs) };
+  return { gameweek, set: true, flagged, lastKickoff: starterKickoffs.length === 0 ? null : Math.max(...starterKickoffs) };
 }
 
 /** Each team's men in `gameweek`, starters and bench: its squad at the deadline once the gameweek

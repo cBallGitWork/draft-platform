@@ -29,6 +29,9 @@ export const stripBoxes = (first: string) => [first, YOUR_LINEUP, BIDS_SETTLE_TI
  *  when it starts ("Draft Sat 19:00"). While it runs, how it stands ("Draft Live"). Once the
  *  season is over, "Season over". */
 export const locksLabel = (gameweek: number) => `${gameweekShort(gameweek)} deadline`;
+/** Your line-up's label where its gameweek isn't the one the first box counts down to (S12.22, #4533):
+ *  "GW9 line-up" while gameweek 9's men are still to play beside "GW10 deadline". */
+export const lineupBoxLabel = (gameweek: number) => `${gameweekShort(gameweek)} line-up`;
 export const draftBoxLabel = "Draft";
 export const seasonBoxLabel = "Season";
 export const seasonOverWords = "Over";
