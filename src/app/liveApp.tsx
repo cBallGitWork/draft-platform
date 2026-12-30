@@ -37,7 +37,8 @@ import { answerOf, refusalOf } from "../shared/refusal";
 import { deleteFailedWords, emailChangeFailedWords, nameChangeFailedWords, switchFailedWords } from "../account/words";
 import { ClubColoursProvider } from "../ui/clubColours";
 import { ShellApp } from "./ShellApp";
-import { SessionProvider, TEST_MANAGER_TAB } from "./testSignIn";
+import { SessionProvider } from "./testSignIn";
+import { forgetSession, keepSession, useSessionsStarted } from "./sharedSession";
 import { LINK_CODE_PARAM, signInAddress, signInSearchFor } from "../signIn/paths";
 import { LANDING_PATH } from "../routes/root";
 import { askFailedWords, replyWords, waitingWords, type LinkProblem } from "../signIn/words";
@@ -71,6 +72,7 @@ export function LiveApp({ linkCode, testToken = null }: { linkCode: string | nul
   });
   const [checkingLink, setCheckingLink] = useState(linkCode !== null);
   const linkChecked = useCallback(() => setCheckingLink(false), []);
+  const sessionsStarted = useSessionsStarted(client?.url ?? null, testToken === null);
   if (!client) {
     return (
       <p role="alert" className="p-2 text-event">
@@ -83,7 +85,7 @@ export function LiveApp({ linkCode, testToken = null }: { linkCode: string | nul
   // link into "expired" (liveApp.provider.test.tsx).
   if (checkingLink) return <RedeemLink url={client.url} code={linkCode!} onDone={linkChecked} />;
   return (
-    <SessionProvider client={client} testToken={testToken}>
+    <SessionProvider key={sessionsStarted} client={client} testToken={testToken}>
       <LiveNewVersionWatch />
       <LiveServerTime />
       <NewVersionBar />
@@ -254,29 +256,4 @@ async function redeemLink(url: string, code: string): Promise<LinkProblem | null
     forgetSession(url);
     return "unchecked";
   }
-}
-
-/** Where Convex Auth (0.0.96, react/client.tsx) keeps a session's `part` for the deployment at
- *  `url`. liveApp.provider.test.tsx seeds sessions here for the library's real provider to read, so
- *  a library that moves them fails it. */
-export function convexAuthKey(url: string, part: "JWT" | "RefreshToken"): string {
-  return `__convexAuth${part}_${url.replace(/[^a-zA-Z0-9]/g, "")}`;
-}
-
-/** Where Convex Auth reads the tab's session: the tab's own store in a bot's tab (testSignIn.tsx),
- *  else the browser's. */
-function sessionStore(): Storage {
-  return window.sessionStorage.getItem(TEST_MANAGER_TAB) === null ? window.localStorage : window.sessionStorage;
-}
-
-function keepSession(url: string, tokens: { token: string; refreshToken: string }) {
-  const store = sessionStore();
-  store.setItem(convexAuthKey(url, "JWT"), tokens.token);
-  store.setItem(convexAuthKey(url, "RefreshToken"), tokens.refreshToken);
-}
-
-function forgetSession(url: string) {
-  const store = sessionStore();
-  store.removeItem(convexAuthKey(url, "JWT"));
-  store.removeItem(convexAuthKey(url, "RefreshToken"));
 }

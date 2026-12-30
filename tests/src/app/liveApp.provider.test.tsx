@@ -5,7 +5,8 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { silenceConsoleError } from "../../support/console.setup";
-import { convexAuthKey, LiveApp, takeLinkCode } from "../../../src/app/liveApp";
+import { LiveApp, takeLinkCode } from "../../../src/app/liveApp";
+import { convexAuthKey } from "../../../src/app/sharedSession";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
 import { linkProblemWords, signInWords } from "../../../src/signIn/words";
 
