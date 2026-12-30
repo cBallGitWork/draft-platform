@@ -131,13 +131,15 @@ export const partWords = (part: string) => (Object.hasOwn(RULES_PART_WORDS, part
 
 type RulesChanged = Extract<LeagueEvent, { kind: "rulesChanged" }>;
 
-/** A rule change's subject: "The league's rules change from gameweek 9", or for this draft, where
- *  the change counts for it at once (#4450), and from the gameweek too where signings wait for a
- *  squad change (#4646). */
+/** A rule change's subject, naming what changed before when, so a phone's cut-off keeps the parts
+ *  (#4534): "Rule change: deadline, from gameweek 9", "Rule changes: deadline and trade settings,
+ *  from gameweek 9", or for this draft, where the change counts for it at once (#4450), and from
+ *  the gameweek too where some parts wait or signings wait for a squad change (#4646). */
 export function rulesChangedSubject({ changed, forDraft = [], signingsWait, fromGameweek }: RulesChanged): string {
   const which = forThisDraft(changed, forDraft);
-  if (which === "none") return `The league's rules change from gameweek ${fromGameweek}`;
-  return which === "all" && !signingsWait ? "The league's rules change for this draft" : `The league's rules change for this draft and from gameweek ${fromGameweek}`;
+  const when = which === "none" ? `from gameweek ${fromGameweek}` : which === "all" && !signingsWait ? "for this draft" : `for this draft and from gameweek ${fromGameweek}`;
+  const parts = [...forDraft, ...changed.filter((part) => !forDraft.includes(part))];
+  return `${parts.length === 1 ? "Rule change" : "Rule changes"}: ${andListWords(parts.map(partWords))}, ${when}`;
 }
 
 /** Who changed what, and from when: "Ann changed the league's draft settings, for this draft, and
