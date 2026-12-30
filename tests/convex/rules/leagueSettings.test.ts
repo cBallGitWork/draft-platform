@@ -44,13 +44,12 @@ const FIRST: LeagueSettings = {
 /** The fixtures in one round of the four-team leagues the table tests make. */
 const FIXTURES_A_ROUND = 2;
 const read = async (email = COMMISSIONER) => leagueSettingsOf(await actingAs(t, email), leagueId);
-/** A change made from the latest rules, or from the row `revision` names. */
-const change = async (settings: LeagueSettings, email = COMMISSIONER, revision?: Id<"leagueRules"> | null) =>
-  (await actingAs(t, email)).mutation(api.rules.leagueSettings.changeSettings, {
-    leagueId,
-    settings,
-    revision: revision === undefined ? await rulesRevision(t, leagueId) : revision,
-  });
+/** A change made from the latest rules, or from the row `revision` names: the gameweek it takes
+ *  effect from. */
+const change = async (settings: LeagueSettings, email = COMMISSIONER, revision?: Id<"leagueRules"> | null) => {
+  const saved = await (await actingAs(t, email)).mutation(api.rules.leagueSettings.changeSettings, { leagueId, settings, revision: revision === undefined ? await rulesRevision(t, leagueId) : revision });
+  return saved.fromGameweek;
+};
 
 describe("reading them", () => {
   test("gives the settings the draw plays by, the row they're from and the next gameweek a change would take effect from", async () => {

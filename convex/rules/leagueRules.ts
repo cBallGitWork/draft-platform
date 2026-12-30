@@ -12,10 +12,10 @@ import { checkGamesFor, checkLeagueRules, gamesWords, UnsoundRules, whyMostGames
 import { roundsInARoundRobin } from "../table/roundRobin";
 import { heldRules, leagueRulesShape, type LeagueRules } from "./leagueRulesShape";
 import { sortedJson } from "../shared/sortedJson";
-import { changesFromAt, changesFromTimes, deadlinesOf, leavesNoGameweek, type ChangesFromTimes } from "../gameweeks/nextGameweek";
+import { changesFromAt, changesFromTimes, changesFromTimesWith, deadlinesOf, leavesNoGameweek, type ChangesFromTimes } from "../gameweeks/nextGameweek";
 import { fixedDeadlinesOf } from "../gameweeks/passedDeadlines";
 import { FIRST_GAMEWEEK, seasonGameweeks } from "../gameweeks/usedGameweeks";
-import { formatChangeFrom, refuseClassicChange } from "./formatLock";
+import { formatChangeFrom, refuseClassicChange, savedFromOf, type SavedFrom } from "./formatLock";
 import { momentIn } from "../shared/moments";
 import { zoneOf } from "../signIn/timeZone";
 import { isClassic, squadAsPlayed } from "./gameMode";
@@ -183,19 +183,16 @@ export async function changesFromTimesOf(ctx: QueryCtx, leagueId: Id<"leagues">,
   const matches = await scheduledMatches(ctx);
   const passed = await fixedDeadlinesOf(ctx, leagueId);
   const deadlinesUnder = (deadlineFor: (gameweek: number) => DeadlineRule) => deadlinesOf(gameweeks, matches, deadlineFor, passed);
-  return {
-    inForce: deadlinesUnder((gameweek) => (inForce(history, gameweek)?.rules ?? rules).deadline),
-    own: deadlinesUnder(() => rules.deadline),
-    waiting: history.at(-1)?.fromGameweek ?? FIRST_GAMEWEEK,
-  };
+  const inForceDeadlines = deadlinesUnder((gameweek) => (inForce(history, gameweek)?.rules ?? rules).deadline);
+  return changesFromTimesWith({ inForce: inForceDeadlines, waiting: history.at(-1)?.fromGameweek ?? FIRST_GAMEWEEK, gameweeks, matches, passed }, rules.deadline);
 }
 
 /** Saves `rules` as the league's from the gameweek they can take effect, a new format first from earlier ones
  *  (`formatChangeFrom`); a second change from one gameweek is a newer row, which wins. Files the letter saying
- *  what changed and from when; the same rules again change nothing and file nothing. Returns that gameweek.
+ *  what changed and from when; the same rules again change nothing and file nothing. Returns that gameweek, and the format's own (`savedFromOf`).
  *  Refused, with the reason, if someone saved the rules since `loaded` was the latest, if unsound, or if it
  *  changes the format once the season has begun. A league with no commissioner saves a veto as a vote (`savedWithoutCommissioner`). */
-async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: string, asked: LeagueRules, loaded: Revision): Promise<number> {
+async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: string, asked: LeagueRules, loaded: Revision): Promise<SavedFrom> {
   const history = await historyOf(ctx, leagueId);
   const latestRow = history.at(-1);
   await refuseStale(ctx, leagueId, email, latestRow, loaded);
@@ -209,7 +206,7 @@ async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: str
   if (latestRow !== undefined) refuseClassicChange(latestRow.rules, rules);
   const formatFrom = latestRow === undefined ? [] : await formatChangeFrom(ctx, league, { history, times, now, fromGameweek }, latestRow.rules, rules);
   const changed = changedParts(latestRow?.rules, rules);
-  if (latestRow !== undefined && changed.length === 0) return latestRow.fromGameweek;
+  if (latestRow !== undefined && changed.length === 0) return { fromGameweek: latestRow.fromGameweek };
   if (history.length + formatFrom.length >= RULES_CHANGES_MOST) refuse(rulesRefusals.tooManyChanges);
   const pickSeconds = draftRulesOf(rules).pickSeconds;
   if (latestRow !== undefined && draftRulesOf(latestRow.rules).pickSeconds !== pickSeconds) await pickTimeChanging(ctx, leagueId, pickSeconds);
@@ -221,8 +218,9 @@ async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: str
   if (changed.includes("deadline")) await deadlineAlarmBy(ctx, leagueId);
   const told = latestRow === undefined ? {} : settingsChanged(latestRow.rules, rules);
   const forDraft = forDraftOf(changed, draftPartsAt(await draftStageOf(ctx, leagueId)), fromGameweek, history[0]?.fromGameweek ?? fromGameweek);
-  await recordEvent(ctx, leagueId, email, { kind: "rulesChanged", fromGameweek, changed, ...forDraft, ...told });
-  return fromGameweek;
+  const saved = savedFromOf(fromGameweek, formatFrom);
+  await recordEvent(ctx, leagueId, email, { kind: "rulesChanged", ...saved, changed, ...forDraft, ...told });
+  return saved;
 }
 
 /** The commissioner's change, whole, made from the rules `revision` names: it takes effect from
@@ -235,7 +233,7 @@ export const change = internalMutation({
   returns: v.number(),
   handler: async (ctx, { leagueId, rules, revision }) => {
     const { email } = await runnerOf(ctx, leagueId);
-    return await changeRules(ctx, leagueId, email, rules, revision);
+    return (await changeRules(ctx, leagueId, email, rules, revision)).fromGameweek;
   },
 });
 
@@ -258,14 +256,14 @@ export const editorViewOf = <Part extends Validator<unknown, "required", string>
 
 /** A screen's change to part of the rules: the league's latest, with every tie-break, with `changed` applied, saved as
  *  `change` saves them, made from the rules `revision` names, so a change to the rest made
- *  meanwhile is neither undone nor saved over. Returns the gameweek it takes effect from. Refused,
+ *  meanwhile is neither undone nor saved over. Returns the gameweek it takes effect from, and the format's. Refused,
  *  with the reason, if they changed since, or if unsound. */
 export async function changeLatest(
   ctx: MutationCtx,
   leagueId: Id<"leagues">,
   revision: Revision,
   changed: (latest: LeagueRules) => LeagueRules,
-): Promise<number> {
+): Promise<SavedFrom> {
   const { email } = await runnerOf(ctx, leagueId);
   const latest = await latestRules(ctx, leagueId);
   // Every tie-break (`tieBreaksOf`), so a league saved with fewer isn't refused a save of another

@@ -1,5 +1,5 @@
 import { v, type Infer } from "convex/values";
-import { isLocked, leagueDeadline, type DeadlineOf, type DeadlineRule, type LeagueDeadlines, type ScheduledMatch } from "./deadline";
+import { firstKickoffOf, isLocked, leagueDeadline, type DeadlineOf, type DeadlineRule, type LeagueDeadlines, type ScheduledMatch } from "./deadline";
 import type { roundRecord } from "../schema";
 
 // Which gameweek a rule change made now takes effect from (spec/03, spec/14: "it applies from the
@@ -45,7 +45,7 @@ export function deadlinesOf(
 }
 
 /** `nextGameweek` at `now`, from `deadlinesOf`'s gameweeks. */
-export function nextGameweekAt(inOrder: readonly GameweekDeadline[], now: number): number {
+function nextGameweekAt(inOrder: readonly GameweekDeadline[], now: number): number {
   return nextByDeadlines(inOrder, ({ deadline }) => deadline, now)?.gameweek ?? (inOrder.at(-1)?.gameweek ?? 0) + 1;
 }
 
@@ -53,9 +53,40 @@ export function nextGameweekAt(inOrder: readonly GameweekDeadline[], now: number
  *  `changesFromTimesOf`):the season's gameweeks with their deadlines under the rules in force in
  *  each, and under the changed rules' own deadline; and the gameweek a change already waiting takes
  *  effect from. A screen editing the rules judges them at its own minute (`changesFromAt`), so its
- *  query takes none and isn't asked again every minute (#2008). */
-export const changesFromTimes = v.object({ inForce: v.array(gameweekDeadline), own: v.array(gameweekDeadline), waiting: v.number() });
+ *  query takes none and isn't asked again every minute (#2008). With them each gameweek's first
+ *  kickoff and the league's passed deadlines, so League settings judges a deadline being typed
+ *  (`changesFromUnder`; #4637). */
+export const changesFromTimes = v.object({
+  inForce: v.array(gameweekDeadline),
+  own: v.array(gameweekDeadline),
+  waiting: v.number(),
+  firstKickoffs: v.array(v.object({ gameweek: v.number(), kickoff: v.union(v.number(), v.null()) })),
+  passed: v.array(v.object({ gameweek: v.number(), deadline: v.number() })),
+});
 export type ChangesFromTimes = Infer<typeof changesFromTimes>;
+
+/** `times` with the changed rules' own deadlines under `rule`: those of a deadline being typed, or
+ *  saved (#4637). */
+export function changesFromUnder(times: ChangesFromTimes, rule: DeadlineRule): ChangesFromTimes {
+  const gameweeks = times.firstKickoffs.map(({ gameweek }) => ({ number: gameweek }));
+  const passed = new Map(times.passed.map(({ gameweek, deadline }) => [gameweek, deadline]));
+  return { ...times, own: deadlinesOf(gameweeks, times.firstKickoffs, () => rule, passed) };
+}
+
+/** The changed rules' times under `rule` (`changesFromUnder`), from the deadlines under the rules
+ *  in force, the gameweek a change waiting takes effect from, and the season's `gameweeks` and
+ *  `matches` and the league's `passed` deadlines. */
+export function changesFromTimesWith(
+  { gameweeks, matches, passed, ...judged }: Pick<ChangesFromTimes, "inForce" | "waiting"> & { gameweeks: readonly Gameweek[]; matches: readonly ScheduledMatch[]; passed: ReadonlyMap<number, number> },
+  rule: DeadlineRule,
+): ChangesFromTimes {
+  const firstKickoffs = gameweeks.map(({ number }) => ({ gameweek: number, kickoff: firstKickoffOf(number, matches) }));
+  return changesFromUnder({ ...judged, own: [], firstKickoffs, passed: [...passed].map(([gameweek, deadline]) => ({ gameweek, deadline })) }, rule);
+}
+
+/** The gameweek a format change made at `now` counts from at the earliest: the next not begun
+ *  under the rules in force (rules/formatLock.ts's `formatChangeFrom`; #4637). */
+export const formatChangesFromAt = ({ inForce }: ChangesFromTimes, now: number) => nextGameweekAt(inForce, now);
 
 /** The gameweek a rule change made at `now` takes effect from: the next not begun under the rules it
  *  replaces nor under its own deadline, and never earlier than a change already waiting. */

@@ -4,6 +4,7 @@ import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { refuse } from "../shared/leagueAccess";
 import { changeLatest, editorView, editorViewOf, revisionShape } from "./leagueRules";
 import { isClassic } from "./gameMode";
+import { savedFrom } from "./formatLock";
 import type { LeagueRules } from "./leagueRulesShape";
 import { draftPartsAt, leagueSettingsOf, leagueSettingsShape, type LeagueSettings } from "./leagueSettingsPart";
 import { draftStageOf } from "../draft/draftRow";
@@ -52,7 +53,7 @@ export const settings = query({
  *  first scored gameweek has begun (formatLock.ts). */
 export const changeSettings = mutation({
   args: { leagueId: v.id("leagues"), settings: leagueSettingsShape, revision: revisionShape },
-  returns: v.number(),
+  returns: savedFrom,
   handler: (ctx, { leagueId, settings, revision }) => changeLatest(ctx, leagueId, revision, (latest) => withLeagueSettings(latest, settings)),
 });
 

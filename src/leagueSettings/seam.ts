@@ -7,6 +7,8 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueGameweek } from "../../convex/gameweeks/leagueGameweeks";
 import type { ScoringStartView } from "../../convex/gameweeks/scoringStart";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
+import type { SavedFrom } from "../../convex/rules/formatLock";
+import type { DeadlineRule } from "../../convex/gameweeks/deadline";
 import type { Revision, RulesView } from "../rules/rulesEdits";
 import type { Change } from "../shared/refusal";
 import type { ClaimsSeam } from "../myTeam/claims/seam";
@@ -15,15 +17,25 @@ import type { TradeInReview } from "../../convex/trades/reviewScreen";
 /** The settings, how many gameweeks the season has, the latest a trade deadline can be, the
  *  league's formation presets by name, which the screen shows but doesn't edit, and the parts of
  *  the rules a change counts for the league's draft at once (`draftPartsAt`; #4450), and the
- *  gameweek its first rules are from (`signingsWaitFor`; #4646). */
-export type SettingsView = RulesView<LeagueSettings> & { seasonGameweeks: number; presetNames: string[]; draftParts: string[]; firstRulesFrom: number };
+ *  gameweek its first rules are from (`signingsWaitFor`; #4646). Live, the gameweek a change takes
+ *  effect from under a deadline being typed, and the earliest a format change counts from (#4637);
+ *  without them, as in the preview, `changesFrom` stands for both. */
+export type SettingsView = RulesView<LeagueSettings> & {
+  seasonGameweeks: number;
+  presetNames: string[];
+  draftParts: string[];
+  firstRulesFrom: number;
+  changesFromUnder?: (deadline: DeadlineRule) => number;
+  formatFrom?: number;
+};
 
 export type LeagueSettingsSeam = {
   /** Live (a hook): undefined while it loads. */
   useSettings(leagueId: Id<"leagues">): SettingsView | undefined;
   /** Saves the settings, edited from the rules `revision` names: resolves with the gameweek they
-   *  take effect from, or the words saying why not. It never rejects. */
-  save(leagueId: Id<"leagues">, settings: LeagueSettings, revision: Revision): Promise<number | string>;
+   *  take effect from, and a format change's own where earlier, or the words saying why not. It
+   *  never rejects. */
+  save(leagueId: Id<"leagues">, settings: LeagueSettings, revision: Revision): Promise<SavedFrom | string>;
   /** Live (a hook): the draft order and whether the draft has started; undefined while it loads. */
   useTeamOrder(leagueId: Id<"leagues">): TeamOrder | undefined;
   /** Saves the commissioner's draft order: resolves with null once saved, or the words saying why

@@ -134,22 +134,40 @@ type RulesChanged = Extract<LeagueEvent, { kind: "rulesChanged" }>;
 /** A rule change's subject, naming what changed before when, so a phone's cut-off keeps the parts
  *  (#4534): "Rule change: deadline, from gameweek 9", "Rule changes: deadline and trade settings,
  *  from gameweek 9", or for this draft, where the change counts for it at once (#4450), and from
- *  the gameweek too where some parts wait or signings wait for a squad change (#4646). */
-export function rulesChangedSubject({ changed, forDraft = [], signingsWait, fromGameweek }: RulesChanged): string {
+ *  the gameweek too where some parts wait or signings wait for a squad change (#4646). A format
+ *  that counts from an earlier gameweek than the rest names both: "Rule changes: format and
+ *  deadline, from gameweeks 22 and 23" (#4637). */
+export function rulesChangedSubject(event: RulesChanged): string {
+  const { changed, forDraft = [], signingsWait } = event;
   const which = forThisDraft(changed, forDraft);
-  const when = which === "none" ? `from gameweek ${fromGameweek}` : which === "all" && !signingsWait ? "for this draft" : `for this draft and from gameweek ${fromGameweek}`;
+  const gameweeks = [...new Set([...waitingParts(event).map(({ gameweek }) => gameweek), ...(signingsWait ? [event.fromGameweek] : [])])];
+  const from = gameweeks.length === 1 ? `from gameweek ${gameweeks[0]}` : `from gameweeks ${andListWords(gameweeks.map(String))}`;
+  const when = which === "none" ? from : which === "all" && !signingsWait ? "for this draft" : `for this draft and ${from}`;
   const parts = [...forDraft, ...changed.filter((part) => !forDraft.includes(part))];
   return `${parts.length === 1 ? "Rule change" : "Rule changes"}: ${andListWords(parts.map(partWords))}, ${when}`;
 }
 
-/** Who changed what, and from when: "Ann changed the league's draft settings, for this draft, and
- *  its format, from gameweek 9.", the parts that count for this draft first (#4450). Then, where
- *  signings wait for a squad change, when they take it: "The new squad limits count for signings
- *  from gameweek 9." (#4646). */
-function changedWords({ changed, forDraft = [], signingsWait, fromGameweek }: RulesChanged, who: string): string {
+/** The parts of a change that wait for a gameweek, by the gameweek, earliest first: a format with
+ *  one of its own (`formatFrom`; #4637), then the rest. */
+function waitingParts({ changed, forDraft = [], fromGameweek, formatFrom }: RulesChanged): { parts: string[]; gameweek: number }[] {
   const later = changed.filter((part) => !forDraft.includes(part));
+  const early: string[] = formatFrom === undefined ? [] : later.filter((part) => part === "format");
+  const groups = [
+    { parts: early, gameweek: formatFrom ?? fromGameweek },
+    { parts: later.filter((part) => !early.includes(part)), gameweek: fromGameweek },
+  ];
+  return groups.filter(({ parts }) => parts.length > 0);
+}
+
+/** Who changed what, and from when: "Ann changed the league's draft settings, for this draft, and
+ *  its format, from gameweek 9.", the parts that count for this draft first (#4450), and a format
+ *  that counts from an earlier gameweek before the rest: "Ann changed the league's format, from
+ *  gameweek 22, and its deadline, from gameweek 23." (#4637). Then, where signings wait for a squad
+ *  change, when they take it: "The new squad limits count for signings from gameweek 9." (#4646). */
+function changedWords(event: RulesChanged, who: string): string {
+  const { forDraft = [], signingsWait, fromGameweek } = event;
   const now = forDraft.length === 0 ? [] : [`${andListWords(forDraft.map(partWords))}, for this draft`];
-  const then = later.length === 0 ? [] : [`${andListWords(later.map(partWords))}, from gameweek ${fromGameweek}`];
+  const then = waitingParts(event).map(({ parts, gameweek }) => `${andListWords(parts.map(partWords))}, from gameweek ${gameweek}`);
   const signings = signingsWait ? ` The new ${partWords("squad")} count for signings from gameweek ${fromGameweek}.` : "";
   return `${who} changed the league's ${[...now, ...then].join(", and its ")}.${signings}`;
 }

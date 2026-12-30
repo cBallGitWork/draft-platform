@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
 import { api } from "../../convex/_generated/api";
-import { changesFromAt } from "../../convex/gameweeks/nextGameweek";
+import { changesFromAt, changesFromUnder, formatChangesFromAt } from "../../convex/gameweeks/nextGameweek";
+import type { DeadlineRule } from "../../convex/gameweeks/deadline";
 import { answerOf, refusalOf } from "../shared/refusal";
 import { useMinute } from "../shared/useMinute";
 import type { LeagueSettingsSeam } from "./seam";
@@ -18,11 +19,21 @@ import { handOnFailedWords } from "./handOn/words";
 import { stepDownFailedWords } from "./stepDown/words";
 
 /** The settings, read with no minute, so they are asked again only when they change; the gameweek a
- *  change takes effect from is judged here at the minute, so it moves on at a deadline (#2008). */
+ *  change takes effect from is judged here at the minute, so it moves on at a deadline (#2008),
+ *  under the saved deadline or one being typed, and a format change's earliest likewise (#4637). */
 const useSettings: LeagueSettingsSeam["useSettings"] = (leagueId) => {
   const held = useQuery(api.rules.leagueSettings.settings, { leagueId });
   const minute = useMinute();
-  return useMemo(() => (held === undefined ? undefined : { ...held, changesFrom: changesFromAt(held.changesFrom, minute) }), [held, minute]);
+  return useMemo(() => {
+    if (held === undefined) return undefined;
+    const times = held.changesFrom;
+    return {
+      ...held,
+      changesFrom: changesFromAt(times, minute),
+      changesFromUnder: (deadline: DeadlineRule) => changesFromAt(changesFromUnder(times, deadline), minute),
+      formatFrom: formatChangesFromAt(times, minute),
+    };
+  }, [held, minute]);
 };
 
 const useTeamOrder: LeagueSettingsSeam["useTeamOrder"] = (leagueId) => useQuery(api.draft.draftOrder.teamOrder, { leagueId });

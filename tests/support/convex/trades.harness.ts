@@ -84,11 +84,13 @@ export async function tradeLeague({ classic = false } = {}) {
       (await actingAs(t, email)).query(api.trades.tradeSquads.ofTicks, { leagueId, toTeamId, gives, gets }),
     /** The league's trade rules, in force at once. */
     tradesAre: (trades: TradeRules) => changeEveryRules(t, leagueId, (rules) => ({ ...rules, trades })),
-    /** The commissioner changes the trade rules in League settings now: from the next gameweek. */
+    /** The commissioner changes the trade rules in League settings now: from the next gameweek,
+     *  which it gives. */
     tradesChange: async (trades: TradeRules) => {
       const commissioner = await actingAs(t, COMMISSIONER);
       const settings = (await commissioner.query(api.rules.leagueSettings.settings, { leagueId }))!.part;
-      return commissioner.mutation(api.rules.leagueSettings.changeSettings, { leagueId, settings: { ...settings, trades }, revision: await rulesRevision(t, leagueId) });
+      const saved = await commissioner.mutation(api.rules.leagueSettings.changeSettings, { leagueId, settings: { ...settings, trades }, revision: await rulesRevision(t, leagueId) });
+      return saved.fromGameweek;
     },
     /** The review's 24 hours pass and its timer fires, as the scheduler fires it. */
     reviewEnds: async (offerId: Id<"tradeOffers">) => {

@@ -2,6 +2,7 @@ import { v, type Infer } from "convex/values";
 import { draftRulesOf, drawRulesOf, lineLimitsOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
 import { isClassic } from "./gameMode";
 import { squadMaximumOf } from "./squadMaximums";
+import type { SavedFrom } from "./formatLock";
 import { sortedJson } from "../shared/sortedJson";
 import { draftRulesShape, leagueRulesShape, tradeRulesShape, waiverRulesShape, type LeagueRules } from "./leagueRulesShape";
 
@@ -139,11 +140,28 @@ export function draftShareOf(
   draftParts: readonly string[],
   { fromGameweek, firstFrom }: { fromGameweek: number; firstFrom: number },
 ): DraftShare {
-  const settings = changedSettings(before, after);
-  if (startChanged) settings.push("draft");
-  const changed = [...new Set(settings.map((setting) => PART_OF_SETTING[setting]))];
+  const changed = changedPartsOf(before, after, startChanged);
   const { forDraft: parts = [], signingsWait } = forDraftOf(changed, draftParts, fromGameweek, firstFrom);
   return { which: forThisDraft(changed, draftParts), parts, ...(signingsWait && { signingsWait }) };
+}
+
+/** The parts of the rules League settings' edits change, its start date as the draft's. */
+function changedPartsOf(before: LeagueSettings, after: LeagueSettings, startChanged: boolean): (keyof LeagueRules)[] {
+  const settings = changedSettings(before, after);
+  if (startChanged) settings.push("draft");
+  return [...new Set(settings.map((setting) => PART_OF_SETTING[setting]))];
+}
+
+/** The parts of League settings' edits that wait for a gameweek: those not for this draft. */
+export const waitingPartsOf = (before: LeagueSettings, after: LeagueSettings, draftParts: readonly string[]): string[] =>
+  changedPartsOf(before, after, false).filter((part) => !draftParts.includes(part));
+
+/** The gameweeks a change's `waiting` parts apply from (#4637): `fromGameweek`, and a format change
+ *  from `formatFrom` where that is earlier, or only from it when the format is all that waits and
+ *  signings don't. */
+export function gameweekShareOf(waiting: readonly string[], signingsWait: boolean, { fromGameweek, formatFrom }: SavedFrom): SavedFrom {
+  if (formatFrom === undefined || formatFrom >= fromGameweek || !waiting.includes("format")) return { fromGameweek };
+  return waiting.length === 1 && !signingsWait ? { fromGameweek: formatFrom } : { fromGameweek, formatFrom };
 }
 
 export function forThisDraft(changed: readonly string[], draftParts: readonly string[]): ForThisDraft {

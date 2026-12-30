@@ -147,10 +147,13 @@ export const leagueEvent = v.union(
    *  `forDraft` names those of `changed` that count for the league's draft at once, not from
    *  `fromGameweek` (leagueSettingsPart.ts's `draftPartsAt`; #4450): absent when none do.
    *  `signingsWait` says its squad rules, though this draft's at once, reach signings only from
-   *  `fromGameweek` (`signingsWaitFor`; #4646): absent when they reach them at once. */
+   *  `fromGameweek` (`signingsWaitFor`; #4646): absent when they reach them at once.
+   *  `formatFrom` is the earlier gameweek a format change counts from (formatLock.ts's
+   *  `formatChangeFrom`; #4637): absent when it counts from `fromGameweek`, and before #4637. */
   v.object({
     kind: v.literal("rulesChanged"),
     fromGameweek: v.number(),
+    formatFrom: v.optional(v.number()),
     changed: v.array(v.string()),
     forDraft: v.optional(v.array(v.string())),
     signingsWait: v.optional(v.literal(true)),
