@@ -9,6 +9,7 @@ import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/feed/sportmonk
 import type { RawFixture } from "../../../../convex/football/feed/sportmonksRaw";
 import { SM_STATE } from "../../../../convex/football/feed/sportmonksIds";
 import { gameweekEnd } from "../../../../convex/gameweeks/gameweekEnd";
+import { heldFixtures } from "../../../../convex/gameweekScorer/heldMatches";
 import { matchWords, unabandonedSubject } from "../../../../convex/mail/letterWords";
 import { HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { GAMEWEEK, LEAGUE_KICKOFF, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
@@ -33,7 +34,7 @@ const abandoned = (raw: RawFixture) => void (raw.state_id = SM_STATE.abandoned);
 const scoreOf = (t: TestConvex) => t.run((ctx) => ctx.db.query("matchScores").unique());
 const marksOf = (t: TestConvex) => t.run((ctx) => ctx.db.query("abandonedMatches").collect());
 const recordsOf = (t: TestConvex) => t.run((ctx) => ctx.db.query("playerMatchStats").collect());
-const underWay = async (t: TestConvex) => (await t.run((ctx) => gameweekEnd(ctx, GAMEWEEK))).underWay;
+const underWay = async (t: TestConvex) => (await t.run((ctx) => gameweekEnd(ctx, (gameweek) => heldFixtures(ctx, gameweek), GAMEWEEK))).underWay;
 
 /** The match read right: live at 20 and 40 minutes, at full time at 110. */
 const RIGHT_READS: [number, Read][] = [
