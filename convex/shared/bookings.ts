@@ -2,7 +2,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { bookingLimitsOf } from "../admin/bookingLimits";
 import type { BookingLimit } from "../admin/bookingLimitDefaults";
-import { byKickoffOrder, heldFixturesSeason, playsIn, seasonFixtures } from "../football/matches/fixtures";
+import { byKickoffOrder, clubsPlayingIn, heldFixturesSeason, playsIn, seasonFixtures } from "../football/matches/fixtures";
 import { SECOND_YELLOWS } from "../scoring/statKeys";
 import { EVENT_STATS } from "../stats/matchRecords";
 import { countedNowhere, statusOf } from "../stats/matchRecordReads";
@@ -59,6 +59,12 @@ export type OneBookingAwayOf = (player: Pick<Doc<"players">, "code" | "clubCode"
  *  read once for all of them: the clubs playing in the gameweek still to play and each man's line. */
 export async function chipReadsNow(ctx: QueryCtx): Promise<ChipReads> {
   return { clubsPlaying: await clubsPlayingNext(ctx), oneBookingAwayOf: await oneBookingAwayIn(ctx) };
+}
+
+/** `chipReadsNow` with no game about `gameweek`, the one being picked, as Tactics and the Squad tab
+ *  have it (S05.97); nobody has no game with none left to pick (null). */
+export async function chipReadsPicking(ctx: QueryCtx, gameweek: number | null): Promise<ChipReads> {
+  return { clubsPlaying: gameweek === null ? null : await clubsPlayingIn(ctx, gameweek), oneBookingAwayOf: await oneBookingAwayIn(ctx) };
 }
 
 /** A club's league matches this season the feed still sends, in kickoff order, any with no date yet last. */

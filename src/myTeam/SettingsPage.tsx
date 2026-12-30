@@ -7,7 +7,7 @@ import { TEAM_COLOURS, TEAM_COLOUR_VALUES, teamPaintOf, type TeamColour } from "
 import { firstCharacters, nameKey, unmarked } from "../../convex/shared/typedText";
 import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
 import { useChange } from "../shared/useChange";
-import { NoTeam } from "../ui/NoTeam";
+import { NoTeamYet } from "./NoTeamYet";
 import { Loading, PAGE_STACK, PageSection, Panel, Problem, TEXT_INKS } from "../ui/Panel";
 import { TickMark } from "../ui/TickBox";
 import type { LeagueTable } from "../table/seam";
@@ -44,7 +44,7 @@ const DESK_ACTION = "lg:min-h-8";
 /** My team's Settings tab (spec/12 S12.32, S12.33; docs/design/approved/team/, README "Settings"):
  *  the team's name and its three colours, saved together by one Save, beside a Preview of them. */
 export function TeamSettingsPage({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
-  if (league.teamName === null) return <NoTeam title={TEAM_SETTINGS_TITLE} />;
+  if (league.teamName === null) return <NoTeamYet title={TEAM_SETTINGS_TITLE} league={league} seam={seam} />;
   return (
     <TeamPage league={league} teamName={league.teamName} seam={seam}>
       <MySettings league={league} seam={seam} />

@@ -150,18 +150,21 @@ name (the score).
 - **The current one of a list**: a 3px bar down its left edge in the active tab's cyan, and
   `aria-current` for screen readers (the top bar's league list).
 - **The bench**: its own "Bench" plate in the table, below the eleven.
-- **Position chips**: a square solid chip with the position's code, in its area's colour, from
-  the approved Tactics picture (`approved/team/`): goalkeeper `--color-area-goalkeeper` ink
+- **Position chips**: a square solid chip with the position's code, in its area's colour, in
+  four families: the keeper sand, defence blue, midfield green (the holding men's darker), attack
+  red (the attacking midfield's paler). Craig, 30 Dec 2026, on the colours before, "so randomn",
+  and yes to the four families. Approved pictures drawn before then keep the old colours; their
+  layout still binds. Goalkeeper `--color-area-goalkeeper` ink
   `--color-ground`, defence `--color-area-defence` ink `--color-fact`, defensive midfield
   `--color-area-defensive-midfield` ink `--color-fact`, midfield `--color-area-midfield` ink
-  `--color-ground`, attacking midfield `--color-area-attacking-midfield` ink `--color-fact`, attack
-  `--color-area-attack` ink `--color-ground` (12.2, 5.0, 6.0, 8.6, 5.6 and 7.9:1). A sweeper's SW
+  `--color-ground`, attacking midfield `--color-area-attacking-midfield` ink `--color-ground`, attack
+  `--color-area-attack` ink `--color-fact` (12.2, 5.0, 6.5, 5.7, 8.3 and 4.8:1). A sweeper's SW
   and a wing-back's WB take the defence's, a support striker's SS the attacking midfield's. Built
   once, `src/ui/PositionChip.tsx`. A squad's table and his panel draw a chip for each position he
   holds, side by side (the approved Squad picture).
 - **Position codes in words**: a line of words writes each code in its own area's colour
-  (spec/12 S12.29, S12.30): goalkeeper, midfield and attack as the colour itself (11.2, 7.9 and
-  7.3:1 on the panel), defence, defensive midfield and attacking midfield, which fall short of
+  (spec/12 S12.29, S12.30): goalkeeper, midfield and attacking midfield as the colour itself (11.2, 5.2
+  and 7.6:1 on the panel), defence, defensive midfield and attack, which fall short of
   4.5:1 as words, on their chip's fill under its ink. Built once, `src/ui/PositionCodes.tsx`.
 - **Form**: a team's last five results, W, D or L, each a square chip under the ground's ink, its
   fill by the result (spec/12 S12.28): won `--color-form-won` green (7.4:1), drawn

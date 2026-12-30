@@ -20,6 +20,8 @@ const convex = vi.hoisted(() => ({
   unread: 0 as number | undefined,
   /** The letters' pages, by the letter each is read under, the newest page under "newest". */
   pages: {} as Record<string, unknown[] | Error>,
+  /** Home's read of the league's mail, of which Mail reads only the letters waiting on them. */
+  latest: undefined as { needsYou: unknown[] } | undefined,
   /** Each query asked for, by name, and "skip" when it was skipped. */
   queried: [] as string[],
   open: vi.fn(),
@@ -37,6 +39,7 @@ vi.mock("convex/react", async () => {
       queries: {
         "mail/mail:letters": noted("mail/mail:letters", ({ before }) => convex.pages[before ?? "newest"]),
         "mail/mail:unreadCount": noted("mail/mail:unreadCount", () => convex.unread),
+        "mail/mail:latest": noted("mail/mail:latest", () => convex.latest),
       },
       mutations: { "mail/mail:open": convex.open, "mail/mail:writeToLeague": convex.write, "leagues/commissionerAsks:ask": vi.fn(), "leagues/commissionerAsks:vote": convex.vote },
     }),
@@ -48,6 +51,7 @@ beforeEach(() => {
   convex.signedIn = true;
   convex.unread = 0;
   convex.pages = {};
+  convex.latest = undefined;
   convex.queried = [];
 });
 
@@ -80,14 +84,21 @@ test("the shell asks only for the unread count, never the letters", () => {
 
 test("Mail's hook asks for the letters, and gives them back, with no Older under a page that isn't full", () => {
   convex.pages.newest = lettersNamed("letter-1");
-  expect(lettersOnMail()).toEqual({ letters: convex.pages.newest, older: null });
+  expect(lettersOnMail()).toEqual({ letters: convex.pages.newest, older: null, waiting: [] });
   expect(convex.queried).toContain(LETTERS_QUERY);
+});
+
+test("S16.25: Mail's hook gives back every letter the server says still waits on them, however old, as Home reads them", () => {
+  convex.pages.newest = lettersNamed("letter-1");
+  convex.latest = { needsYou: lettersNamed("letter-1", "old-offer") };
+  expect(lettersOnMail()!.waiting).toEqual(lettersNamed("letter-1", "old-offer"));
+  expect(convex.queried).toContain(getFunctionName(api.mail.mail.latest));
 });
 
 test("signed out, Mail isn't asked for", () => {
   convex.signedIn = false;
   expect(lettersOnMail()).toBeUndefined();
-  expect(convex.queried).toEqual(["skip"]);
+  expect(convex.queried).toEqual(["skip", "skip"]);
 });
 
 test("S16.1: Older reads the page under the last letter shown and lists it under them", () => {

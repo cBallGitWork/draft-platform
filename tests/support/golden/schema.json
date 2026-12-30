@@ -2020,6 +2020,10 @@
                 {
                   "type": "literal",
                   "value": "lineMoved"
+                },
+                {
+                  "type": "literal",
+                  "value": "lineHeld"
                 }
               ]
             },
@@ -30018,6 +30022,149 @@
             },
             "optional": true
           },
+          "asLeft": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "starters": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "object",
+                      "value": {
+                        "area": {
+                          "fieldType": {
+                            "type": "union",
+                            "value": [
+                              {
+                                "type": "literal",
+                                "value": "goalkeeper"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "defence"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "defensiveMidfield"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "midfield"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "attackingMidfield"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "attack"
+                              }
+                            ]
+                          },
+                          "optional": false
+                        },
+                        "lane": {
+                          "fieldType": {
+                            "type": "union",
+                            "value": [
+                              {
+                                "type": "literal",
+                                "value": "left"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "leftCentre"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "centre"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "rightCentre"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "right"
+                              }
+                            ]
+                          },
+                          "optional": false
+                        },
+                        "playerCode": {
+                          "fieldType": {
+                            "type": "number"
+                          },
+                          "optional": false
+                        },
+                        "role": {
+                          "fieldType": {
+                            "type": "string"
+                          },
+                          "optional": true
+                        },
+                        "line": {
+                          "fieldType": {
+                            "type": "union",
+                            "value": [
+                              {
+                                "type": "literal",
+                                "value": "GK"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "DEF"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "CM"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "AM"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "FWD"
+                              }
+                            ]
+                          },
+                          "optional": true
+                        }
+                      }
+                    }
+                  },
+                  "optional": false
+                },
+                "bench": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "optional": false
+                },
+                "classic": {
+                  "fieldType": {
+                    "type": "string"
+                  },
+                  "optional": true
+                },
+                "savedGaps": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "optional": true
+                }
+              }
+            },
+            "optional": true
+          },
           "edit": {
             "fieldType": {
               "type": "string"
@@ -30507,6 +30654,20 @@
                       ]
                     },
                     "optional": true
+                  },
+                  "number": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "optional": true
                   }
                 }
               }
@@ -30729,6 +30890,12 @@
             },
             "optional": true
           },
+          "notDrafting": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "tradedPicks": {
             "fieldType": {
               "type": "array",
@@ -30836,6 +31003,12 @@
             "optional": true
           },
           "undraftedDue": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "freeAgentsFrom": {
             "fieldType": {
               "type": "number"
             },

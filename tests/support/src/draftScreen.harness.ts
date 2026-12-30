@@ -47,6 +47,7 @@ export const figure = (code: number, rank: number, lastSeasonPoints: number | nu
 export const FIGURES: RoomFigures = {
   players: [figure(SAKA.code, 2, 180, 36), figure(RICE.code, 3, null), figure(ODEGAARD.code, 4, 140), figure(PALMER.code, 1, 220)],
   lastSeason: 2025,
+  thisSeason: null,
   statsSeason: 2025,
 };
 

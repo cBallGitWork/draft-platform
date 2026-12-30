@@ -151,22 +151,22 @@ describe("the table", () => {
     expectColumnHeads(await panel(TABLE_TITLE), [columns.position, columns.team, columns.played, columns.points]);
   });
 
-  it("cut to the top rows, says how many teams it has, and that the reader's row is added", async () => {
+  it("cut to the top rows, says how many teams it has, with the reader's row added", async () => {
     const top = Array.from({ length: TOP_ROWS }, (_, i) => homeRow(i + 1, `Team ${i + 1}`));
     withHome({ table: [...top, homeRow(9, "Team 9", { mine: true })], teams: 12 });
     expect((await tableRows()).map((row) => within(row).getAllByRole("cell")[0].textContent)).toEqual(["1", "2", "3", "4", "5", "9"]);
-    expect(screen.getByText(partTableWords(12, true))).toBeTruthy();
+    expect(screen.getByText(partTableWords(12))).toBeTruthy();
   });
 
-  it("cut with none of the reader's rows past the top, adds no row and says so", async () => {
+  it("cut with none of the reader's rows past the top, adds no row", async () => {
     withHome({ table: Array.from({ length: TOP_ROWS }, (_, i) => homeRow(i + 1, `Team ${i + 1}`)), teams: 12 });
-    expect(await screen.findByText(partTableWords(12, false))).toBeTruthy();
+    expect(await screen.findByText(partTableWords(12))).toBeTruthy();
   });
 
   it("whole, says nothing of a cut", async () => {
     openHome();
     await panel(TABLE_TITLE);
-    expect(screen.queryByText(partTableWords(2, false))).toBeNull();
+    expect(screen.queryByText(partTableWords(2))).toBeNull();
   });
 });
 

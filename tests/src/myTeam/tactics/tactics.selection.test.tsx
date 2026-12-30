@@ -209,8 +209,8 @@ describe("the position chips (plate.md, Marks: position chips)", () => {
       ["area-defence", "fact"],
       ["area-defensive-midfield", "fact"],
       ["area-midfield", "ground"],
-      ["area-attacking-midfield", "fact"],
-      ["area-attack", "ground"],
+      ["area-attacking-midfield", "ground"],
+      ["area-attack", "fact"],
     ];
     for (const [fill, ink] of pairs) expect(contrast(colorToken(fill), colorToken(ink))).toBeGreaterThanOrEqual(4.5);
   });

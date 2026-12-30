@@ -18,6 +18,7 @@ import { onAutoTeam } from "../lineup/autoTeamSwitch";
 import { heldFixturesSeason } from "../football/matches/fixtures";
 import { managerNamesOf } from "../shared/displayNames";
 import { draftOrderOf } from "../draft/draftOrder";
+import { levelOrder } from "./standings";
 
 // The league's fixtures and table (#33; spec/09, spec/12 "table and fixtures"), for anyone with a
 // part in it. Each gameweek the league has begun has its fixtures as stored once it began, none in
@@ -111,8 +112,8 @@ export type LeagueTable = Infer<typeof leagueTable>;
 /** What a league's table and fixtures are drawn from, as `ofLeague` and league home read them:
  *  the latest rules, the teams, the head-to-head schedule (none in total points), each team's points
  *  in each gameweek begun and those that couldn't be scored (gameweekScores.ts), the tie-breaks the
- *  table ranks by, and the table they make: teams level after every tie-break stand in the draft
- *  order, as in the waiver order's table (S08.18), so the Table and the bid order agree. */
+ *  table ranks by, and the table they make: teams level after every tie-break stand in the reverse
+ *  of the draft order (`levelOrder`, S03.16). */
 export async function standingsOf(ctx: QueryCtx, league: Doc<"leagues">, season: SeasonRules, read: Parameters<typeof leagueScores>[4] = {}) {
   // The format is the latest rules' (locked once the first gameweek begins, S03.1); the draw is each
   // gameweek's own.
@@ -133,7 +134,7 @@ export async function standingsOf(ctx: QueryCtx, league: Doc<"leagues">, season:
   const begun = [...results.keys(), ...unscored.map(({ gameweek }) => gameweek), ...(passed === null ? [] : [passed])];
   const { tieBreaks } = season.sinceBegun(latestOf(begun));
   const draftOrder = draftOrderOf(teams, league.draftOrder).map(({ _id }) => _id);
-  const table = tableOf(rules.format, draftOrder, schedule, scores, tieBreaks);
+  const table = tableOf(rules.format, levelOrder(draftOrder), schedule, scores, tieBreaks);
   const autoTeams = new Set(teams.filter(onAutoTeam).map((team) => team._id));
   return { rules, teams, teamIds, schedule, results, unscored, scores, tieBreaks, table, named, autoTeams };
 }

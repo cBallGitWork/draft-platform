@@ -48,14 +48,15 @@
   --color-pitch: #2f8535;
   --color-pitch-stripe: #276f2c;
   --color-pitch-line: #e6f2e6;
-  /* a position chip in its area's colour (plate.md, Marks: position chips), from the approved
-     Tactics picture (docs/design/approved/team/), each with the ink that reads on it */
+  /* a position chip in its area's colour (plate.md, Marks: position chips), in four
+     families, keeper, defence, midfield and attack (Craig, 30 Dec 2026), each with the ink that
+     reads on it */
   --color-area-goalkeeper: #e3cf98;
   --color-area-defence: #2f6bd8;
-  --color-area-defensive-midfield: #4e6b45;
-  --color-area-midfield: #41c3ae;
-  --color-area-attacking-midfield: #9a3db8;
-  --color-area-attack: #f28c8c;
+  --color-area-defensive-midfield: #1d6b43;
+  --color-area-midfield: #36a066;
+  --color-area-attacking-midfield: #f0938a;
+  --color-area-attack: #d13a33;
   /* a form chip's fill by its result, W, D or L, each under the ground's ink (plate.md, Marks: form;
      spec/12 S12.28): 7.4, 7.6 and 5.6:1 */
   --color-form-won: #3fb950;
@@ -152,10 +153,10 @@
   --spacing-club-mark-heading: 40px;
   /* a position chip's least width, so GK and CDM line up down the Tactics Selection table */
   --spacing-chip: 30px;
-  /* a team's least width on the draft board: a chip and a name such as "Pedro Porro" in full, below
-     the 136px each of ten teams has at 1440 (approved/draft-room/1440.png); narrower, the board
-     slides sideways in its own box (#4522) */
-  --spacing-board-column: 120px;
+  /* a team's least width on the draft board: a chip and a pick's name such as "D.Calvert-Lewin"
+     (S04.57), the 136px each of ten teams has at 1440 (approved/draft-room/1440.png); narrower, the
+     board slides sideways in its own box (#4522) */
+  --spacing-board-column: 136px;
   /* a form chip's least width: one letter, W, L or D (plate.md, Marks: form) */
   --spacing-chip-tight: 18px;
   /* the least width a doubt's status chip writes its word in, not its bar (src/ui/StatusChip.tsx) */

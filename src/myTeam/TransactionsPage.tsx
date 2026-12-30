@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { squadIsFull } from "../../convex/leagues/leagueLimits";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { NoTeam } from "../ui/NoTeam";
+import { NoTeamYet } from "./NoTeamYet";
 import { Loading, Problem } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
 import { useRevealOnPhone } from "../shared/useRevealOnPhone";
@@ -21,7 +21,7 @@ import { TRANSACTIONS_TITLE } from "./words";
  *  them the selected claim's panel, the waiver order and the runs; all of it under My team's header
  *  band (header/TeamHeader.tsx), as the other tabs are. */
 export function TransactionsPage({ league, seam, claimsView }: { league: LeagueSummary; seam: MyTeamSeam; claimsView?: ClaimsView }) {
-  if (league.teamName === null) return <NoTeam title={TRANSACTIONS_TITLE} />;
+  if (league.teamName === null) return <NoTeamYet title={TRANSACTIONS_TITLE} league={league} seam={seam} />;
   return (
     <TeamPage league={league} teamName={league.teamName} seam={seam}>
       <TransactionsBody league={league} teamName={league.teamName} seam={seam} claimsView={claimsView} />

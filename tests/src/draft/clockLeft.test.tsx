@@ -10,7 +10,7 @@ import { forgetServerTime, syncServerTime } from "../../../src/shared/serverCloc
 
 const STARTS = Date.parse("2026-11-14T12:00:00Z");
 const PICK_MS = MINUTE_MS;
-const onTheClock = (clock: PickClock) => ({ pick: 1, clock, pickSeconds: PICK_MS / SECOND_MS });
+const onTheClock = (clock: PickClock) => ({ pick: 1, clock });
 
 beforeEach(() => vi.useFakeTimers({ now: STARTS }));
 afterEach(() => vi.useRealTimers());

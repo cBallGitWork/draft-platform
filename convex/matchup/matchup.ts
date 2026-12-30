@@ -7,7 +7,7 @@ import { gameModeOf, type GameMode } from "../rules/gameMode";
 import type { SeasonRules } from "../rules/rulesHistory";
 import { leagueLabel, logFailure } from "../shared/errors";
 import { teamsOf } from "../shared/leagueAccess";
-import { hasBegun, liveScoresIn, liveTeamScores, tableGameweek, type GameweekTeams, type TeamScores } from "../gameweekScorer/gameweekScores";
+import { begunGameweeks, liveScoresIn, liveTeamScores, tableGameweek, type GameweekTeams, type TeamScores } from "../gameweekScorer/gameweekScores";
 import { scheduleOf } from "../table/playedFixtures";
 import type { HeldMatch } from "../gameweekScorer/heldMatches";
 import { leagueReads, type TeamInGameweek } from "../gameweekScorer/teamGameweek";
@@ -25,6 +25,7 @@ import { commentaryReads, readCommentary, type CommentaryReads } from "./readCom
 import { breakdownOf, placeOf, pricedRole, shirtOf, statusOf } from "./slotParts";
 import { findClubByCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
+import { numberNow } from "../shared/shirtNumber";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 import { managerNameOf } from "../shared/displayNames";
 import { lineupPointsDelayed } from "../stats/livePrints";
@@ -111,7 +112,8 @@ async function gameOf(
   const { gameweek } = drawn;
   if (against.kind === BYE) return { kind: BYE };
   const opponent = fixtureOpponentOf(against, fixtureTeamIn(teams, gameweek));
-  if (!(await hasBegun(ctx, league, gameweek))) return { kind: "notBegun", opponent };
+  const begun = await begunGameweeks(ctx, league);
+  if (!begun.includes(gameweek)) return { kind: "notBegun", opponent };
   try {
     const teamIds = teams.map((each) => each._id);
     const versionIn = await leagueVersionByGameweek(ctx, league._id);
@@ -121,7 +123,7 @@ async function gameOf(
     const averaged = live?.teams.kind === "scored" ? liveTeamScores(live.teams.scores) : null;
     const inGameweek = await tableGameweek(ctx, await leagueReads(ctx, league, season, (each) => versionIn(each).set), gameweek, averaged === null ? teamIds : sides);
     const mode = gameModeOf(season.inGameweek(gameweek));
-    const scorer = new SideScorer(ctx, league._id, inGameweek, teamsInGameweek(drawn), gameweek, teams, averaged, mode);
+    const scorer = new SideScorer(ctx, league._id, inGameweek, teamsInGameweek(drawn), gameweek, teams, averaged, mode, begun.at(-1) !== gameweek);
     return {
       kind: "scored",
       team: await scorer.team(team),
@@ -184,6 +186,8 @@ class SideScorer {
     private readonly liveTotals: TeamScores | null,
     /** What the league played in the gameweek: a classic one shows lines, and no roles or formation. */
     private readonly mode: GameMode,
+    /** Whether a later gameweek has begun. */
+    private readonly laterBegun: boolean,
   ) {
     this.reads = commentaryReads(ctx);
     this.name = this.reads.name;
@@ -249,8 +253,7 @@ class SideScorer {
     return { ...(await this.slot(slotPoints, scored, teamId)), role: cameOn ? this.roleOf(slotPoints) : null, place: cameOn ? placeOf(slotPoints) : null };
   }
 
-  /** `teamId` is the side's, whose squad number he wears while it still holds him. */
-  private async slot(slotPoints: SlotPoints, { autoSubs, matchesOf, clubOf, instructions }: TeamInGameweek, teamId: TeamId): Promise<MatchupSlot> {
+  private async slot(slotPoints: SlotPoints, { autoSubs, matchesOf, clubOf, numberOf, instructions }: TeamInGameweek, teamId: TeamId): Promise<MatchupSlot> {
     const { playerCode, cell, line, points, counts, provisional } = slotPoints;
     const wentOff = autoSubs.substitutions.find((each) => each.off === playerCode);
     const cameOn = autoSubs.substitutions.find((each) => each.on === playerCode);
@@ -268,7 +271,7 @@ class SideScorer {
       name: await this.name(playerCode),
       area: line === undefined ? cell.area : LINE_CELL[line].area,
       ...(this.mode.classic && { line: line ?? null }),
-      ...(await shirtOf(this.ctx, this.leagueId, playerCode, clubOf.get(playerCode) ?? null, await this.reads.player(playerCode), teamId, this.club)),
+      ...(await shirtOf(clubOf.get(playerCode) ?? null, await this.number(playerCode, numberOf, teamId), this.club)),
       points,
       counts,
       provisional,
@@ -277,6 +280,15 @@ class SideScorer {
       autoSub,
       breakdown,
     };
+  }
+
+  /** The number on his shirt: the one he wore at the deadline, never today's in a gameweek already
+   *  played (spec/10 `S10.27`). While it is being played, one not kept yet is the one he wears now. */
+  private async number(playerCode: number, numberOf: TeamInGameweek["numberOf"], teamId: TeamId): Promise<number | null> {
+    const worn = numberOf.get(playerCode);
+    if (worn !== undefined) return worn;
+    const played = this.laterBegun || !(await this.inGameweek.pointsOf(teamId)).provisional;
+    return played ? null : numberNow(this.ctx, this.leagueId, teamId, playerCode, await this.reads.player(playerCode));
   }
 
   private breakdown(slotPoints: SlotPoints, matches: readonly HeldMatch[], instructions: TeamInGameweek["instructions"]): Promise<MatchBreakdown[]> {

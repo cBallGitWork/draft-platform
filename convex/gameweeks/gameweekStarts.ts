@@ -56,16 +56,18 @@ export async function recordedGameweeksOf(
 
 /** Records that `gameweek`, in the season of the held `matches`, went final at `now`, the first time
  *  only: a gameweek that reopens keeps the moment it first went final (S14.41). Its first kickoff
- *  is recorded first, if no sync has yet. */
-export async function recordGameweekFinal(ctx: MutationCtx, matches: readonly ScheduledMatch[], gameweek: number, now: number): Promise<void> {
+ *  is recorded first, if no sync has yet. Returns whether this was that first time. */
+export async function recordGameweekFinal(ctx: MutationCtx, matches: readonly ScheduledMatch[], gameweek: number, now: number): Promise<boolean> {
   const season = seasonOfMatches(matches);
-  if (season === null) return;
+  if (season === null) return false;
   await recordGameweekStarts(ctx, matches, now);
   const row = await ctx.db
     .query("gameweekStarts")
     .withIndex("by_season_and_gameweek", (q) => q.eq("season", season).eq("gameweek", gameweek))
     .unique();
-  if (row !== null && row.finalAt === undefined) await ctx.db.patch("gameweekStarts", row._id, { finalAt: now });
+  if (row === null || row.finalAt !== undefined) return false;
+  await ctx.db.patch("gameweekStarts", row._id, { finalAt: now });
+  return true;
 }
 
 /** Every gameweek start recorded for `season`, none for no season. */

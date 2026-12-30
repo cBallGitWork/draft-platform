@@ -79,25 +79,35 @@ export const playerFlagShape = v.object({
 });
 export type PlayerFlag = Infer<typeof playerFlagShape>;
 
-/** His flag now: the admin's setting over the feed's, with the feed's reason where he may miss out. */
-export async function flagOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "availability" | "availabilityReason" | "sidelineKind">): Promise<PlayerFlag> {
+/** The flag of a man who has left the Premier League: the red cross, as an injured man's (spec/12
+ *  `S12.69`), with no feed reason, as his last one is from the club he left. */
+export const LEFT_FLAG: PlayerFlag = { availability: "out", availabilityReason: null, sidelineKind: "injury" };
+
+/** What his flag is read from: his row's own flag, and whether he has left (`hasLeft`). */
+type FlaggedRow = Pick<Doc<"players">, "code" | "availability" | "availabilityReason" | "sidelineKind" | "droppedAt" | "competition">;
+
+/** His flag now: the admin's setting over the feed's, with the feed's reason where he may miss out;
+ *  `LEFT_FLAG` once he has left the Premier League, whatever either says. */
+export async function flagOf(ctx: QueryCtx, player: FlaggedRow): Promise<PlayerFlag> {
+  if (hasLeft(player)) return LEFT_FLAG;
   return flagFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)));
 }
 
 /** His flag as his status chips show it (S05.58, S05.59, S05.60): with whether he has no game, in
- *  the gameweek still to play, as `noGameOf` judges it, and his booking line while he is one booking
+ *  the gameweek still to play, or on Tactics and the Squad tab the one being picked (S05.97), as
+ *  `noGameOf` judges it, and his booking line while he is one booking
  *  from a ban (`oneBookingAwayOf`), null otherwise. */
 export const chipFlagShape = playerFlagShape.extend({ noGame: v.boolean(), oneBookingAway: v.union(bookingLine, v.null()) });
 export type ChipFlag = Infer<typeof chipFlagShape>;
 
 /** What a read's chips need besides each man's own flag, read once for all of them (bookings.ts
- *  `chipReadsNow`). */
+ *  `chipReadsNow`, or `chipReadsPicking`). */
 export type ChipReads = { clubsPlaying: ReadonlySet<number> | null; oneBookingAwayOf: OneBookingAwayOf };
 
-/** His chip's flag now, `reads` from `chipReadsNow`, read once by the caller. */
+/** His chip's flag now, `reads` as `ChipReads` says, read once by the caller. */
 export async function chipFlagOf(
   ctx: QueryCtx,
-  player: Pick<Doc<"players">, "code" | "clubCode" | "availability" | "availabilityReason" | "sidelineKind">,
+  player: FlaggedRow & Pick<Doc<"players">, "clubCode">,
   reads: ChipReads,
 ): Promise<ChipFlag> {
   return chipFlagFrom(await flagOf(ctx, player), player.clubCode, reads.clubsPlaying, await reads.oneBookingAwayOf(player));
@@ -152,12 +162,12 @@ export function markFrom(
 
 /** Whether his mark is no game (S05.57): able to play, by the availability that counts, and his club
  *  with no match in the gameweek `clubsPlaying` is for. Never with no gameweek to judge (null). Pure. */
-function noGameOf({ availability }: Pick<PlayerAvailability, "availability">, clubCode: number, clubsPlaying: ReadonlySet<number> | null): boolean {
+export function noGameOf({ availability }: Pick<PlayerAvailability, "availability">, clubCode: number, clubsPlaying: ReadonlySet<number> | null): boolean {
   return clubsPlaying !== null && availability === UNFLAGGED && !clubsPlaying.has(clubCode);
 }
 
-/** The clubs with a match in the gameweek still to play (seasonGameweeks.ts), the one every no game
- *  mark is for (Craig, 24 Dec 2026, on #2669); null once none is left to play, or none is held. */
+/** The clubs with a match in the gameweek still to play (seasonGameweeks.ts), the one a no game
+ *  mark is for (Craig, 24 Dec 2026, on #2669) away from Tactics and the Squad tab (S05.97); null once none is left to play, or none is held. */
 export async function clubsPlayingNext(ctx: QueryCtx): Promise<ReadonlySet<number> | null> {
   const gameweek = await gameweekStillToPlay(ctx);
   return gameweek === null ? null : clubsPlayingIn(ctx, gameweek);

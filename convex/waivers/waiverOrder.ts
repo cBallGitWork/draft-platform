@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { draftOrderOf } from "../draft/draftOrder";
-import { draftIsOver } from "../draft/draftRow";
+import { draftIsOver, draftOf } from "../draft/draftRow";
 import { latestBegun, type LeagueDeadlines } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
@@ -12,7 +12,7 @@ import { seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { standingsOf } from "../table/leagueTable";
 import { tableOf } from "../table/sentTables";
-import type { TableRow } from "../table/standings";
+import { levelOrder, type TableRow } from "../table/standings";
 import { keepStart, startingFrom, typeSwitches, waiverOrderRow, waiverStartRow, type OrderState, type OrderType } from "./orderSwitch";
 import { endedInHour, heldWaiverClock, windowOpenAt, type RunAhead } from "../shared/runsAhead";
 import { waiverClockOf } from "./waiverClock";
@@ -49,11 +49,17 @@ export function winnersNow<Team>(
   return order === "reverseStandings" && held.gameweek !== gameweek ? [] : [...held.winners];
 }
 
-type WaiverTable = TableRow<Id<"teams">>[];
+type WaiverTable = {
+  /** The table, top first, teams level after its tie-breaks as the Table has them (S03.16). */
+  table: TableRow<Id<"teams">>[];
+  /** Its teams bottom first, those level after its tie-breaks by the reverse of the draft order, so
+   *  the team that drafted last bids first (S08.18): reverse table order's starting order. */
+  bidOrder: Id<"teams">[];
+};
 
-/** The league's table as the gameweek `ended` ended, top first, teams level after its tie-breaks
- *  in the draft order: the table the waiver order reads. A gameweek still under way counts for
- *  nothing in it, and before any has ended everyone is on 0. */
+/** The league's table as the gameweek `ended` ended, the table the waiver order reads, and the bid
+ *  order it starts. A gameweek still under way counts for nothing in it, and before any has ended
+ *  everyone is on 0. */
 async function waiverTable(
   ctx: QueryCtx,
   league: Doc<"leagues">,
@@ -63,7 +69,10 @@ async function waiverTable(
 ): Promise<WaiverTable> {
   const { rules, schedule, scores, tieBreaks } = await standingsOf(ctx, league, season);
   const endedScores = new Map([...scores].filter(([gameweek]) => ended !== null && gameweek <= ended));
-  return tableOf(rules.format, draftOrder, schedule, endedScores, tieBreaks);
+  const tableIn = (order: readonly Id<"teams">[]) => tableOf(rules.format, order, schedule, endedScores, tieBreaks);
+  // Teams still level keep the order they come in: the draft order here, so reversed they bid in
+  // its reverse.
+  return { table: tableIn(levelOrder(draftOrder)), bidOrder: tableIn(draftOrder).map(({ team }) => team).toReversed() };
 }
 
 const draftOrderIn = async (ctx: QueryCtx, league: Doc<"leagues">) => draftOrderOf(await teamsOf(ctx, league._id), league.draftOrder).map(({ _id }) => _id);
@@ -84,10 +93,8 @@ export async function orderNow(
   const start = startingFrom(state.type, state.start, gameweek, draftOrder.toReversed());
   if (start !== null) return withWinnersLast(start, winners);
   if (state.type === "rotating") return withWinnersLast(draftOrder.toReversed(), winners);
-  // Teams still level after the table's tie-breaks keep the order they come in: the draft order,
-  // so reversed they go by its reverse.
-  const standings = table ?? (await waiverTable(ctx, league, season, draftOrder, gameweek));
-  return withWinnersLast(standings.map(({ team }) => team).toReversed(), winners);
+  const { bidOrder } = table ?? (await waiverTable(ctx, league, season, draftOrder, gameweek));
+  return withWinnersLast(bidOrder, winners);
 }
 
 /** The league's OrderState at `at`: the type in force for the latest gameweek begun (S03.11), with
@@ -113,10 +120,19 @@ export async function orderStateKept(ctx: MutationCtx, league: Doc<"leagues">, s
   return state;
 }
 
+/** When the free agent window last opened, or null before it ever has: the latest waiver run made,
+ *  or the draft's end when it sent the players nobody drafted straight to free agents, a mid-season
+ *  draft's too (Craig, 30 Dec 2026, on #4642: "Straight away"; S04.52). */
+async function windowOpenedAt(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<number | null> {
+  const [held, draft] = await Promise.all([waiverOrderRow(ctx, leagueId), draftOf(ctx, leagueId)]);
+  const opened = [held?.madeAt, draft?.freeAgentsFrom].filter((at) => at !== undefined);
+  return opened.length === 0 ? null : Math.max(...opened);
+}
+
 /** Whether the free agent window is open at `now`, the lock aside (runsAhead.ts's `windowOpenAt`):
- *  the latest run's row is read only once a gameweek has begun. */
+ *  when it opened is read only once a gameweek has begun. */
 export async function windowOpen(ctx: QueryCtx, leagueId: Id<"leagues">, deadlines: LeagueDeadlines, now: number): Promise<boolean> {
-  return latestBegun(deadlines, now) === null || windowOpenAt(deadlines, (await waiverOrderRow(ctx, leagueId))?.madeAt ?? null, now);
+  return latestBegun(deadlines, now) === null || windowOpenAt(deadlines, await windowOpenedAt(ctx, leagueId), now);
 }
 
 /** The deadline the free agent window has been shut since at `now`, or null while it is open:
@@ -139,8 +155,8 @@ const heldWaivers = v.object({
   orders: v.array(v.object({ ended: v.union(v.number(), v.null()), tableAfter: v.union(v.number(), v.null()), teams: waiverOrderTeams })),
   /** Whether the league's draft is over: before it, claims, drops and pickups are refused (S08.1). */
   drafted: v.boolean(),
-  /** When the latest waiver run was made, or null before any: the free agent window opens with it. */
-  madeAt: v.union(v.number(), v.null()),
+  /** When the free agent window last opened (`windowOpenedAt`), or null before it ever has. */
+  windowOpenedAt: v.union(v.number(), v.null()),
   /** The runs' times, the deadlines and which gameweeks are under way, for the hour (waiverClock.ts). */
   clock: heldWaiverClock,
   /** Whether a run is still failing after its retries, so managers see "Waivers delayed" (S08.23). */
@@ -204,8 +220,9 @@ export const ofLeague = query({
     // place and points, so the list reads in order.
     const orders = await Promise.all(
       endedInHour(deadlines, clock.underWay, hour).map(async (ended) => {
-        const table = await waiverTable(ctx, league, season, draftOrder, ended);
-        const order = await orderNow(ctx, league, season, state, ended, table);
+        const read = await waiverTable(ctx, league, season, draftOrder, ended);
+        const { table } = read;
+        const order = await orderNow(ctx, league, season, state, ended, read);
         const teams = order.map((teamId) => {
           const place = table.findIndex(({ team }) => team === teamId);
           const name = names.get(teamId);
@@ -220,7 +237,7 @@ export const ofLeague = query({
       type: state.type,
       orders,
       drafted: await draftIsOver(ctx, leagueId),
-      madeAt: held?.madeAt ?? null,
+      windowOpenedAt: await windowOpenedAt(ctx, leagueId),
       clock,
       delayed: held?.delayedRun !== undefined,
     };

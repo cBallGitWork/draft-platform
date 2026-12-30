@@ -6,6 +6,9 @@ Feature 22 of [SPEC.md](../SPEC.md). Only Craig's answers: the talk of 9 Nov 202
 A league with player and team tactics off, "essentially classic" (Craig, 9 Nov 2026). Built
 from 18 Nov 2026: "Yes, do both" (Craig, on the spec PR and the build issues).
 
+**Contents:** [The switch](#the-switch) · [Lines](#lines) · [The lineup](#the-lineup) · [Scoring](#scoring) ·
+[Sportmonks' stats](#sportmonks-stats)
+
 ## The switch
 
 - The whole mode sits behind one league setting: "one feature flag" (Craig, 15 Nov 2026). The
@@ -27,6 +30,10 @@ from 18 Nov 2026: "Yes, do both" (Craig, on the spec PR and the build issues).
   row in another line the manager is warned, after 6 he moves there; the thresholds are
   admin-tunable, and the change counts from each league's own deadline, only between gameweeks.
   `S22.6`
+- A player's first three starts settle his position. After that only 6 starts in a row in another,
+  or the admin, moves him (Craig, 30 Dec 2026: "After 6 in a row there"). `S22.28`
+- His manager is told of any change of position, with the same warning, however it came about
+  (Craig, 30 Dec 2026, on #4652: "Yes, same warning"). `S22.29`
 - The admin can override a player's line. `S22.7`
 - A new signing with no starts takes his line from Sportmonks' label for him, its detailed
   position first, so an attacking midfielder or a winger is AM and a central or defensive
