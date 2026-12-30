@@ -198,7 +198,7 @@ export const statsLabel = "Stats:";
 export const overviewWords = "Overview";
 /** The list's own columns besides Scouting's Pos and Player: a short head, and what it stands for. */
 export const draftColumns = {
-  rank: { short: "Rank", long: "Place on the site's ranking" },
+  rank: { short: "Rank", long: "The site's ranking" },
   ...statColumns,
 } as const;
 export { lastSeasonPointsColumn } from "../shared/words";
@@ -218,7 +218,6 @@ export { DRAFT_PAUSED_SUBJECT as pausedPickWords } from "../../convex/mail/draft
 export const takenWords = (teamName: string) => `On ${teamName}`;
 export const playsHead = "Plays";
 export const rankHead = "Rank";
-export const onTheRankingWords = " on the site's ranking";
 /** After last season's points: "in 36 games". */
 export const inGamesWords = (games: number) => (games === 1 ? " in 1 game" : ` in ${games} games`);
 /** A player not in last season's data (Craig, 4 Nov 2026). */
