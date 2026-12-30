@@ -5103,6 +5103,15 @@
             },
             "optional": true
           },
+          "startMovedOff": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "number"
+              }
+            },
+            "optional": true
+          },
           "pinnedLetter": {
             "fieldType": {
               "type": "object",
@@ -5764,6 +5773,12 @@
                       "optional": false
                     },
                     "startMovedTo": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": true
+                    },
+                    "startStaysAt": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -30921,6 +30936,12 @@
             "optional": true
           },
           "pickSeconds": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "upNextEmailsBackAt": {
             "fieldType": {
               "type": "number"
             },

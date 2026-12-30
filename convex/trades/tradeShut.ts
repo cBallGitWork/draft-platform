@@ -33,7 +33,7 @@ export async function tradesShutOnceBegun(ctx: QueryCtx, league: Doc<"leagues">,
   if (!(await isOver(ctx, draft))) return "beforeDraft";
   if (begun === null) return null;
   if (tradeDeadline !== null && begun >= tradeDeadline) {
-    if (begun > tradeDeadline || !(await gameweekUnderWay(ctx, begun))) return "tradeDeadline";
+    if (begun > tradeDeadline || !(await gameweekUnderWay(ctx, league._id, begun))) return "tradeDeadline";
   }
   return null;
 }

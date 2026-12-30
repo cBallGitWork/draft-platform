@@ -93,6 +93,10 @@ export const draftTables = {
      *  the start. ../draft/draftStart.ts
      *  and ../draft/draftPickTime.ts write it. */
     pickSeconds: v.optional(v.number()),
+    /** When "you're up next" emails start again, the midnight UTC after the day's emails ran out and
+     *  one was held back, which the league was told of then, once a day (S11.3). Absent until that
+     *  first happens. ../draft/draftLetters.ts writes it. */
+    upNextEmailsBackAt: v.optional(v.number()),
     /** Each team whose clock has run out (spec/04, Auto-pick; #1136): its timeouts across the whole
      *  draft, and, once they reach the league's limit, `autoPick`: "fullClock" while its first pick
      *  on auto-pick still waits its full clock, then "atOnce"; or "chosen" once its manager turns

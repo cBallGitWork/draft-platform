@@ -37,11 +37,12 @@ export function heldFixtures(ctx: QueryCtx, gameweek: number): Promise<Doc<"fixt
  *  same number (`finishedSeasonOf`, #4348, #4365). */
 export type LeagueFixtures = (gameweek: number) => Promise<Doc<"fixtures">[]>;
 
-/** The league's `LeagueFixtures`: a finished season's matches are read once, however many gameweeks ask. */
-export async function leagueFixtures(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<LeagueFixtures> {
+/** The league's `LeagueFixtures`: a finished season's matches are read once, however many gameweeks ask.
+ *  Past a read's cap it throws, its message ending in `why`: what the caller would get wrong. */
+export async function leagueFixtures(ctx: QueryCtx, leagueId: Id<"leagues">, why = "its points would be cut short"): Promise<LeagueFixtures> {
   const finished = await finishedSeasonOf(ctx, leagueId);
-  if (finished === null) return (gameweek) => heldFixtures(ctx, gameweek);
-  const season = readOnce(() => seasonFixtures(ctx, finished, "its points would be cut short"));
+  if (finished === null) return (gameweek) => gameweekFixtures(ctx, gameweek, why);
+  const season = readOnce(() => seasonFixtures(ctx, finished, why));
   return async (gameweek) => (await season(null)).filter((fixture) => fixture.gameweek === gameweek);
 }
 

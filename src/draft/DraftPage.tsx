@@ -19,6 +19,7 @@ import {
   clockHead,
   DRAFT_TITLE,
   draftOrderHead,
+  emailsOffWords,
   inAboutWords,
   inPicksWords,
   inWords,
@@ -55,7 +56,7 @@ type Waiting = Extract<DraftState, { status: "waiting" }>;
 const TITLE_CENTRED = "[&_h1]:self-center";
 
 export function DraftPage({ league, seam }: { league: LeagueSummary; seam: DraftSeam }) {
-  // The minute is for the waiting countdown only: the room's reads take none, so the page doesn't
+  // The minute is for the waiting countdown and the emails-off notice's end only: the room's reads take none, so the page doesn't
   // blank to Loading as it turns (#1531).
   const now = useMinute();
   const pinnedHead = usePinnedHead();
@@ -92,7 +93,15 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
   // On auto-pick, the notice under the title bar, pinned with it (S04.29); not once it is over.
   const yoursNow = draft.status === "live" && draft.onTheClock.teamId === board.yourTeamId;
   const onAutoPick = draft.status === "over" ? null : onAutoPickOf(board, draft.order.length, yoursNow);
-  const notice = onAutoPick === null ? null : <AutoPickNotice leagueId={league.leagueId} on={onAutoPick} seam={seam} />;
+  // While "you're up next" emails are off for the day, its notice under that one (S11.3): gone at midnight UTC, or as the draft ends.
+  const emailsBackAt = draft.status === "live" && draft.emailsBackAt !== undefined && now < draft.emailsBackAt ? draft.emailsBackAt : null;
+  const notice =
+    onAutoPick === null && emailsBackAt === null ? null : (
+      <>
+        {onAutoPick !== null && <AutoPickNotice leagueId={league.leagueId} on={onAutoPick} seam={seam} />}
+        {emailsBackAt !== null && <EmailsOffNotice backAt={emailsBackAt} />}
+      </>
+    );
   return (
     <PageSection
       title={title}
@@ -108,6 +117,16 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
         }
       </PickRoom>
     </PageSection>
+  );
+}
+
+/** Under the title bar while "you're up next" emails are off till `backAt`, as the auto-pick notice is drawn (S11.3). */
+function EmailsOffNotice({ backAt }: { backAt: number }) {
+  const { lead, rest } = emailsOffWords(backAt);
+  return (
+    <p role="status" className="alert-strip">
+      <span className="font-bold">{lead}</span> <span className="text-fact">{rest}</span>
+    </p>
   );
 }
 

@@ -5,39 +5,10 @@ import { teamColours } from "../shared/teamColours";
 import { signInReply } from "../signIn/signInReplies";
 import { competition } from "./footballData";
 import { joiningEvents } from "./joining";
+import { leagueDeletion, unemailedDeletionFields } from "./leagueDeletion";
 import { matchEvents } from "./matchStats";
 import { managerOfTeam, replaced } from "./people";
 import { squadEvents } from "./squads";
-
-// Deleting a league (#75): how it works is in leagueDeletion.ts.
-
-/** Why one person wasn't emailed that their league has been deleted: the email service didn't
- *  send it, or, only in rows kept before #837, the day's emails had all gone (they wait for the
- *  next day now, deletionNotices.ts). */
-export const unemailedReason = v.union(v.literal("paused"), v.literal("notSent"));
-
-export const leagueDeletion = v.object({
-  /** Who deleted it, by email: the admin or its commissioner, who both see it and can undo it. */
-  by: v.string(),
-  deletesAt: v.number(),
-  /** The scheduled deleteForGood, which undoing cancels. */
-  scheduledId: v.id("_scheduled_functions"),
-});
-
-/** One person who wasn't emailed that a league has been deleted (#320). The league is gone by
- *  then, so the row stands alone: it names the league rather than pointing at it. No screen reads
- *  it, as the log says the same, and it goes after UNEMAILED_KEPT_MS (deletionNotices.ts, #897). */
-const unemailedDeletionFields = {
-  leagueName: v.string(),
-  /** Who deleted it, by email. */
-  by: v.string(),
-  email: v.string(),
-  reason: unemailedReason,
-  /** What the email service said when it refused it (#215), as signInAsks keeps; absent in rows
-   *  kept before then. */
-  sendError: v.optional(v.string()),
-  at: v.number(),
-};
 
 // Leagues (#24, spec/13). People are known by their email, trimmed and lower-cased, so a
 // commissioner or manager can be named before they have an account; the admin is ADMIN_EMAIL.
@@ -76,6 +47,8 @@ const leagueFields = {
    *  those before it score nothing and have no head-to-head. Absent while it scores every ticked
    *  gameweek, as every league did before the rule. */
   scoringStart: v.optional(v.number()),
+  /** The gameweeks whose untick moved its scoring start on since it was last set by hand (S04.50). */
+  startMovedOff: v.optional(v.array(v.number())),
   /** The latest letter its commissioner, co-commissioner or the admin wrote to the whole league
    *  (spec/16), pinned on league home until a newer one (spec/12); absent before the first. Its
    *  copies are in `letters`, one a person, so this saves finding the newest among them. */
@@ -141,8 +114,9 @@ export const leagueEvent = v.union(
   v.object({ kind: v.literal("maxTeamsChanged"), from: v.number(), to: v.number() }),
   v.object({ kind: v.literal("deletionStarted"), name: v.string(), deletesAt: v.number() }),
   v.object({ kind: v.literal("deletionUndone"), name: v.string() }),
-  /** `startMovedTo`: the gameweek scoring starts in now, when unticking the start moved it (#1548). */
-  v.object({ kind: v.literal("gameweekUsed"), gameweek: v.number(), used: v.boolean(), startMovedTo: v.optional(v.number()) }),
+  /** `startMovedTo`: the gameweek scoring starts in now, when the tick moved it (#1548, S04.50);
+   *  `startStaysAt`: the later start a ticked gameweek falls before, so it scores nothing (S04.50). */
+  v.object({ kind: v.literal("gameweekUsed"), gameweek: v.number(), used: v.boolean(), startMovedTo: v.optional(v.number()), startStaysAt: v.optional(v.number()) }),
   /** The commissioner set the gameweek scoring starts in (#1548): `from` is null while none was set. */
   v.object({ kind: v.literal("scoringStartSet"), from: v.union(v.number(), v.null()), to: v.number() }),
   ...joiningEvents,
