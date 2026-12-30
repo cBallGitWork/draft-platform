@@ -2,6 +2,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AREAS } from "../../convex/lineup/pitch";
+import { gameModeOf } from "../../convex/rules/gameMode";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
 import { LINE_NAMES } from "../../convex/shared/lineNames";
 import { COMMISSIONER_PATH } from "../frame/menu";
@@ -176,7 +177,16 @@ function Editor({
     <div ref={rulesEdits.area} className="grid items-start gap-2 lg:grid-cols-table">
       <fieldset disabled={!editable} className={`${PAGE_STACK} min-w-0 ${editable ? "" : "read-only-controls"}`}>
         <BoxRefusalContext value={rulesEdits.boxRefusal}>
-          {tab === "fixtures" && <FixturesPanels league={league} seam={seam} draft={draft} edit={edit} bar={bar} />}
+          {tab === "fixtures" && (
+            <FixturesPanels
+              league={league}
+              seam={seam}
+              draft={draft}
+              edit={edit}
+              bar={bar}
+              swapLink={editable && inCurrentLeague && gameModeOf(view.part).hasMatchups}
+            />
+          )}
           {tab === "squad" && <SquadPanel draft={draft} edit={edit} bar={bar} />}
           {tab === "draft" && <DraftPanel draft={draft.draft} edit={(draftRules) => edit({ ...draft, draft: draftRules })} start={start} bar={bar} />}
           {tab === "waivers" && <WaiversPanel waivers={draft.waivers} edit={(waivers) => edit({ ...draft, waivers })} bar={bar} />}
