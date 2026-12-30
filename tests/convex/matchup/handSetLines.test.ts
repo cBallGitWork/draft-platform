@@ -80,3 +80,45 @@ test("S07.17 an assist the admin takes away shows no points on the goal's line, 
     "48' GOAL Joe Gelhardt, assist Sorba Thomas | Sorba Thomas +3",
   ]);
 });
+
+// A second yellow the admin sets or takes away by hand: his card lines add up to his card points,
+// a second yellow a red with the first yellow gone (spec/14 `S14.27`, #4805).
+const SECOND_YELLOW_AT_62: HandSetFigure = { playerCode: CODE.mcBurnie, stat: "second_yellow", value: 1, minute: 62 };
+const sentOffAt = (minute: number) => ({
+  sourceId: 903,
+  text: `${minute}' RED Oliver McBurnie, second yellow`,
+  minute,
+  addedMinute: 0,
+  type: FEED_TYPE.secondYellow,
+  playerCodes: [CODE.mcBurnie],
+});
+
+test("S07.17 S14.27 a second yellow set by hand after a yellow Sportmonks sent shows one −2 line, −3 in all", () => {
+  const lines = vidiprinter([match([SECOND_YELLOW_AT_62])], mcBurnie({ yellow_cards: 1, second_yellow: 1 }, -3), SET);
+  expect(pricedFor(CODE.mcBurnie, lines)).toEqual(["~62' Oliver McBurnie: 1 second yellow | −2", "21' YELLOW Oliver McBurnie | −1"]);
+});
+
+test("S07.17 S14.27 a yellow and a second yellow both set by hand show −1 and −2, −3 in all", () => {
+  const thomas = new Map([[CODE.thomas, playedMan("Sorba Thomas", DEFENCE, { assists: 1, yellow_cards: 1, second_yellow: 1 }, 0)]]);
+  const figures: HandSetFigure[] = [
+    { playerCode: CODE.thomas, stat: "second_yellow", value: 1, minute: 70 },
+    { playerCode: CODE.thomas, stat: "yellow_cards", value: 1, minute: 40 },
+  ];
+  expect(pricedFor(CODE.thomas, vidiprinter([match(figures)], thomas, SET))).toEqual([
+    "~70' Sorba Thomas: 1 second yellow | −2",
+    "48' GOAL Joe Gelhardt, assist Sorba Thomas | Sorba Thomas +3",
+    "~40' Sorba Thomas: 1 yellow card | −1",
+  ]);
+});
+
+test("S07.17 S14.27 a second yellow Sportmonks sent that the admin sets to 0, with no red cards figure, shows no points", () => {
+  const figure: HandSetFigure = { ...SECOND_YELLOW_AT_62, value: 0 };
+  const lines = vidiprinter([match([figure], [sentOffAt(62), ...STORED])], mcBurnie({ yellow_cards: 1, second_yellow: 0 }, 1), SET);
+  expect(lines.find((line) => line.text === "62' RED Oliver McBurnie, second yellow")?.points).toBeNull();
+  expect(pricedFor(CODE.mcBurnie, lines)).toEqual(["21' YELLOW Oliver McBurnie | −1"]);
+});
+
+test("S07.17 S14.27 once Sportmonks sends the second yellow the admin set, it shows once, on its own line", () => {
+  const lines = vidiprinter([match([SECOND_YELLOW_AT_62], [sentOffAt(64), ...STORED])], mcBurnie({ yellow_cards: 1, second_yellow: 1 }, -3), SET);
+  expect(pricedFor(CODE.mcBurnie, lines)).toEqual(["64' RED Oliver McBurnie, second yellow | −2", "21' YELLOW Oliver McBurnie | −1"]);
+});
