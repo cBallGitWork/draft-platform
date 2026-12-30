@@ -5,6 +5,8 @@ import { draftOrderOf } from "../draft/draftOrder";
 import { draftIsOver } from "../draft/draftRow";
 import { latestBegun, type LeagueDeadlines } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
+import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
+import { scoredSinceMade } from "../gameweekScorer/gameweekScores";
 import { WAIVER_ORDERS } from "../rules/leagueRulesShape";
 import { seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
@@ -132,8 +134,9 @@ const heldWaivers = v.object({
    *  2 Dec 2026, on #2770): never the next run's, which the player card names (S08.32). */
   type: v.union(...WAIVER_ORDERS.map((each) => v.literal(each))),
   /** Every team, first in the order first, with its place and points in the table, for each latest
-   *  gameweek ended that a minute of the hour can see (runsAhead.ts's `endedInHour`). */
-  orders: v.array(v.object({ ended: v.union(v.number(), v.null()), teams: waiverOrderTeams })),
+   *  gameweek ended that a minute of the hour can see (runsAhead.ts's `endedInHour`), and the
+   *  gameweek the table is after: that one when the league scored it, else null (`tableAfterOf`). */
+  orders: v.array(v.object({ ended: v.union(v.number(), v.null()), tableAfter: v.union(v.number(), v.null()), teams: waiverOrderTeams })),
   /** Whether the league's draft is over: before it, claims, drops and pickups are refused (S08.1). */
   drafted: v.boolean(),
   /** When the latest waiver run was made, or null before any: the free agent window opens with it. */
@@ -142,9 +145,6 @@ const heldWaivers = v.object({
   clock: heldWaiverClock,
   /** Whether a run is still failing after its retries, so managers see "Waivers delayed" (S08.23). */
   delayed: v.boolean(),
-  /** The gameweek the league's scoring starts in, or null while it scores every ticked one: a
-   *  gameweek ended before it leaves the table as it was before the first (#4527). */
-  scoringStart: v.union(v.number(), v.null()),
 });
 export type HeldWaivers = Infer<typeof heldWaivers>;
 
@@ -171,6 +171,14 @@ export type WaiversView = Pick<HeldWaivers, "type" | "drafted" | "delayed"> & {
   tableAfter: number | null;
 };
 
+/** The gameweek the table is after once `ended` is the season's latest ended: `ended` when the
+ *  league scored it, as scoring asks (`scoredSinceMade`), else null, everyone on 0 (#4527, #4715).
+ *  A league made after a gameweek's deadline, or whose scoring starts later, never scored it. */
+function tableAfterOf(league: Doc<"leagues">, deadlines: LeagueDeadlines, ended: number | null, count: number): number | null {
+  const deadline = ended === null ? null : (deadlines.get(ended) ?? null);
+  return ended !== null && deadline !== null && scoredSinceMade(league, ended, deadline, count) ? ended : null;
+}
+
 /** The league's waivers for any minute of the hour starting at `hour`, for anyone in it (Craig,
  *  6 Nov 2026, on #1200: "Everyone sees the whole order"): the waiver order with each team's table
  *  place, and the times the next runs and the free agent window are judged by at the screen's
@@ -190,6 +198,7 @@ export const ofLeague = query({
     const clock = await waiverClockOf(ctx, leagueId, season, deadlines, hour);
     const names = new Map((await teamsOf(ctx, leagueId)).map(({ _id, name }) => [_id, name]));
     const draftOrder = await draftOrderIn(ctx, league);
+    const count = await seasonGameweekCount(ctx);
     // Each table is read once: it orders the teams under reverse table order and gives each its
     // place and points, so the list reads in order.
     const orders = await Promise.all(
@@ -202,7 +211,7 @@ export const ofLeague = query({
           if (place === -1 || name === undefined) throw new Error(`League ${leagueId}'s waiver order names team ${teamId}, which its ${place === -1 ? "table" : "teams"} doesn't hold`);
           return { teamId, name, yours: teamId === team?._id, tablePlace: place + 1, points: table[place].points };
         });
-        return { ended, teams };
+        return { ended, tableAfter: tableAfterOf(league, deadlines, ended, count), teams };
       }),
     );
     const held = await waiverOrderRow(ctx, leagueId);
@@ -213,7 +222,6 @@ export const ofLeague = query({
       madeAt: held?.madeAt ?? null,
       clock,
       delayed: held?.delayedRun !== undefined,
-      scoringStart: league.scoringStart ?? null,
     };
   },
 });
