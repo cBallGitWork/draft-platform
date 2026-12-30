@@ -221,8 +221,8 @@ test("S16.1: a matchup address naming a team from another league, reached by Bac
   const otherLeague = await adminCreatesLeague(league.t, undefined, "Another league");
   const otherTeam = await league.t.run((ctx) => ctx.db.insert("teams", { leagueId: otherLeague, number: 1, name: "Elsewhere", managerEmail: "x@example.com" }));
   const own = await matchupAs(league, ANN, { gameweek: GAMEWEEK });
+  expect(own).toMatchObject({ teamName: ANNS_TEAM, gameweek: GAMEWEEK });
   expect(await matchupAs(league, ANN, { teamId: otherTeam, gameweek: GAMEWEEK })).toEqual(own);
-  expect(await matchupAs(league, ANN, { teamId: otherTeam, gameweek: GAMEWEEK })).toMatchObject({ teamName: ANNS_TEAM, gameweek: GAMEWEEK });
   expect(await matchupAs(league, ADMIN, { teamId: otherTeam })).toEqual({ kind: "noTeam" });
 });
 
