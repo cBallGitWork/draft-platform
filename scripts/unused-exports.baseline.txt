@@ -164,7 +164,6 @@ scripts/release.mjs: convexCli
 scripts/sign-in-inbox.mjs: POLL_MS
 scripts/sign-in-inbox.mjs: RECENT_LIMIT
 scripts/sign-in-inbox.mjs: WAIT_MS
-src/draft/seam.ts: CommissionerView
 src/joining/seam.ts: EndedInvite
 src/patches/seam.ts: WaitingPatch
 src/scouting/seam.ts: YourPlayer
