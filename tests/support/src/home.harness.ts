@@ -99,7 +99,7 @@ export const quietNews: LeagueNews = {
 };
 
 /** Nothing in the league needing whoever runs it. */
-export const quietJobs: RunLeagueJobs = { joinRequests: 0, joinRequestsCut: false, noLineup: 0, draftOrderNotSet: false, tradesToVeto: 0, noManager: [] };
+export const quietJobs: RunLeagueJobs = { joinRequests: 0, joinRequestsCut: false, noLineup: 0, draftOrderNotSet: false, tradesToReview: 0, noManager: [] };
 
 /** What the fake server holds: league home, null for a league with no rules, or nothing yet while
  *  it loads; its recaps, by gameweek; the News tab's pages, by what each asks; and the newest

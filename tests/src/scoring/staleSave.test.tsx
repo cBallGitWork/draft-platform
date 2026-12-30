@@ -13,17 +13,15 @@ import { discardWords, loadLatestWords, overtakenWords, unchangedWords } from ".
 import { ADMINS_VIEW, REVISION } from "../../support/src/scoring.harness";
 import { box, choose, openScoring, retype, save } from "../../support/src/scoringScreen.harness";
 
-/** The set saved elsewhere: assists paying 5, in a newer version. */
-const THEIRS: ScoringView = {
-  ...ADMINS_VIEW,
-  part: {
-    ...structuredClone(FIRST_SCORING),
-    rules: FIRST_SCORING.rules.map((rule): Scoring["rules"][number] =>
-      rule.stat === "assists" ? { shape: "perAction", stat: "assists", values: { all: 5 } } : structuredClone(rule),
-    ),
-  },
-  revision: "site-scoring-2" as SiteRevision,
+/** The set saved elsewhere: assists paying 5, in a newer version, in force at once. */
+const THEIR_SET: Scoring = {
+  ...structuredClone(FIRST_SCORING),
+  rules: FIRST_SCORING.rules.map((rule): Scoring["rules"][number] =>
+    rule.stat === "assists" ? { shape: "perAction", stat: "assists", values: { all: 5 } } : structuredClone(rule),
+  ),
 };
+const THEIR_REVISION = "site-scoring-2" as SiteRevision;
+const THEIRS: ScoringView = { ...ADMINS_VIEW, part: THEIR_SET, inForce: THEIR_SET, revision: THEIR_REVISION, inForceRevision: THEIR_REVISION };
 const REFUSAL = "The site's scoring was saved on Thursday 22 October at 10:00 BST, after you opened it, so yours wasn't saved.";
 
 /** The editor open on the first rules, then someone else's save arriving, as the live set would. */

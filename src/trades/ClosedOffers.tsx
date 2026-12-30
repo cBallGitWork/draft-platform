@@ -127,7 +127,7 @@ export function ClosedOffers({
       trades={closed}
       more={more}
       keyOf={(offer) => offer.closedId}
-      cellsOf={(offer) => [closedWhyWords(offer), dateWords(offer.closedAt)]}
+      cellsOf={(offer) => [closedWhyWords(offer, myTeamId), dateWords(offer.closedAt)]}
       leagueId={leagueId}
       myTeamId={myTeamId}
     />

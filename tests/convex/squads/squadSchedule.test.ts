@@ -100,8 +100,8 @@ describe("through an hour holding the deadline", () => {
     const held = await (await actingAs(t, ANN)).query(api.squads.teamSquad.ofMyTeam, { leagueId, hour });
     expect(deadline).toBeGreaterThan(hour);
     expect(held.scheduleFrom).toEqual([
-      { from: hour, gameweek: 10 },
-      { from: deadline, gameweek: 11 },
+      { from: hour, gameweek: 10, noGame: [] },
+      { from: deadline, gameweek: 11, noGame: [1001] },
     ]);
     /** The minute's gameweeks, and Saka's matches in them. */
     const at = (now: number) => {

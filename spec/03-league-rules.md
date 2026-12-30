@@ -29,6 +29,9 @@ Among them:
 - A change of the tie-breaks counts from the next deadline, so a table already played doesn't
   change: two teams level on points and points for keep their places until that deadline
   (Craig, 15 Nov 2026, on #1034 and #2279). `S03.9`
+- Teams still level after every tie-break go by the reverse of the draft order, in the table and for
+  Manager of the Month: the team that drafted last is higher (Craig, 30 Dec 2026, on #4493: "Drafted
+  last"). Who bids first among them stays as `S08.18` has it. `S03.16`
 - How many head-to-head games each team plays a gameweek: one, or more (`spec/09`), never more
   than the league's maximum of teams gives a team different opponents for; more is refused when
   saved, naming the most, and so is lowering the maximum below what the games need (22 Oct 2026).
@@ -49,6 +52,8 @@ Among them:
 - The deadline: when it falls, as a time before the gameweek's first kickoff, starting at 15
   minutes before: "i have said multiple times we dont use fpls time, its 15 minutes" (Craig,
   9 Nov 2026, on #1196; see [5. Tactics](05-tactics.md)). `S03.3`
+- A deadline so early that it has already gone for every gameweek left is refused, saying to try a
+  shorter one (Craig, 30 Dec 2026, on #4223). `S03.15`
 - Across a clock change, the deadline keeps the same real-time gap before the first kickoff: a
   24-hour deadline before a 14:00 UK kickoff on the Sunday the clocks go back falls at 15:00 UK on
   the Saturday (Craig, 15 Nov 2026, on #2168: "Same gap"). `S03.7`

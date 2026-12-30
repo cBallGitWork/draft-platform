@@ -7,9 +7,10 @@ import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { clubRecord, leaguePosition } from "../schema";
 import { managerOf } from "../shared/leagueAccess";
 import { premierLeagueOnly } from "../shared/competitions";
-import { chipReadsNow } from "../shared/bookings";
-import { chipFlagOf, chipFlagShape } from "../shared/playerAvailability";
+import { chipReadsPicking } from "../shared/bookings";
+import { chipFlagOf, chipFlagShape, noGameOf } from "../shared/playerAvailability";
 import { clubsByCode, hasLeft, type Clubs } from "../football/clubs/players";
+import { clubsPlayingIn } from "../football/matches/fixtures";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { CLEAN_SHEETS, EVENT_STATS, MINUTES_STAT, SAVES } from "../stats/matchRecords";
 import { notPlayingOf } from "../scouting/notPlaying";
@@ -18,7 +19,7 @@ import { squadSeasonPointsIn } from "../stats/squadSeasonPoints";
 import { newestSeasonWithTotals, playerSeasonTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
 import { heldOrNot, squadOf, unheldCodes } from "./squadPlace";
-import { shirtNumber } from "./squadNumbers";
+import { shirtNumber } from "../shared/shirtNumber";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { NEXT_MATCHES_SHOWN } from "./squadLimits";
@@ -144,10 +145,11 @@ export const bySquadOrder = (one: Pick<SquadRow, "positions" | "name">, other: P
 
 /** What `ofMyTeam` sends for an hour: the squad with every match a minute of it may show
  *  (teamSquadAt.ts keeps the minute's), and from when in the hour each gameweek is the one being
- *  set (null once none is left), which starts the Schedule view's gameweeks. */
+ *  set (null once none is left), which starts the Schedule view's gameweeks, with the players whose
+ *  clubs have no match in it (S05.97); each row's own `noGame` is the hour's first. */
 const heldTeamSquad = v.object({
   ...teamSquad.fields,
-  scheduleFrom: v.array(v.object({ from: v.number(), gameweek: v.union(v.number(), v.null()) })),
+  scheduleFrom: v.array(v.object({ from: v.number(), gameweek: v.union(v.number(), v.null()), noGame: v.array(v.number()) })),
 });
 export type HeldTeamSquad = Infer<typeof heldTeamSquad>;
 
@@ -173,7 +175,10 @@ export const ofMyTeam = query({
       ctx,
       held.map(({ player }) => player.code),
     );
-    const chipReads = await chipReadsNow(ctx);
+    const saves = await saveGameweeksInHour(ctx, leagueId, hour);
+    const picking = saves.map((save) => ({ from: save.from, gameweek: save.kind === "open" ? save.gameweek : null }));
+    const chipReads = await chipReadsPicking(ctx, picking[0].gameweek);
+    const playing = await Promise.all(picking.map(({ gameweek }) => (gameweek === null ? null : clubsPlayingIn(ctx, gameweek))));
     const players = await Promise.all(
       held.map(async ({ row, player }) => {
         const positions = await positionsOfNow(player.code);
@@ -186,7 +191,6 @@ export const ofMyTeam = query({
     // One who has left the Premier League has no match of his old club's to come (S12.4), as otherSquad.ts has it.
     const clubCodes = new Set(players.filter(({ player }) => !hasLeft(player)).map(({ player }) => player.clubCode));
     const next = await nextFixturesOf(ctx, clubCodes, hour, clubs);
-    const saves = await saveGameweeksInHour(ctx, leagueId, hour);
     const schedule = await squadSchedule(ctx, leagueId, saves, clubCodes, clubs);
     const rows = players.map(({ player, number, positions, club, matches, stats, seasonPoints, flag }) => ({
       code: player.code,
@@ -216,7 +220,10 @@ export const ofMyTeam = query({
       unheld,
       squadMaximum: squadMaximumOf(rules),
       scheduleGameweeks: schedule.gameweeks,
-      scheduleFrom: saves.map((save) => ({ from: save.from, gameweek: save.kind === "open" ? save.gameweek : null })),
+      scheduleFrom: picking.map((turn, index) => ({
+        ...turn,
+        noGame: players.flatMap(({ player, flag }) => (noGameOf(flag, player.clubCode, playing[index]) ? [player.code] : [])),
+      })),
       limits: squadLimits(
         await Promise.all(rows.map(async (row) => ({ ...row, positions: await positionsOfNow(row.code), minimumAreas: await minimumAreasOf(row.code) }))),
         unheld.length,

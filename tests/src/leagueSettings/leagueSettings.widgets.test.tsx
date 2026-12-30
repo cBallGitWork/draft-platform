@@ -3,7 +3,7 @@
 // the Draft tab's The draft, its rounds the squad's most players (spec/04, The picks); and (#2504)
 // the Trades tab's In review, the Draft order tab's Round 2 and the Squad tab's Formation presets.
 
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
@@ -113,6 +113,15 @@ describe("The draft widget (#2503)", () => {
     expect(within(widget(draftWidgetTitle)).getByRole("link", { name: draftRoomWords }).getAttribute("href")).toBe(DRAFT_PATH);
     await userEvent.click(within(widget(draftWidgetTitle)).getByRole("button", { name: draftOrderLinkWords }));
     expect(screen.getByRole("region", { name: teamOrderTitle })).toBeTruthy();
+  });
+
+  it("S01.15: links to the draft room while the draft is on, and not once it is over", async () => {
+    await openedOn("draft", { draftStart: { started: true } });
+    expect(within(widget(draftWidgetTitle)).getByRole("link", { name: draftRoomWords })).toBeTruthy();
+    cleanup();
+
+    await openedOn("draft", { draftStart: { started: true, over: true } });
+    expect(within(widget(draftWidgetTitle)).queryByRole("link", { name: draftRoomWords })).toBeNull();
   });
 
   it("S04.18: leaves the draft room out for a league the app isn't in, whose draft room it would not open", async () => {

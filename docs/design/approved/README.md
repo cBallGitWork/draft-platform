@@ -1,8 +1,14 @@
 # Approved pictures
 
+**Contents:** [A screen's folder](#a-screens-folder) · [Screens](#screens)
+
 Each screen Craig has approved has a folder here, and its picture binds that screen's layout
 (`.claude/rules/ui.md`, Approved pictures; `CLAUDE.md`, Decided, points there). The look's values stay in
 [plate.md](../plate.md) and `src/styles.css`; where a picture and plate.md disagree, ask Craig.
+
+Where a picture is older than an answer of Craig's on names, words or what is shown, the answer wins and
+the picture is redrawn to match. A real difference in layout still goes to him with a screenshot (Craig,
+30 Dec 2026: "Your later answers").
 
 Structure first: every page is designed and built for what it holds and where things sit, then
 Craig goes back over the look (Craig, 1 Nov 2026: "once we design all the apges as in the

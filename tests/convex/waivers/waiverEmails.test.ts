@@ -39,11 +39,11 @@ test("S11.1: each manager who had a bid gets one email, saying what he won and l
   const sent = await runAndSend();
 
   expect(sent).toHaveLength(2);
-  expect(sent).toContainEqual({ to: BOB, subject: expect.stringContaining(`Your bids in ${LEAGUE_NAME}, `), text: `You won ${nameOf(SAKA)}.\n\n${SITE_URL}` });
+  expect(sent).toContainEqual({ to: BOB, subject: expect.stringContaining(`Your bids in ${LEAGUE_NAME}, `), text: `You signed ${nameOf(SAKA)}.\n\n${SITE_URL}` });
   expect(sent).toContainEqual({
     to: ANN,
     subject: expect.stringContaining(`Your bids in ${LEAGUE_NAME}, `),
-    text: `${aheadFor(SAKA)}\nYou won ${nameOf(PALMER)} and dropped ${nameOf(ANNS_FIRST_DROP)}.\n\n${SITE_URL}`,
+    text: `${aheadFor(SAKA)}\nYou signed ${nameOf(PALMER)} and dropped ${nameOf(ANNS_FIRST_DROP)}.\n\n${SITE_URL}`,
   });
   expect(sent.map(({ to }) => to)).not.toContain(CAT);
 });
@@ -106,7 +106,7 @@ describe("S11.2: past the day's limit partway through a league's run", () => {
     await everyJobRuns(w.t);
     expect(Date.now()).toBe(startOfNextDay(ranAt));
     expect(tomorrow.map(({ to }) => to)).toEqual([other]);
-    expect(tomorrow[0]?.text).toContain(other === BOB ? `You won ${nameOf(SAKA)}.` : `You won ${nameOf(PALMER)}.`);
+    expect(tomorrow[0]?.text).toContain(other === BOB ? `You signed ${nameOf(SAKA)}.` : `You signed ${nameOf(PALMER)}.`);
   });
 
   test("S11.2: none is sent twice: the next day sends only those waiting", async () => {
@@ -146,7 +146,7 @@ describe("S11.2: one waiting for tomorrow goes where his account is when it is s
     const tomorrow = fakeResend();
     await everyJobRuns(w.t);
     expect(tomorrow.map(({ to }) => to).sort()).toEqual([BOBS_NEW_ADDRESS, CAT].sort());
-    expect(tomorrow.find(({ to }) => to === BOBS_NEW_ADDRESS)?.text).toContain(`You won ${nameOf(SAKA)}.`);
+    expect(tomorrow.find(({ to }) => to === BOBS_NEW_ADDRESS)?.text).toContain(`You signed ${nameOf(SAKA)}.`);
   });
 });
 

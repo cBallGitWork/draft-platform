@@ -63,13 +63,19 @@ approved its rows (6 Nov 2026, #454).
   replace the worked-out ones, and the match locks as `S07.2` says.
   The admin can change them until then and never has to: "Work it out, then lock" (Craig, 24 Dec 2026,
   on #2194). `S07.16`
+- So does a match with a goal Sportmonks never sends: it locks 3 hours after full time on each man's
+  own stats as sent, with no winning goal (Craig, 30 Dec 2026, on #4552 and #4556). `S07.22`
 - A figure the admin sets by hand counts in every league and stands until he clears it; a later read
   never replaces it, and shows beside his, taken in one click (Craig, 16 Nov and 10 Dec 2026, on
   #2194). `S07.17`
+- A starter whose minutes the admin sets to 0 hasn't played, so an auto-sub covers him, in every
+  league (Craig, 30 Dec 2026, on #4623). `S07.23`
 - The admin can give a goal to another man who had been on by then, or make it an own goal by the other
   side, and give it back (Craig, 24 Dec 2026, on #2335, approving its picture). `S07.18`
 - Once a match locks, its stats and goals can't be changed by hand; a player's points then change by
   the override (`S14.2`): "No, points only" (Craig, 24 Dec 2026, on #2335). `S07.19`
+- Beside a stat the admin set, Matches keeps Sportmonks' figure as it stood at the lock. A later
+  change shows on the feeds page (`S07.2`) (Craig, 30 Dec 2026, on #4270). `S07.24`
 - The winning goal is never given in a draw, or for an own goal, by hand either: "No, never in a draw"
   (Craig, 24 Dec 2026, on #2335). `S07.20`
 - A goal the admin moved stops counting once Sportmonks gives it to his man too: he gives Saka's goal to

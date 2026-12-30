@@ -20,6 +20,6 @@ test("S20.26 S16.5: the admin's Settle bids names the run time it used, the bid'
   await page.goto(MY_TEAM_SQUAD_PATH);
   await expect(page.getByRole("button", { name: openPanelLabel(player), exact: true })).toBeVisible({ timeout: WAIT_MS });
   await page.goto(MAIL_PATH);
-  const wonBid = new RegExp(escaped(wonBidWords("", player).trim())); // "won the bid for Saka", before the letter's time
+  const wonBid = new RegExp(escaped(wonBidWords("", player).trim())); // "signed Saka with a bid", before the letter's time
   await expect(page.getByRole("region", { name: LETTERS_TITLE }).getByRole("button", { name: wonBid })).toBeVisible({ timeout: WAIT_MS });
 });

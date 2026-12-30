@@ -62,7 +62,7 @@ describe("a drop", () => {
 
     expect(await w.lettersTo(BOB)).toContainEqual({
       subject: `${TEAM_1} dropped ${nameOf(DROPPED)}`,
-      body: `${displayNameOf(ANN)} dropped ${nameOf(DROPPED)} from ${TEAM_1}. He has left the Premier League.`, // one-home-ok: pins the whole letter a manager reads
+      body: `${displayNameOf(ANN)} dropped ${nameOf(DROPPED)} from ${TEAM_1}. Left the Premier League.`, // one-home-ok: pins the whole letter a manager reads
     });
   });
 

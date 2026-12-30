@@ -90,7 +90,7 @@ export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words
       case "playerLeft":
         return `${closed.playerName} left ${closed.teamName}'s squad.`;
       case "leftPremierLeague":
-        return `${closed.playerName} has left the Premier League.`;
+        return `${closed.playerName} left the Premier League.`;
       case "draftStarted":
         return "The draft started, and picks can't be traded once it has.";
       case "pickTraded":

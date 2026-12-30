@@ -178,7 +178,7 @@ type GameweekScorer = (gameweek: number, teamIds: readonly TeamId[]) => Promise<
  *  stored final scores) is read once, however many gameweeks it scores. A gameweek's stored
  *  scores are read while it holds the same matches they were stored from; a team without one (added
  *  since the rest were stored, say) is worked out alone. Once its season is over, its stored scores
- *  stand and nothing is stored: never from a later season's matches of the same number (#4348). */
+ *  stand over a later season's matches (#4348), and are stored again from its own (#4856). */
 export async function gameweekScorer(ctx: QueryCtx, league: Doc<"leagues">, season: SeasonRules): Promise<GameweekScorer> {
   const stored = await storedFinalScores(ctx, league._id);
   const reads = await leagueReads(ctx, league, season);
@@ -192,7 +192,7 @@ export async function gameweekScorer(ctx: QueryCtx, league: Doc<"leagues">, seas
     const unstored = teamIds.filter((teamId) => !storedScores.has(teamId));
     const worked = unstored.length === 0 ? null : await gameweekScores(ctx, reads, gameweek, fixtures, unstored);
     const scores = new Map(teamIds.map((teamId) => [teamId, storedScores.get(teamId) ?? worked!.scores.get(teamId)!]));
-    const toStore = worked?.final && !finished ? { teamIds: unstored, fixtureCodes, replace: storedScores.size === 0 } : null;
+    const toStore = worked?.final ? { teamIds: unstored, fixtureCodes, replace: storedScores.size === 0 } : null;
     return { scores, toStore };
   };
 }

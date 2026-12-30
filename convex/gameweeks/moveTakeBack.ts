@@ -165,7 +165,8 @@ async function takeBackSaves(ctx: MutationCtx, leagueId: Id<"leagues">, savedTo:
   for (const { _id: teamId } of await teamsOf(ctx, leagueId)) {
     const saved = await rowFrom(teamId, savedTo);
     if (saved === null) continue;
-    // Its marks are kept, so a Tactics tab that loaded it can still save over it.
+    // Its marks are kept, so a Tactics tab that loaded it can still save over it, and so is the lineup
+    // its manager left (`asLeft`): Away mode starts from it whichever gameweek the row is from (`S09.16`).
     const replaced = await rowFrom(teamId, opens);
     if (replaced !== null) await ctx.db.delete("lineups", replaced._id);
     await ctx.db.patch("lineups", saved._id, { fromGameweek: opens });

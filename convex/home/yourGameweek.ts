@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { chipReadsNow } from "../shared/bookings";
-import { chipFlagFrom, chipFlagShape, flagOf, playerFlagShape, type ChipReads, type PlayerFlag } from "../shared/playerAvailability";
+import { chipFlagFrom, chipFlagShape, flagOf, LEFT_FLAG, playerFlagShape, type ChipReads, type PlayerFlag } from "../shared/playerAvailability";
 import { lineupInGameweek, lineupsInGameweek } from "../lineup/lineups";
 import { namedCodes } from "../lineup/lineup";
 import { namedMan } from "../matchup/matchupShape";
@@ -99,12 +99,10 @@ type HeldPlayer = Doc<"players">;
 type SquadMan = { player: HeldPlayer; flag: PlayerFlag };
 /** This gameweek, and the teams `team` meets in it (a league average, a bye or total points is none). */
 export type ThisGameweek = { gameweek: number; opponents: readonly Id<"teams">[] };
-/** The man as a list of the flagged holds him: none for one who is available. */
+/** The man as a list of the flagged holds him: none for one who is available. One who has left the
+ *  Premier League is out, as his flag (`flagOf`) has him (S12.4, #4402). */
 const flaggedOf = ({ player, flag: { availability, availabilityReason } }: SquadMan): FlaggedPlayer[] =>
   availability === "available" ? [] : [{ playerCode: player.code, name: player.name, availability, availabilityReason }];
-/** A starter as his lineup's flags hold him: one who has left the Premier League is out (S12.4, #4402). */
-const starterFlaggedOf = (man: SquadMan): FlaggedPlayer[] =>
-  hasLeft(man.player) ? [{ playerCode: man.player.code, name: man.player.name, availability: "out", availabilityReason: null }] : flaggedOf(man);
 /** His squad's news, in its order, each with his yellow card chip where he is one booking away
  *  (S05.60); `clubsPlaying` and `oneBookingAwayOf` come from `chipReadsNow`. */
 async function squadNewsOf(squad: readonly SquadMan[], { clubsPlaying, oneBookingAwayOf }: ChipReads): Promise<NewsLine[]> {
@@ -113,7 +111,7 @@ async function squadNewsOf(squad: readonly SquadMan[], { clubsPlaying, oneBookin
       playerCode: player.code,
       name: player.name,
       ...(hasLeft(player)
-        ? { gone: true, availability: "out" as const, availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null }
+        ? { gone: true, ...LEFT_FLAG, noGame: false, oneBookingAway: null }
         : { gone: false, ...chipFlagFrom(flag, player.clubCode, clubsPlaying, await oneBookingAwayOf(player)) }),
     })),
   );
@@ -171,7 +169,7 @@ export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: I
   const kickoffs = clubsKickoffs(await (await leagueFixtures(ctx, leagueId))(gameweek));
   const flagged = men
     .flat()
-    .flatMap((man) => starterFlaggedOf(man).map(({ playerCode, name, availability }): FlaggedStarter => ({ playerCode, name, availability, kickoff: kickoffs.get(man.player.clubCode) ?? null })));
+    .flatMap((man) => flaggedOf(man).map(({ playerCode, name, availability }): FlaggedStarter => ({ playerCode, name, availability, kickoff: kickoffs.get(man.player.clubCode) ?? null })));
   const starterKickoffs = men.flat().flatMap(({ player }) => kickoffs.get(player.clubCode) ?? []);
   return { gameweek, set: true, flagged, lastKickoff: starterKickoffs.length === 0 ? null : Math.max(...starterKickoffs) };
 }
