@@ -234,7 +234,9 @@ export const ofLeague = query({
       .filter((row) => end === null || newestFirst(row, end) <= 0)
       .toSorted(newestFirst)
       .map(moveOf);
-    const joining = [...read, ...(await joiningAt(ctx, leagueId, before))];
+    // A drop made for a claim or a pickup is left to that move's row only when the list holds those
+    // too: with a Kind filter every drop is its own row, on every page (#4853).
+    const joining = kind === null ? [...read, ...(await joiningAt(ctx, leagueId, before))] : [];
     const shown = read.filter((move) => !madeFor(move, joining) && (teamId === null || names(move, teamId)));
     const cut = shown.length > NEWS_PAGE;
     const moves = shown.slice(0, NEWS_PAGE);
