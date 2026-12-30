@@ -61,14 +61,25 @@ test("S05.60: with no match on, men on one yellow and on three have no records r
   expect(chips).toEqual([null, null]);
 });
 
-test("S05.60: a man on 3 booked in a live match gets his chip before full time", async () => {
+test("S05.60: with no gameweek start held, a man on 3 booked in his club's 4th match, still live, gets his chip before full time", async () => {
   const chip = await t.run(async (ctx) => {
     await yellowsIn(ctx, SAKA.code, 3);
     for (const { code, kickoff } of SEASON.slice(0, 3)) await insertLockedStatus(ctx, code, kickoff);
     const live = SEASON[3];
-    await ctx.db.insert("gameweekStarts", { season: TESTS_SEASON, gameweek: live.gameweek, firstKickoff: live.kickoff, recordedAt: live.kickoff });
+    await ctx.db.insert("liveMatchPrints", { fixtureCode: live.code, prints: [], readAt: live.kickoff });
     await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, live.code, { yellow_cards: 1 }, { arrived: false }));
     return (await oneBookingAwayIn(ctx))(SAKA);
   });
   expect(chip).toEqual({ bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 });
+});
+
+test("S05.60: a gameweek's start held with no live read of its match leaves a man on 3 with no records read", async () => {
+  const chip = await t.run(async (ctx) => {
+    await holdSeasonTotals(ctx, SAKA.code, { yellow_cards: 3 }, TESTS_SEASON);
+    await tooManyToRead(ctx, SAKA.code);
+    const next = SEASON[0];
+    await ctx.db.insert("gameweekStarts", { season: TESTS_SEASON, gameweek: next.gameweek, firstKickoff: next.kickoff, recordedAt: next.kickoff });
+    return (await oneBookingAwayIn(ctx))(SAKA);
+  });
+  expect(chip).toBeNull();
 });

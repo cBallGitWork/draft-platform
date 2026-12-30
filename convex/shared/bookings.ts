@@ -5,10 +5,9 @@ import type { BookingLimit } from "../admin/bookingLimitDefaults";
 import { byKickoffOrder, heldFixturesSeason, playsIn, seasonFixtures } from "../football/matches/fixtures";
 import { SECOND_YELLOWS } from "../scoring/statKeys";
 import { EVENT_STATS } from "../stats/matchRecords";
-import { statusOf } from "../stats/matchRecordReads";
+import { countedNowhere, statusOf } from "../stats/matchRecordReads";
 import { playerRecords } from "../stats/seasonRecords";
 import { playerSeasonTotals } from "../stats/seasonStats";
-import { mayBeOnIn } from "../gameweeks/seasonGameweeks";
 import { oneBookingAwayOf, type BookingLine } from "./bookingLine";
 import { PREMIER_LEAGUE } from "./competitions";
 import { clubsPlayingNext, type ChipReads } from "./playerAvailability";
@@ -92,15 +91,17 @@ export async function bookingLinesIn(ctx: QueryCtx): Promise<BookingLinesOf> {
 /** Reads each player's line one booking from a ban as `bookingLinesIn` does, but opens his match
  *  records only while his season totals leave him in reach of a limit still running (#4410): a
  *  limit whose cut-off match is played is past. The totals count every yellow, so never fewer than
- *  his bookings, but move only at full time, so a man whose club may have a match on is allowed one
- *  yellow more, and a live booking shows at once. */
+ *  his bookings, but move only at full time, so a man whose club has a match on is allowed one
+ *  yellow more, and a live booking shows at once. A match is on while its live read's row is held,
+ *  from the first live write to full time, never judged by its gameweek's recorded start, which can
+ *  wait hours for the next football read (#4586). That row moves every tick, so it is read only for
+ *  the club of a man one more yellow brings in reach. */
 export async function oneBookingAwayIn(ctx: QueryCtx): Promise<OneBookingAwayOf> {
   const reads = await seasonBookingReads(ctx);
   if (reads === null) return async () => null;
   const { season, fixtures, limits, cutOffsOf, lineOf } = reads;
-  const mayBeOn = await mayBeOnIn(ctx, season);
   const hasMatchOn = readOnce(async (clubCode: number) => {
-    for (const match of clubLeagueMatches(fixtures, clubCode).filter(mayBeOn)) if ((await statusOf(ctx, match.code)) === null) return true;
+    for (const match of clubLeagueMatches(fixtures, clubCode)) if (match.kickoff !== null && (await countedNowhere(ctx, match.code))) return true;
     return false;
   });
   return async (player, yellows) => {
