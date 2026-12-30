@@ -14,3 +14,12 @@ Feature 11 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - Waiver results emails past the day's email limit wait and go the next day, as invites do; none is
   sent twice, and sign-in links keep their share of the day (Craig, 24 Dec 2026, on #3704: "Send
   them the next day"). `S11.2`
+- Tell the league, once: the first time in a day that a "you're up next" email is held back because
+  the day's emails have gone, the whole league gets one Mail letter, and the draft room shows a
+  notice until the emails start again at midnight UTC. One letter per league per day, however many
+  turns go without an email; each manager still gets his own up-next letter in Mail. The notice sits
+  under the draft room's title bar, in the auto-pick notice's style and below it when both show, and
+  goes by itself once the day is over or the draft ends. The time in both is the reader's own, not
+  UTC. A manager who switched these emails off doesn't set it off: only the day's limit does. Not
+  part of it: paying for more emails, changing the limit, or sending the missed emails the next day
+  (Craig, 30 Dec 2026, on #4734: "Yes", to Claude's pick). `S11.3`

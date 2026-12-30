@@ -6,7 +6,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time"
 import type { Area } from "../../convex/lineup/pitch";
 import { AREA_ONE_PLAYER_WORDS } from "../../convex/lineup/pitchWords";
 import { AREA_PLAYER_WORDS, failedWords, listSeparator, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
-import { timeOfDayWords, whenWords } from "../shared/when/words";
+import { timeOfDayWords, weekdayTimeWords, whenWords } from "../shared/when/words";
 import type { DraftList } from "./seam";
 
 /** The page's title, its menu tab's too, and the state beside it. */
@@ -163,6 +163,12 @@ export function onAutoPickWords(on: OnAutoPick): { lead: string; rest: string } 
   const lead = on.kind === "missed" ? `You're on auto-pick after ${missedPicksCount(on.missed)}.` : "The commissioner has put you on auto-pick.";
   return { lead, rest: `${on.thisOne ? "This one is still yours." : "Your next pick is still yours."} Miss it and the rest are made for you at once, ${FROM_QUEUE}` };
 }
+/** The notice while "you're up next" emails are off for the day (S11.3), till `backAt`, told in the
+ *  reader's own zone: its first sentence, in orange, then the rest. */
+export const emailsOffWords = (backAt: number) => ({
+  lead: `Up-next emails are off until ${weekdayTimeWords(backAt)}.`,
+  rest: "The site has used up today's emails. You'll still get a letter in Mail when you're up, so keep an eye on the draft room.",
+});
 export const turnOnAutoPickWords = "Turn auto-pick on";
 export const takeControlBackWords = "Take control back";
 

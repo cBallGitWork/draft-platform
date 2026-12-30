@@ -19,14 +19,17 @@ const offRowOf = (ctx: QueryCtx, email: string, kind: SwitchableEmail) =>
 export const emailOn = async (ctx: QueryCtx, email: string, kind: SwitchableEmail): Promise<boolean> =>
   (await offRowOf(ctx, email, kind)) === null;
 
-/** Counts one of today's emails for the `kind` email to `to`: false, so it isn't to be sent, where he
- *  has switched it off, or where the day's are all gone, which is logged as `news` he wasn't emailed
- *  (../outbound/emailLimit.ts). */
-export async function takeSwitchedEmail(ctx: MutationCtx, to: string, kind: SwitchableEmail, news: string): Promise<boolean> {
-  if (!(await emailOn(ctx, to, kind))) return false;
-  if (await takeTodaysEmail(ctx)) return true;
+/** Whether a switchable email is to be sent: "taken", counted; "off", as he switched it off; or
+ *  "noneLeft", as the day's are all gone. */
+export type SwitchedEmail = "taken" | "off" | "noneLeft";
+
+/** Counts one of today's emails for the `kind` email to `to`, unless he has switched it off, or the
+ *  day's are all gone, which is logged as `news` he wasn't emailed (../outbound/emailLimit.ts). */
+export async function takeSwitchedEmail(ctx: MutationCtx, to: string, kind: SwitchableEmail, news: string): Promise<SwitchedEmail> {
+  if (!(await emailOn(ctx, to, kind))) return "off";
+  if (await takeTodaysEmail(ctx)) return "taken";
   console.warn(`${to} wasn't emailed ${news}: the day's emails are all gone`);
-  return false;
+  return "noneLeft";
 }
 
 /** The emails `email` has switched off. */

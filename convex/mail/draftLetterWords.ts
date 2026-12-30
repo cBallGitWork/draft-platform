@@ -14,6 +14,15 @@ export const DRAFT_OVER_SUBJECT = "The draft is over";
 /** The subject of the letter when it is paused, which the draft room's Draft button says too. */
 export const DRAFT_PAUSED_SUBJECT = "The draft is paused";
 
+/** To the whole league the first time in a day that a "you're up next" email is held back as the
+ *  day's emails have gone (S11.3): they start again at `backAt`, told with `tell` in the reader's zone. */
+export function upNextEmailsStoppedLetter(backAt: number, tell: TellMoment): Words {
+  return {
+    subject: "Draft emails are off for today",
+    body: `The site has used up today's emails, so "you're up next" emails are off until ${tell(backAt)}. You'll still get your letter here in Mail when you're up, so keep an eye on the draft room.`,
+  };
+}
+
 /** "You're up next" to the manager whose pick's clock starts, its deadline told with `tell`, in the
  *  reader's zone; its body is also the email's when the clock is long (upNextEmailText). `endsAt`
  *  is null while the draft is paused: his clock starts when it resumes (#1461). */
