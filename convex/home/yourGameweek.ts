@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { chipReadsNow } from "../shared/bookings";
-import { chipFlagFrom, chipFlagShape, flagOf, playerFlagShape, type ChipReads, type PlayerFlag } from "../shared/playerAvailability";
+import { chipFlagFrom, chipFlagShape, flagOf, LEFT_FLAG, playerFlagShape, type ChipReads, type PlayerFlag } from "../shared/playerAvailability";
 import { lineupInGameweek, lineupsInGameweek } from "../lineup/lineups";
 import { namedCodes } from "../lineup/lineup";
 import { namedMan } from "../matchup/matchupShape";
@@ -113,7 +113,7 @@ async function squadNewsOf(squad: readonly SquadMan[], { clubsPlaying, oneBookin
       playerCode: player.code,
       name: player.name,
       ...(hasLeft(player)
-        ? { gone: true, availability: "out" as const, availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null }
+        ? { gone: true, ...LEFT_FLAG, noGame: false, oneBookingAway: null }
         : { gone: false, ...chipFlagFrom(flag, player.clubCode, clubsPlaying, await oneBookingAwayOf(player)) }),
     })),
   );

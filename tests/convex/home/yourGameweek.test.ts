@@ -79,7 +79,7 @@ test("S12.4 S12.9: flags a starter who has left the Premier League as out, thoug
   expect(yours.lineup!.flagged).toEqual([{ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER), availability: "out", kickoff: LEAGUE_KICKOFF }]);
 });
 
-test("S12.4 S12.8: lists each man who has left the Premier League as gone in his squad's news, fit or doubtful before, with no old reason (#4502)", async () => {
+test("S12.4 S12.8: lists each man who has left the Premier League as gone in his squad's news, fit or doubtful before, with no old reason (#4502), wearing the red cross (S12.69)", async () => {
   const league = await homeLeague();
   const benchMan = HULL_BENCH.find((code) => code !== HULL_KEEPER)!;
   await availabilityIs(league.t, benchMan, "doubtful", HAMSTRING);
@@ -92,7 +92,7 @@ test("S12.4 S12.8: lists each man who has left the Premier League as gone in his
     gone: true,
     availability: "out",
     availabilityReason: null,
-    sidelineKind: null,
+    sidelineKind: "injury",
     noGame: false,
     oneBookingAway: null,
   });
