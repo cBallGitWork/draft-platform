@@ -115,12 +115,12 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
     edits.edit(pickRole(playerCode, role));
   };
 
-  /** Best XI, then who came in and who dropped out (`S05.77`). */
+  /** Best XI, then who came in and who dropped out (`S05.77`), a line a press with nothing left to
+   *  change leaves as it is (`S05.96`). */
   const bestXi = () => {
     const best = quickPick(draft, shape, tactics.squad);
     const { cameIn, droppedOut, moved } = changesIn(draft, best);
-    edits.edit(best);
-    edits.say(bestXiWords({ cameIn: cameIn.map(nameOf), droppedOut: droppedOut.map(nameOf), moved }));
+    edits.bestXi(best, bestXiWords({ cameIn: cameIn.map(nameOf), droppedOut: droppedOut.map(nameOf), moved }));
   };
 
   const selectedPlace = selected === undefined ? null : placeOf(draft, selected.playerCode);

@@ -59,10 +59,37 @@ it("S05.88 says who came in and who dropped out while the manager was elsewhere"
 });
 
 it("S05.77 says so when it changes nothing, and saves nothing", async () => {
+  // Nobody in SAVED has stars, so Best XI moves nobody.
+  const app = await openedPitch();
+  await pressBestXi();
+  expect(screen.getByText(bestXiWords({ cameIn: [], droppedOut: [], moved: false }))).toBeTruthy();
+  expect(app.myTeam.lineupChanges.save).not.toHaveBeenCalled();
+});
+
+const noChanges = bestXiWords({ cameIn: [], droppedOut: [], moved: false });
+const bestXiSaid = bestXiWords({ cameIn: [ARRIZABALAGA.name], droppedOut: [RAYA.name], moved: false });
+
+it("S05.96 Best XI pressed again with nothing to change leaves who came in and who dropped out, and saves nothing", async () => {
   const app = await openedPitch({ tactics: RATED });
   await pressBestXi();
   app.myTeam.lineupChanges.save.mockClear();
   await pressBestXi();
-  expect(screen.getByText(bestXiWords({ cameIn: [], droppedOut: [], moved: false }))).toBeTruthy();
+  await pressBestXi();
+  expect(screen.getByText(bestXiSaid)).toBeTruthy();
+  expect(screen.queryByText(noChanges)).toBeNull();
   expect(app.myTeam.lineupChanges.save).not.toHaveBeenCalled();
+});
+
+it("S05.96 after a swap or an Undo, Best XI says its own line, not the move's", async () => {
+  await openedPitch({ tactics: RATED });
+  await pressBestXi();
+  await userEvent.click(undo());
+  await pressBestXi();
+  expect(screen.getByText(bestXiSaid)).toBeTruthy();
+
+  await userEvent.click(undo());
+  await swap(ARRIZABALAGA, RAYA);
+  await pressBestXi();
+  expect(screen.getByText(noChanges)).toBeTruthy();
+  expect(screen.queryByText(inOutWords({ cameIn: [ARRIZABALAGA.name], droppedOut: [RAYA.name] })!)).toBeNull();
 });
