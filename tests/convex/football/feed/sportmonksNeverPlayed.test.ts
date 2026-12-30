@@ -85,12 +85,12 @@ describe("a match read as it is played", () => {
     expect(letters[0].body).toMatch(new RegExp(`^${MATCH_NAME}, gameweek 6, was abandoned\\. .*Only the replay counts\\.$`));
     for (const letter of letters) expect([letter.sender, letter.readAt]).toEqual([undefined, undefined]);
 
-    // Said again, by the six-hourly read say, nothing more happens; and the match is read no more.
+    // Said again, by the six-hourly read say, nothing more happens; read on in case the feed takes it back (#4825).
     expect(await t.mutation(calledByFeed, { fixtureCode: HULL_EVERTON, called: "abandoned" })).toBe("marked");
     await elapse(t, 0);
+    expect(await runAt("tick", next + MINUTE_MS, liveRead(abandoned))).toBe(true);
     expect(await marksOf(t)).toHaveLength(1);
     expect(await lettersAbout(t, `${MATCH_NAME} was abandoned`)).toHaveLength(letters.length);
-    expect(await runAt("tick", next + MINUTE_MS, liveRead(abandoned))).toBe(false);
   });
 
   test("S05.70: an awarded match gives no points and its gameweek finishes, its score as given, the letter naming no replay", async () => {
