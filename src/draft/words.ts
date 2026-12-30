@@ -73,7 +73,7 @@ export const yourNextHead = (onTheClock: boolean) => (onTheClock ? "Your next pi
 export const stillNeedHead = "You still need";
 export const stillNeedWords = (needs: readonly { area: Area; count: number }[]) =>
   needs.map(({ area, count }) => `${count} ${count === 1 ? AREA_ONE_PLAYER_WORDS[area] : AREA_PLAYER_WORDS[area]}`).join(listSeparator);
-export const inPicksWords =(picks: number) => (picks === 1 ? "in 1 pick" : `in ${picks} picks`);
+export const inPicksWords = (picks: number) => (picks === 1 ? "in 1 pick" : `in ${picks} picks`);
 /** The same in a slow draft, by the time those picks could take: "in about 5 days", hours under a day. */
 export function inAboutWords(ms: number): string {
   const [size, unit] = ms < DAY_MS ? [HOUR_MS, "hour"] : [DAY_MS, "day"];

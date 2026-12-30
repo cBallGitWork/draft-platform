@@ -52,7 +52,7 @@ export function AutoPickNotice({ leagueId, on, seam }: { leagueId: Id<"leagues">
   return (
     <div role="status" className="alert-strip flex flex-wrap items-center gap-x-3 gap-y-1">
       <p>
-        <span className="font-bold">{lead}</span> <span className="text-lead">{rest}</span>
+        <span className="font-bold">{lead}</span> <span className="text-fact">{rest}</span>
       </p>
       <button type="button" disabled={change.busy} onClick={() => press(true)} className={DESK_ACTION}>
         {takeControlBackWords}
