@@ -53,6 +53,10 @@ export interface TeamPointsInput {
   /** Starters with no position (in a classic league no line), who count as not playing (`S05.71`):
    *  a sub covers each, or his slot scores nothing. None means there are none. */
   positionless?: readonly PlayerCode[];
+  /** Starters who didn't play and whom no sub could replace (autoSubs' `unfilled`): each slot scores
+   *  nothing (spec/05, Auto-subs), whatever stats are left on his record, but for a commissioner's
+   *  override of his points, which still counts (spec/14 `S14.2`). None means there are none. */
+  unfilled?: readonly PlayerCode[];
   /** The cell each bench player's greyed points are priced at while he hasn't come on: he has no
    *  slot of his own, so the caller says which (#29, Left for later). */
   benchCells: ReadonlyMap<PlayerCode, Cell>;
@@ -156,12 +160,18 @@ function classicSlotPoints(input: TeamPointsInput, lines: ReadonlyMap<PlayerCode
   return { ...pricedAt(input, playerCode, cell, line ?? cell, counts), ...(line !== null && { line }) };
 }
 
+/** A record with nothing on it. */
+const NOTHING: MatchStats = {};
+
 /** His points priced `at` a cell or a line, standing in `cell`. */
 function pricedAt(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, at: Cell | Line, counts: boolean, playing?: string, team?: TeamScoring): SlotPoints {
   const playerMatches = input.matches.get(playerCode);
   if (playerMatches === undefined) throw new Error(`player ${playerCode} has no entry in the gameweek's matches`);
+  const unreplaced = input.unfilled?.includes(playerCode) ?? false;
   const matches = playerMatches.map((match) => {
-    const scored = { ...scoreMatch(match.record, input.set, at, playing, team), ...(match.neverPlayed && { neverPlayed: true as const }) };
+    // An unreplaced starter's slot scores nothing but an override: his record is priced as empty.
+    const record = unreplaced && match.override === undefined && match.record !== null ? NOTHING : match.record;
+    const scored = { ...scoreMatch(record, input.set, at, playing, team), ...(match.neverPlayed && { neverPlayed: true as const }) };
     // An override is the match's whole score: no role or instruction line shows beside a total it isn't in.
     if (match.override === undefined) return scored;
     const { role: _overridden, instructions: _alsoOverridden, ...rest } = scored;
