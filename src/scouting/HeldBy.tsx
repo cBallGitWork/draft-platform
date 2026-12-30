@@ -1,4 +1,4 @@
-import { bidsClosedAt } from "../../convex/waivers/runsAhead";
+import { bidsClosedAt } from "../../convex/shared/runsAhead";
 import { OwnerName } from "../ui/OwnerName";
 import type { ListedPlayer } from "./seam";
 import { onWaiversWords } from "./words";

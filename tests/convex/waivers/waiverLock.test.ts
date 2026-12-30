@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
-import { cardActionAt, firstRunTaking, mayFallInLock } from "../../../convex/waivers/runsAhead";
+import { cardActionAt, firstRunTaking, mayFallInLock } from "../../../convex/shared/runsAhead";
 import type { HeldCardAction } from "../../../convex/waivers/waivers";
 import { GAMEWEEK_12_CLOCK, WEDNESDAY_NOON } from "../../support/src/waiverClock.harness";
 

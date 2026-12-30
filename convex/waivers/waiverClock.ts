@@ -8,7 +8,7 @@ import { begunNow, seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { timedJobsOn } from "../heartbeats/heartbeat";
 import { memberOf } from "../shared/leagueAccess";
 import { waiverOrderRow } from "./orderSwitch";
-import { heldWaiverClock, lockCandidates, nextRunAt, type HeldWaiverClock, type LockedRunTimes, type RunTimes, type UnmadeRunTimes } from "./runsAhead";
+import { heldWaiverClock, lockCandidates, nextRunAt, type HeldWaiverClock, type LockedRunTimes, type RunTimes, type UnmadeRunTimes } from "../shared/runsAhead";
 
 // What the waiver runs still to come are told by (#2008): Scouting's list, the pending claims and
 // the player card each show the run that can first take a player, which moves with the clock. A

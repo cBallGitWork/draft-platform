@@ -9,7 +9,7 @@ import { placeOf } from "../squads/squadPlace";
 import type { LeagueDeadlines } from "../gameweeks/deadline";
 import { closeOffersHolding } from "../trades/tradeClose";
 import { waiverRowOf } from "../shared/onWaivers";
-import { churnedAt } from "./runsAhead";
+import { churnedAt } from "../shared/runsAhead";
 import { WAIVER_MS } from "./waiverLimits";
 
 // Who is on waivers in a league (#1197, spec/08 Waivers and free agency): a row in waiverPlayers

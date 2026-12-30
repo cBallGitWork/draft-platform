@@ -20,7 +20,7 @@ import { limitsReader } from "../squads/squads";
 import { heldAmong, leagueOffers } from "../trades/tradeClose";
 import { report, tryClaim, type Run } from "./claimTrial";
 import { waiverOrderRow } from "./orderSwitch";
-import { unmadeRunAt } from "./runsAhead";
+import { unmadeRunAt } from "../shared/runsAhead";
 import { claimedName, leagueClaims } from "./claimRows";
 import { unmadeTimesOf } from "./waiverClock";
 import { latestEnded, runInWaiverLock } from "./waiverLock";
