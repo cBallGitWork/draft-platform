@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
 import { cardLinesIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
-import { gameweeksPointsIn } from "../scouting/period";
+import { leagueGameweeksPointsIn } from "../scouting/period";
 import { memberOf, teamIn } from "../shared/leagueAccess";
 import { FORM_GAMEWEEKS } from "../squads/squadLimits";
 import { squadCodes } from "../squads/squadPlace";
@@ -33,7 +33,7 @@ export const ofTeam = query({
     const { positionsOf } = await playerPositionsNow(ctx, leagueId);
     const lineOf = await cardLinesIn(ctx, leagueId);
     const seasonPointsOf = await squadSeasonPointsIn(ctx, leagueId, codes);
-    const { pointsIn } = await gameweeksPointsIn(ctx, leagueId, FORM_GAMEWEEKS, codes);
+    const { pointsIn } = await leagueGameweeksPointsIn(ctx, leagueId, FORM_GAMEWEEKS, codes);
     return Promise.all(
       codes.map(async (code) => {
         const [positions, line] = await Promise.all([positionsOf(code), lineOf(code)]);

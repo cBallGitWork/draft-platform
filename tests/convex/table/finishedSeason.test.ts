@@ -129,6 +129,33 @@ test("S12.34: a finished league's Squad keeps its own season's points, override 
   expect(await squadAndCard(league)).toEqual(before);
 });
 
+/** New offer's figures for Ann's scorer: his season points and form, as the Trades screen reads them. */
+const offerFigures = async (league: ScoresLeague) => {
+  const ann = await actingAs(league.t, ANN);
+  const figures = await ann.query(api.trades.squadFigures.ofTeam, { leagueId: league.leagueId, teamId: league.annsTeam });
+  return figures.find(({ code }) => code === HULL_SCORER);
+};
+
+test("S08.41: a finished league's New offer keeps its own season's points and form, override in, once next season's matches load and one is played and its gameweek finished (#4759)", async () => {
+  const league = await storedLeague();
+  await league.t.run((ctx) =>
+    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, points: 14, reason: "Goal given to him", by: ANN, at: 0 }),
+  );
+  const before = await offerFigures(league);
+  expect(before).toEqual({ code: HULL_SCORER, seasonPoints: 14, form: [14] });
+
+  await nextSeasonLoads(league);
+  expect(await offerFigures(league)).toEqual(before);
+
+  await league.t.run(async (ctx) => {
+    await ctx.db.insert("playerMatchStats", completeRecord(HULL_SCORER, NEXT_SEASON_MATCH, { minutes: 90 }, { season: TESTS_SEASON + 1 }));
+    await holdSeasonTotals(ctx, HULL_SCORER, { [MINUTES_STAT]: 90 }, TESTS_SEASON + 1);
+    await insertSeasonPoints(ctx, TESTS_SEASON + 1, HULL_SCORER, { FWD: 11 });
+    await insertLockedStatus(ctx, NEXT_SEASON_MATCH, NEXT_KICKOFF + 2 * 60 * 60 * 1000);
+  });
+  expect(await offerFigures(league)).toEqual(before);
+});
+
 test("S07.2: a finished league's Squad and cards keep their own season's matches once next season's are held, and still open when a man plays next season's match of a gameweek he was named in (#4499)", async () => {
   const league = await storedLeague();
   const before = await squadAndCard(league);
