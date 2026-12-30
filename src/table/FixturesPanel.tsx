@@ -8,6 +8,7 @@ import { useMinute } from "../shared/useMinute";
 import { GameweekStepper } from "../ui/GameweekStepper";
 import { Panel, PANEL_BODY, PanelNote, Problem } from "../ui/Panel";
 import { MatchupLink } from "../matchup/MatchupLink";
+import { TeamLink } from "../myTeam/TeamLink";
 import type { LeagueTable, PickedSide, Side, TableScreenSeam } from "./seam";
 import {
   byeWords,
@@ -124,7 +125,7 @@ function GameweekFixtures({ league, seam, leagueTable: { gameweeks, results } }:
             editable ? (
               <SideButton name={names[at]} home={at === 0} picked={picks.some((each) => each.game === game && each.moves === sides[at])} onTap={() => tap({ game, moves: sides[at], against: sides[1 - at] })} />
             ) : (
-              <SideName name={names[at]} home={at === 0} isTeam={at === 0 || opponent !== null} />
+              <SideName leagueId={league.leagueId} name={names[at]} home={at === 0} side={sides[at]} />
             );
           return (
             <li key={game} aria-current={ours || undefined} className={`grid items-center border-b border-panel-rule px-3 ${editable ? SWAP_ROW : GAME_ROW}`}>
@@ -166,11 +167,20 @@ const SWAP_ROW = "grid-cols-swap-row gap-2 py-1.5";
 const DESK_BUTTON = "text-data lg:min-h-8";
 
 /** A side's name on one line, the home side's up against the score; one too long for its half is
- *  cut short, whole on hover, and on a phone, which has no hover, it wraps. The league's average is no team, so it is drawn as a reading. */
-function SideName({ name, home, isTeam }: { name: string; home: boolean; isTeam: boolean }) {
+ *  cut short, whole on hover, and on a phone, which has no hover, it wraps. A team's opens its team
+ *  (S12.68); the league's average is no team, so it is drawn as a reading, never a link. */
+function SideName({ leagueId, name, home, side }: { leagueId: string; name: string; home: boolean; side: Side }) {
+  const isTeam = side !== LEAGUE_AVERAGE;
   return (
     <span title={name} className={`min-w-0 wrap-break-word lg:truncate ${home ? "text-right" : ""} ${isTeam ? "font-semibold" : "text-derived"}`}>
-      {name}
+      {isTeam ? (
+        // Inline on the desk, so a name too long for its half is cut short with the dots.
+        <TeamLink leagueId={leagueId} teamId={side} className="lg:inline">
+          {name}
+        </TeamLink>
+      ) : (
+        name
+      )}
     </span>
   );
 }

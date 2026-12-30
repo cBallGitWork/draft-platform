@@ -253,7 +253,7 @@ function matchupAt(clock: Clock, gameweek: number): Matchup {
     // A gameweek after the preview's own hasn't begun: who the team meets, and no lineup yet.
     game:
       gameweek > previewGameweek
-        ? { kind: "notBegun", opponent: { kind: "team", teamName: opponent, colours: sides[1].kind === "team" ? sides[1].colours : [] } }
+        ? { kind: "notBegun", opponent: { kind: "team", teamId: previewIdOf(opponent), teamName: opponent, colours: sides[1].kind === "team" ? sides[1].colours : [] } }
         : {
             kind: "scored",
             team: sides[0],

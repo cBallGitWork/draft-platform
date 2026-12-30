@@ -4,12 +4,18 @@
 // team nobody runs (#1207).
 
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { LEAGUE_AVERAGE } from "../../../convex/table/roundRobin";
 import { MATCHUP_PATH } from "../../../src/frame/menu";
-import { customFormationWords, livePointsDelayedWords, SCORE_LABEL, standingWords } from "../../../src/matchup/words";
+import { otherTeamPath } from "../../../src/myTeam/paths";
+import { customFormationWords, leagueAverageWords, livePointsDelayedWords, SCORE_LABEL, standingWords } from "../../../src/matchup/words";
 import { autoTeamWords } from "../../../src/shared/words";
-import { headToHead, playing, slot, SLOT_MATCH, teamSide } from "../../support/src/matchup.harness";
-import { manager, openApp } from "../../support/src/shell.harness";
+import { fixtureOpponent, harnessTeamId, headToHead, playing, slot, SLOT_MATCH, teamSide } from "../../support/src/matchup.harness";
+import { league, manager, openApp } from "../../support/src/shell.harness";
+
+/** The colour a team's name is drawn on, from its name or the link inside it. */
+const colourOf = (name: HTMLElement) => name.closest<HTMLElement>("[data-team-colour]")?.dataset.teamColour;
 
 describe("the matchup's heads", () => {
   it("says under each team's name how many of its men have played, are live and are still to play", async () => {
@@ -54,8 +60,8 @@ describe("the matchup's heads", () => {
     const opponent = { ...teamSide("Team 2", [], []), colours: ["royalBlue" as const, "white" as const] };
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent }) } });
     const head = await screen.findByRole("region", { name: SCORE_LABEL });
-    expect(within(head).getByText("Team 1").dataset.teamColour).toBe("red");
-    expect(within(head).getByText("Team 2").dataset.teamColour).toBe("royalBlue");
+    expect(colourOf(within(head).getByText("Team 1"))).toBe("red");
+    expect(colourOf(within(head).getByText("Team 2"))).toBe("royalBlue");
   });
 
   it("S12.27: in a clash, the second team listed shows its second colour", async () => {
@@ -63,18 +69,48 @@ describe("the matchup's heads", () => {
     const opponent = { ...teamSide("Team 2", [], []), colours: ["claret" as const, "skyBlue" as const] };
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent }) } });
     const head = await screen.findByRole("region", { name: SCORE_LABEL });
-    expect(within(head).getByText("Team 1").dataset.teamColour).toBe("red");
-    expect(within(head).getByText("Team 2").dataset.teamColour).toBe("skyBlue");
+    expect(colourOf(within(head).getByText("Team 1"))).toBe("red");
+    expect(colourOf(within(head).getByText("Team 2"))).toBe("skyBlue");
   });
 
   it.each([
     ["not yet begun", { kind: "notBegun" as const }],
     ["unscored", { kind: "unscored" as const, reason: "a rule is broken" }],
   ])("S12.27: a game %s puts each name on its colour too, the second team's first that doesn't clash", async (_, game) => {
-    const opponent = { kind: "team" as const, teamName: "Team 2", colours: ["claret" as const, "skyBlue" as const] };
+    const opponent = fixtureOpponent("Team 2", ["claret", "skyBlue"]);
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ ...game, opponent }, { colours: ["red", "white"] }) } });
-    expect((await screen.findByText("Team 1")).dataset.teamColour).toBe("red");
-    expect(screen.getByText("Team 2").dataset.teamColour).toBe("skyBlue");
+    expect(colourOf(await screen.findByText("Team 1"))).toBe("red");
+    expect(colourOf(screen.getByText("Team 2"))).toBe("skyBlue");
+  });
+
+  it.each([
+    ["scored", headToHead({ kind: "scored", team: teamSide("Team 1", [], []), opponent: teamSide("Team 2", [], []) })],
+    ["not yet begun", headToHead({ kind: "notBegun", opponent: fixtureOpponent("Team 2") })],
+    ["unscored", headToHead({ kind: "unscored", opponent: fixtureOpponent("Team 2"), reason: "a rule is broken" })],
+  ])("S12.68: in a game %s each team's name opens its team", async (_, matchup) => {
+    const app = openApp(MATCHUP_PATH, manager, { matchup: { matchup } });
+    for (const name of ["Team 1", "Team 2"]) {
+      // The head's comes first; a scored game's Stats view names the teams again below it.
+      await userEvent.click((await screen.findAllByRole("link", { name }))[0]);
+      expect(decodeURIComponent(app.path())).toBe(otherTeamPath(league.leagueId, harnessTeamId(name)));
+      app.back();
+    }
+  });
+
+  it("S12.68: the league's average is no team, so its name is never a link", async () => {
+    const average = { kind: LEAGUE_AVERAGE, points: 0, provisional: true } as const;
+    openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [], []), opponent: average }) } });
+    const head = await screen.findByRole("region", { name: SCORE_LABEL });
+    expect(within(head).getByText(leagueAverageWords).closest("a")).toBeNull();
+    expect(within(head).getByRole("link", { name: "Team 1" })).toBeTruthy();
+  });
+
+  it("S12.68: a name on its team's colour keeps that colour's ink as a link", async () => {
+    const team = { ...teamSide("Team 1", [], []), colours: ["red" as const, "white" as const] };
+    openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent: teamSide("Team 2", [], []) }) } });
+    const link = await within(await screen.findByRole("region", { name: SCORE_LABEL })).findByRole("link", { name: "Team 1" });
+    expect(colourOf(link)).toBe("red");
+    expect(link.classList).toContain("text-inherit");
   });
 
   it("says the live points are delayed under the score while a match the lineups' men play in has its points held as last read (S10.12)", async () => {

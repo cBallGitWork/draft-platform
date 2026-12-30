@@ -7,6 +7,7 @@ import type { PlayingState } from "../../../convex/football/matches/matchScores"
 import type { Area } from "../../../convex/lineup/pitch";
 import { namedRole, roleIn } from "../../../convex/lineup/roles";
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";
+import type { TeamColour } from "../../../convex/shared/teamColours";
 import { centreSlotOf } from "../../../src/matchup/preview";
 import { previewGameMode } from "../../../src/shared/preview";
 import type { TeamsCommentary, MatchupSide, MatchupBenchSlot, MatchupSlot, MatchupStarter } from "../../../convex/matchup/matchupShape";
@@ -111,7 +112,7 @@ export const teamSide = (
   provisional = true,
 ): Side => ({
   kind: "team",
-  teamId: `team-${teamName}` as Id<"teams">,
+  teamId: harnessTeamId(teamName),
   teamName,
   managerName: null,
   colours: [],
@@ -123,6 +124,12 @@ export const teamSide = (
   formation: null,
   runs: [...FIRST_RUNS],
 });
+
+/** The id the harness gives a team, from its name. */
+export const harnessTeamId = (teamName: string) => `team-${teamName}` as Id<"teams">;
+
+/** Who a game not yet scored is against: a team, its id the harness's, in `colours`. */
+export const fixtureOpponent = (teamName: string, colours: TeamColour[] = []) => ({ kind: "team" as const, teamId: harnessTeamId(teamName), teamName, colours });
 
 type Game = HeadToHead["game"];
 type Scored = Extract<Game, { kind: "scored" }>;
@@ -157,7 +164,7 @@ export const headToHead = (
   } = {},
 ): HeadToHead => ({
   kind: "headToHead",
-  teamId: `team-${MY_TEAM_NAME}` as Id<"teams">,
+  teamId: harnessTeamId(MY_TEAM_NAME),
   teamName: MY_TEAM_NAME,
   colours,
   gameweeks,
