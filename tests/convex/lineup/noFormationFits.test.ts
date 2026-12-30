@@ -31,7 +31,7 @@ const ann = drafted(["GK"], ["GK"], ["CB"], ["CB"], ["CB"], ["FB"], ["FB"], ["CM
 const WINGERS = [9, 10, 13, 14];
 
 describe("a squad no formation fits", () => {
-  test("S05.49 Ann's first lineup is ten in the 4-4-2, a winger on the bench", () => {
+  test("S05.49 Ann's first lineup is ten in the 4-4-2, a winger among the subs", () => {
     expect(ann.first.starters).toHaveLength(STARTER_COUNT - 1);
     expect(ann.first.bench.some((playerCode) => WINGERS.includes(playerCode))).toBe(true);
   });
@@ -94,7 +94,7 @@ describe("mixed squads, seeded", () => {
     return null;
   }
 
-  test("S05.49 S05.94 the first lineup saves when nobody on the bench fits a slot left open, and some lineup always saves", () => {
+  test("S05.49 S05.94 the first lineup saves when no sub fits a slot left open, and some lineup always saves", () => {
     const random = seededRandom(SEED);
     let shortSquads = 0;
     for (let squad = 0; squad < SQUADS; squad += 1) {
