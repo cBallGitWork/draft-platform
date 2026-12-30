@@ -213,7 +213,7 @@ export function windowOpenAt(deadlines: LeagueDeadlines, madeAt: number | null, 
 /** The league's waivers as Claims shows them at `now` (#2008), from what waiverOrder.ts's
  *  `ofLeague` sent for `now`'s hour: the order as the latest gameweek ended at `now` left it, the
  *  next runs and the free agent window. */
-export function waiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: number): WaiversView {
+export function waiversAt({ orders, madeAt, clock, scoringStart, ...held }: HeldWaivers, now: number): WaiversView {
   const deadlines = deadlineMapOf(clock.gameweeks);
   const ended = endedAt(deadlines, clock.underWay, now);
   const teams = orders.find((order) => order.ended === ended)?.teams;
@@ -236,6 +236,9 @@ export function waiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: 
     windowOpen: open,
     windowShuts: waitedDeadline === null ? next : nextDeadline(deadlines, waitedDeadline),
     resetsAfter: underWay ?? next?.gameweek ?? null,
+    // The latest of the season's gameweeks ended, never the league's own: one before its scoring
+    // start left everyone on 0.
+    tableAfter: ended === null || (scoringStart !== null && ended < scoringStart) ? null : ended,
   };
 }
 

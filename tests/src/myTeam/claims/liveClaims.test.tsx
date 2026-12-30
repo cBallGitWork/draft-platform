@@ -37,7 +37,7 @@ test("pending claims are read with no minute, each with the run that can first t
 test("the waiver order is asked for by the hour, never the minute, with its runs, lock and window judged at the minute (S08.18, S08.14)", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
   const teams = [{ teamId: "team", name: "Team 1", yours: true, tablePlace: 1, points: 0 }];
-  convex.waivers.mockReturnValue({ type: "reverseStandings", orders: [{ ended: null, teams }], drafted: true, madeAt: null, clock: GAMEWEEK_12_CLOCK, delayed: false });
+  convex.waivers.mockReturnValue({ type: "reverseStandings", orders: [{ ended: null, teams }], drafted: true, madeAt: null, clock: GAMEWEEK_12_CLOCK, delayed: false, scoringStart: null });
   const { result, rerender } = renderHook(() => liveClaims.useWaivers(A_LEAGUE_ID));
   const [deadline] = GAMEWEEK_12_CLOCK.gameweeks;
   expect(result.current).toEqual({
@@ -49,6 +49,7 @@ test("the waiver order is asked for by the hour, never the minute, with its runs
     windowOpen: true,
     windowShuts: { gameweek: 12, at: deadline.deadline },
     resetsAfter: 12,
+    tableAfter: null,
     delayed: false,
   });
   expect(convex.waivers).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, hour: WEDNESDAY_NOON });
@@ -76,7 +77,7 @@ test("S08.39 a run its time has passed stays the next one, for its bids and in t
     convex.pending.mockReturnValue([{ ...CLAIM, claimableFrom: 0 }]);
     convex.clock.mockReturnValue(clock);
     const teams = [{ teamId: "team", name: "Team 1", yours: true, tablePlace: 1, points: 0 }];
-    convex.waivers.mockReturnValue({ type: "reverseStandings", orders: [{ ended: 12, teams }], drafted: true, madeAt: null, clock, delayed: false });
+    convex.waivers.mockReturnValue({ type: "reverseStandings", orders: [{ ended: 12, teams }], drafted: true, madeAt: null, clock, delayed: false, scoringStart: null });
     const [claim] = renderHook(() => liveClaims.usePendingClaims(A_LEAGUE_ID)).result.current!;
     return { row: claim.run?.at, panel: renderHook(() => liveClaims.useWaivers(A_LEAGUE_ID)).result.current!.runs.map(({ at }) => at) };
   };
