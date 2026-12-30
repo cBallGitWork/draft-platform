@@ -161,6 +161,7 @@ const figures: RoomFigures = {
     ...previewListsPlayers.map(({ code }, index) => ({ code, rank: Math.max(...FIGURES.map(([, rank]) => rank)) + index + 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 } })),
   ],
   lastSeason: 2025,
+  thisSeason: null,
   statsSeason: 2025,
 };
 

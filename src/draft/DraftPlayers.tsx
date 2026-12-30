@@ -35,6 +35,7 @@ import {
   findPlaceholder,
   lastSeasonPointsColumn,
   listedCountWords,
+  pointsInSeasonColumn,
   loadingPlayersWords,
   notLegalWords,
   overviewWords,
@@ -65,6 +66,7 @@ const DESK_WIDTHS: Record<Column, string> = {
   positions: "lg:w-15",
   name: "",
   rank: "lg:w-16",
+  seasonPoints: "lg:w-19",
   lastSeasonPoints: "lg:w-19",
   appearances: "lg:w-13",
   goals: "lg:w-13",
@@ -129,7 +131,10 @@ export function DraftPlayers({
   keep({ position, find, sort, stat });
   // While a changed stat loads, the last list stays up.
   const list = useLastLoaded(usePlayersList(leagueId, EVERYONE, BY_NAME, stat?.stat ?? null));
-  const shown: readonly Column[] = ["positions", "name", "rank", "lastSeasonPoints", ...(stat === null ? OVERVIEW_COLUMNS : (["stat"] as const))];
+  // Mid-season, this season's points (Scouting's, as his card adds them) beside last season's (S04.58).
+  const thisSeason = list?.pointsSeason === null ? (figures?.thisSeason ?? null) : null;
+  const points: readonly Column[] = thisSeason === null ? ["lastSeasonPoints"] : ["seasonPoints", "lastSeasonPoints"];
+  const shown: readonly Column[] = ["positions", "name", "rank", ...points, ...(stat === null ? OVERVIEW_COLUMNS : (["stat"] as const))];
   const sortable = shown.filter((column): column is RoomSortColumn => column !== "positions");
   const queuePlace = new Map(queue.map((code, index) => [code, index + 1]));
   const listed = list && figures && withFigures(list.players.filter(undrafted), figures.players);
@@ -156,7 +161,7 @@ export function DraftPlayers({
         <div className="overflow-x-auto lg:overflow-visible">
           <table className="w-full border-collapse">
             <ColumnHeads<Column, RoomSortColumn>
-              columns={headsOf(stat, figures?.lastSeason ?? null)}
+              columns={headsOf(stat, figures?.lastSeason ?? null, thisSeason)}
               shown={shown}
               classOf={cellClasses}
               sort={{ ...sort, sortable, sortBy }}
@@ -182,12 +187,14 @@ export function DraftPlayers({
   );
 }
 
-/** The columns' heads: Scouting's Pos and Player, the draft room's figures, and the stat column's
- *  head, the shown stat's short code, named by its catalogue name. */
-const headsOf = (stat: CatalogueStat | null, lastSeason: number | null): Record<Column, ColumnWords> => ({
+/** The columns' heads: Scouting's Pos and Player, the draft room's figures, each season's points
+ *  named by its season (this season's only shown mid-season), and the stat column's head, the
+ *  shown stat's short code, named by its catalogue name. */
+const headsOf = (stat: CatalogueStat | null, lastSeason: number | null, thisSeason: number | null): Record<Column, ColumnWords> => ({
   positions: columns.positions,
   name: columns.name,
   ...draftColumns,
+  seasonPoints: thisSeason === null ? columns.seasonPoints : pointsInSeasonColumn(thisSeason),
   lastSeasonPoints: lastSeasonPointsColumn(lastSeason),
   stat: stat === null ? { short: statLabel, long: statLabel } : { short: stat.shortCode, long: stat.name },
 });
@@ -254,8 +261,9 @@ function PlayerRow({
                 )}
               </th>
             );
+          case "seasonPoints":
           case "lastSeasonPoints": {
-            const points = player.figure.lastSeasonPoints;
+            const points = column === "seasonPoints" ? player.seasonPoints : player.figure.lastSeasonPoints;
             return (
               <td key={column} className={`${className} ${greyed || points === null ? "text-muted" : "font-bold text-figure"}`}>
                 {figureCell(points)}

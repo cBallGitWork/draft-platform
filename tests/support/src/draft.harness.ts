@@ -86,7 +86,7 @@ export type DraftData = {
 };
 
 /** No player ranked, priced or counted. */
-export const noFigures: RoomFigures = { players: [], lastSeason: null, statsSeason: null };
+export const noFigures: RoomFigures = { players: [], lastSeason: null, thisSeason: null, statsSeason: null };
 
 /** Each of `players` level on the ranking, so the list falls back to names, unpriced and with no
  *  stats: every one has a position, so the list shows him (S04.34). */
