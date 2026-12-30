@@ -17,6 +17,7 @@ import {
   dropNobodyWords,
   dropWords,
   keepWords,
+  notDraftedWords,
   pickUpWords,
   signLockedWords,
   undraftedHeldWords,
@@ -31,6 +32,7 @@ const WHO_GOES_ID = "waiver-who-goes";
  *  in the manager's squad, asked once more before he goes; Claim for one on waivers, saying the run
  *  that can first take him; Pick up for a free agent; the last two naming who goes, or nobody while the squad has room: once it is full
  *  neither can be pressed until he names someone (S08.19).
+ *  Before the league's draft is over, each says free agency waits for it (S08.1).
  *  One nobody drafted, still to go on waivers, says bids aren't open yet (S08.38), and one whose bids
  *  have closed but not settled says so (S08.39), unless he has one in, still his to withdraw. From the
  *  deadline until the gameweek's last match is over, Drop, Bid and Sign give way to a line saying
@@ -87,10 +89,10 @@ export function WaiverAction({
   if (action === undefined || action.kind === "none" || (fixed !== undefined && action.kind === "drop")) {
     return beside === undefined ? null : <div className={className}>{buttonRow(null)}</div>;
   }
-  if (action.kind === "held") {
+  if (action.kind === "held" || action.kind === "notDrafted") {
     return (
       <div className={`flex flex-col gap-2 ${className}`}>
-        <p className="text-soft">{undraftedHeldWords(card.name)}</p>
+        <p className="text-soft">{action.kind === "held" ? undraftedHeldWords(card.name) : notDraftedWords}</p>
         {beside !== undefined && buttonRow(null)}
       </div>
     );

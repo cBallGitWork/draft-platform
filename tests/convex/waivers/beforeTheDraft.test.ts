@@ -41,6 +41,13 @@ describe.each(["notStarted", "live"] as const)("with the draft %s", (state) => {
     expect(await w.squadCodes(w.annsTeam)).toContain(ANNS_FIRST_DROP);
   });
 
+  test("S08.1: the card offers neither Sign nor Drop, but says free agency waits for the draft", async () => {
+    const ann = await actingAs(w.t, ANN);
+    const cardOn = (playerCode: number) => ann.query(api.waivers.waivers.cardActionOn, { leagueId: w.leagueId, playerCode });
+    expect(await cardOn(SAKA), "a free agent").toEqual({ kind: "notDrafted" });
+    expect(await cardOn(ANNS_FIRST_DROP), "her own man").toEqual({ kind: "notDrafted" });
+  });
+
   test("a waiver run is skipped: nobody on waivers moves, and the window stays shut", async () => {
     await w.onWaivers([PALMER]);
     await w.runWaivers();

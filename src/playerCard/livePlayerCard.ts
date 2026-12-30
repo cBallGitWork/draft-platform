@@ -25,7 +25,7 @@ export const livePlayerCard: PlayerCardSeam = {
     const at = useWaiverClock(leagueId);
     // Nothing to do is shown at once; a drop, claim or pickup waits for the clock.
     return useMemo(() => {
-      if (held === undefined || held.kind === "none" || held.kind === "held") return held;
+      if (held === undefined || held.kind === "none" || held.kind === "held" || held.kind === "notDrafted") return held;
       return at === undefined ? undefined : cardActionAt(held, at.clock, at.minute);
     }, [held, at]);
   },

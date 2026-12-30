@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../_generated/server";
-import { undraftedDueIn } from "../draft/draftRow";
+import { draftIsOver, undraftedDueIn } from "../draft/draftRow";
 import { lineupAfterDrop } from "../shared/signedIn";
 import { managerOf, memberOf, playerOrRefuse, refuse, refusals, teamIn } from "../shared/leagueAccess";
 import { squadIsFull } from "../leagues/leagueLimits";
@@ -16,7 +16,7 @@ import { claimedName, claimsOf } from "./claimRows";
 import { unownedOnWaivers, waiverRowOf } from "./onWaivers";
 import type { RunAhead } from "./runsAhead";
 import { waiversOpenFor } from "./waiverLock";
-import { dropLockedWords } from "./waiverLockWords";
+import { dropLockedWords, notDraftedWords } from "./waiverLockWords";
 import { waiverOrderRow } from "./orderSwitch";
 import { dropAndTell } from "./waiverPlayers";
 
@@ -31,8 +31,7 @@ import { dropAndTell } from "./waiverPlayers";
 // and while only its picks change squads.
 
 export const dropRefusals = {
-  /** spec/08 (Craig, 8 Nov 2026, #1326): nothing moves before the draft is over, nor while it is live. */
-  notDrafted: "Free agency and waivers open once the league's draft is over.",
+  notDrafted: notDraftedWords,
   locked: dropLockedWords,
   notYours: (name: string) => `${name} isn't in your squad.`,
   /** spec/08 (Craig, 6 Nov 2026, on #383): a player in a trade under review is held. */
@@ -114,6 +113,9 @@ const cardAction = v.union(
   v.object({ kind: v.literal("pickUp"), squad: v.array(namedPlayer), full: v.boolean() }),
   /** Nobody drafted him and he is still to go on waivers: neither signed nor bid on yet (S08.38). */
   v.object({ kind: v.literal("held") }),
+  /** A free agent, one on waivers or the caller's own man before the league's draft is over: none
+   *  is signed, bid on or dropped until it is (S08.1). */
+  v.object({ kind: v.literal("notDrafted") }),
 );
 export type HeldCardAction = Infer<typeof cardAction>;
 /** The card's action as the screens show it: on waivers, `firstRun` is the run that can first take
@@ -122,7 +124,7 @@ export type HeldCardAction = Infer<typeof cardAction>;
  *  the back of the order. `shut`, on a drop, claim or pickup, whether it is the waiver lock, from the
  *  deadline until the gameweek's last match is over (spec/08), so none can be made; left out, it isn't. */
 export type CardAction =
-  | Extract<HeldCardAction, { kind: "none" | "held" }>
+  | Extract<HeldCardAction, { kind: "none" | "held" | "notDrafted" }>
   | ({ kind: "drop"; goes: DropGoes } & Shut)
   | (Extract<HeldCardAction, { kind: "pickUp" }> & Shut)
   | (Omit<Extract<HeldCardAction, { kind: "claim" }>, "claimableFrom" | "won"> & Shut & { firstRun: RunAhead | null; closed: boolean; order: WaiverOrderType; wonBid: boolean });
@@ -143,10 +145,12 @@ export const cardActionOn = query({
     const player = await playerByCode(ctx, playerCode);
     if (!team || player === null) return { kind: "none" };
     const place = await placeOf(ctx, leagueId, playerCode);
-    if (place !== null) return place.teamId === team._id ? { kind: "drop", pickedUpAt: place.pickedUpAt ?? null, gone: hasLeft(player) } : { kind: "none" };
+    if (place !== null && place.teamId !== team._id) return { kind: "none" };
     // One who has left the Premier League is no free agent, and a bid on him is refused even while he
     // is still on waivers: nothing to do (#1469, S15.3).
-    if (hasLeft(player)) return { kind: "none" };
+    if (place === null && hasLeft(player)) return { kind: "none" };
+    if (!(await draftIsOver(ctx, leagueId))) return { kind: "notDrafted" };
+    if (place !== null) return { kind: "drop", pickedUpAt: place.pickedUpAt ?? null, gone: hasLeft(player) };
     const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
     if (onWaivers === null && (await undraftedDueIn(ctx, leagueId)) !== null) return { kind: "held" };
     const places = await squadOf(ctx, team._id);

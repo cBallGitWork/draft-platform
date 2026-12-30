@@ -5,7 +5,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { playerCardPath } from "../../../src/playerCard/paths";
-import type { PlayedMatch, PlayerCard } from "../../../src/playerCard/seam";
+import type { CardAction, PlayedMatch, PlayerCard } from "../../../src/playerCard/seam";
 import { breakdownLabel } from "../../../src/playerCard/words";
 import { previewGameMode } from "../../../src/shared/preview";
 import { ARSENAL, COVENTRY } from "../convex/footballRows.harness";
@@ -110,6 +110,17 @@ export const SAKA: PlayerCard = {
 export const AT_ONE: PlayerCard = { ...SAKA, pricedAt: ["W"] };
 export const RICE: PlayerCard = { ...SAKA, code: 1002, name: "Rice", fullName: "Declan Rice", ownerTeamName: null, ownerTeamId: null, availability: "available", availabilityReason: null, sidelineKind: null, matches: [], nextFixtures: [] };
 export const HELD: PlayerCardData = { cards: [SAKA, RICE] };
+
+/** The card's waiver action tests' (waiverAction.test.tsx, waiverActionShut.test.tsx): the run that
+ *  can first take a man on waivers, the manager's squad, and the two cards with `action` on one. */
+export const FIRST_RUN = { at: Date.parse("2026-11-12T18:00:00Z"), skippedIf: null };
+export const SQUAD = [
+  { playerCode: 2001, playerName: "Mbeumo" },
+  { playerCode: 2002, playerName: "Wissa" },
+];
+/** Reverse table order, the caller's team with no win holding it at the back. */
+export const REVERSE = { closed: false, order: "reverseStandings", wonBid: false, bids: [] } satisfies Partial<CardAction>;
+export const withAction = (playerCode: number, action: CardAction, waiverRefusal: string | null = null): PlayerCardData => ({ ...HELD, actions: new Map([[playerCode, action]]), waiverRefusal });
 
 /** His card, opened on the match `match` names, as a league home name opens it (S12.37); on his
  *  newest without. */
