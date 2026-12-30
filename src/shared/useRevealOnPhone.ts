@@ -1,7 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** Tailwind's `lg`, from which a screen's panels sit beside its list rather than under it. */
 const BESIDE = "(min-width: 64rem)";
+
+const besideQuery = () => window.matchMedia(BESIDE);
+const onWidthChange = (changed: () => void) => {
+  const query = besideQuery();
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+};
+
+/** Whether the window is the desk's, `lg` and wider, following it as it's resized: for what a
+ *  phone has and the desk mustn't, such as a link the desk would tab to unseen (#4755). */
+export const useDesk = () => useSyncExternalStore(onWidthChange, () => besideQuery().matches);
 
 /** On a phone, where what a tap opens drops under the list it was tapped in, `reveal()` scrolls
  *  `target` (the panel, or the column it tops) so its top, with its title, is on screen (#4519). Only a
@@ -15,7 +26,7 @@ export function useRevealOnPhone<T extends HTMLElement>({ ready = true, atOpen =
   useEffect(() => {
     if (!ready || done.current === asked) return;
     done.current = asked;
-    if (!window.matchMedia(BESIDE).matches) target.current?.scrollIntoView({ block: "start" });
+    if (!besideQuery().matches) target.current?.scrollIntoView({ block: "start" });
   }, [asked, ready]);
   const reveal = useCallback(() => ask((times) => times + 1), []);
   return [target, reveal] as const;
