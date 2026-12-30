@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { KEEPER_POSITION } from "../../../convex/lineup/pitch";
 import type { SeasonStats } from "../../../convex/squads/teamSquad";
 import { ClubTag } from "../../ui/ClubName";
-import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
+import { cellClassOf, ColumnHeads, PINNED, ROW_TINT } from "../../ui/ColumnHeads";
 import { Placeholder } from "../../ui/Placeholder";
 import { PointsFigure } from "../../ui/PointsFigure";
 import { PositionChipRow } from "../../ui/PositionChip";
@@ -29,6 +29,9 @@ export const squadCellClass = (words: boolean) => `${cellClassOf(words)} py-1 lg
 export const SQUAD_ROW = "border-t border-panel-rule lg:h-row";
 const GROUP_START = "border-t-2 border-row-picked lg:h-row";
 const cellClasses = (column: Column) => squadCellClass(WORDS.includes(column));
+/** The player's name's head, pinned at the left in either view while the figures slide under it
+ *  on a phone (#4762). */
+export const pinnedNameHead = (column: string) => (column === "player" ? ` ${PINNED.head} left-0` : "");
 
 /** The Stats view (the approved picture): each player's season in one row, the bench's names
  *  muted, and a tap on a row opens his season panel. `rows` are in the table's order (squadOrder). */
@@ -65,7 +68,7 @@ export function SquadTable({
   return (
     <div className="overflow-x-auto">
       <table aria-label={squadTableLabel(teamName)} className="w-full border-collapse">
-        <ColumnHeads columns={heads} shown={COLUMNS} classOf={cellClasses} />
+        <ColumnHeads columns={heads} shown={COLUMNS} classOf={(column) => `${cellClasses(column)}${pinnedNameHead(column)}`} />
         <tbody>
           {rows.map((player, index) => (
             <SquadRow startsGroup={startsGroup(rows, index)} key={player.code} player={player} starts={starting === null || starting.has(player.code)} marks={marks.get(player.code) ?? []} isSelected={selected === player.code} onSelect={onSelect} />
@@ -125,13 +128,14 @@ function SquadCell({ column, player, starts, marks, isSelected, onSelect }: { co
 }
 
 /** A player's row in any of the table's views: a tap on it opens his season panel. The first of a
- *  position group has a heavier rule over it. */
+ *  position group has a heavier rule over it. Picked, his pinned name keeps the row's tint, and on a
+ *  phone draws its edge, which the row's own would slide away from. */
 export function PlayerRow({ code, startsGroup, isSelected, onSelect, children }: { code: number; startsGroup: boolean; isSelected: boolean; onSelect(code: number): void; children: ReactNode }) {
   return (
     <tr
       onClick={() => onSelect(code)}
       aria-current={isSelected || undefined}
-      className={`${startsGroup ? GROUP_START : SQUAD_ROW} cursor-pointer aria-current:bg-row-picked aria-current:shadow-current-edge`}
+      className={`${startsGroup ? GROUP_START : SQUAD_ROW} cursor-pointer aria-current:bg-row-picked aria-current:shadow-current-edge max-lg:aria-current:shadow-none ${ROW_TINT.picked}`}
     >
       {children}
     </tr>
@@ -139,10 +143,12 @@ export function PlayerRow({ code, startsGroup, isSelected, onSelect, children }:
 }
 
 /** His name, the row's button for the keyboard and screen readers, muted on the bench, with his
- *  club, his status chip's place, his position marks, and whether he has left the league. */
+ *  club, his status chip's place, his position marks, and whether he has left the league. Pinned at
+ *  the left (#4762); on a phone what follows his name runs on to a second line, so the figures keep
+ *  most of the width. */
 export function PlayerCell({ className, player, starts, marks, isSelected, onSelect }: { className: string; player: Row; starts: boolean; marks: readonly PositionMark[]; isSelected: boolean; onSelect(code: number): void }) {
   return (
-    <th scope="row" title={player.fullName} className={`${className} whitespace-nowrap`}>
+    <th scope="row" title={player.fullName} className={`${className} ${PINNED.cell} left-0 max-lg:min-w-28 lg:whitespace-nowrap${isSelected ? " max-lg:shadow-current-edge" : ""}`}>
       <button
         type="button"
         aria-expanded={isSelected}

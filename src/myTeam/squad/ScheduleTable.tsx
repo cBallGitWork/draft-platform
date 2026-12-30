@@ -4,7 +4,7 @@ import { PanelNote } from "../../ui/Panel";
 import { PositionChipRow } from "../../ui/PositionChip";
 import { MatchMark } from "../SquadCells";
 import { startsGroup } from "./squadOrder";
-import { PlayerCell, PlayerRow, squadCellClass, type Row } from "./SquadTable";
+import { pinnedNameHead, PlayerCell, PlayerRow, squadCellClass, type Row } from "./SquadTable";
 import { blankWeekWords, noScheduleWords, scheduleGameweekWords, scheduleTableLabel, squadColumns } from "./words";
 
 /** The Schedule view (#1006; spec/12: "his next 6 fixtures"): each player's club's matches in the
@@ -38,7 +38,7 @@ export function ScheduleTable({
   return (
     <div className="overflow-x-auto">
       <table aria-label={scheduleTableLabel(teamName)} className="w-full border-collapse">
-        <ColumnHeads columns={heads} classOf={classOf} />
+        <ColumnHeads columns={heads} classOf={(column) => `${classOf(column)}${pinnedNameHead(column)}`} />
         <tbody>
           {rows.map((player, index) => (
             <PlayerRow startsGroup={startsGroup(rows, index)} key={player.code} code={player.code} isSelected={selected === player.code} onSelect={onSelect}>
