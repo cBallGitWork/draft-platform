@@ -127,6 +127,20 @@ describe("which gameweek it opens on", () => {
     expect((await stepperHeading()).textContent).toBe(gameweekShort(19));
     expect(app.competition.useLeagueDeadlines).toHaveBeenCalledWith(league.leagueId);
   });
+
+  it("S07.9: a league whose season is over doesn't pick the gameweek: next season's opens on its own current one by the default rule", async () => {
+    // Every one of last season's 38 deadlines passed, the last about a year ago; next season's
+    // Gameweek 1 has begun and Gameweek 2 is to come (#4635).
+    const lastSeasonEnd = Date.now() - 52 * WEEK_MS;
+    openSection({
+      firstKickoffs: [
+        { gameweek: 1, firstKickoff: begun },
+        { gameweek: 2, firstKickoff: begun + WEEK_MS },
+      ],
+      leagueDeadlines: Array.from({ length: PL_GAMEWEEKS }, (_, i) => ({ gameweek: i + 1, deadline: lastSeasonEnd - (PL_GAMEWEEKS - 1 - i) * WEEK_MS })),
+    });
+    expect((await stepperHeading()).textContent).toBe(gameweekShort(1));
+  });
 });
 
 describe("the stepper", () => {
