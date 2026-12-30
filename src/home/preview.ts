@@ -207,7 +207,7 @@ type PlayerNewsMove = Exclude<NewsMove, { kind: "tradeMade" }>;
 const hoursAgo = (hours: number) => Date.now() - hours * HOUR_MS;
 const newsMove = (at: number, kind: PlayerNewsMove["kind"], team: string, joined: string | null, left: string | null, rest: Partial<PlayerNewsMove> = {}): NewsMove => {
   const player = (name: string | null) => (name === null ? null : moved(name));
-  return { at, gameweek: gameweekAt(at), filed: at, kind, teamId: previewIdOf(team), teamName: team, joined: player(joined), left: player(left), toWaivers: null, fromTeamId: null, fromTeamName: null, ...rest };
+  return { at, gameweek: gameweekAt(at), filed: at, kind, teamId: previewIdOf(team), teamName: team, joined: player(joined), left: player(left), toWaivers: null, gone: false, fromTeamId: null, fromTeamName: null, ...rest };
 };
 /** His own team's moves, Signings' (../myTeam/preview.ts), so the two tell one story (#4242); a
  *  trade of picks alone is older than News' pages. */
