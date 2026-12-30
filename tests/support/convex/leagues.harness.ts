@@ -77,7 +77,7 @@ export async function adminCreatesLeague(t: TestConvex, maxTeams = TEST_LEAGUE_T
 }
 
 /** A player no match plays, whom `filledByHand` puts in a squad. */
-export const HAND_PICKED = 990_001;
+const HAND_PICKED = 990_001;
 
 /** Fills the league's squads by hand, with no draft (S04.53), so its gameweeks score as they begin:
  *  one player no match plays on its first team, which a manager joining makes. A league still to
