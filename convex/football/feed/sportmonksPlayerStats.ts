@@ -137,8 +137,6 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
   const winner = !fullTime || score.homeGoals === score.awayGoals ? null : score.homeGoals! > score.awayGoals! ? "home" : "away";
   // With a goal missing, which one put the winners in front for good can't be told (#4446).
   const winnersGoal = winner === null || short !== null ? null : winningGoal(goals, winner);
-  const letInShort = (side: Goal["side"]) =>
-    short !== null && goals.filter((goal) => goal.side !== side).length < (side === "home" ? score.awayGoals! : score.homeGoals!);
   const conceded = (side: "home" | "away") =>
     goals.filter((goal) => goal.side !== side && goal.minute !== null && goal.minute <= HALF_TIME_MINUTE).length;
   const sideOf = new Map(
@@ -168,8 +166,9 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
       if (workedOut !== null) Object.assign(stats, workedOut);
       // With no stats sent before full time his minutes aren't known, so only a goal let in settles
       // it: a man whose last read is kept (S07.13) keeps the clean sheet it gave him.
-      // A goal his side let in missing from the events, his own goals conceded as sent tell it (#4446).
-      const letIn = concededOn.get(man.playerId) !== 0 || (letInShort(side) && (stats[GOALS_CONCEDED] ?? 0) > 0);
+      // With the goals not adding up, a goal let in that the events miss is told by his own goals
+      // conceded as sent (#4446, #4756).
+      const letIn = concededOn.get(man.playerId) !== 0 || (short !== null && (stats[GOALS_CONCEDED] ?? 0) > 0);
       if (man.stats.length > 0 || letIn || workedOut !== null) stats[WORKED_OUT.cleanSheet] = (stats[MINUTES_STAT] ?? 0) >= CLEAN_SHEET_MINUTES && !letIn ? 1 : 0;
       // With no stats sent his own count isn't known, so his last read's assists stand (S10.12).
       const ruled = ruledAssists.get(man.playerId);

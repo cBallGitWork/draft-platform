@@ -25,7 +25,9 @@ export class GoalWithoutScore extends Error {}
  *  During play a goal with no result, or a result that isn't one goal on from the last, throws rather
  *  than give anyone the wrong result. At full time a result further on is a goal missing, and a goal
  *  whose side that leaves untold is left out; so is a goal with no result, one that isn't one goal on
- *  (a second 1-0) and one past the final score, the goals then not adding up either (#4580). */
+ *  (a second 1-0) and one past the final score, the goals then not adding up either (#4580). Of two
+ *  goals where the later minute's score repeats or goes back on the earlier's, the earlier was struck
+ *  off, so it is the one left out (#4756). */
 export function goalsRead(match: Pick<SportmonksMatchRead, "score" | "events">): { goals: Goal[]; short: string | null } {
   const { fixtureCode, state, homeGoals, awayGoals } = match.score;
   const fullTime = state === "fullTime";
@@ -44,12 +46,25 @@ export function goalsRead(match: Pick<SportmonksMatchRead, "score" | "events">):
     }
     return [{ event, home: Number(found[1]), away: Number(found[2]) }];
   });
+  // Only a struck-off goal has its score repeated or gone back on in a later minute (#4756).
+  const struckOff = (earlier: (typeof parsed)[number]) =>
+    fullTime &&
+    parsed.some((later) => {
+      const [was, now] = [earlier.event.minute, later.event.minute];
+      const goesOn = later.home >= earlier.home && later.away >= earlier.away && later.home + later.away > earlier.home + earlier.away;
+      return was !== null && now !== null && was < now && !goesOn;
+    });
+  const standing = parsed.filter((goal) => {
+    if (!struckOff(goal)) return true;
+    misfit(`${SPORTMONKS} sent goal ${goal.event.id} in match ${fixtureCode} as ${goal.event.result}, a later goal repeating or going back on it`);
+    return false;
+  });
   // By the score itself: two goals in one minute can come in either order.
-  parsed.sort((a, b) => a.home + a.away - (b.home + b.away));
+  standing.sort((a, b) => a.home + a.away - (b.home + b.away));
   const goals: Goal[] = [];
   let [home, away] = [0, 0];
   let missed = false;
-  for (const { event, home: nextHome, away: nextAway } of parsed) {
+  for (const { event, home: nextHome, away: nextAway } of standing) {
     const [byHome, byAway] = [nextHome - home, nextAway - away];
     const jumped = fullTime && byHome >= 0 && byAway >= 0 && byHome + byAway > 1;
     const on = (by: number) => by === 1 || (jumped && by > 1);
