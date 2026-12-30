@@ -128,6 +128,14 @@ test("overriding a man whose points don't count moves no total, and the letter s
   expect(last.body).toMatch(new RegExp(`^${adminByline} overrode .*, from 0 to 3\\. Why: ${REASON}\\n\\nNo team's total changed, as no line-up counted him\\.$`));
 });
 
+test("S14.4: overriding a counted man to the points he already has says only that no total changed", async () => {
+  const league = await storedLeague();
+  await overrides(league, COMMISSIONER, { points: SCORERS_POINTS });
+
+  const last = (await lettersOf(league)).at(-1)!;
+  expect(last.body.endsWith(`, from ${SCORERS_POINTS} to ${SCORERS_POINTS}. Why: ${REASON}\n\nNo team's total changed.`)).toBe(true); // one-home-ok: pins the exact words a manager reads
+});
+
 test("a manager who doesn't run the league is refused, and nothing changes", async () => {
   const league = await storedLeague();
   const before = await tablePoints(league);

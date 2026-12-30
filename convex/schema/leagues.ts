@@ -114,6 +114,13 @@ const teamFields = {
 /** The league switcher (#76): the league each person used last, by email, one row each. */
 const lastLeagueFields = { email: v.string(), leagueId: v.id("leagues") };
 
+/** Why a player's override left a total as it was (#4645; absent on older letters): `standing` each
+ *  team counting him whose total is overridden (S14.4), `counted` whether any line-up counts him. */
+const unmovedTotals = {
+  standing: v.optional(v.array(v.object({ teamName: v.string(), total: v.number() }))),
+  counted: v.optional(v.boolean()),
+};
+
 /** What happened in a league, for Mail (#26) to turn into letters (spec/15, The commissioner):
  *  each says all a letter needs, as it was at the time. */
 export const leagueEvent = v.union(
@@ -177,6 +184,7 @@ export const leagueEvent = v.union(
     to: v.number(),
     reason: v.string(),
     teams: v.array(v.object({ teamName: v.string(), from: v.number(), to: v.number() })),
+    ...unmovedTotals,
   }),
   /** A commissioner's removal of a player's override (#903, spec/14 S14.5): `from` the
    *  override's points, `to` what he scores there again, null while no lineup fields him, and
@@ -191,6 +199,7 @@ export const leagueEvent = v.union(
     from: v.number(),
     to: v.union(v.number(), v.null()),
     teams: v.array(v.object({ teamName: v.string(), from: v.number(), to: v.number() })),
+    ...unmovedTotals,
   }),
   /** A commissioner's override of a team's total in a gameweek (#903, spec/14 S14.3), or its
    *  removal (`reason` null, `to` the total as scored again): `from` its total before. */
