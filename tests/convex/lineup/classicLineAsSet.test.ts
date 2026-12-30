@@ -20,7 +20,7 @@ import { NEXT as WAIVERS_NEXT, SAKA, waiverLeague, type WaiverLeague } from "../
 // A classic league's line count is weighed on the line each starter left in place was set on, and
 // a man coming on on his line today (spec/22 `S22.6`, `S22.11`, `S22.12`; #4496): a bench man
 // once moved off DEF never fills a DEF gap, and a starter whose line changed by any route, his
-// first starts after a label or a flip in his most-started line, never costs his manager the eleven.
+// first three starts after a label or a run of six in another line, never costs his manager the eleven.
 
 const inArea = (area: string) => FOUR_FOUR_TWO.starters.filter((starter) => starter.area === area).map(({ playerCode }) => playerCode);
 const [DROPPED_DEFENDER, , , MADE_MIDFIELDER] = inArea("defence");
@@ -92,8 +92,8 @@ describe("S22.11 S22.6 a bench man a run moved off DEF, with three DEF starting,
 
 // Four DEF, five CM and the signing the only FWD, FWD's fewest allowed being one; he then turns AM.
 const changes = [
-  ["a FWD by his label ('Attacker') who turns AM after his first start on the wing", [], played(LEFT_WINGER), "Attacker"],
-  ["a man with one start up front and then one on the wing, his most-started line flipping to the newest", played(CENTRE_FORWARD), played(CENTRE_FORWARD, LEFT_WINGER), undefined],
+  ["a FWD by his label ('Attacker') who turns AM after his third start on the wing", [], played(...times(LEFT_WINGER, 3)), "Attacker"],
+  ["a man settled up front by three starts there, then moved by six in a row on the wing", played(...times(CENTRE_FORWARD, 3)), played(...times(CENTRE_FORWARD, 3), ...times(LEFT_WINGER, 6)), undefined],
 ] as const;
 
 describe.each(changes)("S22.6 S22.24 S06.7 the only FWD, %s, left in place", (_, startsAtSave, startsAfter, plLabel) => {
@@ -161,7 +161,7 @@ describe.each(handovers)("S22.6 S06.7 the only FWD turns AM, then a CM %s and a 
     await w.t.run((ctx) => setLines(ctx, new Map<number, Line>([[MADE_MIDFIELD_STRIKER, "CM"]])));
     await asFedIn(w.t, SIGNING, [], "Attacker");
     expect(await (await actingAs(w.t, ANN)).mutation(api.lineup.lineups.save, { leagueId: w.leagueId, lineup: sent(FOUR_FOUR_TWO) })).toBe(WAIVERS_NEXT);
-    await asFedIn(w.t, SIGNING, played(LEFT_WINGER), "Attacker");
+    await asFedIn(w.t, SIGNING, played(...times(LEFT_WINGER, 3)), "Attacker");
     await handOn(w);
     expect(await codesNow()).not.toContain(leavingMidfielder);
     expect(await codesNow()).toContain(SIGNING);
@@ -188,12 +188,13 @@ describe.each(handovers)("S22.6 S06.7 the only FWD turns AM, then a CM %s and a 
 // changes back: the lines written after the swap must be ones the new eleven stands on (#4712).
 const [, OTHER_DEFENDER] = inArea("defence");
 const midfield = inArea("midfield");
-/** A January signing labelled Midfielder: CM at the save, DEF after his first start at the back. */
+/** A January signing labelled Midfielder: CM at the save, DEF once his first three starts are at the back. */
 const TURNED_DEFENDER = MADE_MIDFIELDER;
-/** Each second change, one start each way so the newest counts: the turned man back to CM, or another DEF to CM. */
+/** Each second change, three starts at the back then six in a row in midfield: the turned man back to CM, or another DEF to CM. */
+const backToMidfield = played(...times(CENTRE_BACK, 3), ...times(HOLDING, 6));
 const turnsBack: [string, () => Promise<void>][] = [
-  ["the turned man goes back to CM", () => asFed(TURNED_DEFENDER, played(CENTRE_BACK, HOLDING), "Midfielder")],
-  ["another DEF moves to CM", () => asFed(OTHER_DEFENDER, played(CENTRE_BACK, HOLDING))],
+  ["the turned man goes back to CM", () => asFed(TURNED_DEFENDER, backToMidfield, "Midfielder")],
+  ["another DEF moves to CM", () => asFed(OTHER_DEFENDER, backToMidfield)],
 ];
 /** Past the deadline of the gameweek after the last one passed. */
 const weekPasses = async () => {
@@ -231,7 +232,7 @@ describe.each(cases)("S22.6 S06.7 a CM turned DEF, then a DEF %s", (_, swapped, 
     await t.run((ctx) => setLines(ctx, new Map<number, Line>([...cms, [midfield[3], "AM"], [SIGNING, "AM"], [MADE_MIDFIELD_STRIKER, "FWD"], [MOVED_OFF_DEFENCE, "AM"]])));
     await asFed(TURNED_DEFENDER, [], "Midfielder");
     expect(await annSaves(FOUR_FOUR_TWO)).toBe(NEXT);
-    await asFed(TURNED_DEFENDER, played(CENTRE_BACK), "Midfielder");
+    await asFed(TURNED_DEFENDER, played(...times(CENTRE_BACK, 3)), "Midfielder");
     gameweek = await swapped();
     expect(await startersOf(gameweek)).toContain(MOVED_OFF_DEFENCE);
     expect(await startersOf(gameweek)).not.toContain(DROPPED_DEFENDER);

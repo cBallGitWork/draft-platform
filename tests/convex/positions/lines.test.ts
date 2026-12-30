@@ -51,13 +51,40 @@ describe("S22.4 S22.5 his one line", () => {
   });
 
   test("S22.5 counts only his newest 38 starts", () => {
-    // 26 at DEF and 24 at CM in all, but 14 and 24 in his newest 38, with no run long enough to flag.
-    const starts = played(...times(CENTRE_BACK, 14), ...Array.from({ length: 12 }, () => [HOLDING, HOLDING, CENTRE_BACK]).flat());
+    // 3 at DEF, then 38 at CM: his newest 38 are all CM, so no run moved him there.
+    const starts = played(...times(CENTRE_BACK, 3), ...times(HOLDING, 38));
     expect(lineFrom(starts)).toEqual({ line: "CM", source: "starts", movedFrom: null, flagged: null });
   });
 
-  test("S22.5 a tie goes to the line he started in last", () => {
-    expect(lineFrom(played(HOLDING, CENTRE_BACK, CENTRE_BACK, HOLDING)).line).toBe("CM");
+  test("S22.5 S22.28 a tie in his first three starts goes to the line he started in last", () => {
+    expect(lineFrom(played(HOLDING, CENTRE_BACK, LEFT_WINGER)).line).toBe("AM");
+  });
+});
+
+describe("S22.28 his first three starts settle his line", () => {
+  test("S22.28 four in midfield then four in defence, he stays in midfield", () => {
+    expect(lineFrom(played(...times(HOLDING, 4), ...times(CENTRE_BACK, 4)))).toMatchObject({ line: "CM", movedFrom: null });
+  });
+
+  test("S22.28 split evenly between two lines, he stays where his first three put him", () => {
+    expect(lineFrom(played(...Array.from({ length: 10 }, () => [CENTRE_BACK, HOLDING]).flat())).line).toBe("DEF");
+    expect(lineFrom(played(HOLDING, HOLDING, CENTRE_BACK, ...times(CENTRE_BACK, 4), HOLDING, ...times(CENTRE_BACK, 5))).line).toBe("CM");
+  });
+
+  test("S22.28 five in a row in another line don't move him; six do", () => {
+    const after = (count: number) => lineFrom(played(...times(HOLDING, 3), ...times(CENTRE_BACK, count)));
+    expect(after(5)).toMatchObject({ line: "CM", movedFrom: null });
+    expect(after(6)).toMatchObject({ line: "DEF", movedFrom: "CM" });
+  });
+
+  test("S22.28 the admin's line moves him whatever his starts", () => {
+    expect(lineFrom(played(...times(HOLDING, 3)), { adminLine: "DEF" })).toMatchObject({ line: "DEF", source: "admin" });
+  });
+
+  test("S22.28 S22.24 until he has three starts, his label gives his line", () => {
+    const label = { labelPositions: labelPositions("Attacker") ?? [] };
+    expect(lineFrom(played(CENTRE_BACK, CENTRE_BACK), label)).toMatchObject({ line: "FWD", source: "label" });
+    expect(lineFrom(played(...times(CENTRE_BACK, 3)), label)).toMatchObject({ line: "DEF", source: "starts" });
   });
 
   test("S22.5 is none while no start places him", () => {
@@ -143,8 +170,8 @@ describe("S22.24 a new signing no start places", () => {
     expect(fromLabel("Attacker").line).toBe("FWD");
   });
 
-  test("S22.24 his starts take over once he has them", () => {
-    expect(fromLabel("Attacker", played(CENTRE_BACK))).toMatchObject({ line: "DEF", source: "starts" });
+  test("S22.24 S22.28 his starts take over once he has three", () => {
+    expect(fromLabel("Attacker", played(CENTRE_BACK, CENTRE_BACK, CENTRE_BACK))).toMatchObject({ line: "DEF", source: "starts" });
   });
 
   test("S22.24 reads the label his positions row holds, as his positions do", () => {
