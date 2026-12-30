@@ -44,7 +44,8 @@ built?", shown the Commissioner panel's team box and `1440-emails-off.png`. `144
 panel still has a button for every team, so a build before that one leaves that difference alone.
 
 The same day, asked about the position colours ("so randomn") and "31 on the site's ranking", Craig said yes to the
-four families of position colours (plate.md, Marks) and to "31st": the five pictures of the live draft show both.
+four families of position colours and to "31st" (each in a change of its own the same day: the colours'
+values in plate.md, Position chips, and the words in `src/draft/`). The five pictures of the live draft show both.
 
 ## The Football Manager idea
 
