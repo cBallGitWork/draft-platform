@@ -29,8 +29,12 @@ export const linkOffWords = "That invite link no longer works. Ask the league's 
 /** A league with no invite link, as its commissioner is told. */
 export const noLinkWords = "The league has no invite link.";
 
-/** The invite an invite's sign-in link names, or null for any other link. */
-export function inviteIdIn(url: string): string | null {
-  const [, first, inviteId, ...rest] = new URL(url).pathname.split("/");
-  return `/${first}` === INVITED_PATH && inviteId && rest.length === 0 ? inviteId : null;
+/** The id a sign-in link to `<path>/<id>` names, or null for any other link: an invite's, or a
+ *  newly named commissioner's (signIn/signInEmail.ts). */
+export function linkIdIn(url: string, path: string): string | null {
+  const [, first, id, ...rest] = new URL(url).pathname.split("/");
+  return `/${first}` === path && id && rest.length === 0 ? id : null;
 }
+
+/** The invite an invite's sign-in link names, or null for any other link. */
+export const inviteIdIn = (url: string) => linkIdIn(url, INVITED_PATH);

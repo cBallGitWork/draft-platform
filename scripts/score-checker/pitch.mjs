@@ -20,7 +20,8 @@ const POSITION_OF_SLOT = {
 
 export const positionOf = ({ area, lane }) => POSITION_OF_SLOT[area][WIDE.includes(lane) ? "wide" : "centre"];
 
-/** The lanes each position plays in each area (spec/06 S06.6). */
+/** The lanes each position plays in each area (spec/06 S06.6), a forward behind the striker in the
+ *  middle and never the wide slots (S06.18). */
 const PLAYS = {
   GK: { goalkeeper: ANY },
   CB: { defence: ANY },
@@ -32,7 +33,7 @@ const PLAYS = {
   CAM: { attackingMidfield: ANY, attack: ANY },
   W: { attackingMidfield: ANY, midfield: WIDE },
   SS: { attackingMidfield: ANY, attack: ANY },
-  ST: { attack: ANY },
+  ST: { attack: ANY, attackingMidfield: CENTRE },
 };
 
 export const canPlay = (positions, { area, lane }) => positions.some((position) => PLAYS[position]?.[area]?.includes(lane));

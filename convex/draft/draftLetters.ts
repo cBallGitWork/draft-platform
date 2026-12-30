@@ -10,11 +10,13 @@ import {
   draftPickedForLetter,
   draftPickerLetter,
   draftPutOnAutoPickLetter,
+  notDraftingLetter,
   draftStartDateLetter,
   draftUndoneLetter,
   scoringStartMovedLetter,
   datedUpNextSubject,
   upNextEmailText,
+  upNextEmailsStoppedLetter,
   upNextLetter,
   type PickNews,
 } from "../mail/draftLetterWords";
@@ -23,6 +25,7 @@ import { bylineOf, fileCommissionerLetter, fileLetter, runnerSender, wholeLeague
 import { settingsLink } from "../mail/letterLinks";
 import { tellIn } from "../mail/letterMoments";
 import { sendEmail } from "../outbound/email";
+import { startOfNextDay } from "../outbound/emailLimit";
 import { MINUTE_MS } from "../shared/time";
 import { takeSwitchedEmail } from "../signIn/emailSwitches";
 import { zoneOf } from "../signIn/timeZone";
@@ -39,7 +42,8 @@ import { draftOf } from "./draftRow";
 // (S04.31; #2149). A team with no manager has no one to tell. "You're up next" also goes
 // by email when the clock is over 10 minutes (spec/11): in a live draft managers are on the draft
 // page; never to a manager who switched it off on the Account page (spec/25 S25.4). It counts against the day's emails (emailLimit.ts); with none left it isn't sent, as a
-// clock can't wait for tomorrow, and that is logged.
+// clock can't wait for tomorrow, and that is logged; the first time in a day, the whole league is
+// told the emails are off until midnight UTC (S11.3).
 
 /** How long a pick's clock must be, at the least, for "you're up next" to go by email too (spec/11:
  *  "over 10 minutes"). */
@@ -58,7 +62,9 @@ export async function tellUpNext(ctx: MutationCtx, league: Doc<"leagues">, clock
   await fileLetter(ctx, league, "draft", [to], (tell) => upNextLetter(news, tell));
   await markTold(ctx, league, clocked.pick);
   if (clocked.endsAt - clocked.startsAt <= UP_NEXT_EMAIL_OVER_MS) return;
-  if (!(await takeSwitchedEmail(ctx, to, "onTheClock", `that they're up next in ${league.name}'s draft`))) return;
+  const email = await takeSwitchedEmail(ctx, to, "onTheClock", `that they're up next in ${league.name}'s draft`);
+  if (email === "noneLeft") await tellEmailsStopped(ctx, league);
+  if (email !== "taken") return;
   const { body } = upNextLetter(news, tellIn(await zoneOf(ctx, to)));
   await ctx.scheduler.runAfter(0, internal.draft.draftLetters.sendUpNext, { to, subject: datedUpNextSubject(league.name, Date.now()), text: body });
 }
@@ -69,6 +75,18 @@ async function markTold(ctx: MutationCtx, league: Doc<"leagues">, pick: number):
   const clock = draft?.clock;
   if (draft === null || clock?.pick !== pick) throw new Error(`League ${league._id}'s clock doesn't hold pick ${pick}, whose manager was just told he is up next`);
   await ctx.db.patch("drafts", draft._id, { clock: { ...clock, told: true } });
+}
+
+/** Tells the whole league, the first time today, that "you're up next" emails are off until midnight
+ *  UTC, as the day's are gone, and marks the draft so the draft room says so till then (S11.3). */
+async function tellEmailsStopped(ctx: MutationCtx, league: Doc<"leagues">): Promise<void> {
+  const draft = await draftOf(ctx, league._id);
+  if (draft === null) throw new Error(`League ${league._id} has no draft, though its up-next email was just held back`);
+  const now = Date.now();
+  if (draft.upNextEmailsBackAt !== undefined && draft.upNextEmailsBackAt > now) return;
+  const backAt = startOfNextDay(now);
+  await ctx.db.patch("drafts", draft._id, { upNextEmailsBackAt: backAt });
+  await fileLetter(ctx, league, "draft", await wholeLeague(ctx, league), (tell) => upNextEmailsStoppedLetter(backAt, tell));
 }
 
 /** Tells the whole league the draft is over, after its `picks` picks. */
@@ -123,6 +141,11 @@ export async function tellStartDate(ctx: MutationCtx, league: Doc<"leagues">, by
  *  unmarked it (S04.31). */
 export async function tellPicker(ctx: MutationCtx, league: Doc<"leagues">, by: string, teamName: string, marked: boolean): Promise<void> {
   await tellFrom(ctx, league, by, draftPickerLetter(bylineOf(by), teamName, marked));
+}
+
+/** Tells the whole league `by`, the commissioner, pressed "We're not drafting" (S04.54). */
+export async function tellNotDrafting(ctx: MutationCtx, league: Doc<"leagues">, by: string): Promise<void> {
+  await tellFrom(ctx, league, by, notDraftingLetter(bylineOf(by)));
 }
 
 /** Tells the whole league `by`, the commissioner, put `teamName` on auto-pick (S04.45). */

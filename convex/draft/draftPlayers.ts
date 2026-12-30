@@ -6,7 +6,8 @@ import { playerPositionsNow } from "../positions/playerPositions";
 import { ASSISTS, CLEAN_SHEETS, GOALS } from "../scoring/statKeys";
 import { memberOf, runnerOf } from "../shared/leagueAccess";
 import { lastSeasonPoints } from "../stats/lastSeason";
-import { lastPricedSeason } from "../stats/seasonPoints";
+import { heldFixturesSeason } from "../football/matches/fixtures";
+import { lastPricedSeason, seasonPriced } from "../stats/seasonPoints";
 import { newestSeasonWithTotals, seasonTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
 import { autoPickOrder } from "./autoPickOrder";
@@ -25,7 +26,8 @@ import { draftOf, picksLeftOf, turnNow, type Turn } from "./draftRow";
 //   legalPlayers.ts), so the list and the pick never disagree; and for the commissioner, the same
 //   for the team on the clock, which his "Pick for <team>" is greyed by (#1475);
 // - each player's place on the site's ranking, last season's points and the overview's stats, as
-//   the approved draft room picture's columns have them.
+//   the approved draft room picture's columns have them, and, once this season's matches are
+//   priced, which season it is, so the list shows this season's points beside them (`S04.58`).
 
 const greyedPlayer = v.object({ code: v.number(), reason: notLegal });
 export type GreyedPlayer = Infer<typeof greyedPlayer>;
@@ -101,6 +103,9 @@ const roomFigures = v.object({
   players: v.array(roomFigure),
   /** The season his points are from, by the year it starts, or null while none is priced. */
   lastSeason: v.union(v.number(), v.null()),
+  /** This season, by the year it starts, once any of its matches is priced, so a draft held
+   *  mid-season lists its points (Scouting's) beside last season's (`S04.58`); null before then. */
+  thisSeason: v.union(v.number(), v.null()),
   /** The season the overview's totals are from, by the year it starts, or null while none is held. */
   statsSeason: v.union(v.number(), v.null()),
 });
@@ -133,6 +138,7 @@ export const figures = query({
     const rankOf = new Map(autoPickOrder(players, NO_LISTS, ranked, points).map((code, index) => [code, index + 1]));
     const season = await newestSeasonWithTotals(ctx);
     const totals = season === null ? new Map<number, Stats>() : await seasonTotals(ctx, season);
+    const held = await heldFixturesSeason(ctx);
     return {
       players: players.map(({ code }) => ({
         code,
@@ -141,6 +147,7 @@ export const figures = query({
         overview: overviewOf(totals.get(code) ?? {}),
       })),
       lastSeason: await lastPricedSeason(ctx),
+      thisSeason: held !== null && (await seasonPriced(ctx, held)) ? held : null,
       statsSeason: season,
     };
   },

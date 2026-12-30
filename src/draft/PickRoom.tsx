@@ -8,7 +8,7 @@ import type { ListedPlayer } from "../scouting/seam";
 import { useKeptView } from "../shared/keptView";
 import { AutoPickPanel } from "./AutoPickPanel";
 import { pickInRoundOf } from "./board";
-import { pausedAtOf, type OnTheClock } from "./ClockLeft";
+import { clockStartOf, pausedAtOf, type OnTheClock } from "./ClockLeft";
 import { DraftPlayers, type WhyNot } from "./DraftPlayers";
 import { PickPanel, type YourSquad, type YourTurn, type YourUndo } from "./PickPanel";
 import { QueuePanel } from "./QueuePanel";
@@ -32,7 +32,8 @@ const UNDER_PHONE_SHEET = "max-lg:pb-phone-sheet";
 
 /** On the desk the column stays beside the list under the pinned title bar (S04.47; pinnedHead.ts),
  *  the selected player's panel still at its top while the rest scrolls under it when the window is
- *  too short for them all. */
+ *  too short for them all. The row never wraps there: from 1024 the list gives up width so the
+ *  column, and its Draft button, stay beside it, never under hundreds of rows (#4803). */
 const PINNED_COLUMN = "lg:sticky lg:top-(--pinned-head) lg:max-h-[calc(100dvh-var(--pinned-head))] lg:overflow-y-auto";
 const PINNED_PANEL = "lg:sticky lg:top-0 lg:z-1 lg:bg-panel-solid";
 
@@ -40,7 +41,7 @@ const PINNED_PANEL = "lg:sticky lg:top-0 lg:z-1 lg:bg-panel-solid";
 function yourTurn(draft: DraftState, board: DraftBoard, onTheClock: OnTheClock | null): YourTurn | null {
   if (draft.status !== "live" || onTheClock === null) return null;
   if (board.yourTeamId === null || draft.onTheClock.teamId !== board.yourTeamId) return null;
-  if (pausedAtOf(draft) !== undefined) return { kind: "paused" };
+  if (pausedAtOf(draft) !== undefined) return { kind: "paused", onTheClock };
   return { kind: "yours", slot: slotWords(draft.onTheClock.round, pickInRoundOf(draft.onTheClock.pick, draft.order.length)), onTheClock };
 }
 
@@ -51,7 +52,7 @@ function yourUndo(draft: DraftState, board: DraftBoard): YourUndo | null {
   if (board.yourTeamId === null || (draft.status !== "live" && draft.status !== "ending") || draft.ownPickBy !== board.yourTeamId) return null;
   const name = board.picks.at(-1)?.player?.name ?? null;
   if (draft.status === "ending") return { until: draft.endsAt, pausedAt: draft.pausedAt, name };
-  return { until: draft.clock.startsAt, pausedAt: draft.clock.pausedAt, name };
+  return { ...clockStartOf(draft.clock), name };
 }
 
 /** How many players the reader's picks so far hold, of `player`'s main position and of his club too,
@@ -118,7 +119,7 @@ export function PickRoom({
   const queue = useMemo(() => (lists?.queue ?? []).map(({ code }) => code), [lists]);
   const figureOf = useMemo(() => new Map((figures?.players ?? []).map((figure) => [figure.code, figure])), [figures]);
   return (
-    <div className={`flex flex-wrap items-start gap-2${selected === null ? "" : ` ${UNDER_PHONE_SHEET}`}`}>
+    <div className={`flex flex-wrap items-start gap-2 lg:flex-nowrap${selected === null ? "" : ` ${UNDER_PHONE_SHEET}`}`}>
       <DraftPlayers
         leagueId={leagueId}
         usePlayersList={seam.usePlayersList}

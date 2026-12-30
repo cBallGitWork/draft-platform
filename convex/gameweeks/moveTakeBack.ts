@@ -10,7 +10,8 @@ import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
 import { seasonStartAt } from "../shared/time";
 import { waiverOrderRow } from "../waivers/orderSwitch";
-import { isLocked, leagueDeadline, type ScheduledMatch } from "./deadline";
+import { CHECK_MS } from "../waivers/waiverTimes";
+import { earliestOf, isLocked, leagueDeadline, type ScheduledMatch } from "./deadline";
 import { firstKickoffs } from "./gameweekStarts";
 import { scheduledMatches } from "./leagueDeadlines";
 import { nextOpenGameweek } from "./saveGameweek";
@@ -30,6 +31,9 @@ const MOVES_READ_MOST = 2000;
 interface MovesIn {
   /** The matches he had moved into the gameweek at `at`, by code. */
   at(at: number): ReadonlySet<number>;
+  /** The earliest moment one of the matches he had moved into the gameweek just before this move
+   *  has been in it since, or null where none was. */
+  since: number | null;
   /** Each match he has moved into it this season, in it now or not, as it is now scheduled there. */
   scheduled: ReadonlyMap<number, ScheduledMatch>;
 }
@@ -49,12 +53,13 @@ async function movesInto(ctx: MutationCtx, gameweek: number, made: Id<"matchMove
     // A logged match was held when he moved it, and a match is never deleted (football/matches/fixtures.ts).
     scheduled.set(fixtureCode, { gameweek, kickoff: (await fixtureByCode(ctx, fixtureCode))?.kickoff ?? null });
   }
-  const at = (time: number) => {
+  const movesIn = (time: number) => {
     const latest = new Map<number, Doc<"matchMoveLog">>();
     for (const row of log) if (row.at <= time) latest.set(row.fixtureCode, row);
-    return new Set([...latest.values()].flatMap(({ fixtureCode, from, to }) => (to === gameweek && from !== gameweek ? [fixtureCode] : [])));
+    return [...latest.values()].filter(({ from, to }) => to === gameweek && from !== gameweek);
   };
-  return { at, scheduled };
+  const at = (time: number) => new Set(movesIn(time).map(({ fixtureCode }) => fixtureCode));
+  return { at, since: earliestOf(movesIn(now).map((row) => row.at)), scheduled };
 }
 
 /** Takes back, in `gameweek`, the one a moved match has just left, what passed only because a moved
@@ -62,8 +67,9 @@ async function movesInto(ctx: MutationCtx, gameweek: number, made: Id<"matchMove
  *  kicked off; and in each league a deadline recorded while one was, where its own matches now put
  *  it still to come and the moved matches, as they are now scheduled, would still put it where it
  *  fell, with its benches' stars, its stored fixtures, "locked" on its deadline letters and a recap
- *  still being written, the line-ups saved since for the gameweek after made its own, and a waiver
- *  run skipped since unmade, so it opens again until its own deadline and is recorded again as that passes.
+ *  still being written, the line-ups saved since for the gameweek after made its own, so it opens
+ *  again until its own deadline and is recorded again as that passes; and in each league the waiver
+ *  run skipped since a moved match came in unmade, whatever its deadline.
  *  `made` is the log row of the move taking it back. */
 export async function takeBackPassed(ctx: MutationCtx, gameweek: number, made: Id<"matchMoveLog">, now: number): Promise<void> {
   const matches = await scheduledMatches(ctx);
@@ -72,6 +78,7 @@ export async function takeBackPassed(ctx: MutationCtx, gameweek: number, made: I
   if (firstKickoff === undefined || firstKickoff > now) await takeBackStart(ctx, matches, gameweek, moves);
   for (const league of await everyLeague(ctx, "so some would keep a gameweek locked by a move taken back")) {
     await takeBackDeadline(ctx, league, matches, gameweek, moves, now);
+    if (moves.since !== null) await takeBackSkippedRun(ctx, league._id, moves.since);
   }
 }
 
@@ -123,22 +130,24 @@ async function takeBackDeadline(
   if (stored !== null) await ctx.db.delete("playedFixtures", stored._id);
   await unlockDeadlineLetters(ctx, leagueId, gameweek);
   await dropUnwrittenRecap(ctx, leagueId, gameweek);
-  await takeBackSkippedRun(ctx, leagueId, passed.recordedAt);
 }
 
-/** A waiver run skipped since `lockedAt`, when a deadline was wrongly recorded as passed, is unmade
- *  again, as test mode's ../waivers/bringRunForward.ts winds one back: the next look makes it,
- *  judged by its own time (waiverLock.ts's `runInWaiverLock`, S08.11), so one rightly skipped is
- *  skipped again (#4643). Never where a run has been made since, which would be made twice, nor
- *  where the draft was still on then, as a run skipped for that would be made now. */
-async function takeBackSkippedRun(ctx: MutationCtx, leagueId: Id<"leagues">, lockedAt: number): Promise<void> {
+/** The latest waiver run, skipped since `movedInAt`, when a moved match came into the gameweek, so
+ *  maybe only because it was there, wrongly passing a deadline (#4643) or holding a gameweek already
+ *  over under way again (#4804), is unmade again, as test mode's ../waivers/bringRunForward.ts winds
+ *  one back: the next look makes it, judged by its own time against the lock as it is now
+ *  (waiverLock.ts's `runInWaiverLock`, S08.11), so one rightly skipped is skipped again. A run whose
+ *  time came up to one cron look before the move may have been skipped after it. Never one made,
+ *  which would be made twice, nor one whose time came before the draft was over, as one skipped for
+ *  that would be made now. */
+async function takeBackSkippedRun(ctx: MutationCtx, leagueId: Id<"leagues">, movedInAt: number): Promise<void> {
   const held = await waiverOrderRow(ctx, leagueId);
-  if (held === null || held.ranAt < lockedAt || (held.madeAt ?? -Infinity) >= lockedAt) return;
+  if (held === null || held.ranAt + CHECK_MS < movedInAt || (held.madeAt ?? -Infinity) >= Math.min(held.ranAt, movedInAt)) return;
   const draft = await draftOf(ctx, leagueId);
   if (draft?.started === undefined || !(await isOver(ctx, draft))) return;
   // Over at its last pick, or as it started where it had none to make.
-  if (((await lastPickIn(ctx, leagueId))?.at ?? draft.started.at) >= lockedAt) return;
-  await ctx.db.patch("waiverOrders", held._id, { ranAt: lockedAt - 1 });
+  if (((await lastPickIn(ctx, leagueId))?.at ?? draft.started.at) >= held.ranAt) return;
+  await ctx.db.patch("waiverOrders", held._id, { ranAt: held.ranAt - 1 });
 }
 
 /** While the deadline wrongly stood, each save, the manager's or one a signing, drop or trade made,
@@ -156,7 +165,8 @@ async function takeBackSaves(ctx: MutationCtx, leagueId: Id<"leagues">, savedTo:
   for (const { _id: teamId } of await teamsOf(ctx, leagueId)) {
     const saved = await rowFrom(teamId, savedTo);
     if (saved === null) continue;
-    // Its marks are kept, so a Tactics tab that loaded it can still save over it.
+    // Its marks are kept, so a Tactics tab that loaded it can still save over it, and so is the lineup
+    // its manager left (`asLeft`): Away mode starts from it whichever gameweek the row is from (`S09.16`).
     const replaced = await rowFrom(teamId, opens);
     if (replaced !== null) await ctx.db.delete("lineups", replaced._id);
     await ctx.db.patch("lineups", saved._id, { fromGameweek: opens });

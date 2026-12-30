@@ -20,7 +20,7 @@ import { limitsReader } from "../squads/squads";
 import { heldAmong, leagueOffers } from "../trades/tradeClose";
 import { report, tryClaim, type Run } from "./claimTrial";
 import { waiverOrderRow } from "./orderSwitch";
-import { unmadeRunAt } from "./runsAhead";
+import { unmadeRunAt } from "../shared/runsAhead";
 import { claimedName, leagueClaims } from "./claimRows";
 import { unmadeTimesOf } from "./waiverClock";
 import { latestEnded, runInWaiverLock } from "./waiverLock";
@@ -123,7 +123,7 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
   const now = Date.now();
   const deadlines = await leagueDeadlines(ctx, leagueId);
   // A run skipped in the lock keeps the winners: they stay at the bottom until the gameweek ends.
-  const gameweek = await latestEnded(ctx, deadlines, now);
+  const gameweek = await latestEnded(ctx, leagueId, deadlines, now);
   const state = await orderStateKept(ctx, league, season, deadlines, at);
   const startWinners = winnersNow(state.type, state.held, gameweek);
   // A skipped run keeps the last made one's moment: the window opens only with a made run.
@@ -131,7 +131,7 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
     held === null
       ? ctx.db.insert("waiverOrders", { leagueId, winners, gameweek, ranAt: at, madeAt })
       : ctx.db.patch("waiverOrders", held._id, { winners, gameweek, ranAt: at, madeAt, delayedRun: undefined });
-  if (!(await draftIsOver(ctx, leagueId)) || (await runInWaiverLock(ctx, deadlines, now, at))) {
+  if (!(await draftIsOver(ctx, leagueId)) || (await runInWaiverLock(ctx, leagueId, deadlines, now, at))) {
     await save(startWinners);
     return 0;
   }

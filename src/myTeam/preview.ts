@@ -204,4 +204,7 @@ export const previewMyTeam: MyTeamSeam = {
   // Another team's, chosen already, as the approved picture draws the admin's (1440-settings-admin.png).
   useOtherTeamSettings: (_leagueId, teamId) => previewSettingsOf(previewNameOf(teamId), true),
   useTeamSettingsChanges: () => previewTeamSettingsChanges,
+  // The preview manager runs a team, so no button shows; the preview holds no server.
+  useOwnTeamRoom: () => null,
+  useMakeOwnTeam: () => async () => null,
 };

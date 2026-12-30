@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { COMMISSIONER, ANN } from "../../support/convex/leagues.harness";
 import { FIRST_SUB } from "../../support/convex/lineup.harness";
-import { BOBS, FOUR_FOUR_TWO, FREE_AGENT, lineupsLeague, type LineupsLeague, nameOf, NEXT, passNextDeadline, saved, squadMoves, STARTERS } from "../../support/convex/lineupSquad.harness";
+import { BOBS, FOUR_FOUR_TWO, FREE_AGENT, holdPlayers, lineupsLeague, type LineupsLeague, nameOf, NEXT, passNextDeadline, saved, squadMoves, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { lineupInGameweek, lineupsInGameweek } from "../../../convex/lineup/lineups";
 import { SQUAD_MOVES_READ_MOST, squadMovesFrom } from "../../../convex/squads/squadPlace";
 import { passedDeadlineOf } from "../../../convex/gameweeks/passedDeadlines";
@@ -112,6 +112,74 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
     await by.release(FREE_AGENT);
 
     expect(await lineupOf(annsTeam, NEXT)).toEqual({ ...saved(FOUR_FOUR_TWO, NEXT), bench: [...FOUR_FOUR_TWO.bench, FREE_AGENT], joinedBench: [FREE_AGENT] });
+  });
+
+  describe("S05.25: men who joined after the save keep their bench order at the deadline, whoever leaves after it (#4794)", () => {
+    const SECOND_SIGNING = 997;
+    /** As a trade that went through leaves it (tradeReview.ts): his row now Bob's, and his trade filed. */
+    const tradedToBob = (playerCode: number) =>
+      t.run(async (ctx) => {
+        const place = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode)).unique();
+        await ctx.db.delete("squadPlayers", place!._id);
+        await ctx.db.insert("squadPlayers", { leagueId, teamId: bobsTeam, playerCode });
+        const event = { kind: "playerTraded", playerCode, playerName: nameOf(playerCode), teamId: bobsTeam, teamName: "Bob's", fromTeamId: annsTeam, fromTeamName: "Ann's" } as const;
+        await ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: ANN, event });
+      });
+    const leaves = {
+      traded: tradedToBob,
+      released: async (playerCode: number) => (await commissioner()).release(playerCode),
+    };
+    /** Ann's lineup in the begun gameweek, after two signings since her save and its deadline. */
+    const lockedWithTwoSignings = async () => {
+      await holdPlayers(t, [SECOND_SIGNING]);
+      await (await as(ANN)).save(FOUR_FOUR_TWO);
+      const by = await squadMoves(t, leagueId, COMMISSIONER, { minuteApart: true });
+      await by.assign(FREE_AGENT, annsTeam);
+      await by.assign(SECOND_SIGNING, annsTeam);
+      await passNextDeadline(t);
+      return lineupOf(annsTeam, NEXT);
+    };
+
+    test("the locked bench ends with them in the order they joined", async () => {
+      expect(await lockedWithTwoSignings()).toEqual({
+        ...saved(FOUR_FOUR_TWO, NEXT),
+        bench: [...FOUR_FOUR_TWO.bench, FREE_AGENT, SECOND_SIGNING],
+        joinedBench: [FREE_AGENT, SECOND_SIGNING],
+      });
+    });
+
+    for (const [how, leave] of Object.entries(leaves)) {
+      test(`the first ${how} after it leaves the bench as it was`, async () => {
+        const locked = await lockedWithTwoSignings();
+        await leave(FREE_AGENT);
+
+        expect(await lineupOf(annsTeam, NEXT)).toEqual(locked);
+      });
+
+      test(`both ${how} after it, the later signing first, leave the bench as it was`, async () => {
+        const locked = await lockedWithTwoSignings();
+        await leave(SECOND_SIGNING);
+        await leave(FREE_AGENT);
+        expect(await lineupOf(annsTeam, NEXT)).toEqual(locked);
+      });
+    }
+
+    test("both leaving, the first by trade and then the second released, leave the bench as it was", async () => {
+      const locked = await lockedWithTwoSignings();
+      await tradedToBob(FREE_AGENT);
+      await leaves.released(SECOND_SIGNING);
+
+      expect(await lineupOf(annsTeam, NEXT)).toEqual(locked);
+    });
+
+    test("one released and assigned back after it goes back to his place, not to the end", async () => {
+      const locked = await lockedWithTwoSignings();
+      const by = await commissioner();
+      await by.release(FREE_AGENT);
+      await by.assign(FREE_AGENT, annsTeam);
+
+      expect(await lineupOf(annsTeam, NEXT)).toEqual(locked);
+    });
   });
 
   test("a squad history that doesn't fit the squad throws, never a quiet guess", async () => {

@@ -38,6 +38,7 @@ import { anyoneHeld } from "../squads/squadPlace";
 /** Why the draft's start is refused, in the words the commissioner is shown. */
 export const draftStartRefusals = {
   started: "The draft has already started.",
+  notDrafting: "This league isn't drafting. Its squads were filled by hand.",
   tooFewTeams: `The draft needs at least ${DRAFT_FEWEST_TEAMS} teams in the league.`,
   noSquadSize: "The draft's rounds are the squad's most players, and this league's squads have no size limit.",
   notAhead: "The start has to be in the future.",
@@ -79,6 +80,7 @@ async function scheduleStart(ctx: MutationCtx, leagueId: Id<"leagues">, draft: D
  *  (draftClock.ts), unless it has started or can't: then the refusal, with nothing written. */
 export async function begin(ctx: MutationCtx, league: Doc<"leagues">, draft: Doc<"drafts"> | null): Promise<string | null> {
   if (draft?.started !== undefined) return draftStartRefusals.started;
+  if (draft?.notDrafting !== undefined) return draftStartRefusals.notDrafting;
   const can = await startable(ctx, league._id);
   if (can.refusal !== null) return can.refusal;
   if (await anyoneHeld(ctx, league._id)) return draftStartRefusals.squadsNotEmpty;
@@ -116,6 +118,7 @@ export const setStart = mutation({
     const { email, league } = await runnerOf(ctx, leagueId);
     const draft = await draftOf(ctx, leagueId);
     if (draft?.started !== undefined) refuse(draftStartRefusals.started);
+    if (draft?.notDrafting !== undefined) refuse(draftStartRefusals.notDrafting);
     if (startsAt !== null) {
       if (startsAt <= Date.now()) refuse(draftStartRefusals.notAhead);
       const can = await startable(ctx, leagueId);
@@ -228,13 +231,24 @@ const ownPickBy = v.union(v.id("teams"), v.null());
  *  pick, with when it ends and, while the commissioner has it paused, when he paused it (pickWindow.ts; #1458); or over, once those are up.
  *  Live or ending, `ownPickBy` is the team whose manager made the last pick himself, which he can
  *  undo until the next clock starts or the draft ends (null: an auto-pick, the commissioner's, or
- *  no pick yet). A waiting draft's rounds are those it would start with now. It takes no minute: one would change its args as the
+ *  no pick yet). Live, `emailsBackAt` is when "you're up next" emails last were to start again after
+ *  the day's ran out (S11.3), the room's notice showing until then. A waiting draft's rounds are those it would start with now. It takes no minute: one would change its args as the
  *  minute turns and blank the draft room while the new answer loads (#1531). */
 export const ofLeague = query({
   args: { leagueId: v.id("leagues") },
   returns: v.union(
     v.object({ status: v.literal("waiting"), startsAt: v.union(v.number(), v.null()), rounds: v.union(v.number(), v.null()), order: v.array(teamInOrder) }),
-    v.object({ status: v.literal("live"), startedAt: v.number(), rounds: v.number(), order: v.array(teamInOrder), picksMade: v.number(), onTheClock, clock: pickClock, ownPickBy }),
+    v.object({
+      status: v.literal("live"),
+      startedAt: v.number(),
+      rounds: v.number(),
+      order: v.array(teamInOrder),
+      picksMade: v.number(),
+      onTheClock,
+      clock: pickClock,
+      ownPickBy,
+      emailsBackAt: v.optional(v.number()),
+    }),
     v.object({
       status: v.literal("ending"),
       startedAt: v.number(),
@@ -273,6 +287,8 @@ export const ofLeague = query({
     const clock = { startsAt, endsAt, pausedAt: paused?.at, ...(afterBreak && { afterBreak }) };
     // A traded pick's owner is one of the draft's teams, each named in `order` above.
     const { name } = order.find(({ teamId }) => teamId === turn.team)!;
-    return { status: "live" as const, ...started, onTheClock: { pick: turn.pick, round: turn.round, teamId: turn.team, name }, clock, ownPickBy };
+    // When "you're up next" emails start again, once the day's ran out (S11.3): the room shows its notice until then.
+    const emailsBackAt = draft.upNextEmailsBackAt;
+    return { status: "live" as const, ...started, onTheClock: { pick: turn.pick, round: turn.round, teamId: turn.team, name }, clock, ownPickBy, ...(emailsBackAt !== undefined && { emailsBackAt }) };
   },
 });

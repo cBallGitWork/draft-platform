@@ -11,7 +11,7 @@ import type { MutationCtx } from "../../_generated/server";
 import { inPremierLeague, PREMIER_LEAGUE, premierLeagueOnly } from "../../shared/competitions";
 import { seasonStartYear } from "../../shared/time";
 
-// How footballRows.ts finds, writes and pages the held clubs, players, fixtures and rounds: each row
+// How footballRows.ts and droppedRows.ts find, write and page the held clubs, players, fixtures and rounds: each row
 // matched on its stable key, upserted only where it changed, and the unmarked rows read a page at a time.
 
 export const upserted = v.object({ inserted: v.number(), updated: v.number(), unmarked: v.number() });

@@ -25,9 +25,10 @@ async function namesBeside(ctx: QueryCtx, email: string, leagues: Doc<"leagues">
   return new Set(await Promise.all([...others].map(async (other) => nameKey(await nameOf(ctx, other)))));
 }
 
-/** The leagues `email` has a part in. */
+/** The leagues `email` has a part in, one being deleted among them until it is gone for good, so
+ *  undoing it finds every name as it was (#4797). */
 async function leaguesIn(ctx: QueryCtx, email: string): Promise<Doc<"leagues">[]> {
-  const { leagues } = await leaguesOf(ctx, email);
+  const { leagues } = await leaguesOf(ctx, email, { whileDeleted: "counted" });
   const rows = await Promise.all(leagues.filter(({ roles }) => roles.length > 0).map(({ leagueId }) => ctx.db.get("leagues", leagueId)));
   return rows.filter((league) => league !== null);
 }

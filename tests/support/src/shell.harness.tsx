@@ -145,12 +145,13 @@ const fakeLeagues = () => ({
   leaveLeague: vi.fn<LeaguesSeam["leaveLeague"]>(async () => null),
 });
 
-/** Mail holding `letters`, whose letter to the league is sent, unless a test says otherwise;
- *  `loading` keeps the letters still on their way (undefined). A test can see which screens read
- *  the letters through `useLetters`; `offer` is the open trade offer any letter links to; `older`
- *  opens the page under the letters, null with none, and `tryAgain` is there when that page failed. */
-const fakeMail = (letters: readonly LetterSummary[], loading: boolean, offer: LetterOffer | null, older: (() => void) | null, tryAgain?: () => void) => ({
-  useLetters: vi.fn<MailSeam["useLetters"]>(() => (loading ? undefined : tryAgain ? { letters, older, tryAgain } : { letters, older })),
+/** Mail holding `letters`, and `waiting` from past them, whose letter to the league is sent, unless
+ *  a test says otherwise; `loading` keeps the letters still on their way (undefined). A test can see
+ *  which screens read the letters through `useLetters`; `offer` is the open trade offer any letter
+ *  links to; `older` opens the page under the letters, null with none, and `tryAgain` is there when
+ *  that page failed. */
+const fakeMail = (letters: readonly LetterSummary[], waiting: readonly LetterSummary[], loading: boolean, offer: LetterOffer | null, older: (() => void) | null, tryAgain?: () => void) => ({
+  useLetters: vi.fn<MailSeam["useLetters"]>(() => (loading ? undefined : tryAgain ? { letters, older, tryAgain, waiting } : { letters, older, waiting })),
   useOffer: vi.fn<MailSeam["useOffer"]>(() => offer),
   open: vi.fn<MailSeam["open"]>(async () => {}),
   writeToLeague: vi.fn<MailSeam["writeToLeague"]>(async () => null),
@@ -196,6 +197,8 @@ export type AppSetUp = {
   olderLetters?: () => void;
   /** Mail's Try again, as when the page Older opened couldn't be read. */
   olderFailed?: () => void;
+  /** Every letter the server says still waits on them, however old (S16.25); none unless set. */
+  waiting?: readonly LetterSummary[];
   joining?: JoiningData;
 } & { [K in keyof Faked]?: Parameters<Faked[K]>[0] };
 
@@ -203,11 +206,11 @@ export type AppSetUp = {
  *  league, Mail, joining and gameweeks seams and each seam in FAKES, and a way to change the
  *  session as signing in or out, or a league changing, would, and the top bar as its reads loading would. */
 export function openApp(path: string, session: Session, setUp: AppSetUp = {}) {
-  const { topBar = { unreadMail: 0, next: null }, letters = [], mailLoading = false, offer = null, olderLetters = null, olderFailed, joining: joiningData = {} } = setUp;
+  const { topBar = { unreadMail: 0, next: null }, letters = [], mailLoading = false, offer = null, olderLetters = null, olderFailed, waiting = [], joining: joiningData = {} } = setUp;
   const history = createMemoryHistory({ initialEntries: [path] });
   const auth = fakeAuth();
   const leagues = fakeLeagues();
-  const mail = fakeMail(letters, mailLoading, offer, olderLetters, olderFailed);
+  const mail = fakeMail(letters, waiting, mailLoading, offer, olderLetters, olderFailed);
   const joining = fakeJoining(joiningData, LINK_REPLY);
   const gameweeks = fakeGameweeks();
   const seams = fakeSeams(setUp);

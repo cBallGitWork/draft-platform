@@ -11,7 +11,7 @@ import { playerCardPath } from "../../../src/playerCard/paths";
 import type { CardAction } from "../../../src/playerCard/seam";
 import { whoGoesLabel } from "../../../src/playerCard/words";
 import { replaceLink } from "../../../src/scouting/paths";
-import { availabilityWords, columns, nameLabel, noStatWords, periodLabel, periodWords, positionLabel, selectPlayerLabel, statLabel } from "../../../src/scouting/words";
+import { availabilityWords, closePanelLabel, columns, nameLabel, noStatWords, periodLabel, periodWords, playerCardLinkWords, positionLabel, selectPlayerLabel, statLabel } from "../../../src/scouting/words";
 import { menuWords } from "../../../src/shared/words";
 import { columnHeadIn } from "../../support/src/columnHeads";
 import { HELD, lastAsk, namesShown, openOnAll, RICE, table } from "../../support/src/scoutingScreen.harness";
@@ -62,6 +62,20 @@ describe("Back from a player's card", () => {
     expect((await screen.findByRole<HTMLInputElement>("radio", { name: availabilityWords.freeAgents })).checked).toBe(true);
     expect(within(combobox(statLabel)).getByRole<HTMLOptionElement>("option", { name: noStatWords }).selected).toBe(true);
     expect(nameBox().value).toBe("");
+  });
+
+  it("S19.11: opens his panel again, scrolled to on a phone, with the list as it was left", async () => {
+    const app = await openOnAll({ ...HELD, players: PLAYERS });
+    await userEvent.click(screen.getByRole("button", { name: selectPlayerLabel(nameAt(2), "CDM") }));
+    await userEvent.click(screen.getByRole("link", { name: playerCardLinkWords }));
+    await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
+    vi.mocked(Element.prototype.scrollIntoView).mockClear();
+    app.back();
+
+    const close = await screen.findByRole("button", { name: closePanelLabel });
+    expect(within(close.closest("section") ?? document.body).getByRole("heading", { name: new RegExp(nameAt(2)) })).toBeTruthy();
+    expect((await screen.findByRole<HTMLInputElement>("radio", { name: availabilityWords.all })).checked).toBe(true);
+    await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled());
   });
 });
 
@@ -120,6 +134,22 @@ describe("a switch to another league in the top bar", () => {
     await waitFor(() => expect(combobox(positionLabel).value).toBe("CDM"));
 
     app.becomes(inOther);
+
+    await waitFor(() => expect(app.search()).toBe(""));
+    expect(app.path()).toBe(SCOUTING_PATH);
+    await expectOpening();
+    expect((await backFromRiceAndSelect(app)).value).toBe("");
+  });
+
+  it("S16.1: a switch on a card opened from Replace him, then Back, drops his man and position from the address, and the next card's Back picks nobody to go (#4840)", async () => {
+    const app = openApp(replacePath(11, "CDM"), inTwo, { scouting: signing });
+    await waitFor(() => expect(combobox(positionLabel).value).toBe("CDM"));
+    await userEvent.click(await screen.findByRole("link", { name: RICE.name }));
+    await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
+
+    app.becomes(inOther);
+    await waitFor(() => expect(app.path()).toBe(playerCardPath(other.leagueId, RICE.code)));
+    app.back();
 
     await waitFor(() => expect(app.search()).toBe(""));
     expect(app.path()).toBe(SCOUTING_PATH);

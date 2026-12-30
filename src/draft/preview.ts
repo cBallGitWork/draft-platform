@@ -1,6 +1,7 @@
 // The draft room in the preview (src/app/preview.ts): the approved picture's live draft, ten teams
 // over twenty rounds, the reader's Saka Potatoes on the clock at round 4, pick 3, with 48 seconds
 // left of 90; `?draft=before` shows it before the start and `?draft=slow` on an 8-hour clock, as their pictures do,
+// `?draft=emailsOff` the slow one with its up-next emails off for the day (S11.3),
 // and `?autoPick=` each auto-pick state (previewLists.ts, PREVIEW_AUTO_PICKS).
 
 import type { Id } from "../../convex/_generated/dataModel";
@@ -21,7 +22,7 @@ const YOURS = order[7].teamId;
 const ROUNDS = 20;
 
 /** The first 32 picks, in pick order: who, from where, playing where. Each is named in full, as
- *  Sportmonks names him, so the board shows his surname as it would a real draft's (#4684). */
+ *  Sportmonks names him, so the board shows his first initial and surname as it would a real draft's (#4684, S04.57). */
 const TAKEN: readonly [string, string, Position][] = [
   ["Erling Haaland", "MCI", "ST"], ["Mohamed Salah", "LIV", "W"], ["Cole Palmer", "CHE", "CAM"], ["Alexander Isak", "LIV", "ST"], ["Bukayo Saka", "ARS", "W"],
   ["Ollie Watkins", "AVL", "ST"], ["Chris Wood", "NFO", "ST"], ["Bryan Mbeumo", "MUN", "W"], ["Antoine Semenyo", "BOU", "W"], ["Gabriel", "ARS", "CB"],
@@ -67,6 +68,9 @@ const SLOW_PICK_SECONDS = (8 * HOUR_MS) / SECOND_MS;
 const slowEndsAt = startedAt + 5 * HOUR_MS + 12 * MINUTE_MS;
 const slowStartsAt = slowEndsAt - 8 * HOUR_MS;
 const slow: DraftState = { ...live, clock: { startsAt: slowStartsAt, endsAt: slowEndsAt, pausedAt: undefined } };
+/** The slow draft once the day's emails have run out, its up-next emails off until the midnight
+ *  UTC after now (S11.3). */
+const slowEmailsOff: DraftState = { ...slow, emailsBackAt: (Math.floor(startedAt / DAY_MS) + 1) * DAY_MS };
 
 /** Before the start: the order drawn and no picks yet, starting in four days and six hours. */
 const before: DraftState = { status: "waiting", startsAt: startedAt + 4 * DAY_MS + 6 * HOUR_MS, rounds: ROUNDS, order };
@@ -82,10 +86,12 @@ const STILL_NEED: DraftBoard["stillNeed"] = [
 /** One pick traded before the draft (#1096): Bale Out's round-5 pick, held by Rovers XI. */
 const TRADED = [{ round: 5, teamId: order[2].teamId, ownerId: order[1].teamId }];
 
-/** The state `?draft=` asks for: before the start or a slow draft, else live. */
+/** The state `?draft=` asks for: before the start, a slow draft, or one with its emails off for the
+ *  day (`emailsOff`), else live. */
 const asked = () => new URLSearchParams(window.location.search).get("draft");
 const isBefore = () => asked() === "before";
-const isSlow = () => asked() === "slow";
+const isEmailsOff = () => asked() === "emailsOff";
+const isSlow = () => asked() === "slow" || isEmailsOff();
 const LIVE_PICK_SECONDS = 90;
 const pickSeconds = () => (isSlow() ? SLOW_PICK_SECONDS : LIVE_PICK_SECONDS);
 
@@ -155,11 +161,12 @@ const figures: RoomFigures = {
     ...previewListsPlayers.map(({ code }, index) => ({ code, rank: Math.max(...FIGURES.map(([, rank]) => rank)) + index + 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 } })),
   ],
   lastSeason: 2025,
+  thisSeason: null,
   statsSeason: 2025,
 };
 
 export const previewDraft: DraftSeam = {
-  useDraft: () => (isBefore() ? before : isSlow() ? slow : live),
+  useDraft: () => (isBefore() ? before : isEmailsOff() ? slowEmailsOff : isSlow() ? slow : live),
   useBoard: () => ({
     picks: isBefore() ? [] : boardPicks(),
     yourTeamId: YOURS,

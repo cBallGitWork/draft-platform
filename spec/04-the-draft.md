@@ -97,6 +97,12 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   turn in hours or days ("in about 2 days") rather than in picks, and the commissioner's last-pick
   line says when that pick was made (Craig, 24 Dec 2026, on #3667:
   "An hour or more a pick"). `S04.39`
+- The board shows a pick by his first initial and surname, "E.Haaland", with his full name when he
+  is pointed at (Craig, 30 Dec 2026, on #4831: "E.Haaland ?"). `S04.57`
+- In a draft held mid-season, the draft list shows each man's points this season and last season's
+  side by side, each labelled (Craig, 30 Dec 2026: "Both seasons"). `S04.58`
+- A pick put into the lineup as the draft goes stays where it was put, even where moving it would
+  start one more man (Craig, 30 Dec 2026, on #4557). `S04.59`
 - The pick clock runs from "shortest 15 seconds longest 24 hours", and a new league's is 90 seconds
   (Craig, 4 Nov 2026, on #1087).
 - Picks in the current draft can be traded in every league, before the draft starts only (Craig,
@@ -139,6 +145,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   holds. `S04.16 withdrawn`
 - Players nobody drafts go to waivers or straight to free agents: a league setting, waivers by
   default (Craig, 2 Nov 2026).
+- When they go straight to free agents, they can be signed as soon as the draft ends, first come,
+  first served, until the next deadline, then go on waivers as usual (Craig, 30 Dec 2026, on #4642:
+  "Straight away"). `S04.52`
 
 ## Auto-pick
 
@@ -190,6 +199,8 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   commissioner can pause and undo (Craig, 15 Nov 2026, on #2241). The restart after an outage sends
   no up-next letter, the same as a resume (`S04.14`) (Craig, 16 Nov 2026, on #2398: "Yes to your
   recs"). `S04.22`
+- A team the commissioner said "I'll pick for this one" for gets its full clock again too, when the
+  site comes back (Craig, 30 Dec 2026: "A full new clock"). `S04.51`
 - Players the ranking leaves out come after every ranked player, ordered by last season's points,
   then newcomers by name ("rec"). A manager who takes control back has his timeout count reset to
   0 ("ok"). A new manager taking over an empty team mid-draft starts off auto-pick ("ok") (Craig,
@@ -255,6 +266,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - The 10-second undo is only for a pick the manager made himself, not an auto-pick or a
   commissioner's pick, and the draft ends after the last pick's 10 seconds (Craig, 4 Nov 2026, on
   #1090: "ok").
+- While those 10 seconds run, the next manager's Draft button is off and counts down to when he can
+  press it, so he is never told it's his turn and then refused (Craig, 30 Dec 2026: "Yes, build them
+  all"). `S04.60`
 - On the desk, the clock and whose turn it is stay at the top of the window as a manager scrolls, with
   the players list's tabs, Find and column heads under them, and the selected player's Draft button
   stays in reach beside the list (Craig, 29 Dec 2026: "Yes, build it"). `S04.47`
@@ -263,6 +277,8 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   the squad rules the draft started under, each drafted player at the positions he had then
   (`S04.27`), and one who plays two areas in whichever helps. It goes once every minimum is met
   (Craig, 29 Dec 2026: "Yes, build it"). `S04.48`
+- A player's panel in the draft room says so too when he would fill a position the squad is short
+  of: "counts as a forward" (Craig, 30 Dec 2026, on #4783: "Keep it"). `S04.56`
 - Its player list is Scouting's players list (`spec/19`). It opens on a short overview, with a way
   into the other stats: "dont overblow it, maybe a easy to see view first, and section to allow
   user to deepdive, dont want it overwhelming on launch" (Craig, 4 Nov 2026). It shows no upcoming
@@ -357,6 +373,19 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   - A league with no start set that has already scored a gameweek can't set one: its start is
     fixed, the same way a set start is fixed once its deadline passes: "Refuse it. Once a league
     has scored a gameweek its scoring start is fixed" (Craig, 11 Nov 2026, on #1588). `S04.12`
+- Ticking back, before its deadline, a gameweek whose untick moved the scoring start puts the start
+  back to that gameweek, unless the start has been set by hand since; the letter says scoring starts
+  there again, and when the start stays later it doesn't say the ticked gameweek counts: "Yes"
+  (Craig, 30 Dec 2026, on #4733). `S04.50`
+- A gameweek whose deadline passes before the league has drafted counts for nothing: no scores, no
+  draws, no letters, nothing towards Manager of the Month, and it locks nothing. A league whose
+  squads were filled by hand, with no draft, still scores (Craig, 30 Dec 2026, on #4641: "Nothing").
+  `S04.53`
+- A league whose squads the commissioner filled by hand has a button, "We're not drafting", once
+  every squad is filled. Pressing it opens trades, free agents and waivers, as a finished draft does
+  (Craig, 30 Dec 2026, on #4122: "A button for it"). `S04.54`
+- The finished draft's record is a Draft tab on the Table page: the board, with every round and
+  pick. It waits for its picture (Craig, 30 Dec 2026: "A tab on the Table page"). `S04.55`
 
 - In keeper and dynasty leagues, next season's draft is every player who was not kept, in the
   league's draft order.

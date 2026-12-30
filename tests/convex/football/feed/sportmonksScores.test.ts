@@ -7,7 +7,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import schema from "../../../../convex/schema";
 import { MINUTE_MS } from "../../../../convex/shared/time";
-import { fullTimeRead, PL_SHIFT, PREMIER_LEAGUE, premierLeagueOn, SCOTTISH, stubSportmonks, sync, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { FULL_TIME_NOW, fullTimeRead, PL_SHIFT, PREMIER_LEAGUE, premierLeagueOn, SCOTTISH, stubSportmonks, sync, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { freshConvex, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
 
@@ -76,7 +76,7 @@ test("S20.39: a match the live tick sees go to full time takes that moment once,
   await sync(t);
   await tick();
   expect((await scoreHeld(SM.oldFirm))?.fullTimeAt).toBeUndefined();
-  vi.advanceTimersByTime(MINUTE_MS);
+  vi.setSystemTime(FULL_TIME_NOW);
   const fullTimeAt = Date.now();
   await tick({ fullTime: true });
   expect(await scoreHeld(SM.oldFirm)).toMatchObject({ state: "fullTime", fullTimeAt });

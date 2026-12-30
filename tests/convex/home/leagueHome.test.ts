@@ -75,11 +75,12 @@ describe("the glance", () => {
   test(`past ${WHOLE_TABLE_MOST} teams, the top ${TOP_ROWS} and the reader's row, at its place in the whole table`, async () => {
     const managers = managersNamed(WHOLE_TABLE_MOST + 2);
     await addManagers(t, leagueId, managers);
-    const home = (await read(managers.at(-1)))!;
+    // All level on nothing, the first team made, first in the draft order, is bottom (S03.16).
+    const home = (await read(managers[0]))!;
 
     expect(home.teams).toBe(WHOLE_TABLE_MOST + 2);
     expect(home.table.map((row) => row.position)).toEqual([1, 2, 3, 4, 5, WHOLE_TABLE_MOST + 2]);
-    expect(home.table.at(-1)).toMatchObject({ mine: true, teamName: teamNumbered(WHOLE_TABLE_MOST + 2) });
+    expect(home.table.at(-1)).toMatchObject({ mine: true, teamName: teamNumbered(1) });
   });
 
   test(`past ${WHOLE_TABLE_MOST} teams, a commissioner running no team sees the top ${TOP_ROWS} alone`, async () => {

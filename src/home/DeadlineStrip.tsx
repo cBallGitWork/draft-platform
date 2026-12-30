@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { firstRunsAt } from "../../convex/waivers/runsAhead";
+import { firstRunsAt } from "../../convex/shared/runsAhead";
 import type { LeagueHome } from "./seam";
 import {
   bidsWord,

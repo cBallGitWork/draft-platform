@@ -147,7 +147,7 @@ describe("in the window", () => {
 
     expect(await w.lettersTo(BOB)).toContainEqual({
       subject: `${TEAM_1} signed ${nameOf(SAKA)}`,
-      body: `${displayNameOf(ANN)} signed ${nameOf(SAKA)} for ${TEAM_1} as a free agent and dropped ${nameOf(ANNS_FIRST_DROP)}. He has left the Premier League.`, // one-home-ok: pins the exact words a manager reads
+      body: `${displayNameOf(ANN)} signed ${nameOf(SAKA)} for ${TEAM_1} as a free agent and dropped ${nameOf(ANNS_FIRST_DROP)}. Left the Premier League.`, // one-home-ok: pins the exact words a manager reads
     });
   });
 
@@ -233,6 +233,27 @@ describe("outside the window", () => {
     expect(await w.stateOf(RICE)).toEqual({ kind: "freeAgent" });
     await pickUp(BOB, RICE);
     expect(await w.squadCodes(w.bobsTeam)).toContain(RICE);
+  });
+
+  test("S04.52: a mid-season draft sending its undrafted to free agents opens the window as it ends, until the next deadline puts the rest on waivers", async () => {
+    await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, draft: { ...rules.draft!, undrafted: "freeAgents" } }));
+    await expectRefused(pickUp(BOB, SAKA), pickUpRefusals.notOpen, "before the draft's end, with no run since the deadline");
+    const endedAt = Date.now();
+    await w.t.run(async (ctx) => {
+      const draft = (await ctx.db.query("drafts").withIndex("by_leagueId", (q) => q.eq("leagueId", w.leagueId)).unique())!;
+      await ctx.db.patch("drafts", draft._id, { clock: { pick: 99, startsAt: endedAt, endsAt: endedAt, closing: true } });
+    });
+    await w.t.mutation(internal.draft.pickWindow.makeDraftEnd, { leagueId: w.leagueId });
+
+    await pickUp(BOB, SAKA);
+    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.stateOf(PALMER)).toEqual({ kind: "freeAgent" });
+
+    await passNextDeadline(w.t);
+    await cronRuns();
+    expect(await w.stateOf(PALMER)).toEqual({ kind: "onWaivers", claimableFrom: await nextDeadlineWas() });
+    await w.matchIs(NEXT, "fullTime");
+    await expectRefused(pickUp(BOB, RICE), pickUpRefusals.notOpen, "after the deadline, before the next run");
   });
 
   test("S08.38: a deadline putting every free agent on waivers ends the hold on a draft's undrafted, with their own job never run", async () => {

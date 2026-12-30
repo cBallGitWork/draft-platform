@@ -3,11 +3,10 @@ import { begunBy, deadlinePassedSince, earliestOf, isLocked, latestBegun, latest
 import { turnsInHour } from "../gameweeks/hourAnswers";
 import { deadlineMapOf, gameweekDeadline } from "../gameweeks/nextGameweek";
 import { WAIVER_ORDERS, waiverRulesShape, type LeagueRules, type WaiverOrderType } from "../rules/leagueRulesShape";
-import { HOUR_MS, startOfMinute } from "../shared/time";
-import type { HeldPendingClaim, PendingClaim } from "./waiverClaims";
-import type { HeldWaivers, WaiversView } from "./waiverOrder";
-import type { CardAction, DropGoes, HeldCardAction } from "./waivers";
-import { FIRST_RUN_WITHIN_MS, firstRunFrom, latestRunAt } from "./waiverTimes";
+import { HOUR_MS, startOfMinute } from "./time";
+import type { HeldWaivers, WaiversView } from "../waivers/waiverOrder";
+import type { CardAction, DropGoes, HeldCardAction } from "../waivers/waivers";
+import { FIRST_RUN_WITHIN_MS, firstRunFrom, latestRunAt } from "../waivers/waiverTimes";
 
 // The waiver runs still to come, and whether each may fall in a gameweek's lock (#1467, #1488).
 // A query taking the minute runs again, uncached, every minute for every open screen (#2008), so
@@ -200,14 +199,15 @@ export function endedInHour(deadlines: LeagueDeadlines, underWay: readonly numbe
   return [...new Set(turnsInHour(deadlines.values(), hour).map((now) => endedAt(deadlines, underWay, now)))];
 }
 
-/** Whether the free agent window is open at `now`, the lock aside: no gameweek begun yet, or a
- *  waiver run made (at `madeAt`) since the latest begun one's deadline (#1199). Made runs never
- *  fall in the lock, so one after the deadline came after the gameweek's last match. Pure. */
-export function windowOpenAt(deadlines: LeagueDeadlines, madeAt: number | null, now: number): boolean {
+/** Whether the free agent window is open at `now`, the lock aside: no gameweek begun yet, or it
+ *  opened (at `openedAt`, waiverOrder.ts's `windowOpenedAt`) since the latest begun one's deadline
+ *  (#1199, S04.52). Made runs never fall in the lock, so one after the deadline came after the
+ *  gameweek's last match; a draft that ends in it opens the window once the lock is over. Pure. */
+export function windowOpenAt(deadlines: LeagueDeadlines, openedAt: number | null, now: number): boolean {
   const gameweek = latestBegun(deadlines, now);
   if (gameweek === null) return true;
   const deadline = deadlines.get(gameweek) ?? null;
-  return deadline !== null && madeAt !== null && madeAt > deadline;
+  return deadline !== null && openedAt !== null && openedAt > deadline;
 }
 
 /** The league's waivers as Claims shows them at `now` (#2008), from what waiverOrder.ts's
@@ -222,7 +222,7 @@ export function waiversAt(held: HeldWaivers, now: number): WaiversView {
 /** `waiversAt` from an answer sent for an earlier hour, held while `now`'s loads (#4731): the order
  *  as the latest gameweek ended at `now` left it, the next runs and the free agent window, or
  *  undefined once a deadline past that hour ends a gameweek it sent no order for. */
-export function heldWaiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: number): WaiversView | undefined {
+export function heldWaiversAt({ orders, windowOpenedAt, clock, ...held }: HeldWaivers, now: number): WaiversView | undefined {
   const deadlines = deadlineMapOf(clock.gameweeks);
   const ended = endedAt(deadlines, clock.underWay, now);
   const order = orders.find((each) => each.ended === ended);
@@ -231,7 +231,7 @@ export function heldWaiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, n
   const locked = underWay !== null;
   // The run due stays the next until it is made, as `firstRunsAt` tells the bids in it.
   const runs = nextRunsAt(clock, dueRunAt(clock, now) ?? afterLastRun(clock, now)).map((at) => ({ at, skippedIf: mayFallInLock(deadlines, underWay, now, at) }));
-  const open = windowOpenAt(deadlines, madeAt, now);
+  const open = windowOpenAt(deadlines, windowOpenedAt, now);
   const next = nextDeadline(deadlines, now);
   // Shut, with its first run after the next deadline: the window opens after that gameweek's last
   // match, and lasts to the deadline after it.
@@ -249,16 +249,20 @@ export function heldWaiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, n
   };
 }
 
-/** The pending claims as the screens show them, each with the run that settles it: the first that can
+/** A pending claim as waiverClaims.ts holds it (`HeldPendingClaim`): from when a run may take its
+ *  player, or null once he is no longer on waivers. */
+type HeldClaimable = { claimableFrom: number | null };
+
+/** The pending claims as the screens show them (waiverClaims.ts's `PendingClaim`), each with the run that settles it: the first that can
  *  take its player, or once he is no longer on waivers the next, which fails it. */
-export function pendingClaimsAt(held: readonly HeldPendingClaim[], firstRunOf: FirstRunOf): PendingClaim[] {
+export function pendingClaimsAt<Claim extends HeldClaimable>(held: readonly Claim[], firstRunOf: FirstRunOf): (Omit<Claim, "claimableFrom"> & { run: RunAhead | null })[] {
   return held.map(({ claimableFrom, ...claim }) => ({ ...claim, run: firstRunOf(claimableFrom ?? -Infinity) }));
 }
 
 /** How many pending claims a run at `now` would decide (`S08.31`): every claim but those for a
  *  player whose 24 hours aren't up, as waiverRun.ts tries them. One for a player no longer on
  *  waivers (`claimableFrom` null) is decided too: it fails. Pure. */
-export function claimsDueAt(held: readonly Pick<HeldPendingClaim, "claimableFrom">[], now: number): number {
+export function claimsDueAt(held: readonly HeldClaimable[], now: number): number {
   return held.filter(({ claimableFrom }) => claimableFrom === null || claimableFrom <= now).length;
 }
 

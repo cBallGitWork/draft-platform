@@ -50,7 +50,7 @@ export function FormationTile({
       <span aria-hidden="true" style={CELL_GRID} className="grid h-18 w-12 border border-pitch-line bg-pitch-stripe">
         {cellsDrawn((cell) => (
           <span key={cellKey(cell)} className="flex items-center justify-center">
-            {shape.cells.some((each) => sameCell(each, cell)) && <span className={`size-1.5 ${chipFillOf(positionOfSlot(cell))}`} />}
+            {shape.cells.some((each) => sameCell(each, cell)) && <span className={`size-2 border border-pitch-line ${chipFillOf(positionOfSlot(cell))}`} />}
           </span>
         ))}
       </span>

@@ -9,7 +9,12 @@ import { everyPositionTabWords, positionTabsLabel } from "./words";
 
 const TAB =
   "min-h-tap min-w-tap border-l border-plate-rule px-3 font-semibold text-soft first:border-l-0 hover:text-fact lg:px-2 " +
-  "aria-pressed:text-fact aria-pressed:shadow-subtab-active lg:min-h-bar-control lg:min-w-0";
+  "aria-pressed:text-fact aria-pressed:shadow-subtab-active lg:min-h-bar-control lg:min-w-0 lg:shrink-0";
+
+/** On a narrow desk (1024 up, the list beside the right-hand column; #4803) the bar is shorter than
+ *  its tabs, Find and count: the tabs give way and scroll sideways in their strip, the last one cut
+ *  at its edge, never spilling over the panel beside it. From about 1300 they all show. */
+const NARROW_DESK_SCROLL = "lg:min-w-0 lg:overflow-x-auto lg:[scrollbar-width:none]";
 
 /** The tabs, `chosen` pressed (null for All), a `classic` league's its own five. */
 export function PositionTabs({ classic, chosen, choose }: { classic: boolean; chosen: LeaguePosition | null; choose: (position: LeaguePosition | null) => void }) {
@@ -26,7 +31,7 @@ export function PositionTabs({ classic, chosen, choose }: { classic: boolean; ch
     </button>
   );
   return (
-    <span role="group" aria-label={positionTabsLabel} className="flex flex-wrap lg:flex-nowrap">
+    <span role="group" aria-label={positionTabsLabel} className={`flex flex-wrap lg:flex-nowrap ${NARROW_DESK_SCROLL}`}>
       {tab(null)}
       {positionsPlayed(classic).map(({ position, name }) => tab(position, name))}
     </span>

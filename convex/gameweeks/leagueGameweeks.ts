@@ -4,7 +4,7 @@ import { isLocked } from "./deadline";
 import { memberOf, refuse, runnerOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
 import { leagueDeadlineOf } from "./leagueDeadlines";
-import { startAfterUntick } from "./scoringStart";
+import { startAfterTick, startAfterUntick, startMovedOffAfter } from "./scoringStart";
 import { seasonGameweekCount } from "./seasonGameweeks";
 import {
   begunRefusal,
@@ -25,7 +25,8 @@ import {
 // gameweek still to come can't be unticked, so the league always has one left to play (S13.12); a
 // ticked gameweek with no deadline yet hasn't begun, so it counts. FPL's deadline plays no part
 // (deadline.ts's `leagueDeadline` says why). Unticking the league's scoring start moves it to the
-// next ticked gameweek (scoringStart.ts), and is refused when none comes after it (#4115).
+// next ticked gameweek (scoringStart.ts), and is refused when none comes after it (#4115); ticking
+// it back moves the start back, unless it has been set by hand since (S04.50).
 
 /** Why a change to the league's gameweeks was refused, as the commissioner is told it. */
 export const gameweekRefusals = {
@@ -63,6 +64,14 @@ export const ofLeague = query({
   },
 });
 
+/** What a tick or untick's letter says of the scoring start, `from` as it was and `to` as it is now:
+ *  where it moved to, or, for a gameweek ticked before a later start that stays, that start, so the
+ *  letter doesn't say the gameweek counts (S04.50). */
+function startNews(from: number | undefined, to: number | undefined, gameweek: number, used: boolean) {
+  if (to !== from) return { startMovedTo: to };
+  return used && to !== undefined && gameweek < to ? { startStaysAt: to } : {};
+}
+
 /** Ticks (`used`) or unticks one of the league's gameweeks, while it hasn't begun. */
 export const setUsed = mutation({
   args: { leagueId: v.id("leagues"), gameweek: v.number(), used: v.boolean() },
@@ -79,11 +88,11 @@ export const setUsed = mutation({
     if (isGameweekUsed(league, gameweek, count) === used) return null;
     const anotherToCome = usedGameweeksOf(league, count).some((each) => each !== gameweek && !isLocked(deadlineIn(each), now));
     if (!used && !anotherToCome) refuse(gameweekRefusals.lastToCome(gameweek));
-    const scoringStart = used ? league.scoringStart : startAfterUntick(league, gameweek, count);
+    const scoringStart = used ? startAfterTick(league, gameweek) : startAfterUntick(league, gameweek, count);
     if (scoringStart === null) refuse(gameweekRefusals.startWithNoneAfter(gameweek));
-    await ctx.db.patch("leagues", leagueId, { unusedGameweeks: unusedAfter(league, gameweek, used), scoringStart });
-    const moved = scoringStart === league.scoringStart ? {} : { startMovedTo: scoringStart };
-    await recordEvent(ctx, leagueId, email, { kind: "gameweekUsed", gameweek, used, ...moved });
+    const startMovedOff = startMovedOffAfter(league, gameweek, used, scoringStart);
+    await ctx.db.patch("leagues", leagueId, { unusedGameweeks: unusedAfter(league, gameweek, used), scoringStart, startMovedOff });
+    await recordEvent(ctx, leagueId, email, { kind: "gameweekUsed", gameweek, used, ...startNews(league.scoringStart, scoringStart, gameweek, used) });
     return null;
   },
 });
