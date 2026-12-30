@@ -157,7 +157,8 @@ function GameweekTable({
 }
 
 /** This season (the picture's widget): how many gameweeks the league plays, those it doesn't, the
- *  scoring start with Edit › to the league's settings, and the next deadline with its countdown. */
+ *  scoring start with Edit › to the league's settings, and the next deadline with its countdown,
+ *  ticked or not, up to the league's last gameweek. */
 function SeasonWidget({
   gameweeks,
   start,
@@ -171,7 +172,10 @@ function SeasonWidget({
 }) {
   const used = gameweeks.filter((each) => each.used);
   const notUsed = gameweeks.filter((each) => !each.used).map(({ gameweek }) => gameweekShort(gameweek));
-  const next = used.find(({ deadline }) => deadline !== null && !isLocked(deadline, now));
+  // A skipped gameweek's deadline still locks line-ups and free agency (S13.16), as Home and My
+  // team count it; none is next after the league's last.
+  const last = used.at(-1)?.gameweek ?? 0;
+  const next = gameweeks.find(({ gameweek, deadline }) => gameweek <= last && deadline !== null && !isLocked(deadline, now));
   const facts = [
     [
       seasonWords.plays,
