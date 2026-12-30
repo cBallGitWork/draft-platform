@@ -45,11 +45,12 @@ const clubCodeOf = (shortName: string) => Number(Object.entries(CLUB_COLOURS).fi
 type PreviewPlayer = readonly [number, string, string, Position[], Cell | null];
 
 /** At the league limits (#2136), eight more on the bench, so the squad holds a Premier League
- *  squad's most; still no more than three from a club. */
+ *  squad's most; still no more than three from a club. Three as long as a one-word surname gets,
+ *  so the matchup's bench shows each whole on one line (#4529). */
 const LIMITS_BENCH: readonly PreviewPlayer[] = [
-  [19, "Verbruggen", "BHA", ["GK"], null],
-  [20, "Van de Ven", "TOT", ["CB"], null],
-  [21, "Gusto", "CHE", ["FB", "WB"], null],
+  [19, "Donnarumma", "MCI", ["GK"], null],
+  [20, "Latibeaudiere", "COV", ["CB"], null],
+  [21, "Herrington", "COV", ["FB", "WB"], null],
   [22, "Caicedo", "CHE", ["CDM", "CM"], null],
   [23, "Szoboszlai", "LIV", ["CM", "CAM"], null],
   [24, "Gibbs-White", "NFO", ["CAM", "CM"], null],
