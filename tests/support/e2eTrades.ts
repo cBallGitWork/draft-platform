@@ -30,6 +30,9 @@ const playerRows = (page: Page, table: number) => tables(page).nth(table).getByR
 const nameIn = async (page: Page, table: number, nth: number) =>
   (await playerRows(page, table).nth(nth).getByRole("rowheader").locator(".font-semibold").textContent({ timeout: WAIT_MS }))!.trim();
 
+/** Where a sent offer or counter lands: Trades with the offer just sent selected (#4515). */
+const SENT_OFFER_URL = new RegExp(`${TRADES_PATH}\\?offer=`);
+
 /** The players an offer moves, by name: those the offering team gives and gets. */
 export type Swap = { gives: string[]; gets: string[] };
 
@@ -42,7 +45,7 @@ export async function offerFirstPlayers(page: Page): Promise<Swap> {
   const swap = { gives: [await nameIn(page, 0, 0)], gets: [await nameIn(page, 1, 0)] };
   for (const table of [0, 1]) await playerRows(page, table).first().getByRole("checkbox").check();
   await page.getByRole("button", { name: sendOfferWords }).click();
-  await expect(page).toHaveURL(new RegExp(`${TRADES_PATH}$`), { timeout: WAIT_MS });
+  await expect(page).toHaveURL(SENT_OFFER_URL, { timeout: WAIT_MS });
   return swap;
 }
 
@@ -69,7 +72,7 @@ export async function counterAskingFor(page: Page, offer: Swap, nth: number): Pr
   const more = await nameIn(page, 1, nth);
   await playerRows(page, 1).nth(nth).getByRole("checkbox").check();
   await page.getByRole("button", { name: sendCounterWords }).click();
-  await expect(page).toHaveURL(new RegExp(`${TRADES_PATH}$`), { timeout: WAIT_MS });
+  await expect(page).toHaveURL(SENT_OFFER_URL, { timeout: WAIT_MS });
   return { gives: offer.gives, gets: [...offer.gets, more] };
 }
 
