@@ -9,7 +9,7 @@ import { failedWords } from "../../shared/words";
 export const notDraftingWords = {
   label: NO_DRAFT_SUBJECT,
   button: "We're not drafting",
-  hint: "Every squad is full. This opens trades, free agents and waivers now, with no draft.",
+  hint: "Every squad has at least the league's minimum squad size. This opens trades, free agents and waivers now, with no draft.",
   question: "Open trades, free agents and waivers with no draft?",
   note: "The league can't draft after this.",
   yes: "We're not drafting",

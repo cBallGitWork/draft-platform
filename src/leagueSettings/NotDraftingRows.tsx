@@ -9,7 +9,7 @@ import type { LeagueSettingsSeam } from "./seam";
 import { draftStartLabel } from "./words";
 
 /** The Draft tab's Starts row, and "We're not drafting" under it (S04.54; Craig, 30 Dec 2026, on
- *  #4122): the button shows once every squad is filled, its draft not started, and asks once more
+ *  #4122): the button shows once every squad holds at least the minimum squad size, its draft not started, and asks once more
  *  before it opens trades, free agents and waivers. Once pressed, Starts says there's no draft. */
 export function NotDraftingRows({ leagueId, seam, start }: { leagueId: Id<"leagues">; seam: LeagueSettingsSeam; start: DraftStartEdit }) {
   const state = seam.useNotDrafting(leagueId);
