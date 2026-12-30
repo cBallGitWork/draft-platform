@@ -13,6 +13,8 @@ comes to exist, fills, changes and ends.
 - The admin creates a league and sets its name (up to 30 characters, as a team's; 22 Oct 2026),
   its maximum number of teams (2 to 20) and its commissioner's email. Naming a commissioner who
   has no account yet sends them a sign-in link. `S13.4`
+- That first email says he is running the league, by its name, before the sign-in link (Craig,
+  30 Dec 2026: "Yes, name the league"). `S13.24`
 - The maximum starts at 8 teams, whose squads of 16 leave a bench of five (Craig, 23 Dec 2026:
   "maybe set the default to an 8 man league with 5 man benches"). `S13.15`
 - The commissioner then ticks the gameweeks the league uses and edits its rules.
@@ -43,6 +45,9 @@ comes to exist, fills, changes and ends.
 - Commissioner is a role in one league: the same person can be commissioner in one league and a
   manager in another. The commissioner can run a team in the league, joining like anyone, or
   none.
+- A commissioner with no team has a "Make your team" button on My team, which makes it in one press
+  with no request to approve; one who only runs the league can ignore it (Craig, 30 Dec 2026: 'A
+  "Make your team" button'). `S13.23`
 - A league may have one **co-commissioner**, named by the commissioner or the admin, with every
   commissioner power except naming or removing a commissioner or co-commissioner, and deleting
   the league.
