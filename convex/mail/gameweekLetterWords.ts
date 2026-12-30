@@ -1,4 +1,5 @@
 import type { LeagueEvent } from "../schema";
+import { scoringStartsInWords } from "./draftLetterWords";
 import type { Words } from "./letterShape";
 
 // What the letters say when the commissioner ticks or unticks a gameweek or sets the scoring start
@@ -8,7 +9,7 @@ import type { Words } from "./letterShape";
  *  while none was set, when every ticked gameweek scored), and the gameweeks before it score nothing. */
 function startsInWords(to: number, from: number | null): string {
   const instead = from === null ? "" : `, not ${from}`;
-  return `Scoring starts in gameweek ${to}${instead}. Squads and line-ups count from its deadline, and earlier gameweeks score nothing.`;
+  return `${scoringStartsInWords(to)}${instead}. Squads and line-ups count from its deadline, and earlier gameweeks score nothing.`;
 }
 
 /** The letter when a gameweek is ticked or unticked. Ticked back, it counts again, scoring starts in
@@ -28,7 +29,7 @@ export function gameweekUsedLetter(who: string, event: Extract<LeagueEvent, { ki
     };
   if (startMovedTo !== undefined)
     return {
-      subject: `Scoring starts in gameweek ${startMovedTo} again`,
+      subject: `${scoringStartsInWords(startMovedTo)} again`,
       body: `${who} put gameweek ${startMovedTo} back in the league's season, and scoring starts in it again. Squads and line-ups count from its deadline.`,
     };
   return { subject: `Gameweek ${gameweek} counts again`, body: `${who} made gameweek ${gameweek} count for the league again.` };
@@ -36,6 +37,6 @@ export function gameweekUsedLetter(who: string, event: Extract<LeagueEvent, { ki
 
 /** The letter when the commissioner sets the scoring start by hand. */
 export const scoringStartSetLetter = (who: string, { from, to }: Extract<LeagueEvent, { kind: "scoringStartSet" }>): Words => ({
-  subject: `Scoring starts in gameweek ${to}`,
+  subject: scoringStartsInWords(to),
   body: `${who} changed when the league's scoring starts. ${startsInWords(to, from)}`,
 });
