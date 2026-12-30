@@ -20,6 +20,7 @@ import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
 import { NEXT, PALMER, SAKA, waiverLeague } from "../../support/convex/waivers.harness";
 import { tradeLeague } from "../../support/convex/trades.harness";
+import { handFilledLeague } from "../../support/convex/notDrafting.harness";
 
 // The letter sweep (#2133): every change the commissioner or the admin makes in a league files a
 // Mail letter to the whole league, "nothing changes quietly" (spec/15, The commissioner; spec/16
@@ -196,6 +197,10 @@ const SWEPT: Record<string, Sweep<World>> = {
   "draft/draftStart:setStart": sweep({
     world: draftLeague,
     change: ({ leagueId }, by) => by.mutation(api.draft.draftStart.setStart, { leagueId, startsAt: Date.now() + DAY_MS }),
+  }),
+  "draft/notDrafting:markNotDrafting": sweep({
+    world: () => handFilledLeague({ filled: true }),
+    change: ({ leagueId }, by) => by.mutation(api.draft.notDrafting.markNotDrafting, { leagueId }),
   }),
   "draft/draftCommissioner:markForCommissioner": sweep({
     world: draftLeague,

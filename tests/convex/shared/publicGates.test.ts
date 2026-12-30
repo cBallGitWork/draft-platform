@@ -105,6 +105,7 @@ beforeEach(async () => {
       "draft/draftRanking:view": () => caller.query(api.draft.draftRanking.view, {}),
       "draft/draftRanking:players": () => caller.query(api.draft.draftRanking.players, {}),
       "draft/draftStart:ofLeague": () => caller.query(api.draft.draftStart.ofLeague, { leagueId }),
+      "draft/notDrafting:ofLeague": () => caller.query(api.draft.notDrafting.ofLeague, { leagueId }),
       "feedback/feedback:list": () => caller.query(api.feedback.feedback.list, {}),
       "feedback/feedback:markRead": () => caller.mutation(api.feedback.feedback.markRead, { feedbackId }),
       "feedback/feedback:remove": () => caller.mutation(api.feedback.feedback.remove, { feedbackId }),

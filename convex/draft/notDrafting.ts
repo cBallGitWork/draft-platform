@@ -5,6 +5,7 @@ import { checkSoon } from "../leagues/leagueChecks";
 import { latestRules } from "../rules/rulesHistory";
 import { memberOf, refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { squadOf } from "../squads/squadPlace";
+import { tellNotDrafting } from "./draftLetters";
 import { draftStartRefusals } from "./draftStart";
 import { draftOf } from "./draftRow";
 
@@ -34,12 +35,13 @@ async function firstShort(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<{ tea
 
 /** The commissioner presses "We're not drafting": any start date set is cancelled, and the league
  *  plays from now as if its draft were over. Refused to anyone who doesn't run the league, once the
- *  draft has started, a second time, and while any squad is short of the league's fewest players. */
+ *  draft has started, a second time, and while any squad is short of the league's fewest players.
+ *  The whole league is told (spec/16 S16.5). */
 export const markNotDrafting = mutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
   handler: async (ctx, { leagueId }) => {
-    await runnerOf(ctx, leagueId);
+    const { email, league } = await runnerOf(ctx, leagueId);
     const draft = await draftOf(ctx, leagueId);
     if (draft?.started !== undefined) refuse(notDraftingRefusals.started);
     if (draft?.notDrafting !== undefined) refuse(notDraftingRefusals.already);
@@ -51,6 +53,7 @@ export const markNotDrafting = mutation({
     else await ctx.db.patch("drafts", draft._id, fields);
     // Free agents waiting on the draft go back on waivers now it is as good as over, as begin's do (#1998).
     await checkSoon(ctx, leagueId, ["waivers"]);
+    await tellNotDrafting(ctx, league, email);
     return null;
   },
 });

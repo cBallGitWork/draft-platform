@@ -143,6 +143,15 @@ export function draftPutOnAutoPickLetter(who: string, teamName: string): Words {
   };
 }
 
+/** To the whole league when the commissioner, `who`, presses "We're not drafting" in a league whose
+ *  squads were filled by hand (S04.54). */
+export function notDraftingLetter(who: string): Words {
+  return {
+    subject: "No draft",
+    body: `${who} says the league isn't drafting, so the squads stay as they were filled by hand. Trades, free agents and waivers are open.`,
+  };
+}
+
 /** To the commissioner when the draft's start date, `startsAt`, comes and it can't start, for
  *  `refusal` (draftStart.ts `draftStartRefusals`). */
 export function draftNotStartedLetter(startsAt: number, refusal: string, tell: TellMoment): Words {

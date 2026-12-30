@@ -1,4 +1,4 @@
-// "We're not drafting" on League settings' Draft tab (S04.54; Craig, 30 Dec 2026, on #4122): shown
+// The not-drafting button on League settings' Draft tab (S04.54; Craig, 30 Dec 2026, on #4122): shown
 // once every squad is filled, it asks once more before it opens trades, free agents and waivers;
 // once pressed, the Starts row says there's no draft, with no date box.
 
@@ -12,7 +12,7 @@ import { league } from "../../support/src/shell.harness";
 
 const button = (name: string) => screen.queryByRole("button", { name });
 
-describe("We're not drafting (S04.54)", () => {
+describe("the not-drafting button (S04.54)", () => {
   it("S04.54: has no button while a squad is short", async () => {
     await openedOn("draft");
 
