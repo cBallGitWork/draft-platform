@@ -217,7 +217,7 @@ export const scoringStartLabel = "Scoring starts in";
 export const scoringStartHint = "Earlier gameweeks score nothing and have no head-to-heads.";
 /** The picker's choice while none is set. */
 export const noScoringStartWords = notSetWords;
-export const noScoringStartHint = "Not set. Nothing scores before the draft, and its end sets it to the next gameweek.";
+export const noScoringStartHint = "Not set. Nothing scores before the draft. When it ends, this is set to the next gameweek.";
 export const scoringStartFixedAfter = (deadline: string) => `Fixed after ${deadline}.`;
 export const scoringStartFixedWords = (deadline: string) => `Fixed. Its deadline, ${deadline}, has passed.`;
 /** None set in a league that has already scored a gameweek, so none set is fixed (#1588). */
