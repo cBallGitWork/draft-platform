@@ -12,6 +12,7 @@ import { Loading, PANEL_BODY, Panel, Problem } from "../ui/Panel";
 import { AutoPickBox } from "./AutoPickBox";
 import { isSlowDraft, pickInRoundOf, roundOf } from "./board";
 import { DESK_ACTION, DESK_ACTION_IDLE } from "./deskAction";
+import { whyNotOf } from "./DraftPlayers";
 import type { CommissionerView, DraftBoard, DraftSeam, DraftState } from "./seam";
 import {
   badPickTimeWords,
@@ -179,9 +180,8 @@ function LiveActions({
   const forAutoPick = onTheClock === null ? [] : managed.filter(({ teamId }) => !view.onAutoPick.includes(teamId));
   const onAutoPick = managed.filter(({ teamId }) => view.onAutoPick.includes(teamId));
   const last = board.picks.at(-1);
-  // The team he is already on, or the squad rule the pick would break for the team on the clock.
-  const whyNot =
-    selected === null ? null : selected.ownerTeamName !== null ? { on: selected.ownerTeamName } : (greyed?.find(({ code }) => code === selected.code)?.reason ?? null);
+  // Why the team on the clock can't take him (whyNotOf).
+  const whyNot = selected === null ? null : whyNotOf(selected, greyed?.find(({ code }) => code === selected.code)?.reason);
   return (
     <>
       <div className="flex flex-wrap gap-2">
