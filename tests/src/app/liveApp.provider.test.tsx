@@ -127,8 +127,15 @@ test("a link opened over a session that has ended signs in, and the old one endi
 });
 
 /** Bob signed in at work, and the session a link sent to his home email signs in. */
-const WORK_SESSION = { token: "work-token", refreshToken: "work-refresh", email: "bob@work.example.com" };
-const HOME_SESSION = { token: "home-token", refreshToken: "home-refresh", email: "bob@home.example.com" };
+/** A token shaped as Convex Auth's: a JWT whose `sub` is the user's id and the session's. */
+function tokenOf(userId: string, sessionId: string, issuedAt: number): string {
+  const part = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+  return `${part({ alg: "RS256" })}.${part({ sub: `${userId}|${sessionId}`, iat: issuedAt })}.signature`;
+}
+const WORK_SESSION = { token: tokenOf("work-user", "work-session", 1), refreshToken: "work-refresh", email: "bob@work.example.com" };
+const HOME_SESSION = { token: tokenOf("home-user", "home-session", 1), refreshToken: "home-refresh", email: "bob@home.example.com" };
+/** The work session renewed: the same person, a new token. */
+const WORK_RENEWED = { ...WORK_SESSION, token: tokenOf("work-user", "work-session", 2), refreshToken: "work-refresh-2" };
 /** Long enough after the link is redeemed for the work session's renewal, out as it was, to land. */
 const LATE_RENEWAL_MS = 150;
 
@@ -170,7 +177,7 @@ function convexWithBothSessions(): { authenticated: string[] } {
       const message = JSON.parse(data) as ClientMessage;
       if (message.type === "Authenticate" && message.value !== undefined) {
         authenticated.push(message.value);
-        this.email = [WORK_SESSION, HOME_SESSION].find((session) => session.token === message.value)?.email ?? null;
+        this.email = [WORK_SESSION, WORK_RENEWED, HOME_SESSION].find((session) => session.token === message.value)?.email ?? null;
         this.move({ identity: message.baseVersion! + 1 }, this.signedInAs);
       }
       if (message.type === "ModifyQuerySet") {
@@ -237,4 +244,49 @@ test.each([
   expect(window.location.pathname).toBe(SIGN_IN_PATH);
   expect(screen.getByRole("button", { name: signInWords.send })).toBeTruthy();
   expect(document.body.textContent).not.toContain(WORK_SESSION.email);
+});
+
+/** Another tab keeps `session` in the store all tabs share, as Convex Auth and liveApp.tsx's
+ *  keepSession do, and this tab hears of it, as a browser tells every other tab. */
+function keptInAnotherTab(session: { token: string; refreshToken: string }) {
+  const oldValue = window.localStorage.getItem(authKey("JWT"));
+  window.localStorage.setItem(authKey("JWT"), session.token);
+  window.localStorage.setItem(authKey("RefreshToken"), session.refreshToken);
+  window.dispatchEvent(new StorageEvent("storage", { key: authKey("JWT"), oldValue, newValue: session.token, storageArea: window.localStorage }));
+}
+
+/** The app opened as Bob at work, from the session the browser already holds. */
+async function openedAtWork(): Promise<{ authenticated: string[] }> {
+  const convex = convexWithBothSessions();
+  window.localStorage.setItem(authKey("JWT"), WORK_SESSION.token);
+  window.localStorage.setItem(authKey("RefreshToken"), WORK_SESSION.refreshToken);
+  window.history.replaceState(null, "", "/");
+  render(
+    <StrictMode>
+      <LiveApp linkCode={null} />
+    </StrictMode>,
+  );
+  await waitFor(() => expect(document.body.textContent).toContain(WORK_SESSION.email));
+  return convex;
+}
+
+test("S02.3 #4685: another tab signing in as someone else moves this tab to them at once, never at its next renewal", async () => {
+  const { authenticated } = await openedAtWork();
+
+  act(() => keptInAnotherTab(HOME_SESSION));
+
+  await waitFor(() => expect(document.body.textContent).toContain(HOME_SESSION.email));
+  expect(authenticated.at(-1)).toBe(HOME_SESSION.token);
+  expect(document.body.textContent).not.toContain(WORK_SESSION.email);
+});
+
+test("S02.3 #4685: the same person's session renewed in another tab restarts nothing in this one", async () => {
+  const { authenticated } = await openedAtWork();
+  const before = authenticated.length;
+
+  act(() => keptInAnotherTab(WORK_RENEWED));
+  await act(() => new Promise((resolve) => setTimeout(resolve, SECOND_REDEEM_WAIT_MS)));
+
+  expect(authenticated.length).toBe(before);
+  expect(document.body.textContent).toContain(WORK_SESSION.email);
 });
