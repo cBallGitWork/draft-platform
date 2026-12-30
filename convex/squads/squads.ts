@@ -29,13 +29,12 @@ import { switchOf } from "../lineup/autoTeam";
 // Assigning players (#31, spec/15): the league's commissioners and the admin put any player on any
 // team, one at a time, move him between teams, or release him: onto waivers for 24 hours, as a
 // manager's drop goes (S15.21), or to free agency before the draft is over, while waivers aren't
-// open (spec/08). Each files a Mail
-// letter (spec/15: nothing changes quietly), and a release also tells each manager whose shortlist
-// holds him (spec/19); a move or release closes each open trade offer holding him (spec/08,
-// ../trades/tradeClose.ts). A starter moved or released hands his slot to the first sub, as a
-// manager's drop does (spec/05 `S05.92`), and his manager is told who came in (./starterTaken.ts). The league's
-// squad limits warn, never block. All three are refused while the
-// league's draft is live, when its picks alone change squads (../draft/draftPicks.ts).
+// open (spec/08). Each files a Mail letter (spec/15: nothing changes quietly), and a release also
+// tells each manager whose shortlist holds him (spec/19); a move or release closes each open trade
+// offer holding him (spec/08, ../trades/tradeClose.ts). A starter moved or released hands his slot
+// to the first sub, as a manager's drop does (spec/05 `S05.92`), and his manager is told who came
+// in (./starterTaken.ts). The league's squad limits warn, never block. All three are refused while
+// the league's draft is live, when its picks alone change squads (../draft/draftPicks.ts).
 //
 // Each change to a squad files its league event in the same transaction, and nothing but these and
 // a draft pick (../draft/draftPicks.ts, filed as `playerDrafted`), a manager's drop
