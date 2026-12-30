@@ -172,7 +172,7 @@ function LiveActions({
   // No team is on the clock in the 10 seconds after the last pick, so there is no one to pick for.
   const onTheClock = draft.status === "live" ? draft.onTheClock : null;
   const team = onTheClock?.name ?? null;
-  const absentable =
+  const canPutOnAutoPick =
     onTheClock !== null &&
     onTheClock.teamId !== board.yourTeamId &&
     !view.onAutoPick.includes(onTheClock.teamId) &&
@@ -193,7 +193,7 @@ function LiveActions({
             {pickForWords(team)}
           </Action>
         )}
-        {absentable && (
+        {canPutOnAutoPick && (
           <Action disabled={busy} onClick={() => putOnAutoPick(onTheClock.teamId)}>
             {putOnAutoPickWords(onTheClock.name)}
           </Action>

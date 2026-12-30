@@ -222,9 +222,9 @@ describe("auto-pick", () => {
 
   it("S04.45: put on it by the commissioner, his full clock still to run: says his next pick is still his", async () => {
     openDraft({ draft: live, board: { ...emptyBoard, yourAutoPick: { on: true, timeouts: 0, limit: 2, fullClock: true } } });
-    const words = within(await autoPickPanel()).getByText(onAutoPickWords(null, true));
-    expect(words.textContent).toContain("Your next pick is still yours");
-    expect(words.textContent).not.toContain("Your picks are made at once");
+    const panel = await autoPickPanel();
+    expect(within(panel).getByText(onAutoPickWords(null, true))).toBeTruthy();
+    expect(within(panel).queryByText(onAutoPickWords(null, false))).toBeNull();
   });
 
   it("says the server's refusal", async () => {

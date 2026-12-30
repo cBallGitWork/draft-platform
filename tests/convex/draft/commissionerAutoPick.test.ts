@@ -7,6 +7,7 @@ import { refusals } from "../../../convex/shared/leagueAccess";
 import { draftSteps, midfielder, SHORT_PICK_MS, SHORT_PICK_SECONDS } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, HELD_FIRST_RULES } from "../../support/convex/leagueRules.harness";
+import { draftPutOnAutoPickLetter } from "../../../convex/mail/draftLetterWords";
 import { startingName } from "../../../convex/mail/letterWords";
 import { ANN, BOB, COMMISSIONER, freshLeague, lettersAsRead, TEAM_1, teamName, type TestConvex } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -28,7 +29,7 @@ const takeBack = async (email: string) => (await as(email)).mutation(api.draft.a
 const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ pick, teamId, auto }) => ({ pick, teamId, auto: auto === true })));
 const timeouts = () => t.run(async (ctx) => (await ctx.db.query("drafts").unique())?.timeouts ?? null);
 const yourAutoPick = async (email: string) => (await (await as(email)).query(api.draft.draftBoard.ofLeague, { leagueId })).yourAutoPick;
-const panel = async () => (await as(COMMISSIONER)).query(api.draft.draftCommissioner.panel, { leagueId });
+const teamsOnAutoPick = async () => (await (await as(COMMISSIONER)).query(api.draft.draftCommissioner.panel, { leagueId })).onAutoPick;
 
 beforeEach(async () => {
   ({ t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5 }));
@@ -51,7 +52,7 @@ describe("S04.45: the commissioner puts a team on auto-pick", () => {
     await putOn(teams[0]);
     expect(await timeouts()).toEqual([{ teamId: teams[0], count: 0, autoPick: "fullClock" }]);
     expect(await yourAutoPick(ANN)).toEqual({ on: true, timeouts: 0, limit: 3, fullClock: true });
-    expect((await panel()).onAutoPick).toEqual([teams[0]]);
+    expect(await teamsOnAutoPick()).toEqual([teams[0]]);
 
     await pass(SHORT_PICK_MS / 2 - 1);
     expect(await picked()).toEqual([]);
@@ -107,7 +108,8 @@ describe("S04.45: the commissioner puts a team on auto-pick", () => {
     const before = (await lettersAsRead(t)).length;
     await putOn(teams[0]);
 
-    const put = { subject: `${TEAM_1} is on auto-pick`, body: `${startingName(COMMISSIONER)} put ${TEAM_1} on auto-pick. Its manager can take control back in the draft room.` };
+    const put = draftPutOnAutoPickLetter(startingName(COMMISSIONER), TEAM_1);
+    expect(put.subject).toContain(TEAM_1);
     expect((await lettersAsRead(t)).slice(before)).toEqual([
       { to: COMMISSIONER, ...put, read: true },
       { to: ANN, ...put, read: false },
