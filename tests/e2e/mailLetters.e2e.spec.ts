@@ -9,6 +9,7 @@
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { STARTER_COUNT } from "../../convex/lineup/lineup";
+import { nobodyCameInLetter } from "../../convex/lineup/lineupWords";
 import { pickColoursLetter } from "../../convex/mail/letterWords";
 import { LATEST_LETTERS } from "../../convex/mail/mailLimits";
 import { MINUTE_MS } from "../../convex/shared/time";
@@ -123,6 +124,9 @@ test("BG-207 S16.3 S16.9 S12.15: Needs you holds the offer, the deadline letter 
   await expect(panel.getByRole("link", { name: PICK_COLOURS })).toBeVisible();
   await expect(panel.getByRole("link", { name: DEADLINE_SUBJECT })).toBeVisible();
   await expect(panel.getByRole("link", { name: WON_BID_SUBJECT })).toHaveCount(0);
-  await panel.getByRole("radiogroup", { name: mailViewLabel }).getByText(new RegExp(`^${unreadWords}`)).click(); // his newest unread, the letters saying who was released
-  await expect(panel.getByRole("link", { name: RELEASED_SUBJECT })).toHaveCount(Math.min(leaving.length, LATEST_LETTERS));
+  // His newest unread: the letter saying nobody comes in for the starter released last, as no
+  // outfielder is left on his bench (S16.23), and before it the letters saying who was released.
+  await panel.getByRole("radiogroup", { name: mailViewLabel }).getByText(new RegExp(`^${unreadWords}`)).click();
+  await expect(panel.getByRole("link", { name: nobodyCameInLetter({ by: "", taken: leaving.at(-1)!, teamName: "", fromGameweek: 0 }).subject })).toBeVisible();
+  await expect(panel.getByRole("link", { name: RELEASED_SUBJECT })).toHaveCount(Math.min(leaving.length, LATEST_LETTERS - 1));
 });
