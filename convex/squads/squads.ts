@@ -48,7 +48,7 @@ import { switchOf } from "../lineup/autoTeam";
 
 export const squadRefusals = {
   noPlayer: refusals.noPlayer,
-  playerGone: (name: string) => `${name} has left the Premier League, so he can't join a team.`,
+  playerGone: (name: string) => `${name} left the Premier League, so he can't join a team.`,
   alreadyOwned: (name: string, teamName: string) => `${name} is already on ${teamName}. Move him instead.`,
   freeAgent: (name: string) => `${name} isn't on a team in this league.`,
   alreadyThere: (name: string, teamName: string) => `${name} is already on ${teamName}.`,

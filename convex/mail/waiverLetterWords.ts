@@ -65,7 +65,7 @@ export type ClaimFailure = (typeof CLAIM_FAILURES)[number];
 export function claimWithdrawnLetter(playerName: string): Words {
   return {
     subject: `Your bid for ${playerName} is withdrawn`,
-    body: `${playerName} has left the Premier League, so your bid for him is withdrawn. Your squad hasn't changed.`,
+    body: `${playerName} left the Premier League, so your bid for him is withdrawn. Your squad hasn't changed.`,
   };
 }
 
@@ -76,7 +76,7 @@ type FailedClaim = { playerName: string; dropName: string | null; why: ClaimFail
 export function claimFailedWhy({ dropName, why }: Pick<FailedClaim, "dropName" | "why">): string {
   return {
     ahead: "Another team was ahead of you in the bid order.",
-    playerGone: "He has left the Premier League, so he couldn't join your squad.",
+    playerGone: "He left the Premier League, so he couldn't join your squad.",
     noPosition: "He has no position yet, so he couldn't join your squad.",
     dropGone: `${dropName ?? "The player you named to drop"} was no longer in your squad to drop.`,
     dropHeld: `${dropName ?? "The player you named to drop"} is in a trade under review, so he couldn't be dropped.`,
