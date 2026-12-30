@@ -2020,6 +2020,10 @@
                 {
                   "type": "literal",
                   "value": "lineMoved"
+                },
+                {
+                  "type": "literal",
+                  "value": "lineHeld"
                 }
               ]
             },

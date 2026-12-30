@@ -69,10 +69,11 @@ export function positionLetter(news: PositionNews): { subject: string; body: str
 }
 
 /** A classic league's player's line changing (spec/22, `S22.6`): flagged by a run of starts in
- *  another line, then moved there. */
+ *  another line, then moved there; or moved with no run, by his starts or the admin (`S22.29`). */
 type LineNews = { playerName: string; line: Line; from: Line; fromGameweek: number; removeAfter: number } & (
   | { step: "lineFlagged"; startsThere: number }
   | { step: "lineMoved" }
+  | { step: "lineChanged"; byAdmin: boolean }
 );
 
 /** The letter warning a classic league's manager of `news`, in one place for Craig to change. */
@@ -86,20 +87,24 @@ export function lineLetter(news: LineNews): { subject: string; body: string } {
         `in a row were at ${line}. After ${removeAfter} in a row he moves there; a start at ${from} keeps him at ${from}.`,
     };
   }
-  return {
-    subject: `${playerName} has moved to ${line}`,
-    body: `From gameweek ${fromGameweek}, ${playerName} plays ${line}, not ${from}: he has started ${removeAfter} matches in a row there. ${staysInSlot}.`,
-  };
+  const subject = `${playerName} has moved to ${line}`;
+  if (news.step === "lineChanged" && news.byAdmin) {
+    return { subject, body: `${adminByline} moved ${playerName} from ${from} to ${line}, from gameweek ${fromGameweek}. ${staysInSlot}.` };
+  }
+  const why = news.step === "lineMoved" ? `he has started ${removeAfter} matches in a row there` : "his starts now put him there";
+  return { subject, body: `From gameweek ${fromGameweek}, ${playerName} plays ${line}, not ${from}: ${why}. ${staysInSlot}.` };
 }
 
 type Step = Doc<"positionWarnings">["step"];
 /** A step a run of starts elsewhere has taken one of a player's positions to, or in a classic
- *  league his line (`position` the line he is moving to, `from` the one he leaves). */
+ *  league his line (`position` the line he is moving to, `from` the one he leaves), and the line
+ *  he holds now, whatever put him there (`S22.29`). */
 type PositionChange =
   | { position: Position; step: "flagged"; startsElsewhere: number }
   | { position: Position; step: "lost" }
   | { position: Line; from: Line; step: "lineFlagged"; startsThere: number }
-  | { position: Line; from: Line; step: "lineMoved" };
+  | { position: Line; from: Line; step: "lineMoved" }
+  | { position: Line; step: "lineHeld"; byAdmin: boolean };
 
 /** Why a read of every league that stops short matters here. */
 const UNWARNED = "so some managers would go unwarned of a position change";
@@ -163,7 +168,8 @@ async function warnLeague(ctx: MutationCtx, league: Doc<"leagues">): Promise<voi
     const told = await toldTo(ctx, team._id);
     const standing = new Set<string>();
     for (const { playerCode } of await squadOf(ctx, team._id)) {
-      for (const change of await changesOf(ctx, playerCode, how, classic)) {
+      const changes = await changesOf(ctx, playerCode, how, classic);
+      for (const change of changes) {
         const { position, step } = change;
         standing.add(key(playerCode, position, step));
         if (isTold(told, playerCode, position, step)) continue;
@@ -171,10 +177,18 @@ async function warnLeague(ctx: MutationCtx, league: Doc<"leagues">): Promise<voi
         if (team.managerEmail === undefined) continue;
         await ctx.db.insert("positionWarnings", { teamId: team._id, playerCode, position, step });
         const news = { playerName: await playerNameOf(ctx, playerCode), fromGameweek: next.gameweek, removeAfter: how.thresholds.removeAfter };
-        const letter =
-          change.step === "lineFlagged" || change.step === "lineMoved"
-            ? lineLetter({ ...news, ...change, line: change.position })
-            : positionLetter({ ...news, ...change });
+        let letter: { subject: string; body: string };
+        if (change.step === "lineHeld") {
+          // The line he was known at before (`S22.29`): none is his first sight, told nothing,
+          // and one a run left is told by `lineMoved`.
+          const was = told.find((each) => each.playerCode === playerCode && each.step === "lineHeld")?.position as Line | undefined;
+          if (was === undefined || changes.some((each) => each.step === "lineMoved" && each.from === was)) continue;
+          letter = lineLetter({ ...news, step: "lineChanged", byAdmin: change.byAdmin, line: change.position, from: was });
+        } else if (change.step === "lineFlagged" || change.step === "lineMoved") {
+          letter = lineLetter({ ...news, ...change, line: change.position });
+        } else {
+          letter = positionLetter({ ...news, ...change });
+        }
         await fileLetter(ctx, league, "positions", [team.managerEmail], letter);
       }
     }
@@ -185,12 +199,14 @@ async function warnLeague(ctx: MutationCtx, league: Doc<"leagues">): Promise<voi
 }
 
 /** The steps a run of starts elsewhere has taken his positions to, as `how` judges them; in a
- *  `classic` league his line alone, which is his position there (spec/22, `S22.6`, `S22.22`). */
+ *  `classic` league his line alone, which is his position there (spec/22, `S22.6`, `S22.22`), and
+ *  the line he holds, which tells his manager of a change by any route (`S22.29`). */
 async function changesOf(ctx: QueryCtx, playerCode: number, how: HowPositionsCount, classic: boolean): Promise<PositionChange[]> {
   if (classic) {
-    const { line, movedFrom, flagged } = await lineNow(ctx, playerCode, how);
+    const { line, source, movedFrom, flagged } = await lineNow(ctx, playerCode, how);
     if (line === null) return [];
     return [
+      { position: line, step: "lineHeld" as const, byAdmin: source === "admin" },
       ...(flagged === null ? [] : [{ position: flagged.line, from: line, step: "lineFlagged" as const, startsThere: flagged.startsThere }]),
       ...(movedFrom === null ? [] : [{ position: line, from: movedFrom, step: "lineMoved" as const }]),
     ];
@@ -246,7 +262,7 @@ async function warnOfAdminRemoval(ctx: MutationCtx, playerCode: number, position
 /** The steps a team is told of and keeps (`positionWarnings`), each once: at each of a player's
  *  positions, and of his one line. */
 const STEPS_TOLD: readonly Step[] = ["flagged", "lost"];
-const LINE_STEPS_TOLD: readonly Step[] = ["lineFlagged", "lineMoved"];
+const LINE_STEPS_TOLD: readonly Step[] = ["lineFlagged", "lineMoved", "lineHeld"];
 
 /** Every step at every position, and of his line, for a squad at its largest: no team can hold
  *  more, as each pass forgets what no longer stands. */
