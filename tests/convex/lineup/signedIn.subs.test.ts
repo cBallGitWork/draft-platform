@@ -1,27 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { withDropIn, withSigningsIn } from "../../../convex/shared/signedIn";
 import { FOUR_FOUR_TWO, RICE, SAKA } from "../../support/convex/lineupSquad.harness";
-import {
-  centreMid,
-  classic,
-  codesOf,
-  ELEVEN,
-  firstSub,
-  keeper,
-  normal,
-  positionsWith,
-  secondSub,
-  squadAfter,
-  striker,
-  swappedIn,
-  thirdSub,
-  withoutRoles,
-} from "../../support/convex/signedIn.harness";
+import { signings } from "../../support/convex/signedIn.harness";
 
 // Which sub comes in when a starter leaves (convex/shared/signedIn.ts), pure: a fit man before an
 // injured one (S05.95), and the first sub for a slot whose man came on earlier in the same run (S05.76).
 
-test("S05.95 a fit sub second on the bench comes in ahead of an injured one first, and the bench keeps its manager's order", () => {
+const { centreMid, classic, codesOf, ELEVEN, firstSub, keeper, normal, positionsWith, secondSub, squadAfter, striker, swappedIn, thirdSub, withoutRoles } = signings;
+
+test("S05.95 the fit second sub comes in ahead of an injured first sub, and the bench keeps its manager's order", () => {
   const lineup = withDropIn(ELEVEN, centreMid.playerCode, normal(positionsWith(), squadAfter([centreMid.playerCode]), [firstSub]));
   expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(secondSub, centreMid.playerCode));
   expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub));

@@ -43,7 +43,7 @@ describe.each(ways)("S05.92 a man the commissioner %s", (_, takeAway) => {
     expect(lineup).toMatchObject({ bench: FOUR_FOUR_TWO.bench.slice(1), vacated: [] });
   });
 
-  test("S05.95 from the eleven hands his slot to a fit sub ahead of an injured one first on the bench", async () => {
+  test("S05.95 from the eleven hands his slot to a fit sub ahead of an injured first sub", async () => {
     const [, secondSub] = FOUR_FOUR_TWO.bench;
     await availabilityIs(w.t, FIRST_SUB, "out", "Knee Injury", "injury");
     await takeAway(IN_MIDFIELD);

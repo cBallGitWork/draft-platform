@@ -58,7 +58,7 @@ describe("a trade made", () => {
     expect(lineup.vacated).toEqual([]);
   });
 
-  test("S05.95 a starter traded for a man who can't play his slot hands it to a fit sub ahead of an injured one first on the bench", async () => {
+  test("S05.95 a starter traded for a man who can't play his slot hands it to a fit sub ahead of an injured first sub", async () => {
     // Ann holds only two forwards, a new league's fewest (S03.13).
     await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null } }));
     const [, secondSub] = FOUR_FOUR_TWO.bench;

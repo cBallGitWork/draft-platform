@@ -5,28 +5,15 @@ import { withDropIn, withSigningsIn, withTradeIn } from "../../../convex/shared/
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN } from "../../support/convex/leagues.harness";
 import { availabilityIs, FOUR_FOUR_TWO, sent, SQUAD } from "../../support/convex/lineupSquad.harness";
-import {
-  centreMid,
-  classic,
-  codesOf,
-  ELEVEN,
-  firstSub,
-  keeper,
-  leftBack,
-  normal,
-  positionsWith,
-  secondSub,
-  squadAfter,
-  striker,
-  swappedIn,
-  withoutRoles,
-} from "../../support/convex/signedIn.harness";
+import { signings } from "../../support/convex/signedIn.harness";
 import { ANNS_FIRST_DROP, NEXT, PALMER, RICE, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 
 // S05.76: a man signed for a starter, by a free agent pickup or a bid won, goes straight into that
 // starter's slot if he fits; if not he joins the end of the bench and the first sub comes in, as
 // auto-subs pick. SAKA, PALMER and RICE play centre midfield only here (lineupSquad.harness
 // `holdPlayers`), as does the bench. Which sub comes in, pure: signedIn.subs.test.ts.
+
+const { centreMid, classic, codesOf, ELEVEN, firstSub, keeper, leftBack, normal, positionsWith, secondSub, squadAfter, striker, swappedIn, withoutRoles } = signings;
 
 describe("in a league", () => {
   let w: WaiverLeague;
