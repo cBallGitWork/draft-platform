@@ -17,7 +17,7 @@ import { draftOf } from "./draftRow";
 /** Why "We're not drafting" is refused, in the words the commissioner is shown. */
 export const notDraftingRefusals = {
   started: draftStartRefusals.started,
-  already: "This league already isn't drafting.",
+  already: "This league has already said it isn't drafting.",
   squadShort: (teamName: string, fewest: number) => `${teamName} has fewer than ${fewest} players. Fill every squad first.`,
 };
 

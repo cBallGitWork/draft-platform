@@ -38,7 +38,7 @@ import { anyoneHeld } from "../squads/squadPlace";
 /** Why the draft's start is refused, in the words the commissioner is shown. */
 export const draftStartRefusals = {
   started: "The draft has already started.",
-  notDrafting: "This league isn't drafting: its squads were filled by hand.",
+  notDrafting: "This league isn't drafting. Its squads were filled by hand.",
   tooFewTeams: `The draft needs at least ${DRAFT_FEWEST_TEAMS} teams in the league.`,
   noSquadSize: "The draft's rounds are the squad's most players, and this league's squads have no size limit.",
   notAhead: "The start has to be in the future.",
