@@ -1,9 +1,12 @@
 import { expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
-import { lineupInGameweek } from "../../../convex/lineup/lineups";
+import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
+import { lineupInGameweek, pickFirstLineupAgain, saveFirstLineup } from "../../../convex/lineup/lineups";
+import { WEEK_MS } from "../../../convex/shared/time";
 import { setLines } from "../../support/convex/footballRows.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { actingAs, ANN, freshLeague } from "../../support/convex/leagues.harness";
+import { actingAs, ANN, freshLeague, lettersTo } from "../../support/convex/leagues.harness";
+import { elapse } from "../../support/convex/test.harness";
 import { FIRST_SUB } from "../../support/convex/lineup.harness";
 import { FOUR_FOUR_TWO, holdSquad, NEXT, passNextDeadline, sent } from "../../support/convex/lineupSquad.harness";
 
@@ -38,4 +41,34 @@ test("S22.11 an out defender is swapped for the first bench player whose line ke
   expect(codes).toContain(BENCH_MIDFIELDER);
   expect(codes).not.toContain(OUT_DEFENDER);
   expect(bench).toContain(BENCH_KEEPER);
+});
+
+test("S22.8, S22.9, S05.49 a squad drafted with no FWD starts ten, saves with its bench reordered, and stays ten for two deadlines with no Away mode letter", async () => {
+  const { t, leagueId, teams: [annsTeam] } = await freshLeague({ managers: [ANN], classic: true, before: (t) => holdGameweeks(t, { next: NEXT }) });
+  await t.run((ctx) => recordPassedDeadlines(ctx));
+  await elapse(t, 0);
+  await holdSquad(t, leagueId, annsTeam, undefined, { withoutLineup: true });
+  // Its strikers play up front by position, but their line is AM: the squad has no FWD.
+  const strikers = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "attack").map(({ playerCode }) => playerCode);
+  await t.run(async (ctx) => {
+    await setLines(ctx, new Map(strikers.map((code) => [code, "AM"])));
+    await pickFirstLineupAgain(ctx, leagueId, annsTeam);
+    await saveFirstLineup(ctx, leagueId, annsTeam);
+  });
+  const first = await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT));
+  expect(first.starters).toHaveLength(10);
+
+  const ann = await actingAs(t, ANN);
+  await ann.mutation(api.lineup.lineups.save, { leagueId, lineup: { starters: [...first.starters], bench: first.bench.toReversed() } });
+  await passNextDeadline(t);
+  await elapse(t, 0);
+  await elapse(t, WEEK_MS);
+  await t.run((ctx) => recordPassedDeadlines(ctx));
+  await elapse(t, 0);
+
+  for (const gameweek of [NEXT, NEXT + 1]) {
+    const { starters } = await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek));
+    expect(starters.map(({ playerCode }) => playerCode).toSorted(), `gameweek ${gameweek}`).toEqual(first.starters.map(({ playerCode }) => playerCode).toSorted());
+  }
+  expect((await lettersTo(t, ANN)).filter(({ subject }) => subject.startsWith("Away mode set"))).toEqual([]);
 });
