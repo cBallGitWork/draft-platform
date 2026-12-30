@@ -399,3 +399,15 @@
   font-stretch: 125%;
   font-weight: var(--font-weight-heavy);
 }
+
+/* A table cell pinned at a side while the rest of its row slides under it (#4520): the panel's
+   ground solid, so no figure shows through, with its row's see-through tint (`--pinned-row`, set
+   by the row) and its column's (`--pinned-column`) laid over it. ui/ColumnHeads.tsx's PINNED. */
+@utility pinned-cell {
+  position: sticky;
+  z-index: 1;
+  background:
+    linear-gradient(var(--pinned-row, transparent) 0 0),
+    linear-gradient(var(--pinned-column, transparent) 0 0),
+    var(--color-panel-solid);
+}

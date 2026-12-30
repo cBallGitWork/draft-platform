@@ -5,7 +5,7 @@ import type { MatchupSide } from "../../convex/matchup/matchupShape";
 import { signedWords } from "../../convex/shared/numberWords";
 import { MINUTES_STAT } from "../../convex/stats/matchRecords";
 import { ClubShort } from "../ui/ClubName";
-import { cellClassOf, ColumnHeads, type ColumnWords } from "../ui/ColumnHeads";
+import { cellClassOf, ColumnHeads, type ColumnWords, PINNED } from "../ui/ColumnHeads";
 import { Panel } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
 import { TickBox } from "../ui/TickBox";
@@ -55,12 +55,10 @@ const STAT_CELL = "px-1 text-right align-middle";
 /** A row's first and last cells, in line with the plate's title over them. */
 const FIRST_CELL = "w-13 pl-3";
 const LAST_CELL = "pr-3";
-/** Pts, pinned at the right of a table scrolled sideways, on its row's ground. */
-const PINNED = "sticky right-0";
 const headClassOf = (column: string) =>
   column.startsWith("stat:")
     ? STAT_CELL
-    : `${cellClassOf(column === "player" || column === "position" || column === "howHeScored")}${column === "position" ? ` ${FIRST_CELL}` : column === "points" ? ` ${LAST_CELL} ${PINNED} bg-head` : ""}`;
+    : `${cellClassOf(column === "player" || column === "position" || column === "howHeScored")}${column === "position" ? ` ${FIRST_CELL}` : column === "points" ? ` ${LAST_CELL} ${PINNED.head} right-0` : ""}`;
 
 /** A stat column: its key, and its head's short code and full name. */
 type StatColumn = { stat: string; shortCode: string; name: string };
@@ -226,7 +224,7 @@ function ManRow({ man, stats, scoresRoles, instructed, picking }: { man: TileMan
           ))}
         </td>
       )}
-      <td className={`${cellClassOf(false)} ${LAST_CELL} ${PINNED} bg-panel font-bold ${figureInk(!greyed, overridden)}`}>
+      <td className={`${cellClassOf(false)} ${LAST_CELL} ${PINNED.cell} right-0 font-bold ${figureInk(!greyed, overridden)}`}>
         {points === null ? noFigureWords : figureWords(points)}
         {overridden && <span className="sr-only">, {overriddenLabel}</span>}
       </td>

@@ -12,6 +12,18 @@ export const DESK_ONLY_CELL = "hidden sm:table-cell";
 export const cellClassOf = (left: boolean, deskOnly = false) =>
   `px-2 align-middle first:pl-3 last:pr-3 ${left ? "text-left" : "text-right"}${deskOnly ? ` ${DESK_ONLY_CELL}` : ""}`;
 
+/** A column pinned at a side of a table that slides sideways on a phone, the rest sliding under it
+ *  (#4520): its head on the head band, its cells on a solid ground (styles.css, `pinned-cell`). A
+ *  row that is tinted names its tint in `--pinned-row` (`ROW_TINT`), so its pinned cell keeps it.
+ *  Each takes its side's offset, such as `right-0`. */
+export const PINNED = { head: "sticky z-1 bg-head", cell: "pinned-cell" } as const;
+
+/** A row's tint as its pinned cell lays it over its solid ground: a lit row, and a picked one. */
+export const ROW_TINT = {
+  lit: "[--pinned-row:var(--color-row-lit)]",
+  current: "aria-current:[--pinned-row:var(--color-row-lit)]",
+} as const;
+
 /** The column sorted by, picked out down the table (Scouting's approved pictures): its head a shade
  *  lighter, and its cells lit. */
 export const SORTED = { head: "bg-soft", cell: "bg-row-lit" } as const;

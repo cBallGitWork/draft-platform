@@ -4,7 +4,7 @@ import { MINUTES_STAT } from "../../convex/stats/matchRecords";
 import { shownPosition } from "../../convex/positions/positionTables";
 import { useChoiceAmong } from "../shared/useChoiceAmong";
 import { Choice } from "../ui/Choice";
-import { cellClassOf, ColumnHeads, type ColumnWords } from "../ui/ColumnHeads";
+import { cellClassOf, ColumnHeads, type ColumnWords, PINNED, ROW_TINT } from "../ui/ColumnHeads";
 import { Panel, PanelNote } from "../ui/Panel";
 import { NotFinal } from "../ui/match/NotFinal";
 import type { PlayedMatch, PlayerCard } from "./seam";
@@ -124,7 +124,7 @@ export function Season({
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full border-collapse whitespace-nowrap">
-            <ColumnHeads columns={heads} shown={shownHeads} classOf={(column) => cellClasses(column === "opponent")} />
+            <ColumnHeads columns={heads} shown={shownHeads} classOf={(column) => `${cellClasses(column === "opponent")}${column === "points" ? ` ${PINNED.head} right-0` : ""}`} />
             <tbody>
               {rows.map((row) => (
                 <LogLine key={logRowKey(row)} row={row} card={card} view={view} shown={shown} statColumns={statColumns} selected={selected} select={select} />
@@ -157,11 +157,11 @@ function LogLine({
   selected: number | null;
   select: (fixtureCode: number) => void;
 }) {
-  if (row.kind === "noMatch") return <NoMatchLine gameweek={row.gameweek} wide={FIXED_RIGHT.length + statColumns.length + 1} />;
+  if (row.kind === "noMatch") return <NoMatchLine gameweek={row.gameweek} wide={FIXED_RIGHT.length + statColumns.length} />;
   const opponent = opponentWords(row, card.club.code);
   const isSelected = row.kind === "played" && row.fixtureCode === selected;
   return (
-    <tr aria-current={isSelected || undefined} className="border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge lg:h-row">
+    <tr aria-current={isSelected || undefined} className={`border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge lg:h-row ${ROW_TINT.current}`}>
       <td className={cellClasses(false)}>{row.gameweek ?? noFigureWords}</td>
       <th scope="row" className={`${cellClasses(true)} font-normal`}>
         {row.kind === "postponed" ? (
@@ -173,9 +173,12 @@ function LogLine({
         )}
       </th>
       {row.kind === "postponed" ? (
-        <td colSpan={FIXED_RIGHT.length + statColumns.length + 1} className={`${cellClasses(true)} text-event`}>
-          {postponedRowWords(opponentOf(row, card.club.code)?.name ?? null)}
-        </td>
+        <>
+          <td colSpan={FIXED_RIGHT.length + statColumns.length} className={`${cellClasses(true)} text-event`}>
+            {postponedRowWords(opponentOf(row, card.club.code)?.name ?? null)}
+          </td>
+          <NoPointsCell />
+        </>
       ) : (
         <>
           <td className={cellClasses(false)}>{scoreOf(row.match) ?? noFigureWords}</td>
@@ -206,8 +209,18 @@ function NoMatchLine({ gameweek, wide }: { gameweek: number; wide: number }) {
       <td colSpan={wide} className={`${cellClasses(true)} text-muted`}>
         {noMatchRowWords}
       </td>
+      <NoPointsCell />
     </tr>
   );
+}
+
+/** A points cell, pinned at the right while the figures slide under it on a phone (#4520). */
+const POINTS_CELL = `${cellClasses(false)} ${PINNED.cell} right-0`;
+
+/** The points column's cell on a row with no match, empty, so the row's words slide under it as a
+ *  match's figures do. */
+function NoPointsCell() {
+  return <td className={POINTS_CELL} />;
 }
 
 /** His points in the match: the league's override in place of his base points, saying what they
@@ -218,13 +231,13 @@ function PointsCell({ match, shown }: { match: PlayedMatch; shown: number }) {
   const total = pointsOf(match, shown);
   if (total === null) {
     return (
-      <td title={notArrivedWords} className={`${cellClasses(false)} text-muted`}>
+      <td title={notArrivedWords} className={`${POINTS_CELL} text-muted`}>
         {noFigureWords}
       </td>
     );
   }
   return (
-    <td className={cellClasses(false)}>
+    <td className={POINTS_CELL}>
       {override !== null && (
         <span title={override.reason} className="mr-2 text-event">
           {overriddenWasWords(base)}
