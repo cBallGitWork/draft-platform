@@ -97,6 +97,13 @@ describe("in a league", () => {
     expect(lineup).toMatchObject({ bench: FOUR_FOUR_TWO.bench.slice(1), vacated: [] });
   });
 
+  test("S16.22 Ann's own drop of a starter, with a sub or with nobody able to come in, files neither letter about who came in", async () => {
+    await w.drop(ANN, centreMid.playerCode);
+    await w.drop(ANN, keeper.playerCode);
+
+    expect((await w.lettersTo(ANN)).filter(({ subject }) => / comes in for /.test(subject))).toEqual([]);
+  });
+
   test("S05.95 a starter dropped hands his slot to a fit sub ahead of one the feed has injured", async () => {
     await availabilityIs(w.t, firstSub, "out", "Hamstring Injury", "injury");
     await w.drop(ANN, centreMid.playerCode);

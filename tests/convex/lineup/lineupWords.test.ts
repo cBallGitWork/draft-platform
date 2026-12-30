@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { LineupProblem } from "../../../convex/lineup/lineup";
-import { planRefusals, problemWords } from "../../../convex/lineup/lineupWords";
+import { nobodyCameInLetter, planRefusals, problemWords, subCameInLetter } from "../../../convex/lineup/lineupWords";
 
 // Each of lineup.ts's problems as a manager is told it when a save is refused (#8).
 
@@ -29,4 +29,20 @@ test.each<[LineupProblem, string]>([
 test("a saved formation is a preset on screen, never a plan (S05.12, S05.13; #3328)", () => {
   expect(planRefusals.full).toBe("You keep up to 5 presets: delete one first"); // one-home-ok: pins the exact words a manager reads
   for (const words of Object.values(planRefusals)) expect(words).not.toMatch(/\bplans?\b/i);
+});
+
+const TAKEN = { by: "Dan", taken: "Kudus", teamName: "Lions", fromGameweek: 10 };
+
+test("S16.22 the letter to a manager whose starter the commissioner took names the sub and the gameweek", () => {
+  expect(subCameInLetter(TAKEN, "Doku")).toEqual({
+    subject: "Doku comes in for Kudus",
+    body: "Dan took Kudus off Lions, so Doku comes in from the bench. He starts from gameweek 10.", // one-home-ok: pins the exact words a manager reads
+  });
+});
+
+test("S16.23 the letter when nobody can come in says his slot is empty from the gameweek", () => {
+  expect(nobodyCameInLetter({ ...TAKEN, taken: "Raya" })).toEqual({
+    subject: "Nobody comes in for Raya",
+    body: "Dan took Raya off Lions and none of your subs can take his place. It's empty from gameweek 10.", // one-home-ok: pins the exact words a manager reads
+  });
 });
