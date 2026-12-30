@@ -102,6 +102,19 @@ export function withLinesSet<Starter extends Placement>(starters: readonly Start
   });
 }
 
+/** The starters as a classic lineup is written after a slot is handed on or an Away mode swap: each
+ *  keeps the line he was set on while the new eleven is inside every limit counted on those lines;
+ *  if it isn't but is on today's, each takes his line today, so the eleven written stands on the
+ *  lines it records and a later change of line is forgiven as one (`S22.6`; spec/06 `S06.7`; #4712).
+ *  In any other league, as given. */
+export function withLinesStoodOn<Starter extends Placement>(starters: readonly Starter[], mode: LineupMode): Starter[] {
+  const set = withLinesSet(starters, mode);
+  if (!mode.classic) return set;
+  const asSet = new Map([...mode.lines, ...set.flatMap(({ playerCode, line }) => (line === undefined ? [] : [[playerCode, line] as const]))]);
+  if (lineLimitProblems(set, { ...mode, lines: asSet }).length === 0 || lineLimitProblems(starters, mode).length > 0) return set;
+  return withLinesSet(linesAsLeft(starters, []), mode);
+}
+
 /** `starters` with the line each `named` was set on in `before`, the lineup in force, where he
  *  starts in it; any line they came with dropped, as a manager's browser sends them. */
 export function linesAsLeft<Starter extends Placement>(starters: readonly Starter[], before: readonly Placement[], named: (playerCode: PlayerCode) => boolean = () => true): Starter[] {
