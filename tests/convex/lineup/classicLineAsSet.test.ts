@@ -203,7 +203,7 @@ const weekPasses = async () => {
   await t.finishInProgressScheduledFunctions();
 };
 /** Each way the DEF's slot goes to the AM first on the bench, and the gameweek whose deadline comes next. */
-const swaps: [string, () => Promise<number>][] = [
+const slotsHandedOn: [string, () => Promise<number>][] = [
   [
     "S05.92 released by the commissioner",
     async () => {
@@ -221,7 +221,7 @@ const swaps: [string, () => Promise<number>][] = [
     },
   ],
 ];
-const cases = swaps.flatMap(([swap, swapped]) => turnsBack.map(([change, changes]) => [`${swap}, then ${change}`, swapped, changes] as const));
+const cases = slotsHandedOn.flatMap(([swap, swapped]) => turnsBack.map(([change, changes]) => [`${swap}, then ${change}`, swapped, changes] as const));
 
 describe.each(cases)("S22.6 S06.7 a CM turned DEF, then a DEF %s", (_, swapped, changes) => {
   let gameweek: number;
