@@ -6,7 +6,7 @@ import { shownPosition } from "../../convex/positions/positionTables";
 import { hoursWords } from "../../convex/shared/time";
 import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import type { FirstRun } from "../myTeam/claims/words";
-import { bottomBidsFirstWords, figureWords, placeWords, SEASON_POINTS_WORDS, signedWords, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
+import { bottomBidsFirstWords, figureWords, placeWords, SEASON_POINTS_WORDS, signedWords, statNames, thousandsWords } from "../shared/words";
 import { noMatchWords, versusWords } from "../shared/match/words";
 import { afterLastMatchWords, gameweekColumn, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
 
@@ -15,7 +15,7 @@ export { backWords } from "../shared/controls/words";
 
 export const loadingWords = "Loading the player…";
 export const noSuchPlayerWords = "Player not found. The link may be wrong.";
-export { noLongerInLeagueWords as goneWords } from "../shared/words";
+export { leftLeagueWords as goneWords } from "../shared/words";
 
 /** The card's head (the approved picture): his name, his positions, club and owner, his figures
  *  beside them, and his actions. */
@@ -66,7 +66,7 @@ export const columns = {
   opponent: { short: "Opp", long: "Opponent" },
   score: { short: "Score", long: "Score" },
   minutes: { short: "Min", long: statNames.minutes },
-  points: { short: "Pts", long: `Points ${underSiteScoringWords}` },
+  points: { short: "Pts", long: "Points" },
 } as const;
 export { notArrivedWords } from "../shared/match/words";
 /** A match his club's postponement took out, kept as its row, naming the side he'd have met:
@@ -151,8 +151,8 @@ export { chooseDropWords, dropNobodyWords } from "../shared/words";
 export const bidOrderWords = (firstRun: FirstRun, order: WaiverOrderType, wonBid: boolean) =>
   [
     firstRun === null ? null : `Bids settle ${settleWords(firstRun)}.`,
-    order === "rotating" ? "Bid order rotates: the last team to win a bid goes to the back." : bottomBidsFirstWords,
-    order === "reverseStandings" && wonBid ? "A team that wins a bid goes to the back until the gameweek ends." : null,
+    order === "rotating" ? "Bid order rotates: a successful bid sends a team to the back." : bottomBidsFirstWords,
+    order === "reverseStandings" && wonBid ? "A successful bid sends a team to the back until the gameweek ends." : null,
   ]
     .filter((line) => line !== null)
     .join(" ");

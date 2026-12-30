@@ -25,8 +25,8 @@ export async function repriceAt(ctx: MutationCtx, at: number): Promise<void> {
 
 /** Moves each patch still waiting at `now` to its gameweek's site deadline, later or earlier, where
  *  that is in the same season and the gameweek hasn't begun; never past the version after it nor
- *  before the one before it, so versions keep the order they were announced in, though patches from
- *  the same gameweek move together. A patch from `reopened`, the gameweek the admin's move taken
+ *  before the one before it, so versions keep their order, though patches from
+ *  the same gameweek move together. A patch a fix was made ahead of (spec/14 `S14.48`) stays after it. A patch from `reopened`, the gameweek the admin's move taken
  *  back has opened again, follows too though its moment has passed: the move pulled it back
  *  (#4583), and stars rated under it since are rated again under the set before it. Returns how
  *  many it moved. */
@@ -47,7 +47,10 @@ export async function followKickoffs(ctx: MutationCtx, now: number, reopened: nu
     // Left where it is: no kickoff for the gameweek (its fixtures dropped) or it falls in another
     // season (a stale gameweek number). The bounds below keep versions in order.
     const deadline = siteDeadline(kickoff);
-    const notBefore = moments[index - 1] ?? -Infinity;
+    // At one moment the version made first comes first (siteVersions.ts's index), so a patch lands
+    // just after a fix made since it, never level with it: the fix would undo the patch.
+    const before = history[index - 1];
+    const notBefore = before === undefined ? -Infinity : moments[index - 1] + (before._creationTime > row._creationTime ? 1 : 0);
     const notAfter = history.slice(index + 1).find((later) => later.gameweek !== row.gameweek)?.takesEffectAt ?? Infinity;
     const takesEffectAt = Math.max(notBefore, Math.min(deadline, notAfter));
     if (takesEffectAt === row.takesEffectAt) continue;

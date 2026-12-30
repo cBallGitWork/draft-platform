@@ -64,7 +64,7 @@ describe("each letter ends with one link (S16.2)", () => {
     await w.claim(ANN, 9100);
     await w.runWaivers();
 
-    expect((await letterAbout(ANN, /won the bid for Player 9100$/)).link).toEqual({ to: "transactions" });
+    expect((await letterAbout(ANN, /signed Player 9100 with a bid$/)).link).toEqual({ to: "transactions" });
   });
 });
 
@@ -82,7 +82,7 @@ describe("Needs you and Unread (S16.3)", () => {
     expect(needs).toContain(PICK_COLOURS);
     expect(needs).toContain((await letterAbout(BOB, /^Trade offer: /)).subject);
     expect(needs).toContain((await deadlineLetterOf(BOB)).subject);
-    expect(await unreadOf(BOB)).toContain((await letterAbout(BOB, /won the bid for Player 9100$/)).subject);
+    expect(await unreadOf(BOB)).toContain((await letterAbout(BOB, /signed Player 9100 with a bid$/)).subject);
   });
 
   test("BG-208 S16.3: the offer letter leaves Needs you once it is answered, and stays in All (#1030)", async () => {
@@ -142,6 +142,23 @@ describe("Needs you and Unread (S16.3)", () => {
 
     expect(await needsYouOf(COMMISSIONER)).toContain(review.subject);
     expect((await needsYouOf(ANN)).filter((subject) => /^Stop the trade/.test(subject))).toEqual([]);
+  });
+
+  test("S08.47 S16.3: under a league vote the trade is in a voter's Needs you until he votes Against or the 24 hours are up, never a manager's in it", async () => {
+    await w.tradesAre({ review: "vote", deadline: null });
+    const offerId = await annOffersForSaka();
+    await w.accept(BOB, offerId);
+    const vote = (await letterAbout(CAT, /^Vote on the trade/)).subject;
+    expect(await needsYouOf(CAT)).toContain(vote);
+    expect((await needsYouOf(ANN)).filter((subject) => /^Vote on the trade/.test(subject))).toEqual([]);
+
+    await w.against(CAT, offerId);
+    expect(await needsYouOf(CAT)).not.toContain(vote);
+    await w.takeBack(CAT, offerId);
+    expect(await needsYouOf(CAT)).toContain(vote);
+
+    await w.reviewEnds(offerId);
+    expect(await needsYouOf(CAT)).not.toContain(vote);
   });
 });
 

@@ -26,6 +26,7 @@ export const isShownLine = (category: Category): category is Extract<Category, {
 export function CategoryLines({ categories, version, ruled = false }: { categories: NamedCategories; version: string | null; ruled?: boolean }) {
   const line = ruled ? "flex min-h-row items-center justify-between gap-3 border-b border-panel-rule px-3" : "flex items-baseline justify-between gap-3";
   const shownLines = categories.filter(isShownLine);
+  const scoredUnder = scoredUnderWords(version);
   return (
     <ul>
       {shownLines.length === 0 ? (
@@ -40,7 +41,7 @@ export function CategoryLines({ categories, version, ruled = false }: { categori
           </li>
         ))
       )}
-      <li className={ruled ? "flex min-h-row items-center px-3 text-muted" : "text-muted"}>{scoredUnderWords(version)}</li>
+      {scoredUnder !== null && <li className={ruled ? "flex min-h-row items-center px-3 text-muted" : "text-muted"}>{scoredUnder}</li>}
     </ul>
   );
 }

@@ -3,8 +3,6 @@ import type { QueryCtx } from "../_generated/server";
 import { slotLabelOf } from "../lineup/pitch";
 import { namedRole, roleIn, type Role } from "../lineup/roles";
 import type { SlotPoints } from "../scoring/teamPoints";
-import { shirtNumber } from "../squads/squadNumbers";
-import { placeOf as squadPlaceOf } from "../squads/squadPlace";
 import { isPlaying } from "../football/matches/matchScores";
 import { isFinished, isPostponed, overrideOf, type HeldMatch } from "../gameweekScorer/heldMatches";
 import { scoredByMatch, type TeamInGameweek } from "../gameweekScorer/teamGameweek";
@@ -29,26 +27,19 @@ export function pricedRole({ playerCode, cell, role }: SlotPoints): Pick<Role, "
 export const placeOf = ({ cell, role }: SlotPoints): MatchupPlace => ({ lane: cell.lane, label: slotLabelOf(cell, roleIn(cell, role).key) });
 
 /** His shirt on the matchup's pitch (#1026): his club, whose colours it wears and whose names the
- *  Stats view writes after his (spec/10 `S10.14`), and the number his manager gave him while the
- *  side's team still holds him, else his club's (squadNumbers.ts). `clubCode` is the club the
+ *  Stats view writes after his (spec/10 `S10.14`), and `number`, the one on it. `clubCode` is the club the
  *  scorer scored him at in the gameweek (TeamInGameweek's `clubOf`), so a man who has moved since
- *  wears his old club's shirt there (#4165). `player` is his row as the matchup already read it,
- *  null for one the football sync doesn't hold; `club` reads a club once. */
+ *  wears his old club's shirt there (#4165). `club` reads a club once. */
 export async function shirtOf(
-  ctx: QueryCtx,
-  leagueId: Id<"leagues">,
-  playerCode: number,
   clubCode: number | null,
-  player: Pick<Doc<"players">, "clubNumber"> | null,
-  teamId: Id<"teams">,
+  number: number | null,
   club: (code: number) => Promise<Doc<"clubs"> | null>,
 ): Promise<Pick<MatchupSlot, "clubCode" | "club" | "number">> {
-  const place = await squadPlaceOf(ctx, leagueId, playerCode);
   const held = clubCode === null ? null : await club(clubCode);
   return {
     clubCode,
     club: held === null ? null : { name: held.name, shortName: held.shortName },
-    number: shirtNumber(place?.teamId === teamId ? place.number : undefined, player),
+    number,
   };
 }
 

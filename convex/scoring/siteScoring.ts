@@ -19,7 +19,7 @@ import { scoringChanges } from "./patchChanges";
 import { categoryName } from "./categories";
 import { checkOwnStatsAgainstCatalogue } from "./ownStats";
 import { validateScoringSet } from "./scoringSet";
-import { firstGameweekReachedAny, inForceAt, isWaiting, patchGameweeks, setOf, SITE_SCORING_VERSIONS_MOST, siteVersions, versionName } from "./siteVersions";
+import { firstGameweekReachedAny, inForceAt, isWaiting, newestOf, patchGameweeks, setOf, SITE_SCORING_VERSIONS_MOST, siteVersions, versionName } from "./siteVersions";
 import { UnsoundScoring } from "./values";
 
 // The site's scoring set (spec/14, Who owns it, and Changes and corrections; #354, #355): one set
@@ -34,9 +34,10 @@ import { UnsoundScoring } from "./values";
 // once passed, from the kickoff recorded: gameweekStarts.ts, #414), so a version never reaches a
 // gameweek already locked, nor a re-score of a played one; before any, the first set
 // (firstScoring.ts). Scoring a league's match reads `leagueScoringByGameweek` (siteVersions.ts),
-// dated by the league's own season, never the league's rules. Versions take effect in the order they are announced, so a newer one never
-// lands before an older one it was made from. A fix is carried into the draft patch, and a patch
-// announced and not yet in effect can be withdrawn, back to a draft (Craig, 6 Nov 2026, on #368).
+// dated by the league's own season, never the league's rules. Patches take effect in the order they are announced, so a newer one never
+// lands before an older one it was made from. A fix is carried into the draft patch and into every
+// patch still waiting, which it takes effect before (S14.48), and a patch announced and not yet in
+// effect can be withdrawn, back to a draft (Craig, 6 Nov 2026, on #368).
 
 /** The least notice a patch is announced with (spec/14: "week notice for updates"). */
 export const PATCH_NOTICE_DAYS = 7;
@@ -54,17 +55,17 @@ export const siteScoringRefusals = {
   tooSoon: (earliest: number, zone: string | undefined) =>
     `Changes need at least ${PATCH_NOTICE_DAYS} days' notice, so these weren't announced. The earliest they can take effect is ${momentIn(earliest, zone)}.`,
   beforeWaiting: (name: string, at: number, zone: string | undefined) => `Version ${name} takes effect on ${momentIn(at, zone)}, so this one can't take effect before it.`,
-  fixWhileWaiting: (name: string, at: number, zone: string | undefined) =>
-    `Version ${name} is announced to take effect on ${momentIn(at, zone)} and was made without this fix, so the fix wasn't saved. Fix it once ${name} has taken effect.`,
+  landedSince: (name: string) => `Version ${name} took effect after you opened the scoring here, so this fix wasn't saved.`,
   removedByFix: (name: string) => `Removing a category has to be announced, with a week's notice, so the fix removing ${name} wasn't saved.`,
   notWaiting: "Those changes aren't waiting to take effect, so they can't be withdrawn.",
   carriedUnsound: (reason: string) => `The fix doesn't work with the changes you haven't announced yet: ${reason}. Change those, then save the fix again.`,
+  waitingUnsound: (name: string) => (reason: string) => `The fix doesn't work with version ${name}, which is waiting to take effect: ${reason}. Withdraw ${name}, then save the fix again.`,
   tooManyVersions: `The site's scoring has been changed ${SITE_SCORING_VERSIONS_MOST} times, the most it can hold, so this change wasn't saved.`,
   unsound: (reason: string) => `The scoring set can't be saved: ${reason}.`,
 };
 
-/** The version a screen loaded, carried with its change: the latest's id, or null while the site
- *  plays the first set. */
+/** The version a screen loaded, carried with its change: for a draft patch the newest's id, for a fix
+ *  that of the one in force; null while the site plays the first set. */
 const siteRevisionShape = v.union(v.null(), v.id("siteScoring"));
 
 /** Refuses, with the reason, a set that would score wrong or an own stat named as a catalogue
@@ -89,12 +90,33 @@ function checkNoneRemoved(latest: StoredScoringSet, fixed: StoredScoringSet): vo
   if (removed) refuse(siteScoringRefusals.removedByFix(categoryName(removed.stat, latest.ownStats)));
 }
 
-/** Refuses a change made from a version other than the latest, telling the time in `zone`, the admin's. */
-function checkRevision(latest: Doc<"siteScoring"> | undefined, revision: Id<"siteScoring"> | null, zone: string | undefined): void {
-  if ((latest?._id ?? null) !== revision) refuse(siteScoringRefusals.changedSince(latest?._creationTime ?? Date.now(), zone));
+/** Refuses a draft made from a version other than the newest, telling the time in `zone`, the admin's. */
+function checkRevision(newest: Doc<"siteScoring"> | undefined, revision: Id<"siteScoring"> | null, zone: string | undefined): void {
+  if ((newest?._id ?? null) !== revision) refuse(siteScoringRefusals.changedSince(newest?._creationTime ?? Date.now(), zone));
 }
 
-/** Adds a version taking effect at `takesEffectAt`, numbered next in its season, and files the
+/** Refuses a fix made from a set other than the one in force: a fix saved elsewhere since, or a
+ *  patch that has landed, either of which it would undo. */
+function checkFixesInForce(inForce: Doc<"siteScoring"> | undefined, revision: Id<"siteScoring"> | null, zone: string | undefined): void {
+  if (inForce?.kind === "patch" && inForce._id !== revision) refuse(siteScoringRefusals.landedSince(versionName(inForce)));
+  checkRevision(inForce, revision, zone);
+}
+
+/** `patches`, still waiting and soonest first, each with the fix from `live` to `fixed` carried in,
+ *  except where a patch changes that value itself (carryFix.ts), so the ones after it keep the
+ *  patch's figure too (S14.48). Refused if a patch would be unsound with it. */
+function carriedInto(patches: readonly Doc<"siteScoring">[], live: StoredScoringSet, fixed: StoredScoringSet): { patch: Doc<"siteScoring">; scoring: StoredScoringSet }[] {
+  let [before, after] = [live, fixed];
+  return patches.map((patch) => {
+    const scoring = carryFix(before, after, patch.scoring);
+    checkScoringSet(scoring, siteScoringRefusals.waitingUnsound(versionName(patch)));
+    [before, after] = [patch.scoring, scoring];
+    return { patch, scoring };
+  });
+}
+
+/** Adds a version taking effect at `takesEffectAt`, before any patch in `history` still waiting then,
+ *  numbered next in its season, and files the
  *  letter from `by` telling every manager what it changes (spec/14: a patch is announced by a Mail
  *  letter, and a fix is announced as a fix, so it gets one too; #356). `by` is null for the one
  *  version with no letter, the roles' first values (Craig, 5 Nov 2026; migrations/firstRolesVersion.ts).
@@ -110,16 +132,17 @@ export async function addVersion(
   const number = Math.max(0, ...history.filter((row) => row.season === season).map((row) => row.number)) + 1;
   const id = await ctx.db.insert("siteScoring", { ...version, season, number, announcedAt: Date.now() });
   const name = versionName({ season, number });
-  const { gameweek: fromGameweek, played } = (await firstGameweekReachedAny(ctx))([...history, version]);
-  const changes = scoringChanges(setOf(history.at(-1)), version.scoring);
+  const before = history.filter((row) => !isWaiting(row, version.takesEffectAt));
+  const { gameweek: fromGameweek, played } = (await firstGameweekReachedAny(ctx))([...before, version]);
+  const changes = scoringChanges(setOf(before.at(-1)), version.scoring);
   const news = { name, kind: version.kind, takesEffectAt: version.takesEffectAt, fromGameweek, played, changes };
   if (by !== null) await fileSiteLetter(ctx, "patch", (tell) => versionLetter(news, tell), by);
   await repriceAt(ctx, version.takesEffectAt);
   return { id, name, fromGameweek };
 }
 
-/** The versions with a fix made at `at` after them: for the gameweek such a fix would first reach. */
-const withFixAt = (history: readonly Doc<"siteScoring">[], at: number) => [...history, { kind: "fix" as const, takesEffectAt: at }];
+/** The versions in effect by `at` with a fix made then after them: for the gameweek such a fix would first reach. */
+const withFixAt = (history: readonly Doc<"siteScoring">[], at: number) => [...history.filter((row) => !isWaiting(row, at)), { kind: "fix" as const, takesEffectAt: at }];
 
 const versionSummary = v.object({
   id: v.id("siteScoring"),
@@ -135,7 +158,7 @@ const draftShape = v.object({ part: scoringSetShape, savedAt: v.number() });
 /** Player scoring's read: `inForce`, the set in force at `now`, so a league's page never shows a
  *  waiting patch's values as if they scored (Craig, 11 Nov 2026, on #1591: "just show the values that
  *  are live"); `part`, the set the rules editor edits: for the admin the site's latest, waiting or
- *  not; the latest's id, for a change to carry; the gameweek a fix now would first reach; every
+ *  not; the newest's id, for a draft patch to carry, and `inForce`'s, for a fix; the gameweek a fix now would first reach; every
  *  version; and, the admin's alone, the draft patch and the gameweeks one can take effect from. */
 export const view = query({
   args: { now: v.number() },
@@ -143,6 +166,7 @@ export const view = query({
     part: scoringSetShape,
     inForce: scoringSetShape,
     revision: siteRevisionShape,
+    inForceRevision: siteRevisionShape,
     changesFrom: v.number(),
     canEdit: v.boolean(),
     versions: v.array(versionSummary),
@@ -153,13 +177,15 @@ export const view = query({
     const canEdit = isAdmin(await callerEmail(ctx));
     const history = await siteVersions(ctx);
     const latest = history.at(-1);
-    const inForce = setOf(inForceAt(history, now));
+    const versionInForce = inForceAt(history, now);
+    const inForce = setOf(versionInForce);
     const draft = canEdit ? await ctx.db.query("siteScoringDraft").unique() : null;
     const reached = await firstGameweekReachedAny(ctx);
     return {
       part: canEdit ? setOf(latest) : inForce,
       inForce,
-      revision: latest?._id ?? null,
+      revision: newestOf(history)?._id ?? null,
+      inForceRevision: versionInForce?._id ?? null,
       changesFrom: reached(withFixAt(history, now)).gameweek,
       canEdit,
       versions: history.map((row, index) => ({
@@ -185,7 +211,7 @@ export const saveDraft = mutation({
   returns: v.number(),
   handler: async (ctx, { scoring, revision, draftSavedAt }) => {
     const zone = await zoneOf(ctx, await adminOf(ctx));
-    checkRevision((await siteVersions(ctx)).at(-1), revision, zone);
+    checkRevision(newestOf(await siteVersions(ctx)), revision, zone);
     const held = await ctx.db.query("siteScoringDraft").unique();
     if ((held?.savedAt ?? null) !== draftSavedAt) refuse(siteScoringRefusals.draftChangedSince(held?.savedAt ?? Date.now(), zone));
     checkScoringSet(scoring);
@@ -212,7 +238,8 @@ export const announce = mutation({
     if (draft.savedAt !== draftSavedAt) refuse(siteScoringRefusals.draftChangedSince(draft.savedAt, zone));
     const history = await siteVersions(ctx);
     const latest = history.at(-1);
-    if (latest !== undefined && latest._id !== draft.madeFrom) refuse(siteScoringRefusals.draftOvertaken(versionName(latest)));
+    const newest = newestOf(history);
+    if (newest !== undefined && newest._id !== draft.madeFrom) refuse(siteScoringRefusals.draftOvertaken(versionName(newest)));
     if (sortedJson(setOf(latest)) === sortedJson(draft.scoring)) refuse(siteScoringRefusals.draftUnchanged);
     // NaN is never less than the earliest, so it would pass the check below.
     if (!Number.isFinite(takesEffectAt)) refuse(siteScoringRefusals.notAMoment);
@@ -229,13 +256,15 @@ export const announce = mutation({
   },
 });
 
-/** The admin's fix to the site's set, made from the version `revision` names: a new version for
+/** The admin's fix to the set in force, made from the version `revision` names: a new version for
  *  every league, taking effect now: it re-scores the gameweek under way, never one already final
  *  (spec/14 S14.39, S14.41; siteVersions.ts's `versionInGameweek`). The same set again
- *  changes nothing. A draft patch made from the same version gets the fix too, except where it
- *  changes a value itself (carryFix.ts), and is then made from the fix. Returns the first gameweek
- *  it reaches. Refused, with the reason, for anyone but the admin, if saved since `revision`, while
- *  a patch waits to take effect, if unsound, if it takes away a category, or if the draft with the fix carried in would be. */
+ *  changes nothing. Each patch announced and still waiting gets the fix too, except where it changes
+ *  a value itself (carryFix.ts), and keeps its date and its notice (S14.48); the lab runs on it
+ *  again. So does a draft patch made from the newest version, which is then made from the fix.
+ *  Returns the first gameweek it reaches. Refused, with the reason, for anyone but the admin, if
+ *  another set is in force since `revision`, if unsound, if it takes away a category, or if a patch
+ *  or the draft with the fix carried in would be unsound. */
 export const fix = mutation({
   args: { scoring: scoringSetShape, revision: siteRevisionShape },
   returns: v.number(),
@@ -243,19 +272,26 @@ export const fix = mutation({
     const admin = await adminOf(ctx);
     const zone = await zoneOf(ctx, admin);
     const history = await siteVersions(ctx);
-    const latest = history.at(-1);
-    checkRevision(latest, revision, zone);
-    checkScoringSet(scoring);
     const now = Date.now();
-    if (sortedJson(setOf(latest)) === sortedJson(scoring)) return (await firstGameweekReachedAny(ctx))(withFixAt(history, now)).gameweek;
-    if (latest !== undefined && isWaiting(latest, now)) refuse(siteScoringRefusals.fixWhileWaiting(versionName(latest), latest.takesEffectAt, zone));
-    checkNoneRemoved(setOf(latest), scoring);
+    const inForce = inForceAt(history, now);
+    const live = setOf(inForce);
+    checkFixesInForce(inForce, revision, zone);
+    checkScoringSet(scoring);
+    if (sortedJson(live) === sortedJson(scoring)) return (await firstGameweekReachedAny(ctx))(withFixAt(history, now)).gameweek;
+    checkNoneRemoved(live, scoring);
+    const waiting = carriedInto(history.filter((row) => isWaiting(row, now)), live, scoring);
     // A draft made from an older version is refused when announced anyway (`draftOvertaken`).
     const draft = await ctx.db.query("siteScoringDraft").unique();
-    const carrying = draft !== null && draft.madeFrom === (latest?._id ?? null) ? draft : null;
-    const carried = carrying && carryFix(setOf(latest), scoring, carrying.scoring);
+    const carrying = draft !== null && draft.madeFrom === (newestOf(history)?._id ?? null) ? draft : null;
+    // The draft is made from the last patch waiting, so takes what the fix changed in that.
+    const carried = carrying && carryFix(setOf(history.at(-1)), waiting.at(-1)?.scoring ?? scoring, carrying.scoring);
     if (carried) checkScoringSet(carried, siteScoringRefusals.carriedUnsound);
     const added = await addVersion(ctx, history, { scoring, kind: "fix", takesEffectAt: now }, admin);
+    for (const { patch, scoring: withFix } of waiting) {
+      if (sortedJson(withFix) === sortedJson(patch.scoring)) continue;
+      await ctx.db.patch("siteScoring", patch._id, { scoring: withFix });
+      await ctx.scheduler.runAfter(0, internal.balanceLab.balanceLabRun.recordAnnounced, { versionId: patch._id });
+    }
     if (carrying && carried) await ctx.db.replace("siteScoringDraft", carrying._id, { scoring: carried, madeFrom: added.id, savedAt: now });
     // The gameweek under way takes it at once (S14.39): its live points, then every season total.
     await rescoreEveryLive(ctx);
@@ -267,7 +303,7 @@ export const fix = mutation({
 /** The admin withdraws the patch `versionId` names, announced and not yet in effect (Craig, 6 Nov
  *  2026, on #368: "back to a draft, its banner goes, and every manager gets a Mail letter saying
  *  so"; announced again, it has a fresh 7 days). Its set becomes the draft patch, made from the
- *  version before it; a draft already made from the patch holds it, so is kept, made from that
+ *  newest version left; a draft already made from the patch holds it, so is kept, made from that
  *  version too; one made before the patch could never be announced (`draftOvertaken`), so the patch
  *  replaces it. The banner goes with the version (patchNotes.ts reads the versions), and who
  *  dismissed it goes too (#1574): announced again it is a new version, its banner shown afresh. The stars and
@@ -282,10 +318,10 @@ export const withdraw = mutation({
     const history = await siteVersions(ctx);
     const patch = history.at(-1);
     if (patch === undefined || patch._id !== versionId || patch.kind !== "patch" || !isWaiting(patch, Date.now())) refuse(siteScoringRefusals.notWaiting);
-    const madeFrom = history.at(-2)?._id ?? null;
+    const madeFrom = newestOf(history.slice(0, -1))?._id ?? null;
     const held = await ctx.db.query("siteScoringDraft").unique();
     const savedAt = Date.now();
-    const draft = { scoring: held?.madeFrom === patch._id ? held.scoring : patch.scoring, madeFrom, savedAt };
+    const draft = { scoring: held !== null && held.madeFrom === newestOf(history)?._id ? held.scoring : patch.scoring, madeFrom, savedAt };
     if (held) await ctx.db.replace("siteScoringDraft", held._id, draft);
     else await ctx.db.insert("siteScoringDraft", draft);
     await ctx.db.delete("siteScoring", patch._id);

@@ -69,7 +69,7 @@ export function QueuePanel({ leagueId, seam }: { leagueId: Id<"leagues">; seam: 
   };
 
   return (
-    <Panel title={QUEUE_TITLE} aside={lists && <span className="text-soft">{queueAside(lists.queue.filter((player) => !outOfReach(player)).length)}</span>}>
+    <Panel title={QUEUE_TITLE} aside={lists && <span className="text-soft">{queueAside(lists.queue.filter((player) => !outOfReach(player)).length, lists.queue.length)}</span>}>
       <Problem problem={change.problem} />
       {lists === undefined ? (
         <Loading className="px-3 py-2">{loadingListsWords}</Loading>

@@ -153,6 +153,39 @@ describe("a trade the commissioner is in, reviewed by the co-commissioner,", () 
   });
 });
 
+describe("S08.46: a league vote already under way stands when someone not in the trade takes a role", () => {
+  beforeEach(async () => {
+    await w.tradesAre({ review: "vote", deadline: null });
+  });
+
+  const voteStands = async (offerId: Awaited<ReturnType<TradeLeague["annTradesForSaka"]>>, endsAt: number) => {
+    expect(await w.toReview(CAT)).toEqual([expect.objectContaining({ offerId, yours: "against", reviewEndsAt: endsAt })]);
+    expect((await offersTab(BOB))[0]).toMatchObject({ reviewer: "vote", reviewEndsAt: endsAt });
+    expect(await w.subjectsTo(CAT)).not.toContain(BLOCK_IT);
+    await expectRefused(w.block(CAT, offerId), reviewRefusals.notYourBlock);
+    await w.against(CAT, offerId);
+    await w.reviewEnds(offerId);
+    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+  };
+
+  test("Ann, the commissioner in the trade, names Cat co-commissioner: Cat votes like anyone else", async () => {
+    await nameCommissioner(ANN);
+    const offerId = await w.annTradesForSaka();
+    const endsAt = Date.now() + REVIEW_MS;
+    await nameCoCommissioner(CAT, ANN);
+
+    await voteStands(offerId, endsAt);
+  });
+
+  test("Cat named commissioner during the vote votes like anyone else", async () => {
+    const offerId = await w.annTradesForSaka();
+    const endsAt = Date.now() + REVIEW_MS;
+    await nameCommissioner(CAT);
+
+    await voteStands(offerId, endsAt);
+  });
+});
+
 test("a change that leaves the reviewer as he was files no new letter", async () => {
   await w.annTradesForSaka();
   await nameCoCommissioner(CO_COMMISSIONER);

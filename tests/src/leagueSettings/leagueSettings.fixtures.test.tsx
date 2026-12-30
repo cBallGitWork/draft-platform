@@ -8,6 +8,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
+import { TABLE_PATH } from "../../../src/frame/menu";
 import {
   blankDeadlineWords,
   deadlineLabel,
@@ -16,13 +17,16 @@ import {
   formatWords,
   moveDownLabel,
   moveUpLabel,
+  RULES_TITLE,
+  swapMatchupsWords,
   tableTitle,
   tieBreaksLabel,
   tieBreakWords,
 } from "../../../src/leagueSettings/words";
 import { refusalBeside } from "../../support/src/describedBy";
 import { REVISION } from "../../support/src/leagueSettings.harness";
-import { box, fill, FIRST_SETTINGS, openedSettings, radio, save, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
+import { box, fill, FIRST_SETTINGS, openedSettings, radio, RULES_PAGE, save, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
+import { league, managerIn, openApp } from "../../support/src/shell.harness";
 import { CHANGES_FROM } from "../../support/src/scoring.harness";
 
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
@@ -34,6 +38,29 @@ const shownOrder = () =>
     .map((item) => Object.values(tieBreakWords).find((words) => item.textContent?.includes(words)));
 /** Every tie-break, in the order the league holds them. */
 const THREE = { tieBreaks: ["pointsFor", "headToHead", "pointsAgainst"] } as const satisfies Partial<LeagueSettings>;
+
+describe("the way to the matchup swap (S01.15)", () => {
+  const swapLink = () => screen.queryByRole("link", { name: swapMatchupsWords });
+
+  it("opens the Table page from Commissioner in a head-to-head league", async () => {
+    await openedSettings();
+
+    expect(swapLink()?.getAttribute("href")).toBe(TABLE_PATH);
+  });
+
+  it("isn't there in a total points league, which has no matchups", async () => {
+    await openedSettings(withSettings({ format: "totalPoints" }));
+
+    expect(swapLink()).toBeNull();
+  });
+
+  it("isn't on the managers' Rules page", async () => {
+    openApp(RULES_PAGE, managerIn(league), { leagueSettings: {} });
+    await screen.findByRole("heading", { level: 1, name: RULES_TITLE });
+
+    expect(swapLink()).toBeNull();
+  });
+});
 
 describe("the format and double gameweeks", () => {
   it("open on a new league's, head-to-head with both matches counting, saying when the format locks", async () => {

@@ -89,7 +89,7 @@ test.each([
 ])("signed in with %s, Mail's letters settle on the newest page", (_, leagueId, args) => {
   const newest = lettersNamed("letter-1");
   const { result, watched } = mailOf({ newest }, { leagueId });
-  expect(result.current).toEqual({ letters: newest, older: null });
+  expect(result.current).toEqual({ letters: newest, older: null, waiting: [] });
   expect(watched()).toEqual([args]);
 });
 
@@ -116,12 +116,12 @@ test.each([
   const { result, watched, send } = mailOf({ newest: fullPage(1), [`letter-${LETTERS_SHOWN}`]: lettersNamed("oldest") }, { leagueId });
 
   act(() => result.current!.older!());
-  expect(result.current).toEqual({ letters: [...fullPage(1), ...lettersNamed("oldest")], older: null });
+  expect(result.current).toEqual({ letters: [...fullPage(1), ...lettersNamed("oldest")], older: null, waiting: [] });
   expect(watched()).toEqual([args, { ...args, before: `letter-${LETTERS_SHOWN}` }]);
 
   const pushedDown = lettersNamed(`letter-${LETTERS_SHOWN}`, "oldest");
   send({ newest: fullPage(0), [`letter-${LETTERS_SHOWN - 1}`]: pushedDown });
-  expect(result.current).toEqual({ letters: [...fullPage(0), ...pushedDown], older: null });
+  expect(result.current).toEqual({ letters: [...fullPage(0), ...pushedDown], older: null, waiting: [] });
   expect(watched()).toEqual([args, { ...args, before: `letter-${LETTERS_SHOWN - 1}` }]);
 });
 
@@ -149,5 +149,5 @@ test("S16.1: an older page that fails keeps the letters above it, and Try again 
   log.length = 0;
   act(() => result.current!.tryAgain!());
   expect(log).toEqual([`let go ${under}`, `watch ${under}`]);
-  expect(result.current).toEqual({ letters: [...fullPage(0), ...lettersNamed("oldest")], older: null });
+  expect(result.current).toEqual({ letters: [...fullPage(0), ...lettersNamed("oldest")], older: null, waiting: [] });
 });

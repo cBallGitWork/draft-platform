@@ -113,10 +113,12 @@ export async function isLive(ctx: QueryCtx, draft: Doc<"drafts"> | null): Promis
   return draft !== null && (draft.clock?.closing === true || (await turnNow(ctx, draft)) !== null);
 }
 
-/** Whether `draft` is over: started, with no pick left on the clock. Free agency and waivers wait
- *  for it (spec/08, Craig, 8 Nov 2026: "refused until drafted"; #1326). For a caller that already
- *  holds the league's draft row (`draftOf`). */
+/** Whether `draft` is over: started, with no pick left on the clock, or never to be, its
+ *  commissioner having said "We're not drafting" (S04.54; notDrafting.ts). Free agency, waivers and
+ *  player trades wait for it (spec/08, Craig, 8 Nov 2026: "refused until drafted"; #1326). For a
+ *  caller that already holds the league's draft row (`draftOf`). */
 export async function isOver(ctx: QueryCtx, draft: Doc<"drafts"> | null): Promise<boolean> {
+  if (draft?.notDrafting !== undefined) return true;
   return draft?.started !== undefined && !(await isLive(ctx, draft));
 }
 
@@ -129,6 +131,7 @@ export async function draftIsLive(ctx: QueryCtx, leagueId: Id<"leagues">): Promi
  *  (`isOver`). */
 export async function draftStageOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<DraftStage> {
   const draft = await draftOf(ctx, leagueId);
+  if (draft?.notDrafting !== undefined) return "over";
   if (draft?.started === undefined) return "toCome";
   return (await isOver(ctx, draft)) ? "over" : "underWay";
 }

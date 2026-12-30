@@ -7,8 +7,8 @@ import { timeLeftWords } from "./words";
 /** The clock of the pick on the clock, as the draft holds it. */
 export type PickClock = Extract<DraftState, { status: "live" }>["clock"];
 
-/** The pick on the clock: its number, its clock and its pick time, in seconds. */
-export type OnTheClock = { pick: number; clock: PickClock; pickSeconds: number };
+/** The pick on the clock: its number and its clock. */
+export type OnTheClock = { pick: number; clock: PickClock };
 
 /** How long the pick on the clock has left at `now`: its full time while its clock waits to start,
  *  the 10 seconds after the pick before it, and frozen where the commissioner paused it. */
@@ -30,17 +30,21 @@ export function pausedAtOf(draft: DraftState): number | undefined {
   return draft.status === "ending" ? draft.pausedAt : undefined;
 }
 
-/** The 10 seconds the reader has to undo his own pick (#1458): they run until `until`, the next
- *  clock's start or the draft's end, frozen at `pausedAt` while the draft is paused. */
-export type UndoWindow = { until: number; pausedAt?: number };
+/** A wait that runs until `until`, frozen at `pausedAt` while the draft is paused: the 10 seconds
+ *  the reader has to undo his own pick (#1458), until the next clock's start or the draft's end, or
+ *  those same 10 seconds before the next clock starts, when its Draft and Pick for can't be pressed
+ *  yet (S04.60). */
+export type Countdown = { until: number; pausedAt?: number };
 
-/** How long is left to undo the reader's pick, counted down each second; null with none, or once
- *  they are up. */
-export function useUndoLeft(window: UndoWindow | null): number | null {
-  const now = useNowWhile(window !== null && window.pausedAt === undefined);
-  const left = window === null ? 0 : window.until - (window.pausedAt ?? now);
+/** How long is left of `countdown`, counted down each second; null with none, or once it is up. */
+export function useCountdown(countdown: Countdown | null): number | null {
+  const now = useNowWhile(countdown !== null && countdown.pausedAt === undefined);
+  const left = countdown === null ? 0 : countdown.until - (countdown.pausedAt ?? now);
   return left > 0 ? left : null;
 }
+
+/** The wait until the pick on the clock's clock starts, when it can be made (S04.60). */
+export const clockStartOf = ({ startsAt, pausedAt }: PickClock): Countdown => ({ until: startsAt, pausedAt });
 
 /** The time now by the server's clock (S04.24), read again each second while `ticking`, and in the
  *  render it starts, so a clock resumed never draws the time it held from before its pause (#1437). */

@@ -13,12 +13,12 @@ export const scoutRefusals = {
   allOut: (scouts: number) =>
     scouts === 0 ? "Your team has no scouts." : `All ${scouts} of your scouts are out. One is free again when his report is in.`,
   alreadyOut: (name: string) => `One of your scouts is already watching ${name}.`,
-  playerGone: (name: string) => `${name} has left the Premier League, so he can't be scouted.`,
+  playerGone: (name: string) => `${name} left the Premier League, so he can't be scouted.`,
 };
 
 /** To the manager, once a scout's report is written: that it is in, and nothing more (spec/19). */
 export function reportInLetter(playerName: string): Words {
-  return { subject: `Your scout's report on ${playerName} is in`, body: `Your scout is back from watching ${playerName}. The report is in.` };
+  return { subject: `Your scout's report on ${playerName} is in`, body: "Your scout's back from watching him." };
 }
 
 /** To the manager, when the player left the Premier League while a scout was out on him: the scout
@@ -26,7 +26,7 @@ export function reportInLetter(playerName: string): Words {
 export function playerLeftLetter(playerName: string): Words {
   return {
     subject: `Your scout is back from ${playerName} with no report`,
-    body: `${playerName} has left the Premier League, so your scout came back with no report. Your scout is free to send again.`,
+    body: `${playerName} left the Premier League, so your scout came back with no report. Your scout is free to send again.`,
   };
 }
 

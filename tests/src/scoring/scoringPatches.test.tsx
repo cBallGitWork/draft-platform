@@ -28,11 +28,11 @@ import {
   everyoneWords,
   firstSetWords,
   liveTabWords,
-  lockedWords,
   makeOwnStatWords,
   openVersionLabel,
   saveDraftFirstWords,
   saveFixWords,
+  saveLiveWhileWaitingAsked,
   valuesOnlyWords,
   versionsTitle,
   withdrawAsked,
@@ -224,16 +224,18 @@ describe("S14.34: Live changes values only", () => {
     expect(screen.getByText("3 → 4")).toBeTruthy();
   });
 
-  it("while a patch waits, shows the set in force, not the patch's, and takes no fix", async () => {
+  it("S14.48: while a patch waits, fixes the set in force, not the patch's, and says the fix goes into the patch too", async () => {
     const coming: ScoringVersion = { id: "v1" as Id<"siteScoring">, name: "26_27.1", kind: "patch", announcedAt: Date.now(), takesEffectAt: Date.now() + WEEK_MS, fromGameweek: 11 };
-    openScoring({ view: { ...ADMINS_VIEW, part: withAssists(5), versions: [coming] } });
+    const app = openScoring({ view: { ...ADMINS_VIEW, part: withAssists(5), revision: coming.id, versions: [coming] } });
     await choose("Assists");
 
     expect(box(columnWords.points, everyoneWords).value).toBe("3");
-    expect(box(columnWords.points, everyoneWords).matches(":disabled")).toBe(true);
-    expect(screen.getByText(lockedWords("26_27.1", 11))).toBeTruthy();
-    expect(screen.queryByRole("button", { name: saveFixWords })).toBeNull();
     expect(within(screen.getByRole("region", { name: "26_27.1" })).getByText("Assists: 3 → 5")).toBeTruthy();
+
+    await retype(columnWords.points, everyoneWords, "4");
+    await pressToAsk(saveFixWords, saveLiveWhileWaitingAsked("26_27.1"));
+    await userEvent.click(screen.getByRole("button", { name: saveLiveWhileWaitingAsked("26_27.1").yes }));
+    expect(app.scoring.save).toHaveBeenCalledExactlyOnceWith(withAssists(4), REVISION);
   });
 });
 

@@ -28,7 +28,7 @@ export async function shownSeasonPoints(ctx: QueryCtx, leagueId: Id<"leagues">, 
       const rows = await sumsIn(ctx, last, only);
       return {
         lastSeason: last,
-        // 0 for one in the data with no position yet, as auto-pick reads him (stats/lastSeason.ts).
+        // 0 for one in the data whom no start places either, as auto-pick reads him (stats/lastSeason.ts).
         pointsOf: (playerCode, positions, line) => {
           const row = rows.get(playerCode);
           const at = pricedAtOf(positions, line);

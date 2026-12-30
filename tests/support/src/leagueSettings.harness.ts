@@ -6,7 +6,7 @@ import type { LeagueGameweek } from "../../../convex/gameweeks/leagueGameweeks";
 import type { ScoringStartView } from "../../../convex/gameweeks/scoringStart";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { leagueSettingsOf } from "../../../convex/rules/leagueSettingsPart";
-import type { DraftStart, LeagueSettingsSeam, Runners, SettingsView, TeamInOrder } from "../../../src/leagueSettings/seam";
+import type { DraftStart, LeagueSettingsSeam, NotDrafting, Runners, SettingsView, TeamInOrder } from "../../../src/leagueSettings/seam";
 import type { Revision } from "../../../src/rules/rulesEdits";
 import { CHANGES_FROM } from "./scoring.harness";
 import type { PendingClaim, WaiversView } from "../../../src/myTeam/claims/seam";
@@ -53,6 +53,8 @@ export type LeagueSettingsData = {
   scoringStart?: ScoringStartView;
   /** The draft's start: no date, not started, not over and no rounds (no squad size), with TEAMS_IN_ORDER's teams, unless a test says. */
   draftStart?: Partial<DraftStart>;
+  /** "We're not drafting" (S04.54): not pressed, and no button, unless a test says. */
+  notDrafting?: NotDrafting;
   /** The league's gameweeks, for the Gameweeks widget: none unless a test says. */
   gameweeks?: LeagueGameweek[];
   /** Who runs the league, for the League tab: RUNNERS unless a test says. */
@@ -79,6 +81,7 @@ export function fakeLeagueSettings({
   claimsLoading = false,
   scoringStart = { start: null, ticked: [], seasonBegun: false },
   draftStart = {},
+  notDrafting = { notDrafting: false, canPress: false },
   gameweeks = [],
   presetNames = FIRST_RULES.presets.map(({ name }) => name),
   draftParts = [],
@@ -101,6 +104,8 @@ export function fakeLeagueSettings({
     /** A co-commissioner sets the draft's date, or clears it with null, while the screen is open. */
     showDraftStartsAt: (startsAt: number | null) => draft.set({ ...draft.get(), startsAt }),
     setDraftStart: vi.fn<LeagueSettingsSeam["setDraftStart"]>(async () => null),
+    useNotDrafting: vi.fn<LeagueSettingsSeam["useNotDrafting"]>(() => notDrafting),
+    markNotDrafting: vi.fn<LeagueSettingsSeam["markNotDrafting"]>(async () => null),
     useWaivers: vi.fn<LeagueSettingsSeam["useWaivers"]>(() => waivers),
     usePendingClaims: vi.fn<LeagueSettingsSeam["usePendingClaims"]>(() => (claimsLoading ? undefined : claims)),
     useTradesInReview: vi.fn<LeagueSettingsSeam["useTradesInReview"]>(() => tradesInReview),

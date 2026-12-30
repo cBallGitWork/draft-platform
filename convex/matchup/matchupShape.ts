@@ -101,8 +101,8 @@ const slot = v.object({
   /** His club's name and three letters, written after his name in the Stats view (spec/10
    *  `S10.14`); null for one the football sync doesn't hold. */
   club: v.union(v.object({ name: v.string(), shortName: v.string() }), v.null()),
-  /** His shirt's number (#13): his manager's while the team still holds him, else his club's, else
-   *  null (squadNumbers.ts). */
+  /** His shirt's number (#13) at the gameweek's deadline: his manager's, else his club's, else null;
+   *  null too in a gameweek already played whose number wasn't kept (spec/10 `S10.27`). */
   number: v.union(v.number(), v.null()),
   /** Null ("—") while none of his records has arrived. */
   points: v.union(v.number(), v.null()),

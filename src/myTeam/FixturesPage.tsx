@@ -7,7 +7,7 @@ import { LEAGUE_AVERAGE } from "../../convex/table/roundRobin";
 import { resultOf } from "../../convex/table/standings";
 import { BYE } from "../../convex/table/teamGames";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { NoTeam } from "../ui/NoTeam";
+import { NoTeamYet } from "./NoTeamYet";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
 import { NotFinal } from "../ui/match/NotFinal";
 import { MatchupLink } from "../matchup/MatchupLink";
@@ -52,7 +52,7 @@ const classOf = (column: Column) => cellClassOf(column !== "gameweek");
  *  season. The picture's Competition picker and Comp column show only in a league with a cup, and
  *  no league has one yet (docs/to-grill.md, Cups), so neither is drawn. */
 export function FixturesPage({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
-  if (league.teamName === null) return <NoTeam title={FIXTURES_TITLE} />;
+  if (league.teamName === null) return <NoTeamYet title={FIXTURES_TITLE} league={league} seam={seam} />;
   return (
     <TeamPage league={league} teamName={league.teamName} seam={seam}>
       <TeamFixturesBody league={league} seam={seam} />

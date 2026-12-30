@@ -28,6 +28,8 @@ export const loadingWords = "Loading the league settings…";
 
 /** The first tab, the league's head-to-heads (Craig, 24 Dec 2026, on #3353); its address keeps "fixtures". */
 export const fixturesTitle = "Matchups";
+/** The Matchups tab's way to the Table page, where the commissioner swaps matchups (spec/01 `S01.15`). */
+export const swapMatchupsWords = "Swap matchups ›";
 export const gamesLabel = "Games a gameweek";
 export const gamesUnit = "head-to-heads per team";
 export const blankGamesWords = noNumberWords(gamesLabel);
@@ -156,7 +158,7 @@ export const waiversTitle = "Waivers";
 export const waiverOrderLabel = BID_ORDER_TITLE;
 /** Each order type explained, and when a change applies (Craig, 6 Nov 2026, on #1200; S03.11). */
 export const waiverOrderHint =
-  "With reverse table order, the bottom of the table bids first. A team that wins a bid drops to the bottom until the gameweek ends, then the order resets. With rolling, a team that wins a bid goes to the back, and the order never resets. A change starts at the next deadline, with the order as it stands then.";
+  "With reverse table order, the bottom of the table bids first. A successful bid sends a team to the back until the gameweek ends, then the order resets. With rolling, a successful bid sends a team to the back, and the order never resets. A change starts at the next deadline, with the order as it stands then.";
 export const runsLabel = "Bids settle, UK time";
 export const runDayLabel = (run: number) => `Settle ${run}, day`;
 export const runTimeLabel = (run: number) => `Settle ${run}, time`;
