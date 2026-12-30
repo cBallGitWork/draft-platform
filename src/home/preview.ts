@@ -280,7 +280,7 @@ function calendarMonth({ year, month }: CalendarMonth): CalendarEvent[] {
 
 /** What the Pro League's commissioner has to do, made up, its join request and trade those the
  *  Invites and Trades previews hold. */
-const runLeagueJobs: RunLeagueJobs = { joinRequests: 1, joinRequestsCut: false, noLineup: 3, draftOrderNotSet: false, tradesToVeto: 1, noManager: ["Team 5"] };
+const runLeagueJobs: RunLeagueJobs = { joinRequests: 1, joinRequestsCut: false, noLineup: 3, draftOrderNotSet: false, tradesToReview: 1, noManager: ["Team 5"] };
 
 export const previewHome: HomeSeam = {
   useGameweek: () => current.gameweek,

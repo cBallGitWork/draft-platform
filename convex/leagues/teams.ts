@@ -54,16 +54,22 @@ export function checkCanJoin(
     if (vacated.managerEmail !== undefined) refuse(refusals.notVacated);
     return vacated;
   }
-  if (!hasRoomForNewTeam(teams, league, draftStarted)) {
-    refuse(draftStarted ? refusals.draftStarted : refusals.full(league.maxTeams));
-  }
+  const noRoom = whyNoNewTeam(teams, league, draftStarted);
+  if (noRoom !== null) refuse(noRoom);
   return null;
 }
 
-/** Whether a new team can be made: the league is under its maximum and its draft hasn't started
- *  (spec/13, Teams; spec/04, Starting it). checkCanJoin refuses by it and the invites page shows it. */
+/** Why no new team can be made, or null when one can: the league is under its maximum and its
+ *  draft hasn't started (spec/13, Teams; spec/04, Starting it). checkCanJoin refuses by it, and a
+ *  commissioner's "Make your team" button says it (S13.23). */
+export function whyNoNewTeam(teams: Doc<"teams">[], league: Doc<"leagues">, draftStarted: boolean): string | null {
+  if (draftStarted) return refusals.draftStarted;
+  return teams.length < league.maxTeams ? null : refusals.full(league.maxTeams);
+}
+
+/** Whether a new team can be made (whyNoNewTeam): the invites page shows it. */
 export function hasRoomForNewTeam(teams: Doc<"teams">[], league: Doc<"leagues">, draftStarted: boolean): boolean {
-  return !draftStarted && teams.length < league.maxTeams;
+  return whyNoNewTeam(teams, league, draftStarted) === null;
 }
 
 /** Makes this email a manager in the league: of the vacated team `vacatedTeamId`, or of a new

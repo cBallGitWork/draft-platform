@@ -29,7 +29,7 @@ describe("a pending claim for him", () => {
     expect((await w.pending(BOB)).map(({ claim }) => claim.playerCode)).toEqual([PALMER]);
     expect(await w.pending(CAT)).toEqual([]);
     for (const email of [BOB, CAT]) expect(await w.lettersTo(email)).toContainEqual(claimWithdrawnLetter(nameOf(SAKA)));
-    expect(claimWithdrawnLetter(nameOf(SAKA)).body).toContain(`${nameOf(SAKA)} has left the Premier League`);
+    expect(claimWithdrawnLetter(nameOf(SAKA)).body).toContain(`${nameOf(SAKA)} left the Premier League`);
   });
 
   test("gone while his league was frozen for deletion, is withdrawn on undo, its manager told; his other claims stay (S08.24, #4371)", async () => {

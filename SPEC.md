@@ -296,7 +296,7 @@ follows it; tables and fields already saved keep their names.
 | settle | on screen, a waiver run: "Bids settle Wed 6pm" (Craig, 18 Nov 2026) | run (for bids, on screen) |
 | sign | on screen, picking up a free agent: "Sign Foden", never the bid button's word (Craig, 18 Nov 2026) | pick up (on a button) |
 | signings | My team's tab of a team's comings and goings: bids, signings, drops and trades; its filter for free agents signed reads "Free agents" (Craig, 18 Nov 2026) | transaction, transactions (on screen) |
-| rolling | the bid order where a team that signs a player through bids goes to the back: "Rolling", with "A team that signs a player goes to the back" under it (Craig, 18 Nov 2026) | rotating (on screen) |
+| rolling | the bid order where a successful bid sends a team to the back: "Rolling", with "A successful bid sends a team to the back" under it (Craig, 18 Nov and 30 Dec 2026) | rotating (on screen) |
 | counter-offer | answering a trade offer with a changed one: "Counter-offer", then "Send counter-offer" (Craig, 18 Nov 2026) | counter (alone, on a button) |
 | move | League news and Mail's column and filter for what happened: "Move", "Every move" (Craig, 18 Nov 2026) | kind (as a column or filter) |
 | removed by commissioner | League news's move when the commissioner takes a player off a team or a draft pick is taken back, beside "Given by commissioner" (Craig, 18 Nov 2026) | let go |

@@ -107,6 +107,19 @@ test("S13.20: a manager who takes up an invite to another league is in that leag
   expect(await currentLeagueOf(ANN)).toBe(albion);
 });
 
+test("S13.21: a manager signing in with invites to two leagues is in the league of the newest, whatever its name", async () => {
+  const { rovers, albion } = await annInRoversOnly();
+  const wanderers = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Wanderers League");
+  await switchTo(ANN, rovers);
+
+  await invite(t, wanderers, ANN);
+  await invite(t, albion, ANN);
+  await openLastLinkTo(t, sent, ANN);
+
+  expect(await currentLeagueOf(ANN)).toBe(albion);
+  expect((await accountOf(t, ANN)).leagues.filter((league) => league.roles.length > 0).map((league) => league.leagueId)).toContain(wanderers);
+});
+
 test("#76 Done: a manager who switches leagues opens the one they switched to on their next sign-in, on another device", async () => {
   const { second } = await annInTwoLeagues();
   await switchTo(ANN, second);

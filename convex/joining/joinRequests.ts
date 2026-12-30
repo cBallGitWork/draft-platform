@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
-import { internalAction, internalMutation, mutation, query, type QueryCtx } from "../_generated/server";
+import type { Doc, Id } from "../_generated/dataModel";
+import { internalAction, internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { sendEmail } from "../outbound/email";
 import { logFailure } from "../shared/errors";
 import { addressNow, heldEmail, holdEmail, takeTodaysEmail, waitForTomorrow } from "../outbound/emailLimit";
@@ -9,11 +9,12 @@ import { linkWithToken } from "./inviteLink";
 import { joiningRefusals } from "./joining";
 import { waitingRequestOf } from "./liveInvites";
 import { approvedEmail } from "./joiningEmails";
-import { callerEmail, getLeague, refuse, runnerOf, signedInEmail, teamOf, teamsOf } from "../shared/leagueAccess";
+import { callerEmail, getLeague, refusals, refuse, runnerOf, signedInEmail, teamOf, teamsOf } from "../shared/leagueAccess";
 import { nameOf } from "../shared/displayNames";
 import { recordEvent } from "../mail/letters";
 import { delivery } from "../schema";
-import { putOnTeam } from "../leagues/teams";
+import { putOnTeam, whyNoNewTeam } from "../leagues/teams";
+import { draftHasStarted } from "../draft/draftRow";
 import { leagueOpens } from "../leagues/leagueOpens";
 import { LEAGUES_READ_MOST, takeAllOrThrow } from "../shared/cappedRead";
 
@@ -107,6 +108,15 @@ async function waitingRequestToDecide(ctx: QueryCtx, requestId: Id<"joinRequests
   return { by, league, request };
 }
 
+/** Makes `email` the manager of the vacated team `teamId`, or of a new team, and files it for Mail
+ *  as a request `by` approved: approving one does, and so does a commissioner making his own team
+ *  (S13.23). */
+async function approveOnto(ctx: MutationCtx, league: Doc<"leagues">, by: string, email: string, teamId: Id<"teams"> | undefined) {
+  const joined = await putOnTeam(ctx, league, email, teamId);
+  await recordEvent(ctx, league._id, by, { kind: "joinRequestApproved", email, ...joined });
+  return joined;
+}
+
 /** Approves the request, making the person the manager of the vacated team `teamId`, or of a new
  *  team, and emails them. */
 export const approve = mutation({
@@ -114,10 +124,44 @@ export const approve = mutation({
   returns: v.null(),
   handler: async (ctx, { requestId, teamId }) => {
     const { by, league, request } = await waitingRequestToDecide(ctx, requestId);
-    const joined = await putOnTeam(ctx, league, request.email, teamId);
+    const joined = await approveOnto(ctx, league, by, request.email, teamId);
     await ctx.db.patch("joinRequests", requestId, { decision: "approved", decidedBy: by, approvedEmail: "sending" });
-    await recordEvent(ctx, league._id, by, { kind: "joinRequestApproved", email: request.email, ...joined });
     await ctx.scheduler.runAfter(0, internal.joining.joinRequests.sendApprovedEmail, { requestId, teamName: joined.teamName });
+    return null;
+  },
+});
+
+/** For the "Make your team" button on My team (S13.23): null unless the caller is the league's
+ *  commissioner and runs no team in it; otherwise why no new team can be made, `noRoom`, null
+ *  when one can. */
+const ownTeamRoomData = v.union(v.null(), v.object({ noRoom: v.union(v.string(), v.null()) }));
+export type OwnTeamRoom = Infer<typeof ownTeamRoomData>;
+
+export const ownTeamRoom = query({
+  args: { leagueId: v.id("leagues") },
+  returns: ownTeamRoomData,
+  handler: async (ctx, { leagueId }) => {
+    const email = await signedInEmail(ctx);
+    const league = await ctx.db.get("leagues", leagueId);
+    if (email === null || league === null || !leagueOpens(league) || email !== league.commissionerEmail) return null;
+    const teams = await teamsOf(ctx, leagueId);
+    if (teams.some((team) => team.managerEmail === email)) return null;
+    return { noRoom: whyNoNewTeam(teams, league, await draftHasStarted(ctx, leagueId)) };
+  },
+});
+
+/** The commissioner makes his own team in one press, as if he had asked to join and approved
+ *  himself with a new team (S13.23): the same limits and letters, and no email to himself. A
+ *  request of his waiting is settled; a second press makes no second team. */
+export const makeOwnTeam = mutation({
+  args: { leagueId: v.id("leagues") },
+  returns: v.null(),
+  handler: async (ctx, { leagueId }) => {
+    const email = await callerEmail(ctx);
+    const league = await getLeague(ctx, leagueId);
+    if (email !== league.commissionerEmail) refuse(refusals.notTheCommissioner);
+    if (await teamOf(ctx, leagueId, email)) refuse(joiningRefusals.alreadyIn);
+    await approveOnto(ctx, league, email, email, undefined);
     return null;
   },
 });

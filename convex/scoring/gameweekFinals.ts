@@ -6,9 +6,9 @@ import { scheduledMatches } from "../gameweeks/leagueDeadlines";
 // `versionInGameweek`; spec/14 S14.39, S14.41). The match locks record it (stats/gameweekFinals.ts),
 // kept on the gameweek's recorded start (gameweeks/gameweekStarts.ts).
 
-/** Records that `gameweek` went final at `at`, the first time only. */
-export async function recordFinal(ctx: MutationCtx, gameweek: number, at: number): Promise<void> {
-  await recordGameweekFinal(ctx, await scheduledMatches(ctx), gameweek, at);
+/** Records that `gameweek` went final at `at`, the first time only; returns whether this was it. */
+export async function recordFinal(ctx: MutationCtx, gameweek: number, at: number): Promise<boolean> {
+  return recordGameweekFinal(ctx, await scheduledMatches(ctx), gameweek, at);
 }
 
 /** Each begun gameweek of the season held with no moment it went final, by number, with its first

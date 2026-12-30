@@ -4,7 +4,7 @@ import { pickOwner } from "../../convex/draft/snakeOrder";
 import { Panel, PanelNote } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
 import { ManagerName } from "../ui/ManagerName";
-import { plateNamesOf } from "../ui/pitch/plateNames";
+import { boardNamesOf } from "../ui/pitch/plateNames";
 import { pickAt, pickInRoundAt, roundOf, roundsShown, runsLeftToRight } from "./board";
 import { ClockLeft, type OnTheClock } from "./ClockLeft";
 import { DESK_ACTION } from "./deskAction";
@@ -62,7 +62,7 @@ export function DraftBoard({
   const first = shown[0];
   const last = shown[shown.length - 1];
   const made = new Map(picks.map((pick) => [pick.pick, pick]));
-  const plates = boardNamesOf(picks);
+  const plates = pickNamesOf(picks);
   const names = new Map(order.map(({ teamId, name }) => [teamId, name]));
   const aside = (
     <span className="flex items-center gap-3">
@@ -130,12 +130,11 @@ export function DraftBoard({
 const BOARD_TEAMS = "--board-teams";
 const BOARD_MIN_WIDTH = "min-w-[calc(var(--spacing)*12+var(--board-teams)*var(--spacing-board-column))]";
 
-/** Each pick's name on the board, by pick: the player's surname, as the pitches give it and the
- *  approved picture draws it, or his whole name where two on the board share one, so a 120px column
- *  holds it on a phone (#4684). */
-function boardNamesOf(picks: readonly BoardPick[]): ReadonlyMap<number, string> {
+/** Each pick's name on the board, by pick: his first initial and surname, "E.Haaland", or his whole
+ *  name where two on the board would read the same, so a 120px column holds it on a phone (#4684, S04.57). */
+function pickNamesOf(picks: readonly BoardPick[]): ReadonlyMap<number, string> {
   const taken = picks.flatMap((pick) => (pick.player === null ? [] : [{ pick: pick.pick, name: pick.player.name }]));
-  const plates = plateNamesOf(taken.map(({ name }) => name));
+  const plates = boardNamesOf(taken.map(({ name }) => name));
   return new Map(taken.map(({ pick }, index) => [pick, plates[index]!]));
 }
 

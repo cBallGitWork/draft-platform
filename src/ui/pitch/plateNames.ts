@@ -21,8 +21,26 @@ export function surnameOf(name: string): string {
   return surname.charAt(0).toUpperCase() + surname.slice(1);
 }
 
+/** Each name shortened by `short`, or whole where two of them would read the same. */
+function shortUnlessShared(names: readonly string[], short: (name: string) => string): string[] {
+  const shorts = names.map(short);
+  return shorts.map((shortName, index) => (shorts.some((other, at) => at !== index && other === shortName) ? names[index]! : shortName));
+}
+
 /** Each man's plate name: his surname, or his whole name where two of them share one. */
 export function plateNamesOf(names: readonly string[]): string[] {
-  const surnames = names.map(surnameOf);
-  return surnames.map((surname, index) => (surnames.some((other, at) => at !== index && other === surname) ? names[index]! : surname));
+  return shortUnlessShared(names, surnameOf);
+}
+
+/** His first initial, a full stop and his surname, "E.Haaland"; a name with no surname to take
+ *  stays whole. */
+function initialAndSurnameOf(name: string): string {
+  const surname = surnameOf(name);
+  return surname === name ? name : `${name.trim().charAt(0).toUpperCase()}.${surname}`;
+}
+
+/** Each pick's name on the draft board: "E.Haaland", or his whole name where two would read the
+ *  same (S04.57). */
+export function boardNamesOf(names: readonly string[]): string[] {
+  return shortUnlessShared(names, initialAndSurnameOf);
 }

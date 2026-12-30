@@ -178,7 +178,7 @@ const summaryOf = (
     sender: senderOf(row, names),
     ...asRead,
     ...(elsewhere !== undefined && { subject: fromLeagueSubject(elsewhere, asRead.subject) }),
-    ...(deadline && deadlineLetter(deadline.gameweek, deadline.at, deadline.locked, deadline.standing, tellIn(zone))),
+    ...(deadline && deadlineLetter(deadline.gameweek, deadline.at, deadline.locked, deadline.standing, tellIn(zone), deadline.unticked)),
     read: row.readAt !== undefined,
     link: row.link ?? null,
     needsYou: waiting.has(row._id),

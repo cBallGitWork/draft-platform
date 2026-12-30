@@ -89,19 +89,22 @@ const NO_CHANGES = { leftSquad: [], joinedBench: [], vacated: [] };
  *  The league's moves since the deadline are read once for every team, from `movesSinceOf` where a
  *  caller reading many gameweeks shares one read (squadPlace.ts's `squadMovesFrom`; #1542).
  *  Positions aren't checked again: a starter who has lost one since stays in his cell (spec/06,
- *  When positions change). */
+ *  When positions change). `rowRead` is what to read of each row: all of it, unless the auto team
+ *  asks for the lineup as its manager left it (lineupRows.ts `asManagerLeftIt`). */
 export async function lineupsInGameweek(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   teamIds: readonly Id<"teams">[],
   gameweek: number,
   movesSinceOf: MovesSinceOf = (at) => squadMovesSince(ctx, leagueId, at),
+  rowRead: (row: Doc<"lineups">) => Doc<"lineups"> = (row) => row,
 ): Promise<Map<Id<"teams">, HeldLineup>> {
   const deadline = await passedDeadlineOf(ctx, leagueId, gameweek);
   let movesSince: Promise<SquadMovesSince> | undefined;
   const lineups = new Map<Id<"teams">, HeldLineup>();
   for (const teamId of teamIds) {
-    const row = await rowInForce(ctx, leagueId, teamId, gameweek);
+    const found = await rowInForce(ctx, leagueId, teamId, gameweek);
+    const row = found === null ? null : rowRead(found);
     let squad: number[];
     if (deadline === null) squad = await squadCodes(ctx, teamId);
     else {
@@ -247,6 +250,7 @@ export const save = mutation({
       managersEleven: undefined,
       savedGaps: gaps.length > 0 ? gaps.map(({ playerCode }) => playerCode) : undefined,
       subsShape: classic ? undefined : subsShapeAfter(existing, rules.presets),
+      asLeft: undefined,
     }), basedOn?.tab);
     return fromGameweek;
   },
@@ -274,8 +278,8 @@ export async function pickFirstLineupAgain(ctx: MutationCtx, leagueId: Id<"leagu
   // Replacing its own row, it picks only the players: the rest of that row is left as it was.
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, row, (replacing) =>
     replacing === null
-      ? { ...picked, classic: undefined, instructions: undefined, keptOutOfPosition: undefined, firstLineup: true, managersEleven: undefined, savedGaps: undefined, subsShape: undefined }
-      : { ...picked, classic: replacing.classic, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: replacing.firstLineup, managersEleven: undefined, savedGaps: undefined, subsShape: replacing.subsShape },
+      ? { ...picked, classic: undefined, instructions: undefined, keptOutOfPosition: undefined, firstLineup: true, managersEleven: undefined, savedGaps: undefined, subsShape: undefined, asLeft: undefined }
+      : { ...picked, classic: replacing.classic, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: replacing.firstLineup, managersEleven: undefined, savedGaps: undefined, subsShape: replacing.subsShape, asLeft: undefined },
   );
 }
 

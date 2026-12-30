@@ -1,8 +1,10 @@
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
 import { DOUBLE_GAMEWEEK_RULES } from "../../convex/scoring/values";
 import type { TieBreak } from "../../convex/table/standings";
+import { TABLE_PATH } from "../frame/menu";
 import { NumberBox } from "../rules/NumberBox";
 import { swapped } from "../shared/swapped";
 import { Choice } from "../ui/Choice";
@@ -25,6 +27,7 @@ import {
   moveDownWords,
   moveUpLabel,
   moveUpWords,
+  swapMatchupsWords,
   tableTitle,
   tieBreaksLabel,
   tieBreakWords,
@@ -40,11 +43,24 @@ type Edit = { draft: LeagueSettings; edit: (settings: LeagueSettings) => void };
  *  the round robin's games a gameweek (spec/09; the odd team out always plays the league's
  *  average, S03.4, so it is no setting); double gameweeks; the deadline (S03.3); and the table's
  *  tie-breaks (S03.2), with the Save `bar` its last row. The picture's play-off rows are hidden
- *  until play-offs are built (S12.64). */
-export function FixturesPanels({ league, seam, draft, edit, bar }: Edit & { league: LeagueSummary; seam: LeagueSettingsSeam; bar: ReactNode }) {
+ *  until play-offs are built (S12.64). With `swapLink`, its plate has the way to the Table page,
+ *  whose matchups the commissioner swaps there (spec/01 `S01.15`). */
+export function FixturesPanels({
+  league,
+  seam,
+  draft,
+  edit,
+  bar,
+  swapLink,
+}: Edit & { league: LeagueSummary; seam: LeagueSettingsSeam; bar: ReactNode; swapLink: boolean }) {
+  const aside = swapLink && (
+    <Link to={TABLE_PATH} className="inline-flex min-h-tap items-center lg:min-h-0">
+      {swapMatchupsWords}
+    </Link>
+  );
   return (
     <>
-      <Panel title={fixturesTitle}>
+      <Panel title={fixturesTitle} aside={aside}>
         <div className={SETTING_ROWS}>
           <SettingRow label={formatLabel} hint={formatHint}>
             <Choice label={formatLabel} labelShown={false} name="format" options={FORMATS} words={formatWords} chosen={draft.format} onChoose={(format) => edit({ ...draft, format })} />

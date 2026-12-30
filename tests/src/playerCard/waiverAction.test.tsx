@@ -81,7 +81,7 @@ describe("S08.39: a player whose bids have closed, his run still to be made", ()
 
   it("says bids have closed, with no bid to make and nothing on who bids first", async () => {
     openCard(RICE, withAction(RICE.code, CLOSED));
-    expect((await screen.findByText(bidsClosedWords(RICE.name))).textContent).toBe("Bids on Rice have closed. If nobody wins him, he's a free agent once bids settle."); // one-home-ok: pins the whole line a manager reads
+    expect((await screen.findByText(bidsClosedWords(RICE.name))).textContent).toBe("Bids on Rice have closed. If nobody gets him, he's a free agent once bids settle."); // one-home-ok: pins the whole line a manager reads
     expect(screen.queryByRole("button", { name: claimWords })).toBeNull();
     expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
     expect(screen.queryByText(/bids first/)).toBeNull();
@@ -136,12 +136,12 @@ describe("S08.32: beside the bid, when bids settle and who bids first (#2648)", 
 
   it("under rotating, the last team to win a bid goes to the back", async () => {
     openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], full: false, closed: false, order: "rotating", wonBid: true, bids: [] }));
-    expect(await screen.findByText(/^Bids settle .+\. Bid order rotates: the last team to win a bid goes to the back\.$/)).toBeTruthy();
+    expect(await screen.findByText(/^Bids settle .+\. Bid order rotates: a successful bid sends a team to the back\.$/)).toBeTruthy();
   });
 
   it("a team that has won one this gameweek under reverse table order is told it goes to the back", async () => {
     openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], full: false, closed: false, order: "reverseStandings", wonBid: true, bids: [] }));
-    expect(await screen.findByText(/^Bids settle .+\. Bottom of the table bids first\. A team that wins a bid goes to the back until the gameweek ends\.$/)).toBeTruthy();
+    expect(await screen.findByText(/^Bids settle .+\. Bottom of the table bids first\. A successful bid sends a team to the back until the gameweek ends\.$/)).toBeTruthy();
   });
 
   it("once the bid is in, says when he'll hear, in Mail, and Withdraw takes it back", async () => {

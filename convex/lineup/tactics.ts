@@ -10,11 +10,11 @@ import { clubByCode, hasLeft, playerByCode, playerNameOf, unheldPlayerWords } fr
 import { playerPositionsNow, workedOutNow } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
 import { line, position } from "../schema";
-import { chipReadsNow } from "../shared/bookings";
+import { chipReadsPicking } from "../shared/bookings";
 import { chipFlagOf, chipFlagShape, playerFlagShape } from "../shared/playerAvailability";
 import { managerOf } from "../shared/leagueAccess";
 import { squadOf } from "../squads/squadPlace";
-import { shirtNumber } from "../squads/squadNumbers";
+import { shirtNumber } from "../shared/shirtNumber";
 import { heldLineupShape, lineupInGameweek } from "./lineups";
 import { managersElevenOf, rowInForce } from "./lineupRows";
 import { saveGameweeksInHour } from "../gameweeks/saveGameweek";
@@ -66,7 +66,7 @@ const squadMember = v.object({
   availability: v.union(playerFlagShape.fields.availability, v.null()),
   availabilityReason: playerFlagShape.fields.availabilityReason,
   sidelineKind: playerFlagShape.fields.sidelineKind,
-  /** His club has no match in the gameweek still to play, and he can play (`noGameOf`); false for
+  /** His club has no match in the gameweek being picked (S05.97), and he can play (`noGameOf`); false for
    *  one the football sync doesn't hold. */
   noGame: chipFlagShape.fields.noGame,
   oneBookingAway: chipFlagShape.fields.oneBookingAway,
@@ -156,7 +156,7 @@ async function openTactics(
     ctx,
     members.map(({ playerCode }) => playerCode),
   );
-  const chipReads = await chipReadsNow(ctx);
+  const chipReads = await chipReadsPicking(ctx, gameweek);
   const rules = season.inGameweek(gameweek);
   const classic = isClassic(rules);
   const { lineOf } = await playerPositionsNow(ctx, leagueId);
