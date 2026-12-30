@@ -1,8 +1,9 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
-import { action, internalAction, internalMutation, mutation } from "../_generated/server";
+import { action, internalAction, internalMutation, mutation, type QueryCtx } from "../_generated/server";
 import { anEmailLeftToday, countTodaysEmail, waitForTomorrow } from "../outbound/emailLimit";
 import { sendEmail, siteUrl } from "../outbound/email";
+import { LEAGUES_READ_MOST, takeAllOrThrow } from "../shared/cappedRead";
 import { logFailure } from "../shared/errors";
 import { callerEmail, namedEmail, refuse } from "../shared/leagueAccess";
 import { HOUR_MS } from "../shared/time";
@@ -18,12 +19,32 @@ import { LINK_LIFETIME_MS } from "./signInLimits";
 // there (emailMove.ts) and the old address gets a note. An address that already has an account is
 // refused when typed, with no link sent; only the newest link works; otherwise each link keeps the
 // sign-in link's rules (S02.2, S02.5): it lasts an hour, at most ASKS_PER_HOUR are asked for an
-// hour, and none past the day's email limit (Craig, 10 Dec 2026, on #3039).
+// hour, and none past the day's email limit (Craig, 10 Dec 2026, on #3039). An address running a
+// team in a league he runs one in is refused too, typed or opened: one manager runs one team
+// (spec/15, Joining a league; #4796).
 
 /** Where the link opens: the Account page, holding the ask's token. */
 const linkTo = (token: string) => `${siteUrl()}/account?${EMAIL_CHANGE_PARAM}=${token}`;
 
 const recorded = v.union(v.object({ to: v.string(), token: v.string() }), v.object({ refused: v.string() }));
+
+/** The leagues `email` runs a team in: one team a league at most (putOnTeam, teams.ts). */
+async function leaguesManagedBy(ctx: QueryCtx, email: string) {
+  const teams = await takeAllOrThrow(
+    ctx.db.query("teams").withIndex("by_managerEmail", (q) => q.eq("managerEmail", email)),
+    LEAGUES_READ_MOST,
+    `${email} runs more than ${LEAGUES_READ_MOST} teams`,
+  );
+  return teams.map((team) => team.leagueId);
+}
+
+/** Why `from` can't move to `to`, or null: an account already there, or a team in his league. */
+async function moveRefusal(ctx: QueryCtx, from: string, to: string): Promise<string | null> {
+  if ((await userByEmail(ctx, to)) !== null) return emailChangeRefusals.taken;
+  const his = await leaguesManagedBy(ctx, from);
+  if ((await leaguesManagedBy(ctx, to)).some((leagueId) => his.includes(leagueId))) return emailChangeRefusals.runsATeam;
+  return null;
+}
 
 /** The signed-in person asks to move to `email`: refused with the reason, or the link is sent. */
 export const ask = action({
@@ -52,7 +73,8 @@ export const recordAsk = internalMutation({
     const from = await callerEmail(ctx);
     const to = namedEmail(args.email);
     if (to === from) return { refused: emailChangeRefusals.yours };
-    if ((await userByEmail(ctx, to)) !== null) return { refused: emailChangeRefusals.taken };
+    const refusal = await moveRefusal(ctx, from, to);
+    if (refusal !== null) return { refused: refusal };
     const now = Date.now();
     // Every ask still kept is within the hour: each is deleted when its link ends (`forget`).
     const lastHour = await ctx.db
@@ -87,7 +109,8 @@ export const confirm = mutation({
       .unique();
     if (asked === null || asked.expiresAt <= Date.now()) refuse(emailChangeRefusals.linkEnded);
     if (asked.from !== from) refuse(emailChangeRefusals.notYours);
-    if ((await userByEmail(ctx, asked.to)) !== null) refuse(emailChangeRefusals.taken);
+    const refusal = await moveRefusal(ctx, from, asked.to);
+    if (refusal !== null) refuse(refusal);
     await ctx.db.delete("emailChanges", asked._id);
     await moveEmail(ctx, from, asked.to);
     await ctx.scheduler.runAfter(0, internal.signIn.emailChange.sendNote, { to: from });
