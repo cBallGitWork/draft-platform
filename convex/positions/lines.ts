@@ -26,7 +26,7 @@ export const lineOfPosition = (position: Position): Line =>
 const SETTLING_STARTS = 3;
 
 export interface PlayerLine {
-  /** Null while no judged start places him and the admin has set none. */
+  /** Null while fewer than `SETTLING_STARTS` judged starts place him, no label gives one and the admin has set none. */
   line: Line | null;
   /** "label" is unconfirmed until the admin sets his line (`S22.24`). */
   source: "starts" | "label" | "admin" | null;

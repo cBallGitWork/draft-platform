@@ -59,6 +59,10 @@ describe("S22.4 S22.5 his one line", () => {
   test("S22.5 S22.28 a tie in his first three starts goes to the line he started in last", () => {
     expect(lineFrom(played(HOLDING, CENTRE_BACK, LEFT_WINGER)).line).toBe("AM");
   });
+
+  test("S22.5 is none while no start places him", () => {
+    expect(lineFrom([]).line).toBeNull();
+  });
 });
 
 describe("S22.28 his first three starts settle his line", () => {
@@ -85,10 +89,6 @@ describe("S22.28 his first three starts settle his line", () => {
     const label = { labelPositions: labelPositions("Attacker") ?? [] };
     expect(lineFrom(played(CENTRE_BACK, CENTRE_BACK), label)).toMatchObject({ line: "FWD", source: "label" });
     expect(lineFrom(played(...times(CENTRE_BACK, 3)), label)).toMatchObject({ line: "DEF", source: "starts" });
-  });
-
-  test("S22.5 is none while no start places him", () => {
-    expect(lineFrom([]).line).toBeNull();
   });
 });
 
