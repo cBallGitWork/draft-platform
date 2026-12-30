@@ -517,6 +517,7 @@ import type * as stats_seasonPointsQueue from "../stats/seasonPointsQueue.js";
 import type * as stats_seasonRebuilds from "../stats/seasonRebuilds.js";
 import type * as stats_seasonRecords from "../stats/seasonRecords.js";
 import type * as stats_seasonStats from "../stats/seasonStats.js";
+import type * as stats_squadSeasonPoints from "../stats/squadSeasonPoints.js";
 import type * as stats_statTotals from "../stats/statTotals.js";
 import type * as stats_teamCountedStats from "../stats/teamCountedStats.js";
 import type * as stats_teamSeasonStats from "../stats/teamSeasonStats.js";
@@ -1103,6 +1104,7 @@ declare const fullApi: ApiFromModules<{
   "stats/seasonRebuilds": typeof stats_seasonRebuilds;
   "stats/seasonRecords": typeof stats_seasonRecords;
   "stats/seasonStats": typeof stats_seasonStats;
+  "stats/squadSeasonPoints": typeof stats_squadSeasonPoints;
   "stats/statTotals": typeof stats_statTotals;
   "stats/teamCountedStats": typeof stats_teamCountedStats;
   "stats/teamSeasonStats": typeof stats_teamSeasonStats;

@@ -28,6 +28,7 @@ import { playsIn } from "../football/matches/fixtures";
 import { scoredMatches } from "../gameweekScorer/scoredMatches";
 import { NEXT_FIXTURES_SHOWN } from "./cardLimits";
 import { gapsOf } from "./clubGaps";
+import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { basePoints, cardPositions, cardSet, logCategories, type CardLine } from "./cardPoints";
 
 // A player's card (spec/12, The player card; #381), for anyone in the league: who he is and who
@@ -197,7 +198,7 @@ export const card = query({
       matches,
       ...(await clubGaps(ctx, leagueId, player, clubs, matches)),
       categories: logCategories(await siteScoringAt(ctx, now), pricedAt, line),
-      lastSeason: await lastSeasonLine(ctx, playerCode, priced, line),
+      lastSeason: await lastSeasonLine(ctx, leagueId, playerCode, priced, line),
       nextFixtures: await nextFixtures(ctx, player.clubCode, now, clubs),
       mode: gameModeOf((await seasonRules(ctx, leagueId)).latest),
     };
@@ -253,9 +254,10 @@ export async function seasonMatches(ctx: QueryCtx, league: Doc<"leagues">, playe
 
 /** Last season's line, off his two season rows: the totals of his matches in it, and their points at
  *  each of the card's positions, in the order basePoints prices this season's (cardPoints.ts); null
- *  while no past season is held. A player named that season who played none is on 0 across the line. */
-async function lastSeasonLine(ctx: QueryCtx, playerCode: number, positions: readonly Position[], line: CardLine): Promise<LastSeason | null> {
-  const season = await lastPricedSeason(ctx);
+ *  while no past season is held. A player named that season who played none is on 0 across the line.
+ *  In a finished league, the season before its own (#4636). */
+async function lastSeasonLine(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number, positions: readonly Position[], line: CardLine): Promise<LastSeason | null> {
+  const season = await lastPricedSeason(ctx, (await finishedSeasonOf(ctx, leagueId)) ?? undefined);
   if (season === null) return null;
   const row = await seasonRowOf(ctx, "playerSeasonPoints", season, playerCode);
   if (row === null) return { season, played: null };

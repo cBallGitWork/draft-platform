@@ -13,7 +13,8 @@ import { clubsByCode, hasLeft, type Clubs } from "../football/clubs/players";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { CLEAN_SHEETS, EVENT_STATS, MINUTES_STAT, SAVES } from "../stats/matchRecords";
 import { notPlayingOf } from "../scouting/notPlaying";
-import { pointsPositionsOf, seasonPointsIn } from "../stats/seasonPoints";
+import { pointsPositionsOf } from "../stats/seasonPoints";
+import { squadSeasonPointsIn } from "../stats/squadSeasonPoints";
 import { newestSeasonWithTotals, playerSeasonTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
 import { heldOrNot, squadOf, unheldCodes } from "./squadPlace";
@@ -24,6 +25,7 @@ import { NEXT_MATCHES_SHOWN } from "./squadLimits";
 import { gameweekPoints, pricer, squadEleven, squadForm } from "./squadPoints";
 import { squadLimit, squadLimits } from "./squadRulesView";
 import { scheduledMatch, sidesOf, squadSchedule } from "./squadSchedule";
+import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { saveGameweeksInHour } from "../gameweeks/saveGameweek";
 import { HOUR_MS } from "../shared/time";
 
@@ -161,10 +163,11 @@ export const ofMyTeam = query({
     const clubs = clubsByCode(ctx);
     const begun = await begunGameweeks(ctx, league);
     const lastGameweek = begun.at(-1) ?? null;
-    const season = await newestSeasonWithTotals(ctx);
+    // A finished league's stats are its own season's, never the next one's once it begins (#4636).
+    const season = (await finishedSeasonOf(ctx, leagueId)) ?? (await newestSeasonWithTotals(ctx));
     const price = await pricer(ctx, league, team._id);
     const { held, unheld } = await heldOrNot(ctx, await squadOf(ctx, team._id));
-    const seasonPointsOf = await seasonPointsIn(ctx, leagueId, held.map(({ player }) => player.code));
+    const seasonPointsOf = await squadSeasonPointsIn(ctx, leagueId, held.map(({ player }) => player.code));
     const lineOf = await cardLinesIn(ctx, leagueId);
     const notPlaying = await notPlayingOf(
       ctx,

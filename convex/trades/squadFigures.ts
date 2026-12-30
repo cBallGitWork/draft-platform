@@ -6,7 +6,7 @@ import { gameweeksPointsIn } from "../scouting/period";
 import { memberOf, teamIn } from "../shared/leagueAccess";
 import { FORM_GAMEWEEKS } from "../squads/squadLimits";
 import { squadCodes } from "../squads/squadPlace";
-import { seasonPointsIn } from "../stats/seasonPoints";
+import { squadSeasonPointsIn } from "../stats/squadSeasonPoints";
 
 // What a squad's men have scored, for Trades' New offer tab (spec/08 `S08.41`): each one's season
 // points and his points in the last finished gameweeks, whoever held him then. Read a squad at a
@@ -32,7 +32,7 @@ export const ofTeam = query({
     const codes = await squadCodes(ctx, teamId);
     const { positionsOf } = await playerPositionsNow(ctx, leagueId);
     const lineOf = await cardLinesIn(ctx, leagueId);
-    const seasonPointsOf = await seasonPointsIn(ctx, leagueId, codes);
+    const seasonPointsOf = await squadSeasonPointsIn(ctx, leagueId, codes);
     const { pointsIn } = await gameweeksPointsIn(ctx, leagueId, FORM_GAMEWEEKS, codes);
     return Promise.all(
       codes.map(async (code) => {
