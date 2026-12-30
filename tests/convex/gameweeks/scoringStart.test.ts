@@ -105,9 +105,28 @@ describe("the commissioner sets it", () => {
   });
 
   test("and once its deadline passes it's fixed", async () => {
+    await filledByHand(t, leagueId);
     await setStart(3);
     playUpTo(firstKickoff,3);
     await expectRefused(setStart(5), scoringStartRefusals.fixed(3));
+  });
+
+  test("S04.53: while the league is still to draft, a start whose deadline has passed can still be changed, and once it has drafted it can't", async () => {
+    await setStart(3);
+    playUpTo(firstKickoff,3);
+    await setStart(5);
+    expect(await scoringStart()).toBe(5);
+
+    await draftStarted(t, leagueId, []);
+    playUpTo(firstKickoff,5);
+    await expectRefused(setStart(7), scoringStartRefusals.fixed(5));
+  });
+
+  test("S04.53: League settings reads whether the league is still to draft", async () => {
+    const read = async () => (await (await actingAs(t, COMMISSIONER)).query(api.gameweeks.scoringStart.ofLeague, { leagueId })).stillToDraft;
+    expect(await read()).toBe(true);
+    await filledByHand(t, leagueId);
+    expect(await read()).toBe(false);
   });
 
   test("never once the league, with none set, has scored a gameweek: its earlier results stay (#1588, S04.12)", async () => {

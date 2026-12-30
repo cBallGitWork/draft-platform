@@ -153,7 +153,7 @@ test("S04.31 an I'll pick tick calls draft/draftCommissioner:markForCommissioner
 });
 
 test("the scoring start is read from gameweeks/scoringStart:ofLeague", () => {
-  const view = { start: 8, ticked: [{ gameweek: 8, deadline: null }], seasonBegun: false };
+  const view = { start: 8, ticked: [{ gameweek: 8, deadline: null }], seasonBegun: false, stillToDraft: false };
   convex.scoringStart.mockReturnValue(view);
 
   expect(renderHook(() => useLiveLeagueSettings().useScoringStart(A_LEAGUE_ID)).result.current).toBe(view);

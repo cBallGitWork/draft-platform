@@ -20,7 +20,7 @@ beforeEach(async () => {
 const KICKS_OFF_IN = 2 * HOUR_MS;
 const change = (leagueId: Id<"leagues">, rules = TOTAL_POINTS) => changeRules(t, leagueId, rules);
 /** A league whose squads were filled by hand, so its gameweeks begin with no draft (S04.53). */
-const handFilledLeague = async () => {
+const leagueFilledByHand = async () => {
   const leagueId = await adminCreatesLeague(t);
   await addManager(t, leagueId, ANN);
   await filledByHand(t, leagueId);
@@ -40,7 +40,7 @@ describe("a format change", () => {
 
   test("once the league's first gameweek has begun is refused, saying why, and the format stays", async () => {
     await holdGameweeks(t, { next: 1, kicksOffIn: KICKS_OFF_IN });
-    const leagueId = await handFilledLeague();
+    const leagueId = await leagueFilledByHand();
     gameweekOneBegins();
 
     await expectRefused(change(leagueId), formatLocked("headToHead"));
@@ -49,7 +49,7 @@ describe("a format change", () => {
 
   test("locks total points too, while the rest of the rules still change from the next gameweek", async () => {
     await holdGameweeks(t, { next: 1, kicksOffIn: KICKS_OFF_IN });
-    const leagueId = await handFilledLeague();
+    const leagueId = await leagueFilledByHand();
     await change(leagueId);
     gameweekOneBegins();
 
@@ -85,7 +85,7 @@ describe("a format change", () => {
 
     test("S03.1 once gameweek 1's deadline has passed, the format with it is refused", async () => {
       await holdGameweeks(t, { next: 1, kicksOffIn: TEN_HOURS });
-      const leagueId = await handFilledLeague();
+      const leagueId = await leagueFilledByHand();
       vi.setSystemTime(Date.now() + TEN_HOURS + HOUR_MS);
 
       await expectRefused(change(leagueId, { ...DAY_BEFORE, format: "totalPoints" }), formatLocked("headToHead"));
@@ -101,7 +101,7 @@ describe("a format change", () => {
 
   test("in a league scoring from gameweek 3 is saved while gameweek 1, which it doesn't score, has begun", async () => {
     await holdGameweeks(t, { next: 1, kicksOffIn: KICKS_OFF_IN });
-    const leagueId = await handFilledLeague();
+    const leagueId = await leagueFilledByHand();
     await t.run((ctx) => ctx.db.patch("leagues", leagueId, { scoringStart: 3 }));
     gameweekOneBegins();
 

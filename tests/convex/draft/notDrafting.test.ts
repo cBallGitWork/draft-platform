@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { notDraftingRefusals } from "../../../convex/draft/notDrafting";
+import { stillToDraft } from "../../../convex/draft/draftRow";
 import { draftStartRefusals } from "../../../convex/draft/draftStart";
 import { NO_DRAFT_SUBJECT } from "../../../convex/mail/draftLetterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
@@ -69,5 +70,15 @@ describe("the not-drafting button (S04.54)", () => {
     await expectRefused(commissioner.mutation(api.draft.draftStart.start, { leagueId: w.leagueId }), draftStartRefusals.notDrafting);
     await expectRefused(commissioner.mutation(api.draft.draftStart.setStart, { leagueId: w.leagueId, startsAt: Date.now() + DAY_MS }), draftStartRefusals.notDrafting);
     await expectRefused(press(), notDraftingRefusals.already);
+  });
+
+  test("S04.53: once pressed the league isn't still to draft, even with every squad emptied", async () => {
+    await w.fillTheRest();
+    await press();
+    const emptied = await w.t.run(async (ctx) => {
+      for (const { _id } of await ctx.db.query("squadPlayers").collect()) await ctx.db.delete("squadPlayers", _id);
+      return stillToDraft(ctx, w.leagueId);
+    });
+    expect(emptied).toBe(false);
   });
 });

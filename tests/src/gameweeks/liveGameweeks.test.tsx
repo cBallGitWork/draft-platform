@@ -35,7 +35,7 @@ test("it reads the league's gameweeks from gameweeks/leagueGameweeks:ofLeague, a
 });
 
 test("it reads the scoring start from gameweeks/scoringStart:ofLeague, undefined while it loads", () => {
-  convex.scoringStart.mockReturnValue({ start: 11, ticked: [], seasonBegun: false });
+  convex.scoringStart.mockReturnValue({ start: 11, ticked: [], seasonBegun: false, stillToDraft: false });
   expect(view().scoringStart).toBe(11);
   expect(convex.scoringStart).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });
   convex.scoringStart.mockReturnValue(undefined);
