@@ -75,9 +75,10 @@ export function MailPage({
   const pages = mail.useLetters(leagueId);
   // Needs you also lists each letter still waiting on a page not opened yet, under the pages' own (S16.25).
   const waitingLetters = pages && [...pages.letters.filter((letter) => letter.needsYou), ...pages.waiting.filter((waits) => !pages.letters.some((letter) => letter.letterId === waits.letterId))];
-  const letters = pages && [...pages.letters, ...pages.waiting];
+  // Any letter listed can be opened, a waiting one from past the pages too.
+  const openable = pages && [...pages.letters, ...pages.waiting];
   const openId = reading !== null && reading !== "writing" ? reading.letter : null;
-  const openLetter = letters?.find((letter) => letter.letterId === openId);
+  const openLetter = openable?.find((letter) => letter.letterId === openId);
   // On a phone the letter opens under the list, so it is scrolled to, the one a link named too.
   const [readingPanel, reveal] = useRevealOnPhone<HTMLDivElement>({ ready: reading === "writing" || openLetter !== undefined, atOpen: opened !== undefined });
   const [followed, follow] = useState(opened);
@@ -89,7 +90,7 @@ export function MailPage({
     }
   }
   // The letter the address opened is marked read once the letters arrive, as selecting it would be.
-  const unreadOpened = opened !== undefined && (letters?.some((letter) => letter.letterId === opened && !letter.read) ?? false);
+  const unreadOpened = opened !== undefined && (openable?.some((letter) => letter.letterId === opened && !letter.read) ?? false);
   useEffect(() => {
     if (unreadOpened && opened !== undefined) void mail.open(opened);
   }, [unreadOpened, opened, mail]);
