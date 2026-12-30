@@ -151,6 +151,8 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/table/standings",
   "convex/trades/tradeClose",
   "convex/waivers/waiverPlayers",
+  // Home's calendar, shared/runsAhead (#4824) and gameweeks' moveTakeBack (#4846) all read it; it
+  // moves to shared/ in #4860.
   "convex/waivers/waiverTimes",
   "src/myTeam/claims/words",
 ];
