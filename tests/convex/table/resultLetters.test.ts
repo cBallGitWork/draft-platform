@@ -3,6 +3,7 @@ import { api, internal } from "../../../convex/_generated/api";
 import { LEAGUE_AVERAGE } from "../../../convex/table/roundRobin";
 import { EVERTON_POINTS, GAMEWEEK, HULL_POINTS, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, holdMovedIn, lockMatch, lockMovedIn, storeLeague, writeOverAnns } from "../../support/convex/gameweekScoresMatch.harness";
+import { draftStarted, LIVE_DRAFT_ROUNDS } from "../../support/convex/draft.harness";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
 import { actingAs, addManagers, ANN, BOB, CAT, COMMISSIONER, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 
@@ -113,4 +114,12 @@ test("S16.5: a team with no manager gets none, and nor does one added once the g
 
   expect(await resultsTo(league, ANN)).toHaveLength(1);
   for (const email of [BOB, CAT]) expect(await resultsTo(league, email)).toEqual([]);
+});
+
+test("S04.53: a gameweek final while the league is still drafting sends no results, and stores none", async () => {
+  const league = await finalLeague();
+  await draftStarted(league.t, league.leagueId, [league.annsTeam, league.bobsTeam], LIVE_DRAFT_ROUNDS);
+
+  expect(await storeLeague(league)).toEqual([]);
+  for (const email of [ANN, BOB]) expect(await resultsTo(league, email)).toEqual([]);
 });

@@ -76,6 +76,19 @@ export async function adminCreatesLeague(t: TestConvex, maxTeams = TEST_LEAGUE_T
   return leagueId;
 }
 
+/** A player no match plays, whom `filledByHand` puts in a squad. */
+export const HAND_PICKED = 990_001;
+
+/** Fills the league's squads by hand, with no draft (S04.53), so its gameweeks score as they begin:
+ *  one player no match plays on its first team, which a manager joining makes. A league still to
+ *  draft scores none. */
+export async function filledByHand(t: TestConvex, leagueId: Id<"leagues">): Promise<void> {
+  await t.run(async (ctx) => {
+    const team = (await ctx.db.query("teams").withIndex("by_leagueId_and_number", (q) => q.eq("leagueId", leagueId)).first())!;
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: team._id, playerCode: HAND_PICKED });
+  });
+}
+
 /** A new league as most server tests open on: sign-in's deployment (stopped at `morning`, held to
  *  Convex's limits with `atConvexLimits`), Resend faked, whatever `before` holds put in, then the
  *  admin's league of `maxTeams` called `name`, with `managers` added in order. Its `teams` are

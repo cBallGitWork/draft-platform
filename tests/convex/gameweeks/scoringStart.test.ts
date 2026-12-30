@@ -7,8 +7,9 @@ import { scoringStartRefusals, startAfterDraft } from "../../../convex/gameweeks
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
-import { holdGameweeks, playUpTo, setUsed } from "../../support/convex/leagueRules.harness";
-import { actingAs, adminCreatesLeague, COMMISSIONER, eventsIn, leagueRow, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
+import { draftStarted } from "../../support/convex/draft.harness";
+import { changeRules, holdGameweeks, playUpTo, setUsed, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
+import { actingAs, adminCreatesLeague, COMMISSIONER, eventsIn, filledByHand, leagueRow, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
 // The league's scoring start (spec/04, After the draft; #1097): "scoring starts in gameweek N", set
@@ -49,6 +50,7 @@ describe("the gameweeks before it", () => {
   // The commissioner can no longer set a start once gameweeks are scored (#1588), so the draft's end
   // sets it here.
   test("score nothing, even once begun and stored before the start was set", async () => {
+    await filledByHand(t, leagueId);
     playUpTo(firstKickoff,2);
     await t.run((ctx) => recordPassedDeadlines(ctx));
     expect((await table())!.results.map(({ gameweek }) => gameweek)).toEqual([1, 2]);
@@ -61,11 +63,27 @@ describe("the gameweeks before it", () => {
     expect(read.gameweeks[0]!.gameweek).toBe(3);
   });
 
-  test("a league with none set scores every ticked gameweek, as before", async () => {
+  test("S04.53: a league with none set, its squads filled by hand and no draft, scores every ticked gameweek", async () => {
+    await filledByHand(t, leagueId);
     playUpTo(firstKickoff,2);
     await t.run((ctx) => recordPassedDeadlines(ctx));
     expect(await scoringStart()).toBeUndefined();
     expect((await table())!.results.map(({ gameweek }) => gameweek)).toEqual([1, 2]);
+  });
+
+  test("S04.53: gameweeks whose deadlines pass before the league drafts count for nothing: no results, no head-to-head, the format open", async () => {
+    playUpTo(firstKickoff,2);
+    await t.run((ctx) => recordPassedDeadlines(ctx));
+    const before = (await table())!;
+    expect(before.results).toEqual([]);
+    expect(await t.run(async (ctx) => (await ctx.db.query("playedFixtures").collect()).map(({ fixtures }) => fixtures))).toEqual([[], []]);
+    expect(await changeRules(t, leagueId, TOTAL_POINTS)).toBe(3);
+
+    await draftStarted(t, leagueId, []);
+    await draftEnds();
+    playUpTo(firstKickoff,3);
+    await t.run((ctx) => recordPassedDeadlines(ctx));
+    expect((await table())!.results.map(({ gameweek }) => gameweek)).toEqual([3]);
   });
 });
 
@@ -93,6 +111,7 @@ describe("the commissioner sets it", () => {
   });
 
   test("never once the league, with none set, has scored a gameweek: its earlier results stay (#1588, S04.12)", async () => {
+    await filledByHand(t, leagueId);
     playUpTo(firstKickoff,2);
     await t.run((ctx) => recordPassedDeadlines(ctx));
 

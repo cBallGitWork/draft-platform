@@ -5,7 +5,7 @@ import { classicLocked, formatLocked } from "../../../convex/rules/formatLock";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { changeRules, HELD_FIRST_RULES, holdGameweeks, latestRules, REORDERED_TIE_BREAKS, rulesIn, rulesWith, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { adminCreatesLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { addManager, adminCreatesLeague, ANN, filledByHand, type TestConvex } from "../../support/convex/leagues.harness";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
 
 // The format is locked once the league's first gameweek has begun (S03.1; Craig, 6 Nov 2026; #275): one
@@ -19,6 +19,13 @@ beforeEach(async () => {
 
 const KICKS_OFF_IN = 2 * HOUR_MS;
 const change = (leagueId: Id<"leagues">, rules = TOTAL_POINTS) => changeRules(t, leagueId, rules);
+/** A league whose squads were filled by hand, so its gameweeks begin with no draft (S04.53). */
+const handFilledLeague = async () => {
+  const leagueId = await adminCreatesLeague(t);
+  await addManager(t, leagueId, ANN);
+  await filledByHand(t, leagueId);
+  return leagueId;
+};
 /** Moves the clock past gameweek 1's kickoff, so it has begun. */
 const gameweekOneBegins = () => vi.setSystemTime(Date.now() + KICKS_OFF_IN + HOUR_MS);
 
@@ -33,7 +40,7 @@ describe("a format change", () => {
 
   test("once the league's first gameweek has begun is refused, saying why, and the format stays", async () => {
     await holdGameweeks(t, { next: 1, kicksOffIn: KICKS_OFF_IN });
-    const leagueId = await adminCreatesLeague(t);
+    const leagueId = await handFilledLeague();
     gameweekOneBegins();
 
     await expectRefused(change(leagueId), formatLocked("headToHead"));
@@ -42,7 +49,7 @@ describe("a format change", () => {
 
   test("locks total points too, while the rest of the rules still change from the next gameweek", async () => {
     await holdGameweeks(t, { next: 1, kicksOffIn: KICKS_OFF_IN });
-    const leagueId = await adminCreatesLeague(t);
+    const leagueId = await handFilledLeague();
     await change(leagueId);
     gameweekOneBegins();
 
@@ -78,7 +85,7 @@ describe("a format change", () => {
 
     test("S03.1 once gameweek 1's deadline has passed, the format with it is refused", async () => {
       await holdGameweeks(t, { next: 1, kicksOffIn: TEN_HOURS });
-      const leagueId = await adminCreatesLeague(t);
+      const leagueId = await handFilledLeague();
       vi.setSystemTime(Date.now() + TEN_HOURS + HOUR_MS);
 
       await expectRefused(change(leagueId, { ...DAY_BEFORE, format: "totalPoints" }), formatLocked("headToHead"));
@@ -94,7 +101,7 @@ describe("a format change", () => {
 
   test("in a league scoring from gameweek 3 is saved while gameweek 1, which it doesn't score, has begun", async () => {
     await holdGameweeks(t, { next: 1, kicksOffIn: KICKS_OFF_IN });
-    const leagueId = await adminCreatesLeague(t);
+    const leagueId = await handFilledLeague();
     await t.run((ctx) => ctx.db.patch("leagues", leagueId, { scoringStart: 3 }));
     gameweekOneBegins();
 
