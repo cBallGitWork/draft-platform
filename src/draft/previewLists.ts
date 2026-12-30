@@ -53,7 +53,10 @@ export const PREVIEW_AUTO_PICKS: Readonly<Record<string, AutoPick>> = {
 };
 /** The `?autoPick=` asked for, if the preview has it. */
 export const askedAutoPick = () => new URLSearchParams(window.location.search).get("autoPick") ?? "";
-let autoPick: AutoPick = PREVIEW_AUTO_PICKS[askedAutoPick()] ?? { on: false, timeouts: 1, limit: 2 };
+/** Read from the address on first use, never at import: smoke and Convex tests import this with no
+ *  `window`. */
+let autoPick: AutoPick | undefined;
+const currentAutoPick = () => (autoPick ??= PREVIEW_AUTO_PICKS[askedAutoPick()] ?? { on: false, timeouts: 1, limit: 2 });
 
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -80,10 +83,11 @@ export function listInPreview(players: readonly Listed[], list: DraftList = "que
 }
 
 /** The preview's auto-pick, live (a hook), for its board. */
-export const usePreviewAutoPick = () => useSyncExternalStore(subscribe, () => autoPick);
+export const usePreviewAutoPick = () => useSyncExternalStore(subscribe, currentAutoPick);
 
 const setAutoPick = (on: boolean) => {
-  autoPick = on ? { ...autoPick, on } : { ...autoPick, on, timeouts: 0 };
+  const was = currentAutoPick();
+  autoPick = on ? { ...was, on } : { ...was, on, timeouts: 0 };
   changed();
   return Promise.resolve(null);
 };

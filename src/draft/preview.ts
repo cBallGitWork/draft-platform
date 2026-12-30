@@ -34,13 +34,18 @@ const TAKEN: readonly [string, string, Position][] = [
 const snake = snakeOrder(order, ROUNDS);
 /** After missed picks, Saka Potatoes' 2.03 and 3.08 were made for it, as the auto-pick picture has them. */
 const MISSED = new Set([13, 28]);
-const missedPicks = ["missed", "atOnce"].includes(askedAutoPick());
-const picks: BoardPick[] = TAKEN.map(([name, clubShortName, position], index) => ({
-  pick: index + 1,
-  teamId: snake[index].teamId,
-  auto: missedPicks && MISSED.has(index + 1),
-  player: { code: 9000 + index, name, clubShortName, position: previewPositions([position])[0]! },
-}));
+const picksOf = (missedPicks: boolean): BoardPick[] =>
+  TAKEN.map(([name, clubShortName, position], index) => ({
+    pick: index + 1,
+    teamId: snake[index].teamId,
+    auto: missedPicks && MISSED.has(index + 1),
+    player: { code: 9000 + index, name, clubShortName, position: previewPositions([position])[0]! },
+  }));
+const picks = picksOf(false);
+const picksAfterMissed = picksOf(true);
+/** The board's picks, with the missed ones when `?autoPick=` asks for them: read on use, never at
+ *  import, as tests import this with no `window`. */
+const boardPicks = () => (["missed", "atOnce"].includes(askedAutoPick()) ? picksAfterMissed : picks);
 
 /** When the room's live draft started: now, so its clock runs. It is its own league's, never the
  *  Pro League's, which drafted before its season (src/shared/previewDraw.ts). */
@@ -155,7 +160,7 @@ const figures: RoomFigures = {
 export const previewDraft: DraftSeam = {
   useDraft: () => (isBefore() ? before : isSlow() ? slow : live),
   useBoard: () => ({
-    picks: isBefore() ? [] : picks,
+    picks: isBefore() ? [] : boardPicks(),
     yourTeamId: YOURS,
     pickSeconds: pickSeconds(),
     yourAutoPick: useYourAutoPick(),
