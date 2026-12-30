@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { undraftedDueIn } from "../draft/draftRow";
-import type { RunAhead } from "../waivers/runsAhead";
+import type { RunAhead } from "./runsAhead";
 
 // Whether one player is on a league's waivers (../waivers/waiverPlayers.ts), read a player at a time, for what
 // needs only a few: his card, Compare and the shortlist. Scouting's whole list reads every row at

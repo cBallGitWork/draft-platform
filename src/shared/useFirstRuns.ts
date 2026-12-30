@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { clockHourOf } from "../../convex/home/homeAt";
-import { firstRunsAt, type FirstRunOf, type HeldWaiverClock } from "../../convex/waivers/runsAhead";
+import { firstRunsAt, type FirstRunOf, type HeldWaiverClock } from "../../convex/shared/runsAhead";
 import { useLastLoaded } from "./useLastLoaded";
 import { useMinute } from "./useMinute";
 

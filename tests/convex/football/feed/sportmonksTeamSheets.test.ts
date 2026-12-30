@@ -191,7 +191,8 @@ test("S10.13: a side sent with no formation keeps its men, off the pitch", async
 const donovanHeld = () => t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", DONOVAN)).unique());
 /** Donovan as an academy man: in no squad Sportmonks has sent, so not held. */
 const forgetDonovan = () => t.run(async (ctx) => ctx.db.delete("players", (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", DONOVAN)).unique())!._id));
-const { markDropped, upsertPlayers } = internal.football.matches.footballRows;
+const { upsertPlayers } = internal.football.matches.footballRows;
+const { markDropped } = internal.football.matches.droppedRows;
 /** The six-hourly read at `droppedAt`, whose squads name nobody held. */
 const squadsWithoutHim = (droppedAt: number) =>
   t.mutation(markDropped, { table: "players", competition: PREMIER_LEAGUE, sentKeys: [], droppedAt, paginationOpts: { cursor: null, numItems: 100 } });

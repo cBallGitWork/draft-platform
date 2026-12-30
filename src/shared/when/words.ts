@@ -3,7 +3,7 @@
 
 import { capitalised, LOCALE, LONDON_ZONE, partOf, TIME_PARTS, twelveHourOfParts } from "../../../convex/shared/moments";
 import { DAY_MS, HOUR_MS, MINUTE_MS, seasonName, WEEK_MS } from "../../../convex/shared/time";
-import type { RunAhead } from "../../../convex/waivers/runsAhead";
+import type { RunAhead } from "../../../convex/shared/runsAhead";
 
 /** A gameweek by name, as its tick box and the fixtures' stepper say it. */
 export const gameweekWords = (gameweek: number) => `Gameweek ${gameweek}`;

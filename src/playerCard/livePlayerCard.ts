@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useCallback, useMemo } from "react";
 import { api } from "../../convex/_generated/api";
-import { cardActionAt } from "../../convex/waivers/runsAhead";
+import { cardActionAt } from "../../convex/shared/runsAhead";
 import { refusalOf } from "../shared/refusal";
 import { useFirstRuns, useWaiverClock } from "../shared/useFirstRuns";
 import { liveScouts } from "../scouting/scouts/liveScouts";

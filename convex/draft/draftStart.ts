@@ -228,13 +228,24 @@ const ownPickBy = v.union(v.id("teams"), v.null());
  *  pick, with when it ends and, while the commissioner has it paused, when he paused it (pickWindow.ts; #1458); or over, once those are up.
  *  Live or ending, `ownPickBy` is the team whose manager made the last pick himself, which he can
  *  undo until the next clock starts or the draft ends (null: an auto-pick, the commissioner's, or
- *  no pick yet). A waiting draft's rounds are those it would start with now. It takes no minute: one would change its args as the
+ *  no pick yet). Live, `emailsBackAt` is when "you're up next" emails last were to start again after
+ *  the day's ran out (S11.3), the room's notice showing until then. A waiting draft's rounds are those it would start with now. It takes no minute: one would change its args as the
  *  minute turns and blank the draft room while the new answer loads (#1531). */
 export const ofLeague = query({
   args: { leagueId: v.id("leagues") },
   returns: v.union(
     v.object({ status: v.literal("waiting"), startsAt: v.union(v.number(), v.null()), rounds: v.union(v.number(), v.null()), order: v.array(teamInOrder) }),
-    v.object({ status: v.literal("live"), startedAt: v.number(), rounds: v.number(), order: v.array(teamInOrder), picksMade: v.number(), onTheClock, clock: pickClock, ownPickBy }),
+    v.object({
+      status: v.literal("live"),
+      startedAt: v.number(),
+      rounds: v.number(),
+      order: v.array(teamInOrder),
+      picksMade: v.number(),
+      onTheClock,
+      clock: pickClock,
+      ownPickBy,
+      emailsBackAt: v.optional(v.number()),
+    }),
     v.object({
       status: v.literal("ending"),
       startedAt: v.number(),
@@ -273,6 +284,8 @@ export const ofLeague = query({
     const clock = { startsAt, endsAt, pausedAt: paused?.at, ...(afterBreak && { afterBreak }) };
     // A traded pick's owner is one of the draft's teams, each named in `order` above.
     const { name } = order.find(({ teamId }) => teamId === turn.team)!;
-    return { status: "live" as const, ...started, onTheClock: { pick: turn.pick, round: turn.round, teamId: turn.team, name }, clock, ownPickBy };
+    // When "you're up next" emails start again, once the day's ran out (S11.3): the room shows its notice until then.
+    const emailsBackAt = draft.upNextEmailsBackAt;
+    return { status: "live" as const, ...started, onTheClock: { pick: turn.pick, round: turn.round, teamId: turn.team, name }, clock, ownPickBy, ...(emailsBackAt !== undefined && { emailsBackAt }) };
   },
 });

@@ -4,7 +4,7 @@ import { claimFailedLetter } from "../../../convex/mail/waiverLetterWords";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import { TIMED_JOBS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { HOUR_MS, MINUTE_MS, SECOND_MS, startOfMinute, WEEK_MS } from "../../../convex/shared/time";
-import { firstRunsAt } from "../../../convex/waivers/runsAhead";
+import { firstRunsAt } from "../../../convex/shared/runsAhead";
 import { claimRefusals } from "../../../convex/waivers/waiverClaims";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { FIRST_RUN_WITHIN_MS, firstRunFrom } from "../../../convex/waivers/waiverTimes";

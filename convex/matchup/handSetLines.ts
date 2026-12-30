@@ -34,8 +34,33 @@ export const handSetCounts = (figures: readonly HandSetFigure[]): ReadonlyMap<st
 /** The stats a card line moves, the sending-off for a second yellow among them. */
 const CARD_STATS: readonly string[] = [YELLOW_CARDS, RED_CARDS, SECOND_YELLOWS];
 
-/** The stats with lines of their own, which a figure set by hand needs one of where they fall short. */
-const LINED_STATS: ReadonlySet<string> = new Set(Object.values(EVENT_STATS));
+/** The stats with lines of their own, which a figure set by hand needs one of where they fall short:
+ *  a second yellow's is the sending-off's (#4805). */
+const LINED_STATS: ReadonlySet<string> = new Set([...Object.values(EVENT_STATS), SECOND_YELLOWS]);
+
+/** `lines` of a man's `stat`, never past the admin's figure (`held`). */
+function heldTo(code: PlayerCode, stat: string, lines: number, held: ReadonlyMap<string, number>): number {
+  const figure = held.get(tallyKey(code, stat));
+  return figure === undefined ? lines : Math.min(lines, figure);
+}
+
+/** His cards as the lines (`counted`) show them, `less` of each left out, never past the admin's
+ *  figures. A second yellow's line counts a red too, so its red goes only as far as the second
+ *  yellow the admin left of it (#4805). */
+function shownCards(
+  code: PlayerCode,
+  counted: ReadonlyMap<string, number>,
+  held: ReadonlyMap<string, number>,
+  less: Readonly<Record<string, number>> = {},
+): MatchStats {
+  const lines = (card: string) => (counted.get(tallyKey(code, card)) ?? 0) - (less[card] ?? 0);
+  const sentOff = heldTo(code, SECOND_YELLOWS, lines(SECOND_YELLOWS), held);
+  return {
+    [YELLOW_CARDS]: heldTo(code, YELLOW_CARDS, lines(YELLOW_CARDS), held),
+    [SECOND_YELLOWS]: sentOff,
+    [RED_CARDS]: heldTo(code, RED_CARDS, lines(RED_CARDS) - lines(SECOND_YELLOWS) + sentOff, held),
+  };
+}
 
 /** An event line's man's record before and after it moves his `stat`, its count as the lines so far
  *  (`counted`, this one in) have shown it, never past the admin's figure (`held`). A card line's
@@ -49,33 +74,41 @@ export function eventMove(
   counted: ReadonlyMap<string, number>,
   held: ReadonlyMap<string, number>,
 ): Moved {
-  const shown = (each: string, less = 0) => {
-    const lines = (counted.get(tallyKey(code, each)) ?? 0) - less;
-    const figure = held.get(tallyKey(code, each));
-    return figure === undefined ? lines : Math.min(lines, figure);
-  };
-  if (!CARD_STATS.includes(stat)) return { before: { ...stats, [stat]: shown(stat, 1) }, after: { ...stats, [stat]: shown(stat) } };
-  const after = { ...stats, ...Object.fromEntries(CARD_STATS.map((card) => [card, shown(card)])) };
-  return { before: { ...after, [stat]: shown(stat, 1), ...(sentOff && { [SECOND_YELLOWS]: shown(SECOND_YELLOWS, 1) }) }, after };
+  if (!CARD_STATS.includes(stat)) {
+    const shown = (less: number) => heldTo(code, stat, (counted.get(tallyKey(code, stat)) ?? 0) - less, held);
+    return { before: { ...stats, [stat]: shown(1) }, after: { ...stats, [stat]: shown(0) } };
+  }
+  const before = shownCards(code, counted, held, { [stat]: 1, ...(sentOff && { [SECOND_YELLOWS]: 1 }) });
+  return { before: { ...stats, ...before }, after: { ...stats, ...shownCards(code, counted, held) } };
 }
+
+/** Where a figure's line is priced among his others: his cards in the order they are shown, a yellow
+ *  before the red or second yellow it leads to, so each card's line moves from the one before. */
+const cardOrder = ({ stat }: HandSetFigure) => CARD_STATS.indexOf(stat);
 
 /** A line for each figure the admin set above what the match's lines show of it (`counted`, every
  *  line in), priced for the men it is priced for from that count to his figure, with each team
- *  instruction it moves just above it; at his clock, or at the end of the match where it has none. */
+ *  instruction it moves just above it; at his clock, or at the end of the match where it has none.
+ *  A card's is priced from his cards as the lines and his cards' lines before it show them, so his
+ *  card lines add up to his card points (#4805). */
 export function handSetLines(
   { fixtureCode, handSet = [] }: Pick<VidiprinterMatch, "fixtureCode" | "handSet">,
   players: ReadonlyMap<PlayerCode, VidiprinterPlayer>,
   set: ScoringSet,
   counted: ReadonlyMap<string, number>,
 ): { line: PricedLine; minute: number | null; fullTime: boolean }[] {
-  return handSet.flatMap(({ playerCode, stat, value, minute }) => {
+  const held = handSetCounts(handSet);
+  const cardsSoFar = new Map<PlayerCode, MatchStats>();
+  return handSet.toSorted((one, other) => cardOrder(one) - cardOrder(other)).flatMap(({ playerCode, stat, value, minute }) => {
     const shown = counted.get(tallyKey(playerCode, stat)) ?? 0;
     const player = players.get(playerCode);
     const stats = player?.inMatch.get(fixtureCode)?.stats ?? null;
     if (!LINED_STATS.has(stat) || value <= shown || player === undefined || stats === null) return [];
     const when = minute === undefined ? "" : `~${minute}' `;
     const key = `${fixtureCode}:hand:${playerCode}:${stat}`;
-    const moved = { before: { ...stats, [stat]: shown }, after: { ...stats, [stat]: value } };
+    const cards = CARD_STATS.includes(stat) ? (cardsSoFar.get(playerCode) ?? shownCards(playerCode, counted, held)) : {};
+    const moved = { before: { ...stats, ...cards, [stat]: shown }, after: { ...stats, ...cards, [stat]: value } };
+    if (CARD_STATS.includes(stat)) cardsSoFar.set(playerCode, { ...cards, [stat]: value });
     const points = inTenths(totalOf(moved.after, player, set) - totalOf(moved.before, player, set));
     const line: PricedLine = {
       key,

@@ -173,13 +173,28 @@ export const unmark = mutation({
     const by = await adminOf(ctx);
     const fixture = await markable(ctx, fixtureCode);
     const held = (await abandonedOf(ctx, fixtureCode)) ?? refuse(abandonRefusals.notMarked);
-    await ctx.db.delete("abandonedMatches", held._id);
     await ctx.db.insert("abandonedMarksTakenBack", { fixtureCode, at: Date.now() });
-    await reopenForRead(ctx, fixtureCode, held.beforeFullTime === true);
-    await tellLeagues(ctx, fixture, { by }, false, held.teamSheet ?? []);
+    await takeMarkOff(ctx, fixture, held, by);
     return null;
   },
 });
+
+/** A later read of the feed's own says the match it marked abandoned is being played or is over: the
+ *  mark comes off as the admin's undo takes it off, the same letter going (#4825). It records no undo of
+ *  his, so a read calling it abandoned again marks it again. A mark the admin made stays (S05.46). */
+export async function takeBackFeedMark(ctx: MutationCtx, fixtureCode: number): Promise<void> {
+  const held = await abandonedOf(ctx, fixtureCode);
+  if (held === null || held.by !== undefined) return;
+  const fixture = await fixtureByCode(ctx, fixtureCode);
+  if (fixture !== null && isCurrent(fixture)) await takeMarkOff(ctx, fixture, held, adminEmail());
+}
+
+/** The mark gone, the match read again from the feeds and each league told, by `by`. */
+async function takeMarkOff(ctx: MutationCtx, fixture: MarkedMatch, held: Doc<"abandonedMatches">, by: string): Promise<void> {
+  await ctx.db.delete("abandonedMatches", held._id);
+  await reopenForRead(ctx, fixture.code, held.beforeFullTime === true);
+  await tellLeagues(ctx, fixture, { by }, false, held.teamSheet ?? []);
+}
 
 type MarkedMatch = Doc<"fixtures"> & { gameweek: number };
 /** Whether the match is this season's, in a gameweek. */
