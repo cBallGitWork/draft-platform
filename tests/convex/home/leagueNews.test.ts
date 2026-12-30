@@ -203,4 +203,41 @@ describe("paging", () => {
     expect(first.moves.at(-1)?.kind).toBe("playerClaimed");
     expect(summary(await read({ before: first.older })).map((move) => move.kind)).toEqual(["playerReleased"]);
   });
+
+  test("with Drop picked, every drop is listed once, a waiver run's too, wherever the page breaks (#4853)", async () => {
+    // One waiver run of more bids won than a page holds, each with a drop, filed as a run files them
+    // (the drop, then the claim, at one instant), with plain drops either side of it.
+    const bids = NEWS_PAGE + 4;
+    const dropped = (i: number) => ({ playerCode: 2000 + i, playerName: `Dropped ${i}` });
+    await file(30, { kind: "playerDropped", ...onTeam(1, dropped(100)), toWaivers: true });
+    for (let i = 0; i < bids; i += 1) {
+      await file(20, { kind: "playerDropped", ...onTeam(i % 3, dropped(i)), toWaivers: true });
+      await file(20, { kind: "playerClaimed", ...onTeam(i % 3, { playerCode: 3000 + i, playerName: `Claimed ${i}` }), dropped: { ...dropped(i), toWaivers: true } });
+    }
+    await file(10, { kind: "playerDropped", ...onTeam(0, dropped(101)), toWaivers: true });
+
+    /** Every page's moves, from the newest, pressing Older moves until it goes. */
+    const everyPage = async (asked: Asked) => {
+      const moves: ReturnType<typeof summary> = [];
+      let before: LeagueNews["older"] = null;
+      do {
+        const page = await read({ ...asked, before });
+        moves.push(...summary(page));
+        before = page.older;
+      } while (before !== null);
+      return moves;
+    };
+    const leftIn = (moves: ReturnType<typeof summary>) => moves.filter((move) => move.kind === "playerDropped").map((move) => ("left" in move ? move.left : null));
+    const dropsOf = async (teamId: Id<"teams"> | null) => leftIn(await everyPage({ teamId, kind: "playerDropped" })).toSorted();
+    const teamOf = (i: number) => (i === 100 ? 1 : i === 101 ? 0 : i % 3);
+    const droppedBy = (team: number | null) =>
+      [100, ...Array.from({ length: bids }, (_, i) => i), 101].filter((i) => team === null || teamOf(i) === team).map((i) => dropped(i).playerName);
+    expect(await dropsOf(null)).toEqual(droppedBy(null).toSorted());
+    expect(await dropsOf(teams[0].teamId)).toEqual(droppedBy(0).toSorted());
+
+    // The unfiltered list still names each bid's drop on the bid's row only.
+    const all = await everyPage({});
+    expect(leftIn(all)).toEqual([dropped(100).playerName, dropped(101).playerName]);
+    expect(all.filter((move) => move.kind === "playerClaimed")).toHaveLength(bids);
+  });
 });
