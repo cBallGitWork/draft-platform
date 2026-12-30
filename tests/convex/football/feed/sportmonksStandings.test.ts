@@ -2,7 +2,7 @@
 // recorded Scottish table (sportmonks-standings.json), and rewritten live by the live tick
 // while its match is on (S18.4, #3825), from the recorded live one (sportmonks-live-standings.json).
 
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import { standingsOf, tableLive } from "../../../../convex/football/competitionTable/standings";
 import { DAY_MS, HOUR_MS } from "../../../../convex/shared/time";
@@ -11,7 +11,7 @@ import { SPORTMONKS, type RawStanding } from "../../../../convex/football/feed/s
 import { LIVE_TABLE_FAILED } from "../../../../convex/football/feed/sportmonksStandings";
 import { freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead, sportmonksLiveStandings, sportmonksStandings } from "../../../support/recorded/sportmonks.payloads";
-import { fullTimeRead, SCOTTISH, stubSportmonks, sync, syncs, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { FULL_TIME_NOW, fullTimeRead, SCOTTISH, stubSportmonks, sync, syncs, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
 
 useSportmonks();
 
@@ -107,6 +107,7 @@ test("S18.4: during a match the tick rewrites its competition's table from Sport
     [SM.hearts, 9, 21, true, began(11, 18)],
   ]);
 
+  vi.setSystemTime(FULL_TIME_NOW);
   await tickWith(t, sportmonksLiveStandings(), fullTimeRead());
   expect((await liveHeld(t)).map(([clubId, , , provisional]) => [clubId, provisional])).toEqual([
     [SM.rangers, false],
@@ -226,6 +227,7 @@ test("S18.4: a table reads as final once the match is at full time though the la
   const missing = sportmonksLiveStandings();
   clubRow(missing, SM.celtic).details = [];
 
+  vi.setSystemTime(FULL_TIME_NOW);
   await tickWith(t, missing, fullTimeRead());
   expect((await ticks(t))[1].outcome).toMatchObject({ ok: false });
   expect((await liveHeld(t)).every(([, , , provisional]) => provisional === true)).toBe(true);
