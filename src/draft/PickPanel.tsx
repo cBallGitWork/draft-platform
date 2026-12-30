@@ -51,7 +51,8 @@ import {
 // naming the man it takes back whichever man's panel is open (#4521), with the time left (the
 // picture's interaction notes; spec/04, The draft room; #1458), so the panel stays open once he
 // picks. As either button takes the other's place it can't be pressed for a moment, so a second
-// press on Draft never undoes the pick.
+// press on Draft never undoes the pick. While another's last pick can still be undone, the reader's
+// Draft is off and counts down to his clock's start (S04.60).
 
 /** The reader's 10 seconds to undo his own last pick, and the man it takes back (null when the
  *  football data has lost him). */

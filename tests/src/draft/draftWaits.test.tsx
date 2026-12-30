@@ -11,16 +11,17 @@ import type { DraftState } from "../../../src/draft/seam";
 import { COMMISSIONER_TITLE, draftPlayerWords, PLAYERS_TITLE, pickForWords, selectLabel, undoMyPickWords, waitWords } from "../../../src/draft/words";
 import { JUST_CHANGED_MS } from "../../../src/shared/useJustChanged";
 import { draftOrder, emptyBoard, liveDraft, type DraftData } from "../../support/src/draft.harness";
+import { draftButton } from "../../support/src/draftScreen.harness";
 import { RICE } from "../../support/src/scoutingScreen.harness";
 import { commissioner, manager, openApp } from "../../support/src/shell.harness";
 
-const WAIT_MS = 7 * SECOND_MS;
+const UNDO_LEFT_MS = 7 * SECOND_MS;
 
-/** Pick `picksMade + 1` on the clock, its clock starting `WAIT_MS` from now, as the last pick, made
+/** Pick `picksMade + 1` on the clock, its clock starting `UNDO_LEFT_MS` from now, as the last pick, made
  *  by `ownPickBy`'s manager himself, can still be undone; or paused now, with that much to wait. */
 function waiting({ picksMade = 1, ownPickBy = draftOrder[0].teamId, paused = false }: { picksMade?: number; ownPickBy?: Id<"teams">; paused?: boolean } = {}): DraftState {
   const live = liveDraft({ picksMade, paused });
-  const startsAt = Date.now() + WAIT_MS;
+  const startsAt = Date.now() + UNDO_LEFT_MS;
   return { ...live, ownPickBy, clock: { startsAt, endsAt: startsAt + 90 * SECOND_MS, pausedAt: live.clock.pausedAt } };
 }
 
@@ -31,7 +32,6 @@ const openDraft = async (session: typeof manager, data: DraftData) => {
   fireEvent.click(within(await screen.findByRole("region", { name: PLAYERS_TITLE })).getByRole("button", { name: selectLabel(RICE.name) }));
   return app;
 };
-const draftButton = () => screen.getByRole("button", { name: draftPlayerWords(RICE.name) });
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
 describe("the next manager's Draft button while the last pick can still be undone", () => {
@@ -40,13 +40,13 @@ describe("the next manager's Draft button while the last pick can still be undon
 
   it("S04.60: is off and counts down before the clock starts, then turns on by itself", async () => {
     const app = await openDraft(manager, { draft: waiting() });
-    expect(draftButton().hasAttribute("disabled")).toBe(true);
-    expect(draftButton().textContent).toContain(waitWords(draftPlayerWords(RICE.name), WAIT_MS));
+    expect(draftButton(RICE.name).hasAttribute("disabled")).toBe(true);
+    expect(draftButton(RICE.name).textContent).toContain(waitWords(draftPlayerWords(RICE.name), UNDO_LEFT_MS));
 
-    await wait(WAIT_MS);
-    expect(draftButton().hasAttribute("disabled")).toBe(false);
-    expect(within(draftButton()).getByText(draftPlayerWords(RICE.name))).toBeTruthy();
-    fireEvent.click(draftButton());
+    await wait(UNDO_LEFT_MS);
+    expect(draftButton(RICE.name).hasAttribute("disabled")).toBe(false);
+    expect(within(draftButton(RICE.name)).getByText(draftPlayerWords(RICE.name))).toBeTruthy();
+    fireEvent.click(draftButton(RICE.name));
     expect(app.draft.changes.makePick).toHaveBeenCalledOnce();
   });
 
@@ -58,17 +58,17 @@ describe("the next manager's Draft button while the last pick can still be undon
     expect(screen.queryByRole("button", { name: draftPlayerWords(RICE.name) })).toBeNull();
 
     // Undo goes on the clock's next tick, and Draft holds off a moment as it takes its place.
-    await wait(WAIT_MS + SECOND_MS);
+    await wait(UNDO_LEFT_MS + SECOND_MS);
     expect(screen.queryByRole("button", { name: /^Undo/ })).toBeNull();
     await wait(JUST_CHANGED_MS);
-    expect(draftButton().hasAttribute("disabled")).toBe(false);
+    expect(draftButton(RICE.name).hasAttribute("disabled")).toBe(false);
   });
 
   it("S04.60: stands still, off, while the draft is paused", async () => {
     await openDraft(manager, { draft: waiting({ paused: true }) });
     await wait(5 * SECOND_MS);
-    expect(draftButton().hasAttribute("disabled")).toBe(true);
-    expect(draftButton().textContent).toContain(waitWords(draftPlayerWords(RICE.name), WAIT_MS));
+    expect(draftButton(RICE.name).hasAttribute("disabled")).toBe(true);
+    expect(draftButton(RICE.name).textContent).toContain(waitWords(draftPlayerWords(RICE.name), UNDO_LEFT_MS));
   });
 });
 
@@ -81,9 +81,9 @@ describe("the commissioner's Pick for while the last pick can still be undone", 
   it("S04.60: is off and counts down before the clock starts, then turns on by itself", async () => {
     const app = await openDraft(commissioner, { draft: waiting(), board: { ...emptyBoard, picks: lastPick(1, draftOrder[0].teamId) } });
     expect(pickFor().hasAttribute("disabled")).toBe(true);
-    expect(pickFor().textContent).toBe(waitWords(pickForWords("Team 2"), WAIT_MS));
+    expect(pickFor().textContent).toBe(waitWords(pickForWords("Team 2"), UNDO_LEFT_MS));
 
-    await wait(WAIT_MS);
+    await wait(UNDO_LEFT_MS);
     expect(pickFor().textContent).toBe(pickForWords("Team 2"));
     fireEvent.click(pickFor());
     expect(app.draft.changes.pickFor).toHaveBeenCalledOnce();
@@ -93,6 +93,6 @@ describe("the commissioner's Pick for while the last pick can still be undone", 
     await openDraft(commissioner, { draft: waiting({ paused: true }), board: { ...emptyBoard, picks: lastPick(1, draftOrder[0].teamId) } });
     await wait(5 * SECOND_MS);
     expect(pickFor().hasAttribute("disabled")).toBe(true);
-    expect(pickFor().textContent).toBe(waitWords(pickForWords("Team 2"), WAIT_MS));
+    expect(pickFor().textContent).toBe(waitWords(pickForWords("Team 2"), UNDO_LEFT_MS));
   });
 });
