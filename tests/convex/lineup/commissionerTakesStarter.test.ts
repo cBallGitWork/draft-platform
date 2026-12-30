@@ -5,7 +5,7 @@ import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import { setLines } from "../../support/convex/footballRows.harness";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN, COMMISSIONER } from "../../support/convex/leagues.harness";
-import { FOUR_FOUR_TWO, sent } from "../../support/convex/lineupSquad.harness";
+import { availabilityIs, FOUR_FOUR_TWO, sent } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, NEXT, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 
 // S05.92: a starter the commissioner releases, or moves to another team, hands his slot to the first
@@ -41,6 +41,16 @@ describe.each(ways)("S05.92 a man the commissioner %s", (_, takeAway) => {
     const lineup = await lineupOfAnn();
     expect(cellsOf(lineup.starters)).toEqual(firstSubFor(IN_MIDFIELD));
     expect(lineup).toMatchObject({ bench: FOUR_FOUR_TWO.bench.slice(1), vacated: [] });
+  });
+
+  test("S05.95 from the eleven hands his slot to a fit sub ahead of an injured one first on the bench", async () => {
+    const [, secondSub] = FOUR_FOUR_TWO.bench;
+    await availabilityIs(w.t, FIRST_SUB, "out", "Knee Injury", "injury");
+    await takeAway(IN_MIDFIELD);
+
+    const lineup = await lineupOfAnn();
+    expect(cellsOf(lineup.starters)).toEqual(cellsOf(FOUR_FOUR_TWO.starters).map((cell) => (cell.playerCode === IN_MIDFIELD ? { ...cell, playerCode: secondSub } : cell)));
+    expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub));
   });
 
   test("S05.92 from the eleven leaves his slot empty when no sub can come in legally", async () => {

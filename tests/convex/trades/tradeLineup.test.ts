@@ -4,7 +4,7 @@ import type { Lineup } from "../../../convex/lineup/lineup";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN, BOB } from "../../support/convex/leagues.harness";
-import { FOUR_FOUR_TWO, sent } from "../../support/convex/lineupSquad.harness";
+import { availabilityIs, FOUR_FOUR_TWO, sent } from "../../support/convex/lineupSquad.harness";
 import { tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 import { NEXT, PALMER, SAKA } from "../../support/convex/waivers.harness";
 
@@ -56,6 +56,18 @@ describe("a trade made", () => {
     expect(starting).not.toContain(centreMid.playerCode);
     expect(lineup.bench).toEqual([...FOUR_FOUR_TWO.bench.slice(1), PALMER]);
     expect(lineup.vacated).toEqual([]);
+  });
+
+  test("S05.95 a starter traded for a man who can't play his slot hands it to a fit sub ahead of an injured one first on the bench", async () => {
+    // Ann holds only two forwards, a new league's fewest (S03.13).
+    await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null } }));
+    const [, secondSub] = FOUR_FOUR_TWO.bench;
+    await availabilityIs(w.t, firstSub, "out", "Knee Injury", "injury");
+    await trade([striker.playerCode], [SAKA]);
+
+    const starting = codesOf((await annsLineup()).starters);
+    expect(starting).toContain(secondSub);
+    expect(starting).not.toContain(firstSub);
   });
 
   test("S05.78 a gameweek already begun keeps the eleven it locked", async () => {

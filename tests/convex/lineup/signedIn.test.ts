@@ -1,34 +1,32 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
-import type { Lineup, LineupMode, PlayerPositions } from "../../../convex/lineup/lineup";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
-import { heldCell } from "../../../convex/lineup/pitch";
-import { withDropIn, withSigningsIn, withTradeIn, type SigningPlayers } from "../../../convex/shared/signedIn";
-import type { Position } from "../../../convex/positions/positionTables";
-import type { Line } from "../../../convex/shared/lineNames";
-import { lineLimitsOf } from "../../../convex/rules/firstRules";
+import { withDropIn, withSigningsIn, withTradeIn } from "../../../convex/shared/signedIn";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN } from "../../support/convex/leagues.harness";
-import { openLimits } from "../../support/convex/lineup.harness";
-import { FOUR_FOUR_TWO, sent, SQUAD, STARTER_POSITIONS } from "../../support/convex/lineupSquad.harness";
+import { availabilityIs, FOUR_FOUR_TWO, sent, SQUAD } from "../../support/convex/lineupSquad.harness";
+import {
+  centreMid,
+  classic,
+  codesOf,
+  ELEVEN,
+  firstSub,
+  keeper,
+  leftBack,
+  normal,
+  positionsWith,
+  secondSub,
+  squadAfter,
+  striker,
+  swappedIn,
+  withoutRoles,
+} from "../../support/convex/signedIn.harness";
 import { ANNS_FIRST_DROP, NEXT, PALMER, RICE, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 
 // S05.76: a man signed for a starter, by a free agent pickup or a bid won, goes straight into that
 // starter's slot if he fits; if not he joins the end of the bench and the first sub comes in, as
 // auto-subs pick. SAKA, PALMER and RICE play centre midfield only here (lineupSquad.harness
-// `holdPlayers`), as does the bench.
-
-const inArea = (area: string) => FOUR_FOUR_TWO.starters.filter((starter) => starter.area === area);
-const centreMid = inArea("midfield").find(({ lane }) => lane.endsWith("entre"))!;
-const [keeper] = inArea("goalkeeper");
-const [leftBack] = inArea("defence");
-const [striker] = inArea("attack");
-const [firstSub, secondSub] = FOUR_FOUR_TWO.bench;
-const withoutRoles = (starters: Lineup["starters"]) => starters.map(({ playerCode, area, lane }) => ({ playerCode, area, lane }));
-const codesOf = (starters: Lineup["starters"]) => starters.map(({ playerCode }) => playerCode);
-/** The 4-4-2's slots with `signed` where `dropped` stood. */
-const swappedIn = (signed: number, dropped: number) =>
-  withoutRoles(FOUR_FOUR_TWO.starters).map((starter) => (starter.playerCode === dropped ? { ...starter, playerCode: signed } : starter));
+// `holdPlayers`), as does the bench. Which sub comes in, pure: signedIn.subs.test.ts.
 
 describe("in a league", () => {
   let w: WaiverLeague;
@@ -112,6 +110,29 @@ describe("in a league", () => {
     expect(lineup).toMatchObject({ bench: FOUR_FOUR_TWO.bench.slice(1), vacated: [] });
   });
 
+  test("S05.95 a starter dropped hands his slot to a fit sub ahead of one the feed has injured", async () => {
+    await availabilityIs(w.t, firstSub, "out", "Hamstring Injury", "injury");
+    await w.drop(ANN, centreMid.playerCode);
+
+    const lineup = await annsLineup();
+    expect(withoutRoles(lineup.starters)).toEqual(swappedIn(secondSub, centreMid.playerCode));
+    expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub));
+  });
+
+  test("S05.95 a sub the admin has marked injured is passed over, whatever the feed says", async () => {
+    await w.t.run((ctx) => ctx.db.insert("availabilitySettings", { code: firstSub, availability: "out", sidelineKind: "injury" }));
+    await w.drop(ANN, centreMid.playerCode);
+
+    expect(withoutRoles((await annsLineup()).starters)).toEqual(swappedIn(secondSub, centreMid.playerCode));
+  });
+
+  test("S05.95 a suspended sub isn't passed over", async () => {
+    await w.t.run((ctx) => ctx.db.insert("availabilitySettings", { code: firstSub, availability: "out", sidelineKind: "suspension" }));
+    await w.drop(ANN, centreMid.playerCode);
+
+    expect(withoutRoles((await annsLineup()).starters)).toEqual(swappedIn(firstSub, centreMid.playerCode));
+  });
+
   test("S05.79 a starter dropped when no sub can come in legally leaves his slot empty", async () => {
     // Nobody on Ann's bench keeps goal.
     await w.drop(ANN, keeper.playerCode);
@@ -140,33 +161,7 @@ describe("in a league", () => {
 });
 
 describe("the swap alone", () => {
-  const CM: Position[] = ["CM"];
   const swap = { signed: SAKA, dropped: centreMid.playerCode };
-  const noStars = () => [];
-  const ELEVEN = { starters: FOUR_FOUR_TWO.starters.map(({ playerCode, ...cell }) => ({ playerCode, ...heldCell(cell) })), bench: [...FOUR_FOUR_TWO.bench] };
-  /** Every starter on his slot's positions, the bench and the men signed in centre midfield but as `changed` says. */
-  const positionsWith = (changed: [number, Position[]][] = []): PlayerPositions =>
-    new Map([...STARTER_POSITIONS, ...[...FOUR_FOUR_TWO.bench, SAKA, RICE].map((code): [number, Position[]] => [code, CM]), ...changed]);
-  const normal = (positions = positionsWith(), inSquad: readonly number[] = [...SQUAD, SAKA, RICE]): SigningPlayers => ({
-    positions,
-    rules: openLimits(),
-    ratingsOf: noStars,
-    inSquad: new Set(inSquad),
-  });
-  /** The squad once `departed` have left and `arrived` joined, in that order. */
-  const squadAfter = (departed: readonly number[], arrived: readonly number[] = []) => [...SQUAD.filter((code) => !departed.includes(code)), ...arrived];
-  const LINES: Record<string, Line> = { goalkeeper: "GK", defence: "DEF", midfield: "CM", attack: "FWD" };
-  /** A classic league's: each starter on his area's line, the bench and SAKA as given. */
-  const classic = (signedLine: Line | null, benchLines: Line[], inSquad?: readonly number[]): SigningPlayers => {
-    const lines = new Map<number, Line | null>([
-      ...FOUR_FOUR_TWO.starters.map(({ playerCode, area }): [number, Line] => [playerCode, LINES[area]]),
-      ...FOUR_FOUR_TWO.bench.map((code, index): [number, Line] => [code, benchLines[index] ?? "CM"]),
-      [SAKA, signedLine],
-      [RICE, "CM"],
-    ]);
-    const mode: LineupMode = { classic: true, lines, lineLimits: lineLimitsOf({}) };
-    return { ...normal(new Map(), inSquad), rules: { ...openLimits(), mode } };
-  };
 
   test("S05.76 swaps are taken in order: a man signed then dropped for another hands the slot on", () => {
     const lineup = withSigningsIn(ELEVEN, [swap, { signed: RICE, dropped: SAKA }], normal());
