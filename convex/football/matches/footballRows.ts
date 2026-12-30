@@ -171,14 +171,18 @@ type LineupMan = Pick<Infer<typeof sportmonksLineupMan>, "playerId" | "teamId" |
 
 /** The men a Premier League line-up names whom no squad has sent, an academy man on the bench say, held at
  *  the club they are named for (S20.52), and what follows a new player run for each. One the league has now
- *  is left as he is; one who had left it, or was in another competition, is back in his own row. One sent
+ *  is left at his club, kept for the season if the last read left him out; one who had left it, or was in another competition, is back in his own row. One sent
  *  with no name is logged and left out. */
 export async function holdLineupMen(ctx: MutationCtx, fixtureCode: number, men: readonly LineupMan[]): Promise<void> {
   const now = Date.now();
   const added: number[] = [];
   for (const { playerId: code, teamId: clubCode, name, number: clubNumber } of men) {
     const held = await heldByCode(ctx, "players", code);
-    if (held !== null && isCurrent(held)) continue;
+    if (held !== null && isCurrent(held)) {
+      // One the last read left out is kept for the season, as one who had gone (#4758).
+      if (held.unsentAt !== undefined) await ctx.db.patch("players", held._id, { lineupSeason: seasonStartYear(now), unsentAt: undefined });
+      continue;
+    }
     const here = { clubCode, clubNumber, competition: PREMIER_LEAGUE, lineupSeason: seasonStartYear(now), availability: "available" as const, availabilityReason: "", sidelineKind: undefined };
     if (held !== null) await ctx.db.patch("players", held._id, { ...here, droppedAt: undefined });
     else if (name) await ctx.db.insert("players", { code, name, fullName: name, ...here });
