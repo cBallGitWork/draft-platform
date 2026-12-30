@@ -49,7 +49,11 @@ export function eventMove(
   counted: ReadonlyMap<string, number>,
   held: ReadonlyMap<string, number>,
 ): Moved {
-  const shown = (each: string, less = 0) => Math.min((counted.get(tallyKey(code, each)) ?? 0) - less, held.get(tallyKey(code, each)) ?? Infinity);
+  const shown = (each: string, less = 0) => {
+    const lines = (counted.get(tallyKey(code, each)) ?? 0) - less;
+    const figure = held.get(tallyKey(code, each));
+    return figure === undefined ? lines : Math.min(lines, figure);
+  };
   if (!CARD_STATS.includes(stat)) return { before: { ...stats, [stat]: shown(stat, 1) }, after: { ...stats, [stat]: shown(stat) } };
   const after = { ...stats, ...Object.fromEntries(CARD_STATS.map((card) => [card, shown(card)])) };
   return { before: { ...after, [stat]: shown(stat, 1), ...(sentOff && { [SECOND_YELLOWS]: shown(SECOND_YELLOWS, 1) }) }, after };
