@@ -44,9 +44,10 @@ const COLUMNS_OF: Record<LeagueTable["format"], readonly Column[]> = {
   totalPoints: TOTAL_POINTS_COLUMNS,
 };
 
-/** Columns a phone leaves out, for room beside the form: the difference and points say what
- *  they would. */
-const DESK_ONLY: readonly Column[] = ["won", "drawn", "lost", "pointsFor", "pointsAgainst"];
+/** Columns a phone leaves out, for room beside the form. Points for stays in place of the
+ *  difference: it is the first tie-break a league starts with (S03.8), so two teams level on
+ *  points read in their order, which the difference never splits. */
+const DESK_ONLY: readonly Column[] = ["won", "drawn", "lost", "pointsAgainst", "difference"];
 
 /** A column's cells: names and form read from the left, figures line up on the right, and a phone
  *  leaves out what it has no room for. */
