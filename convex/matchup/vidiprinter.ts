@@ -243,6 +243,7 @@ function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode
     const player = players.get(step.playerCode);
     const key = tallyKey(step.playerCode, step.stat);
     const last = lastShown.get(key);
+    // Not a man priced in this match (Home's feed leaves out a starter no sub could replace): no line.
     if (player === undefined || !player.inMatch.has(match.fixtureCode) || (last !== undefined && last.from === step.from && last.to === step.to)) return [];
     const moved = running.step(step, player.inMatch.get(match.fixtureCode)?.stats ?? null);
     const points = inTenths(stepPoints(step, set, pricedCell(pricedAt(player)), player.team?.scoring) + roleStep(moved, player.role, set));
