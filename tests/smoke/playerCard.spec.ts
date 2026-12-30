@@ -70,4 +70,10 @@ test.describe("the player card, on the dev server's preview", { tag: "@dev" }, (
     await page.getByRole("button", { name: pickUpWords, exact: true }).click();
     await said(previewWaiverOutcomes.pickUp);
   });
+
+  // The desk's tight controls kept a list's padding at 8px, so its arrow sat on its words (#4536).
+  test("keeps room for the arrow at the end of a free agent's Drop list on the desk (#4536)", async ({ page }) => {
+    await page.goto(previewUrl(playerCardPath(proLeague.leagueId, RAYA), "manager"));
+    await expect(page.getByLabel(whoGoesLabel)).toHaveCSS("padding-right", "24px");
+  });
 });

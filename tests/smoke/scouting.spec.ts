@@ -7,7 +7,7 @@ import { expect } from "@playwright/test";
 import { JUST_PAST_PHONE, NARROWEST_DESK } from "../../scripts/viewports.mjs";
 import { SCOUTING_PATH } from "../../src/frame/menu";
 import { previousPageWords } from "../../src/shared/controls/words";
-import { COMPARE_YOURS_TITLE, compareTakeWords, compareWithYourWords, nameLabel, PLAYERS_TITLE, selectPlayerLabel } from "../../src/scouting/words";
+import { COMPARE_YOURS_TITLE, compareTakeWords, compareWithYourWords, nameLabel, PLAYERS_TITLE, positionLabel, selectPlayerLabel } from "../../src/scouting/words";
 import { test } from "../support/smoke/errorsTest";
 import { expectPageSound } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
@@ -57,6 +57,14 @@ test.describe("Scouting's Players tab, on the dev server's preview", { tag: "@de
     await page.getByRole("button", { name: compareWithYourWords("W", "Saka") }).click();
     await expect(page.getByRole("region", { name: COMPARE_YOURS_TITLE }).getByRole("table")).toBeVisible();
     await expectPageSound(page);
+  });
+
+  // The desk's tight controls kept a list's padding at 8px, so its arrow sat on its words (#4536);
+  // the name box, a plain text box, keeps its 8px.
+  test("keeps room for the arrow at the end of the Position filter on the desk (#4536)", async ({ page }) => {
+    await page.goto(previewUrl(SCOUTING_PATH, "manager"));
+    await expect(page.getByLabel(positionLabel, { exact: true })).toHaveCSS("padding-right", "24px");
+    await expect(page.getByLabel(nameLabel)).toHaveCSS("padding-right", "8px");
   });
 
   // Replaying that seed on later code found the page 661 wide at 642 (#3475): from Tailwind's sm,
