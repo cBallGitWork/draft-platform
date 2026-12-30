@@ -114,19 +114,23 @@ function NameOnColour({ colour, className = "", leagueId, teamId, children }: { 
   );
 }
 
+/** A name in a game with no score is a block in its column, so its colour sits behind every line a
+ *  long name wraps to, never its first alone, and it stays inside its half (S12.27, S12.14; #4755). */
+const FIXTURE_NAME = "inline-block max-w-full wrap-break-word";
+
 /** Two sides, before there is a score, each name on its colour as a scored game's are (S12.27). */
 export function Fixture({ leagueId, team, opponent }: { leagueId: string; team: { teamId: string; teamName: string; colours: readonly TeamColour[] }; opponent: FixtureOpponent }) {
   const [teamColour, opponentColour] = matchupColours(team.colours, opponent.kind === "team" ? opponent.colours : undefined);
   return (
     <p className="grid grid-cols-sides items-baseline gap-3 px-3 py-2 text-lead font-bold sm:text-title">
       <span className="text-right">
-        <NameOnColour colour={teamColour} leagueId={leagueId} teamId={team.teamId}>
+        <NameOnColour colour={teamColour} className={FIXTURE_NAME} leagueId={leagueId} teamId={team.teamId}>
           {team.teamName}
         </NameOnColour>
       </span>
       <span className="text-muted">{versusWords}</span>
       <span>
-        <NameOnColour colour={opponentColour} leagueId={leagueId} teamId={teamIdOf(opponent)}>
+        <NameOnColour colour={opponentColour} className={FIXTURE_NAME} leagueId={leagueId} teamId={teamIdOf(opponent)}>
           {sideName(opponent)}
         </NameOnColour>
       </span>

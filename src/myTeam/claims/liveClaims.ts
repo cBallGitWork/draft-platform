@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
 import { api } from "../../../convex/_generated/api";
 import { clockHourOf } from "../../../convex/home/homeAt";
-import { pendingClaimsAt, waiversAt } from "../../../convex/shared/runsAhead";
+import { heldWaiversAt, pendingClaimsAt, waiversAt } from "../../../convex/shared/runsAhead";
 import { refusalOf } from "../../shared/refusal";
 import { useFirstRuns } from "../../shared/useFirstRuns";
 import { useLastLoaded } from "../../shared/useLastLoaded";
@@ -22,11 +22,17 @@ export const liveClaims: ClaimsSeam = {
   },
   // Asked for the hour, never the minute (#2008): the next runs, the lock and the window move on with
   // the clock, so they are worked out here at the screen's minute (runsAhead.ts's `waiversAt`). The
-  // last answer is held across the hour's turn, so the order never flashes off (#1777).
+  // last answer is held across the hour's turn, so the order never flashes off (#1777); once a
+  // deadline past its hour ends a gameweek it sent no order for, the last minute's stays up (#4731).
   useWaivers: function useWaivers(leagueId) {
     const minute = useMinute();
-    const held = useLastLoaded(useQuery(api.waivers.waiverOrder.ofLeague, { leagueId, hour: clockHourOf(minute) }), leagueId);
-    return useMemo(() => (held === undefined ? undefined : waiversAt(held, minute)), [held, minute]);
+    const loaded = useQuery(api.waivers.waiverOrder.ofLeague, { leagueId, hour: clockHourOf(minute) });
+    const held = useLastLoaded(loaded, leagueId);
+    const shown = useMemo(() => {
+      if (loaded !== undefined) return waiversAt(loaded, minute);
+      return held === undefined ? undefined : heldWaiversAt(held, minute);
+    }, [loaded, held, minute]);
+    return useLastLoaded(shown, leagueId);
   },
   useClaimChanges: function useClaimChanges() {
     const rank = useMutation(api.waivers.waiverClaims.rank);

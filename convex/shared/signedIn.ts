@@ -77,14 +77,16 @@ function withHandoversIn(lineup: Eleven, handovers: readonly Handover[], players
   const { positions, rules, ratingsOf, inSquad, injured } = players;
   let { starters, bench } = lineup;
   let anyIn = false;
-  for (const { dropped, arriving, keptIfStarting } of handovers) {
+  for (const [index, { dropped, arriving, keptIfStarting }] of handovers.entries()) {
     const slot = starters.find(({ playerCode }) => playerCode === dropped);
     if (slot === undefined) continue;
     // One back since the lineup was saved may still be named in it: his old slot is his. One who
-    // came on earlier in this run, for another man's slot, leaves this one to the first sub (`S05.76`).
+    // came on earlier in this run, for another man's slot he couldn't play, leaves this one to the
+    // first sub (`S05.76`).
     if (keptIfStarting && arriving.every((code) => lineup.starters.some(({ playerCode }) => playerCode === code))) continue;
     const free = arriving.filter((code) => !starters.some(({ playerCode }) => playerCode === code));
-    const before: Lineup = { starters, bench: benchAsShown(starters, bench, inSquad).filter((playerCode) => !free.includes(playerCode)) };
+    const heldBack = rules.mode.classic ? [] : fittingTheirOwnSlot(handovers.slice(index + 1), starters, positions);
+    const before: Lineup = { starters, bench: benchAsShown(starters, bench, inSquad).filter((playerCode) => !free.includes(playerCode) && !heldBack.includes(playerCode)) };
     const canComeOn = (playerCode: PlayerCode) => inSquad.has(playerCode) && holdsPositionIn(rules.mode, positions, playerCode);
     const subs = fitFirst(before.bench.filter(canComeOn), injured);
     const comers = free.filter(canComeOn);
@@ -105,6 +107,15 @@ function withHandoversIn(lineup: Eleven, handovers: readonly Handover[], players
   }
   return anyIn ? { starters, bench: benchAsShown(starters, bench, inSquad) } : null;
 }
+
+/** The men later handovers bring in who can play the slot of the starter each is handed, kept off
+ *  the bench meanwhile so an earlier slot never takes one from his own (`S05.76`). One who can't
+ *  play it can still come on as a sub, as can a man signed for a bench man. Normal leagues only. */
+const fittingTheirOwnSlot = (later: readonly Handover[], starters: Eleven["starters"], positions: PlayerPositions): PlayerCode[] =>
+  later.flatMap(({ dropped, arriving }) => {
+    const slot = starters.find(({ playerCode }) => playerCode === dropped);
+    return slot === undefined ? [] : arriving.filter((code) => playsCell(positions.get(code) ?? [], slot));
+  });
 
 /** The subs to try, fit men before injured ones, each in bench order (spec/05 `S05.95`). Only who
  *  is tried is sorted: the bench keeps its manager's order. */

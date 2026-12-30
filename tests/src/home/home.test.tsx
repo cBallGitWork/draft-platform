@@ -47,7 +47,9 @@ describe("reaching it", () => {
     expect(app.path()).toBe(HOME_PATH);
     const [leagueId, now] = app.home.useLeagueHome.mock.lastCall!;
     expect(leagueId).toBe(league.leagueId);
-    expect(Date.now() - now).toBeLessThan(MINUTE_MS);
+    // A minute's start, and the minute may turn while the test runs.
+    expect(now % MINUTE_MS).toBe(0);
+    expect(Date.now() - now).toBeLessThan(2 * MINUTE_MS);
   });
 
   it("says so while it loads", async () => {

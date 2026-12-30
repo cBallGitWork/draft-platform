@@ -4,18 +4,17 @@ import { api } from "../../convex/_generated/api";
 import { clockHourOf } from "../../convex/home/homeAt";
 import { deadlineMapOf } from "../../convex/gameweeks/nextGameweek";
 import type { HeldPendingClaim } from "../../convex/waivers/waiverClaims";
-import type { HeldWaivers } from "../../convex/waivers/waiverOrder";
-import { claimsDueAt, underWayAt, waiversAt } from "../../convex/shared/runsAhead";
+import type { HeldWaivers, WaiversView } from "../../convex/waivers/waiverOrder";
+import { claimsDueAt, heldWaiversAt, underWayAt, waiversAt } from "../../convex/shared/runsAhead";
 import { refusalOf } from "../shared/refusal";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 import type { GameweeksSeam, WaiversNow } from "./seam";
 import { runNowFailedWords, setFailedWords } from "./words";
 
-/** The Waivers panel's facts at `minute`, from the league's waivers sent for its hour and its
- *  pending claims (`S08.31`). Pure. */
-function waiversNowAt(held: HeldWaivers, claims: readonly Pick<HeldPendingClaim, "claimableFrom">[], minute: number): WaiversNow {
-  const { drafted, locked, windowOpen, runs } = waiversAt(held, minute);
+/** The Waivers panel's facts at `minute`, from the league's waivers (`view`, as `held` shows them
+ *  at it) and its pending claims (`S08.31`). Pure. */
+function waiversNowAt(held: HeldWaivers, { drafted, locked, windowOpen, runs }: WaiversView, claims: readonly Pick<HeldPendingClaim, "claimableFrom">[], minute: number): WaiversNow {
   return {
     underWay: underWayAt(deadlineMapOf(held.clock.gameweeks), held.clock.underWay, minute),
     claimsDue: claimsDueAt(claims, minute),
@@ -40,9 +39,15 @@ export const liveGameweeks: GameweeksSeam = {
       [set, leagueId],
     );
     const minute = useMinute();
-    const held = useLastLoaded(useQuery(api.waivers.waiverOrder.ofLeague, { leagueId, hour: clockHourOf(minute) }), leagueId);
+    const loaded = useQuery(api.waivers.waiverOrder.ofLeague, { leagueId, hour: clockHourOf(minute) });
+    const held = useLastLoaded(loaded, leagueId);
     const claims = useQuery(api.waivers.waiverClaims.pending, { leagueId });
-    const waivers = useMemo(() => (held === undefined || claims === undefined ? undefined : waiversNowAt(held, claims, minute)), [held, claims, minute]);
+    const shown = useMemo(() => {
+      if (held === undefined || claims === undefined) return undefined;
+      const view = loaded !== undefined ? waiversAt(loaded, minute) : heldWaiversAt(held, minute);
+      return view && waiversNowAt(held, view, claims, minute);
+    }, [loaded, held, claims, minute]);
+    const waivers = useLastLoaded(shown, leagueId);
     const run = useMutation(api.waivers.waiverRunNow.runNow);
     const runWaiversNow = useCallback(() => refusalOf(() => run({ leagueId }), "Running waivers now", runNowFailedWords), [run, leagueId]);
     return { gameweeks, scoringStart, setUsed, waivers, runWaiversNow };

@@ -1,7 +1,7 @@
 // The gameweeks seam's live wiring, with Convex's query and mutation faked by name: what it reads, and
 // what ticking resolves with when the server does it, refuses it, or can't be reached.
 
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { season } from "../../support/src/gameweeks.harness";
 import { liveGameweeks } from "../../../src/gameweeks/liveGameweeks";
@@ -108,4 +108,20 @@ test("S08.31 running waivers now calls waivers/waiverRunNow:runNow, and a refusa
   expect(convex.runNow).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });
 
   await refusesInItsOwnWords({ fake: convex.runNow, change: () => view().runWaiversNow(), words: REFUSAL });
+});
+
+test("S08.31 woken past a deadline with the new hour still loading, the Waivers panel the earlier hour's waivers showed stays up", () => {
+  vi.useFakeTimers({ now: WEDNESDAY_NOON });
+  convex.pending.mockReturnValue([]);
+  // Wednesday noon's hour can't see gameweek 12 begun, so it sends no order for it ended.
+  convex.waivers.mockReturnValue({ ...GAMEWEEK_12_WAIVERS, orders: [{ ended: null, teams: [] }] });
+  const { result } = renderHook(() => liveGameweeks.useLeagueGameweeks(A_LEAGUE_ID));
+  const before = result.current.waivers;
+  expect(before).toMatchObject({ freeAgency: "open" });
+
+  // The phone wakes a minute past the deadline: the minute moves on, the new hour not yet loaded.
+  convex.waivers.mockReturnValue(undefined);
+  act(() => vi.advanceTimersByTime(GAMEWEEK_12_DEADLINE! + MINUTE_MS - WEDNESDAY_NOON));
+  expect(result.current.waivers).toBe(before);
+  vi.useRealTimers();
 });

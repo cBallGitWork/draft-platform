@@ -3,7 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import { emailChangedNote, emailChangeRefusals } from "../../../convex/signIn/emailChangeWords";
 import { EMAIL_CHANGE_PARAM } from "../../../convex/signIn/nextPath";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { actingAs } from "../../support/convex/leagues.harness";
+import { TEAM_1, TEAM_2, accountOf, actingAs, addManager, adminCreatesLeague, leagueRow, managersOf } from "../../support/convex/leagues.harness";
 import { LISTED, SITE_URL, ask, fakeResend, linkCode, openLink, signInDeployment, spendTodaysEmails, type SentEmail } from "../../support/convex/signIn.harness";
 import { elapse, everyJobRuns, everyRow, expectRefused, type TestConvex } from "../../support/convex/test.harness";
 
@@ -125,5 +125,37 @@ describe("S25.6: a link that isn't the newest, unused and under an hour old chan
 
     await expectRefused(old.mutation(api.signIn.emailChange.confirm, { token }), emailChangeRefusals.taken);
     expect(await listed()).toEqual([OLD]);
+  });
+
+  test("S25.6 a new address given another team in his league after the ask is refused: one manager runs one team (spec/15)", async () => {
+    const old = await actingAs(t, OLD);
+    fakeResend();
+    const leagueId = await adminCreatesLeague(t);
+    await addManager(t, leagueId, OLD);
+    const token = await linkTo(NEW);
+    await addManager(t, leagueId, NEW);
+
+    await expectRefused(old.mutation(api.signIn.emailChange.confirm, { token }), emailChangeRefusals.runsATeam);
+    await everyJobRuns(t);
+    expect(await managersOf(t, leagueId)).toEqual([
+      { name: TEAM_1, managerEmail: OLD },
+      { name: TEAM_2, managerEmail: NEW },
+    ]);
+    expect(await accountOf(t, OLD)).toMatchObject({ email: OLD });
+  });
+
+  test("S13.18 a co-commissioner who moves to the commissioner's address ends up commissioner only", async () => {
+    const old = await actingAs(t, OLD);
+    fakeResend();
+    const leagueId = await adminCreatesLeague(t);
+    // A commissioner at an address that has never signed in, as typed on the Settings screen.
+    await t.run((ctx) => ctx.db.patch("leagues", leagueId, { commissionerEmail: NEW, coCommissionerEmail: OLD }));
+    const token = await linkTo(NEW);
+
+    await old.mutation(api.signIn.emailChange.confirm, { token });
+    await everyJobRuns(t);
+    const league = await leagueRow(t, leagueId);
+    expect(league?.commissionerEmail).toBe(NEW);
+    expect(league).not.toHaveProperty("coCommissionerEmail");
   });
 });

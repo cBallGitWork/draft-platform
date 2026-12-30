@@ -18,10 +18,12 @@ export const cellClassOf = (left: boolean, deskOnly = false) =>
  *  Each takes its side's offset, such as `right-0`. */
 export const PINNED = { head: "sticky z-1 bg-head", cell: "pinned-cell" } as const;
 
-/** A row's tint as its pinned cell lays it over its solid ground: a lit row, and a picked one. */
+/** A row's tint as its pinned cell lays it over its solid ground: a lit row, a picked one lit, and a
+ *  picked one in the picked tint, whose item is open beside the list. */
 export const ROW_TINT = {
   lit: "[--pinned-row:var(--color-row-lit)]",
   current: "aria-current:[--pinned-row:var(--color-row-lit)]",
+  picked: "aria-current:[--pinned-row:var(--color-row-picked)]",
 } as const;
 
 /** The column sorted by, picked out down the table (Scouting's approved pictures): its head a shade
