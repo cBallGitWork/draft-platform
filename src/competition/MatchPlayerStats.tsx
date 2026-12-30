@@ -3,7 +3,7 @@ import type { MatchStat } from "../../convex/match/matchStatLine";
 import { inTenths } from "../../convex/scoring/values";
 import { ClubMark } from "../ui/ClubName";
 import { ClubLink } from "./ClubLink";
-import { ColumnHeads } from "../ui/ColumnHeads";
+import { ColumnHeads, PINNED, ROW_TINT } from "../ui/ColumnHeads";
 import { Panel, PanelNote } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
 import type { MatchMan, MatchPageData } from "./seam";
@@ -100,10 +100,10 @@ function ClubStats({ club, men, aside, view }: { club: MatchPageData["home"] | n
         // focusable, so the keys scroll it (S12.14), as the matchup's Stats view does.
         <div tabIndex={0} className="relative overflow-x-auto">
           <table aria-label={playerStatsLabel(title)} className="w-full border-collapse">
-            <ColumnHeads<Column> columns={matchPointsColumns} shown={view === "stats" ? STATS_VIEW_COLUMNS : undefined} classOf={(column: Column) => `py-0.5 ${cellClassOf(column)}`} />
+            <ColumnHeads<Column> columns={matchPointsColumns} shown={view === "stats" ? STATS_VIEW_COLUMNS : undefined} classOf={(column: Column) => `py-0.5 ${cellClassOf(column)}${column === "points" ? ` ${PINNED.head} right-0` : ""}`} />
             <tbody>
               {shown.map((man) => (
-                <tr key={man.playerCode} className={`border-t border-panel-rule lg:h-row ${man.mine ? "bg-row-lit" : ""}`}>
+                <tr key={man.playerCode} className={`border-t border-panel-rule lg:h-row ${man.mine ? `bg-row-lit ${ROW_TINT.lit}` : ""}`}>
                   <td className={cellClassOf("position")}>{man.position === null ? noFigureWords : <PositionChip label={man.position} />}</td>
                   <th scope="row" className={`${cellClassOf("player")} font-semibold whitespace-nowrap`}>
                     {man.name}
@@ -116,7 +116,7 @@ function ClubStats({ club, men, aside, view }: { club: MatchPageData["home"] | n
                     ),
                   )}
                   {view === "points" && <StatPointsCell points={otherSumOf(man)} />}
-                  <PointsCell man={man} />
+                  <PointsCell man={man} pinned />
                 </tr>
               ))}
             </tbody>
@@ -163,10 +163,10 @@ export const isUnused = ({ started, played }: MatchMan) => !started && played ==
 /** A man's points for the match, a dash for an unused substitute, greyed while his team's lineup doesn't count them, as the matchup
  *  greys a bench man (spec/14); a free agent's show plainly: "people don't think grey means no
  *  teams" (Craig, 31 Oct 2026). The team sheets and Player stats both end on it, and a man's panel
- *  totals on it, `before` its "prov.". */
-export function PointsCell({ man, before }: { man: MatchMan; before?: ReactNode }) {
+ *  totals on it, `before` its "prov.". `pinned` where its table slides under it on a phone. */
+export function PointsCell({ man, before, pinned = false }: { man: MatchMan; before?: ReactNode; pinned?: boolean }) {
   return (
-    <td className={`bg-points-column px-3 text-right whitespace-nowrap ${pointsInk(man)}`}>
+    <td className={`${pinned ? `${PINNED.cell} right-0 [--pinned-column:var(--color-points-column)]` : "bg-points-column"} px-3 text-right whitespace-nowrap ${pointsInk(man)}`}>
       {before !== undefined && <span className="mr-1">{before}</span>}
       {isUnused(man) ? noFigureWords : figureOrNone(man.points)}
       {pointsGreyed(man) && <span className="sr-only"> {notCountingLabel}</span>}

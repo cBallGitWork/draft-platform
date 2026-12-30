@@ -9,7 +9,7 @@ import { GOALS } from "../../convex/scoring/statKeys";
 import { mostFirst } from "../../convex/scouting/raceOrder";
 import { rankAmong } from "../../convex/shared/ranks";
 import { BesideLabel } from "../ui/BesideLabel";
-import { cellClassOf, ColumnHeads, SORTED } from "../ui/ColumnHeads";
+import { cellClassOf, ColumnHeads, PINNED, ROW_TINT, SORTED } from "../ui/ColumnHeads";
 import { Loading, PAGE_STACK, Panel } from "../ui/Panel";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useRevealOnPhone } from "../shared/useRevealOnPhone";
@@ -136,6 +136,11 @@ function RankBy({
 const cellClasses = (column: string) =>
   cellClassOf(column === "rank" || column === "team");
 
+/** The rank and the team, pinned at the left while the figures slide under them on a phone (#4520),
+ *  the team just right of the rank's width, set on a phone only, so the desk's columns stay as drawn. */
+const PINNED_AT = { rank: "left-0 max-lg:min-w-10", team: "left-0 max-lg:left-10" } as const;
+const pinnedAt = (column: string) => (column === "rank" || column === "team" ? PINNED_AT[column] : null);
+
 /** The race: a row per team in rank order, a column per category, its head ranking by it. */
 function RaceTable({
   race,
@@ -167,7 +172,7 @@ function RaceTable({
         <ColumnHeads
           columns={{ ...raceColumns, ...heads }}
           shown={["rank", "team", ...race.categories]}
-          classOf={(column) => `${cellClasses(column)}${column === stat ? ` ${SORTED.head}` : ""}`}
+          classOf={(column) => `${cellClasses(column)}${column === stat ? ` ${SORTED.head}` : ""}${pinnedAt(column) === null ? "" : ` ${PINNED.head} ${pinnedAt(column)}`}`}
           sort={{
             by: stat,
             descending: mostFirst(stat),
@@ -182,12 +187,13 @@ function RaceTable({
               <tr
                 key={team.teamId}
                 aria-current={current || undefined}
-                className="border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge"
+                className={`border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge ${ROW_TINT.current}`}
               >
-                <td className={`${cellClasses("rank")} text-soft`}>
+                {/* Pinned, it covers the row's edge, so it draws the picked row's itself. */}
+                <td className={`${cellClasses("rank")} ${PINNED.cell} ${PINNED_AT.rank} text-soft${current ? " shadow-current-edge" : ""}`}>
                   {rankAmong(team.stat, totals, mostFirst(stat))}
                 </td>
-                <th scope="row" className={cellClasses("team")}>
+                <th scope="row" className={`${cellClasses("team")} ${PINNED.cell} ${PINNED_AT.team}`}>
                   <button
                     type="button"
                     aria-pressed={current}

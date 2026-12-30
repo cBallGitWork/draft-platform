@@ -8,7 +8,7 @@ import { figureWords, noFigureWords } from "../shared/words";
 import { dateWords, gameweekShort } from "../shared/when/words";
 import { useMinute } from "../shared/useMinute";
 import { useRevealOnPhone } from "../shared/useRevealOnPhone";
-import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
+import { cellClassOf, ColumnHeads, PINNED } from "../ui/ColumnHeads";
 import { MoreLink } from "../ui/MoreLink";
 import { Loading, PAGE_STACK, Panel, PanelNote } from "../ui/Panel";
 import {
@@ -42,6 +42,10 @@ import {
 export type ScoringReads = { scoring: Pick<ScoringSeam, "useScoring">; patches: Pick<PatchesSeam, "useNotes"> };
 
 const cellClasses = (column: string) => cellClassOf(column === "stat");
+/** The stat's name, pinned at the left while its areas slide under it on a phone (#4520), at the
+ *  box's own edge, over the table's `p-2`, so nothing slides past it there. */
+const PINNED_AT = "-left-2";
+const headClasses = (column: string) => `${cellClasses(column)}${column === "stat" ? ` ${PINNED.head} ${PINNED_AT}` : ""}`;
 /** A column's name in the picked stat's panel, as its head shows it. */
 const columnShort = (column: ScoringColumn) => ({ ...scoringColumns, ...classicScoringColumns })[column].short;
 /** One label and its figure in a side panel, ruled off from the next. */
@@ -70,7 +74,7 @@ export function ScoringPanels({ reads: { scoring, patches }, classic }: { reads:
         {/* `relative` keeps the words for screen readers inside what scrolls, so the page never does. */}
         <div className="relative overflow-x-auto p-2">
           <table className="w-full border-collapse">
-            <ColumnHeads columns={classic ? classicScoringColumns : scoringColumns} classOf={cellClasses} />
+            <ColumnHeads columns={classic ? classicScoringColumns : scoringColumns} classOf={headClasses} />
             <tbody>
               {rows.map((row) => (
                 <StatRow key={row.key} row={row} isPicked={row.key === chosen?.key} onPick={() => pick(row.key)} />
@@ -100,9 +104,11 @@ function StatRow({ row, isPicked, onPick }: { row: ScoringRow; isPicked: boolean
     <tr
       onClick={onPick}
       aria-current={isPicked || undefined}
-      className="h-row cursor-pointer border-b border-panel-rule aria-current:bg-derived/10 aria-current:shadow-current-edge"
+      className="h-row cursor-pointer border-b border-panel-rule aria-current:bg-derived/10 aria-current:shadow-current-edge aria-current:[--pinned-row:color-mix(in_oklab,var(--color-derived)_10%,transparent)]"
     >
-      <th scope="row" className={`${cellClasses("stat")} whitespace-nowrap`}>
+      {/* Pinned, it covers the row's edge, so it draws the picked row's itself; a long name runs on
+          to a second line on a phone, so the areas keep most of the width. */}
+      <th scope="row" className={`${cellClasses("stat")} ${PINNED.cell} ${PINNED_AT} max-lg:min-w-28 lg:whitespace-nowrap${isPicked ? " shadow-current-edge" : ""}`}>
         <button
           type="button"
           aria-pressed={isPicked}
@@ -111,7 +117,7 @@ function StatRow({ row, isPicked, onPick }: { row: ScoringRow; isPicked: boolean
             event.stopPropagation();
             onPick();
           }}
-          className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0"
+          className="inline-flex min-h-tap min-w-tap items-center text-left font-semibold lg:min-h-0 lg:min-w-0"
         >
           {scoringRowWords(row.name, row.count)}
         </button>
