@@ -6034,6 +6034,12 @@
                       },
                       "optional": false
                     },
+                    "formatFrom": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": true
+                    },
                     "changed": {
                       "fieldType": {
                         "type": "array",

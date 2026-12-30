@@ -45,7 +45,7 @@ export function deadlinesOf(
 }
 
 /** `nextGameweek` at `now`, from `deadlinesOf`'s gameweeks. */
-export function nextGameweekAt(inOrder: readonly GameweekDeadline[], now: number): number {
+function nextGameweekAt(inOrder: readonly GameweekDeadline[], now: number): number {
   return nextByDeadlines(inOrder, ({ deadline }) => deadline, now)?.gameweek ?? (inOrder.at(-1)?.gameweek ?? 0) + 1;
 }
 
@@ -53,9 +53,9 @@ export function nextGameweekAt(inOrder: readonly GameweekDeadline[], now: number
  *  `changesFromTimesOf`):the season's gameweeks with their deadlines under the rules in force in
  *  each, and under the changed rules' own deadline; and the gameweek a change already waiting takes
  *  effect from. A screen editing the rules judges them at its own minute (`changesFromAt`), so its
- *  query takes none and isn't asked again every minute (#2008). */
-/** With them each gameweek's first kickoff and the league's passed deadlines, so League settings
- *  judges a deadline being typed (`changesFromUnder`; #4637). */
+ *  query takes none and isn't asked again every minute (#2008). With them each gameweek's first
+ *  kickoff and the league's passed deadlines, so League settings judges a deadline being typed
+ *  (`changesFromUnder`; #4637). */
 export const changesFromTimes = v.object({
   inForce: v.array(gameweekDeadline),
   own: v.array(gameweekDeadline),

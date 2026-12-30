@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { isLocked } from "../gameweeks/deadline";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
-import { nextGameweekAt, type ChangesFromTimes } from "../gameweeks/nextGameweek";
+import { formatChangesFromAt, type ChangesFromTimes } from "../gameweeks/nextGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { seasonGameweeks } from "../gameweeks/usedGameweeks";
 import { scoredSinceMade } from "../gameweekScorer/gameweekScores";
@@ -60,7 +60,7 @@ export async function formatChangeFrom(
 ): Promise<number[]> {
   if (rules.format === latest.format) return [];
   if (await seasonBegun(ctx, league, now)) refuse(formatLocked(latest.format));
-  const next = nextGameweekAt(times.inForce, now);
+  const next = formatChangesFromAt(times, now);
   const starts = new Set([next, ...history.map((row) => row.fromGameweek).filter((gameweek) => gameweek > next)]);
   return [...starts].filter((gameweek) => gameweek < fromGameweek && inForce(history, gameweek)?.rules.format !== rules.format);
 }
