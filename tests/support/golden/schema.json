@@ -4273,6 +4273,12 @@
                       "type": "number"
                     },
                     "optional": false
+                  },
+                  "minutesBefore": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": true
                   }
                 }
               }
