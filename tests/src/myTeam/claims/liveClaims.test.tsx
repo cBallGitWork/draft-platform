@@ -2,7 +2,7 @@
 // with no minute, and each claim's run is judged at the minute from the hour's waiver clock; the
 // waiver order is asked for by the hour and judged at the minute too (#2008).
 
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { MINUTE_MS, WEEK_MS } from "../../../../convex/shared/time";
 import { liveClaims } from "../../../../src/myTeam/claims/liveClaims";
@@ -83,5 +83,26 @@ test("S08.39 a run its time has passed stays the next one, for its bids and in t
   };
   expect(named(last)).toEqual({ row: THURSDAYS_RUN.at, panel: [THURSDAYS_RUN.at] });
   expect(named(made)).toEqual({ row: THURSDAYS_RUN.at + WEEK_MS, panel: [THURSDAYS_RUN.at + WEEK_MS] });
+  vi.useRealTimers();
+});
+
+test("S08.18 woken past a deadline with the new hour still loading, the waiver order the earlier hour sent stays up, as Scouting, Transactions and Settings' Waivers tab show it; the minute's own hour lacking it still fails", () => {
+  vi.useFakeTimers({ now: WEDNESDAY_NOON });
+  const teams = [{ teamId: "team", name: "Team 1", yours: true, tablePlace: 1, points: 0 }];
+  // Wednesday noon's hour can't see gameweek 12 begun, so it sends no order for it ended.
+  const noonsHour = { type: "reverseStandings", orders: [{ ended: null, teams }], drafted: true, madeAt: null, clock: GAMEWEEK_12_CLOCK, delayed: false, scoringStart: null };
+  convex.waivers.mockReturnValue(noonsHour);
+  const { result, rerender } = renderHook(() => liveClaims.useWaivers(A_LEAGUE_ID));
+  const before = result.current;
+  expect(before?.teams).toBe(teams);
+
+  // The phone wakes a minute past the deadline: the minute moves on, the new hour not yet loaded.
+  const [{ deadline }] = GAMEWEEK_12_CLOCK.gameweeks;
+  convex.waivers.mockReturnValue(undefined);
+  act(() => vi.advanceTimersByTime(deadline! + MINUTE_MS - WEDNESDAY_NOON));
+  expect(result.current).toBe(before);
+
+  convex.waivers.mockReturnValue(noonsHour);
+  expect(() => rerender()).toThrow(/holds none with gameweek 12/);
   vi.useRealTimers();
 });
