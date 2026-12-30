@@ -1,4 +1,3 @@
-import { TOP_ROWS } from "../../convex/home/glance";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
@@ -162,7 +161,7 @@ function TablePanel({ home: { format, table, teams } }: { home: LeagueHome }) {
           ))}
         </tbody>
       </table>
-      {cut && <PanelNote>{partTableWords(teams, table.some((row) => row.position > TOP_ROWS))}</PanelNote>}
+      {cut && <PanelNote>{partTableWords(teams)}</PanelNote>}
       <PanelLink to={TABLE_PATH}>{wholeTableLink}</PanelLink>
     </Panel>
   );

@@ -102,9 +102,8 @@ export const noHeadToHeadsWords = {
 } as const satisfies Record<LeagueHome["format"], string>;
 export const byeWords = (teamName: string) => `${teamName}: bye`;
 
-/** Under a table cut to its top rows: how many teams it has, and whether the reader's row is added. */
-export const partTableWords = (teams: number, withMine: boolean) =>
-  `The top ${TOP_ROWS} of ${teams} teams${withMine ? ", and yours" : ""}.`;
+/** Under a table cut to its top rows: how many teams it has. */
+export const partTableWords = (teams: number) => `Top ${TOP_ROWS} of ${teams}`;
 /** The table screen's columns (form among them), with won, drawn and lost in one. */
 export const columns = { ...tableColumns, record: { short: "W-D-L", long: "Won, drawn, lost" } } as const;
 export const recordWords = ({ won, drawn, lost }: { won: number; drawn: number; lost: number }) => `${won}-${drawn}-${lost}`;

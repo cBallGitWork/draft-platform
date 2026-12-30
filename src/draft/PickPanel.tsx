@@ -7,6 +7,7 @@ import { playerCardPath } from "../playerCard/paths";
 import { ClubShort } from "../ui/ClubName";
 import type { ListedPlayer } from "../scouting/seam";
 import { figureWords } from "../scouting/words";
+import { placeWords } from "../shared/words";
 import { useChange } from "../shared/useChange";
 import { useJustChanged } from "../shared/useJustChanged";
 import { CloseButton, PANEL_BODY, Panel, Problem } from "../ui/Panel";
@@ -27,7 +28,6 @@ import {
   lastSeasonPointsColumn,
   leftSuffixWords,
   newcomerWords,
-  onTheRankingWords,
   pausedPickWords,
   pickLeftWords,
   playerCardWords,
@@ -178,8 +178,7 @@ export function PickPanel({
             <>
               <dt className="text-soft">{rankHead}</dt>
               <dd>
-                <span className="font-bold text-figure">{figureWords(figure.rank)}</span>
-                <span className="text-muted">{onTheRankingWords}</span>
+                <span className="font-bold text-figure">{placeWords(figure.rank)}</span>
               </dd>
               <dt className="text-soft">{lastSeasonPointsColumn(lastSeason).short}</dt>
               <dd>

@@ -31,6 +31,12 @@ pages. Admin, League settings and the scoring editor matter less: plain, but not
 - **Matter-of-fact, not chatty.** No cheer, no jokes, no "Nice one!". A state is a word ("Live",
   "Saved"), never a sentence. Don't explain what any fantasy manager knows; do explain our own
   mechanics (roles, runs, stars, scouts).
+- **Don't show your working.** The label asks, the figure answers, then stop. Rank: "31st", never "31
+  on the site's ranking": the label already said Rank, and nobody asked where the number came from.
+  Add words after a figure only for a new fact ("164 in 36 games"). The same goes for a letter whose
+  text repeats its subject, and for hovers, captions and the line under a table (no "under the site's
+  scoring" after a points head). Keep a line that changes how you'd read the numbers: what counts,
+  which gameweeks, who he's ranked against (Craig, 30 Dec 2026: "dont show working").
 - **Fewer words.** If a word can go without losing meaning, it goes. A label is one to three words.
 
 How it shifts by moment:
@@ -74,6 +80,8 @@ Real lines from the site. The reason is the lesson.
 | A role left the game, so each of your starters who held it moved to the role he'd get dropped into his slot on: | A role was removed. Starters who had it now play: | One idea a sentence. Cut the clause chain. |
 | Line-ups are locked through a gameweek the league doesn't play, until its last match is over. | No league games this gameweek. Line-ups unlock after its last match. | Lead with the reason a fan cares about. |
 | Lions picked up Saka as a free agent. Rice went for him, onto waivers for at least 24 hours. | Lions picked up Saka as a free agent and dropped Rice, who goes on waivers for at least 24 hours. | Say "dropped"; "went for him" reads as if Rice wanted Saka. |
+| Rank: 31 on the site's ranking | Rank: 31st | It showed its working. |
+| Your scout's report on Saka is in / Your scout is back from watching Saka. The report is in. | Your scout's report on Saka is in / Your scout's back from watching him. | The subject had said it. |
 | Your points, then the opponent's: the matchup | Your points v your opponent's | A tooltip says what the column is, in fan words; "v" as a scoreline does. |
 
 ## Never
@@ -119,7 +127,8 @@ Things only you can catch, as a word check can't:
 - **Legal compression.** "the league's least of 3", "a gameweek its auto team ends after", "the
   role he'd get dropped into his slot on". Rewrite as two plain sentences.
 - **AI tells.** Triplets for rhythm ("fast, simple and fun"), "not just X but Y", "Whether you're…",
-  hedges ("may", "might" where it's certain), restating the label in the caption.
+  hedges ("may", "might" where it's certain), restating the label in the caption (Don't show
+  your working).
 - **FM-speak.** Morale, condition, sharpness, dynamics, board, "Continue", "Process", rating
   ladders ("Fairly good / Decent / Useful"), regista and friends. Our tactics screen keeps its role
   names (they are the product's); describe them in fan words.

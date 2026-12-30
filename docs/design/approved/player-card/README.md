@@ -41,6 +41,8 @@ their colours.
 
 ## Interaction notes
 
+- A match's points no longer end with "Scored under the site's scoring" while there is no version to name (Craig, 30 Dec
+  2026; spec/14 `S14.45`). The picture was drawn before that.
 - Back: returns to the page the card was opened from.
 - His owner's name: opens that team.
 - Add to shortlist, Send a scout, Offer a trade: the actions for another team's player he has
