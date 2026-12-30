@@ -12,6 +12,7 @@ import type { SlotPoints } from "../scoring/teamPoints";
 import { inTenths } from "../scoring/values";
 import { signedWords } from "../shared/numberWords";
 import { handSetOf } from "../stats/matchRecordReads";
+import { unreplacedIn } from "../stats/teamCountedStats";
 import { thresholdStepsOf } from "./thresholdSteps";
 import { vidiprinterTeam } from "./instructionLines";
 import type { NamedMan } from "./matchupShape";
@@ -93,7 +94,10 @@ export async function commentaryByMatch(
       if (countingOnly && !slot.counts) continue;
       const his = scored.matchesOf.get(slot.playerCode) ?? [];
       for (const match of his) matches.set(match.fixture.code, match);
-      players.set(slot.playerCode, lineupMan(await reads.name(slot.playerCode), slot, his, scored));
+      const man = lineupMan(await reads.name(slot.playerCode), slot, his, scored);
+      // Only men who count: a starter no sub could replace moves nothing in a match but one overridden.
+      const unmoved = new Set(countingOnly ? his.filter((match) => unreplacedIn(scored, slot.playerCode, match)).map((match) => match.fixture.code) : []);
+      players.set(slot.playerCode, { ...man, inMatch: new Map([...man.inMatch].filter(([fixtureCode]) => !unmoved.has(fixtureCode))) });
       const shown = slot.counts ? scoredByMatch(slot, his).flatMap(({ match, counted }) => (counted ? [match] : [])) : his;
       counts.set(slot.playerCode, new Set(shown.map((match) => match.fixture.code)));
     }
