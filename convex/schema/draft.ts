@@ -59,6 +59,10 @@ export const draftTables = {
      *  ../waivers/backOnWaivers.ts at a deadline). Absent for a league that sends them straight to
      *  free agents. */
     undraftedDue: v.optional(v.number()),
+    /** When the draft ended, for a league that sends the players nobody drafted straight to free
+     *  agents: the free agent window opens then, until the next deadline, mid-season too (S04.52).
+     *  ../draft/pickWindow.ts writes it as the draft ends; absent otherwise. */
+    freeAgentsFrom: v.optional(v.number()),
     /** The pick on the clock (spec/04, The picks; #1091): its number, when its clock starts, 10
      *  seconds after the pick before it, and when it runs out, and the scheduled job that makes the
      *  pick for its team then, or as its clock starts for a team with no manager. Absent before the

@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { draftOrderOf } from "../draft/draftOrder";
-import { draftIsOver } from "../draft/draftRow";
+import { draftIsOver, draftOf } from "../draft/draftRow";
 import { latestBegun, type LeagueDeadlines } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
@@ -120,10 +120,19 @@ export async function orderStateKept(ctx: MutationCtx, league: Doc<"leagues">, s
   return state;
 }
 
+/** When the free agent window last opened, or null before it ever has: the latest waiver run made,
+ *  or the draft's end when it sent the players nobody drafted straight to free agents, a mid-season
+ *  draft's too (Craig, 30 Dec 2026, on #4642: "Straight away"; S04.52). */
+async function windowOpenedAt(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<number | null> {
+  const [held, draft] = await Promise.all([waiverOrderRow(ctx, leagueId), draftOf(ctx, leagueId)]);
+  const opened = [held?.madeAt, draft?.freeAgentsFrom].filter((at) => at !== undefined);
+  return opened.length === 0 ? null : Math.max(...opened);
+}
+
 /** Whether the free agent window is open at `now`, the lock aside (runsAhead.ts's `windowOpenAt`):
- *  the latest run's row is read only once a gameweek has begun. */
+ *  when it opened is read only once a gameweek has begun. */
 export async function windowOpen(ctx: QueryCtx, leagueId: Id<"leagues">, deadlines: LeagueDeadlines, now: number): Promise<boolean> {
-  return latestBegun(deadlines, now) === null || windowOpenAt(deadlines, (await waiverOrderRow(ctx, leagueId))?.madeAt ?? null, now);
+  return latestBegun(deadlines, now) === null || windowOpenAt(deadlines, await windowOpenedAt(ctx, leagueId), now);
 }
 
 /** The deadline the free agent window has been shut since at `now`, or null while it is open:
@@ -146,8 +155,8 @@ const heldWaivers = v.object({
   orders: v.array(v.object({ ended: v.union(v.number(), v.null()), tableAfter: v.union(v.number(), v.null()), teams: waiverOrderTeams })),
   /** Whether the league's draft is over: before it, claims, drops and pickups are refused (S08.1). */
   drafted: v.boolean(),
-  /** When the latest waiver run was made, or null before any: the free agent window opens with it. */
-  madeAt: v.union(v.number(), v.null()),
+  /** When the free agent window last opened (`windowOpenedAt`), or null before it ever has. */
+  windowOpenedAt: v.union(v.number(), v.null()),
   /** The runs' times, the deadlines and which gameweeks are under way, for the hour (waiverClock.ts). */
   clock: heldWaiverClock,
   /** Whether a run is still failing after its retries, so managers see "Waivers delayed" (S08.23). */
@@ -228,7 +237,7 @@ export const ofLeague = query({
       type: state.type,
       orders,
       drafted: await draftIsOver(ctx, leagueId),
-      madeAt: held?.madeAt ?? null,
+      windowOpenedAt: await windowOpenedAt(ctx, leagueId),
       clock,
       delayed: held?.delayedRun !== undefined,
     };

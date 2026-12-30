@@ -156,7 +156,7 @@ export const makeDraftEnd = internalMutation({
     const now = Date.now();
     if (league === null || draft === null || clock?.closing !== true || clock.paused !== undefined || now < clock.startsAt) return null;
     const toWaivers = (await draftRulesNow(ctx, leagueId)).undrafted === "waivers";
-    await ctx.db.patch("drafts", draft._id, { clock: undefined, ...(toWaivers && { undraftedDue: now }) });
+    await ctx.db.patch("drafts", draft._id, { clock: undefined, ...(toWaivers ? { undraftedDue: now } : { freeAgentsFrom: now }) });
     for (const drafted of await teamsOf(ctx, leagueId)) await saveFirstLineup(ctx, leagueId, drafted._id);
     if (toWaivers) await ctx.scheduler.runAfter(0, internal.draft.undrafted.putUndraftedOnWaivers, { leagueId, claimableFrom: now });
     const moved = await startAfterDraft(ctx, league, now);
