@@ -49,7 +49,7 @@ const sentLineup = v.object({
   starters: v.array(v.object({ playerCode: v.number(), area: v.string(), lane: v.string(), role: v.optional(v.string()), line: v.optional(line) })),
   bench: v.array(v.number()),
   /** The slots of its shape it leaves empty, as the Tactics tab shows them: kept while nobody fits
-   *  them (emptySlots.ts `emptySlotsKept`; `S05.94`). None where absent. */
+   *  them (emptySlots.ts `gapsSaved`; `S05.94`). None where absent. */
   empty: v.optional(v.array(v.object({ area: v.string(), lane: v.string() }))),
   /** The classic formation picked, by name, if its shape is the one the starters stand in (#991):
    *  `classic`, as rows are saved with it (schema/lineup.ts). */
