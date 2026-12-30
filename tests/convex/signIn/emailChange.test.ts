@@ -5,7 +5,7 @@ import { EMAIL_CHANGE_PARAM } from "../../../convex/signIn/nextPath";
 import { ASKS_PER_HOUR } from "../../../convex/signIn/signInLinks";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { actingAs } from "../../support/convex/leagues.harness";
+import { actingAs, addManagers, adminCreatesLeague, managersOf, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { LISTED, SITE_URL, fakeResend, sentToday, signInDeployment, spendTodaysEmails, type SentEmail } from "../../support/convex/signIn.harness";
 import { elapse, everyRow, expectRefused, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 
@@ -85,5 +85,19 @@ describe("S25.6: a link goes to the new address, and nothing changes yet", () =>
     silenceConsoleError();
     sent = fakeResend(500);
     await expectRefused(asks(NEW), emailChangeRefusals.notSent);
+  });
+
+  test("S25.6 an address running another team in his league is refused when typed: one manager runs one team (spec/15)", async () => {
+    const leagueId = await adminCreatesLeague(t);
+    await addManagers(t, leagueId, [OLD, NEW]);
+    sent = fakeResend();
+    const before = await everyRow(t);
+    await expectRefused(asks(NEW), emailChangeRefusals.runsATeam);
+    expect(sent).toEqual([]);
+    expect(await everyRow(t)).toEqual(before);
+    expect(await managersOf(t, leagueId)).toEqual([
+      { name: TEAM_1, managerEmail: OLD },
+      { name: TEAM_2, managerEmail: NEW },
+    ]);
   });
 });

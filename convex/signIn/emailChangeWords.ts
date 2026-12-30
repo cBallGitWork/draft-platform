@@ -9,6 +9,7 @@ import { ASKS_PER_HOUR } from "./signInLinks";
 export const emailChangeRefusals = {
   yours: "That's already your email.",
   taken: "That address already has an account here.", // Craig's line, 10 Dec 2026, on #3039
+  runsATeam: "That address already runs a team in one of your leagues. A manager can only run one team in a league.",
   tooMany: `You've asked for ${ASKS_PER_HOUR} links this hour. Try again later.`,
   paused: "We've sent all the emails we can today. Try again tomorrow.",
   notSent: "The link didn't send. Try again.",

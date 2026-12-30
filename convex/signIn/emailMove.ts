@@ -88,7 +88,8 @@ function moveAt(value: unknown, path: readonly string[], from: string, to: strin
 
 /** A row of `table` with each place holding `from` holding `to`, at `now`. A letter's subject and
  *  body name people by marks (letterMoments.ts), the site's and the kind filed before `people`.
- *  Erasing (`to` is `ERASED_EMAIL`, S25.11) reaches ended invites and decided requests too. */
+ *  Erasing (`to` is `ERASED_EMAIL`, S25.11) reaches ended invites and decided requests too. A
+ *  league moved to one person as commissioner and co-commissioner keeps only the commissioner. */
 export function rowOnEmail<R extends Row>(table: EmailTable, row: R, from: string, to: string, now: number): R {
   const waitingOnly = to === ERASED_EMAIL ? undefined : WHILE_WAITING[table];
   let moved: Row = row;
@@ -104,6 +105,12 @@ export function rowOnEmail<R extends Row>(table: EmailTable, row: R, from: strin
     for (const field of ["subject", "body"]) {
       moved = { ...moved, [field]: marks.reduce((text, [mark, movedMark]) => text.replaceAll(mark, movedMark), moved[field] as string) };
     }
+  }
+  // Moving onto the commissioner's address, or his onto the co-commissioner's, drops the
+  // co-commissioner role, as handing the league to the co-commissioner does (S13.18, #4796).
+  if (table === "leagues" && to !== ERASED_EMAIL && moved.coCommissionerEmail !== undefined && moved.coCommissionerEmail === moved.commissionerEmail) {
+    moved = { ...moved };
+    delete moved.coCommissionerEmail;
   }
   return moved as R;
 }
