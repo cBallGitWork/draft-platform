@@ -16,7 +16,7 @@ import { freshLeague, leagueRow, type TestConvex } from "../../support/convex/le
 // gameweeks that began before it existed").
 
 /** Last season's gameweek 1, 15 Aug 2026, each next a week on: gameweek 38 on 1 May 2027. */
-const LAST_SEASON = Date.UTC(2026, 7, 15, 14);
+const LAST_OPENER = Date.UTC(2026, 7, 15, 14);
 /** Next season's gameweek 1, 14 Aug 2027. */
 const NEXT_SEASON = Date.UTC(2027, 7, 14, 14);
 /** When the league is made: 5 June 2027, between the two. */
@@ -44,14 +44,14 @@ const lastSeasonDropped = () =>
     for (const fixture of await ctx.db.query("fixtures").collect()) if (fixture.code < NEXT_CODES) await ctx.db.patch("fixtures", fixture._id, { droppedAt: Date.now() });
   });
 
-const record = () => t.run((ctx) => recordPassedDeadlines(ctx));
+const recordDeadlines = () => t.run((ctx) => recordPassedDeadlines(ctx));
 const passedGameweeks = () => t.run(async (ctx) => (await ctx.db.query("passedDeadlines").collect()).filter((row) => row.leagueId === leagueId).map(({ gameweek }) => gameweek));
 const begun = () => t.run(async (ctx) => begunGameweeks(ctx, (await ctx.db.get("leagues", leagueId))!));
 
 /** Last season held in full and played, then a league made, recorded as the six-hourly sync would. */
 async function madeBetweenSeasons(): Promise<void> {
-  ({ t, leagueId } = await freshLeague({ morning: MADE, before: async (deployment) => ((t = deployment), holdSeason(2026, LAST_SEASON, 0)) }));
-  await record();
+  ({ t, leagueId } = await freshLeague({ morning: MADE, before: async (deployment) => ((t = deployment), holdSeason(2026, LAST_OPENER, 0)) }));
+  await recordDeadlines();
 }
 
 beforeEach(madeBetweenSeasons);
@@ -62,17 +62,17 @@ test("a league made between seasons files none of last season's deadlines (#4732
 
 test("nor while next season's matches arrive in batches beside last season's (#4732)", async () => {
   await holdSeason(2027, NEXT_SEASON, NEXT_CODES, 10);
-  await record();
+  await recordDeadlines();
   await holdSeason(2027, NEXT_SEASON, NEXT_CODES, PL_GAMEWEEKS - 10, 11);
-  await record();
+  await recordDeadlines();
   expect(await passedGameweeks()).toEqual([]);
 });
 
 test("once next season is held, it drafts and scores from gameweek 1: a lineup saves for it, scoring starts there and it begins (#4732)", async () => {
   await holdSeason(2027, NEXT_SEASON, NEXT_CODES);
-  await record();
+  await recordDeadlines();
   await lastSeasonDropped();
-  await record();
+  await recordDeadlines();
 
   vi.setSystemTime(NEXT_SEASON - 7 * DAY_MS);
   const save = await t.run(async (ctx) => {
@@ -84,14 +84,14 @@ test("once next season is held, it drafts and scores from gameweek 1: a lineup s
   expect((await leagueRow(t, leagueId))!.scoringStart).toBe(1);
 
   vi.setSystemTime(NEXT_SEASON + DAY_MS);
-  await record();
+  await recordDeadlines();
   expect(await passedGameweeks()).toEqual([1]);
   expect(await begun()).toEqual([1]);
 });
 
 test("S13 Gameweeks: a league made mid-season still records the gameweeks it missed, which it sits out (#4732)", async () => {
-  ({ t, leagueId } = await freshLeague({ morning: kickoffIn(LAST_SEASON, 3) + DAY_MS, before: async (deployment) => ((t = deployment), holdSeason(2026, LAST_SEASON, 0)) }));
-  await record();
+  ({ t, leagueId } = await freshLeague({ morning: kickoffIn(LAST_OPENER, 3) + DAY_MS, before: async (deployment) => ((t = deployment), holdSeason(2026, LAST_OPENER, 0)) }));
+  await recordDeadlines();
   expect((await passedGameweeks()).toSorted((a, b) => a - b)).toEqual([1, 2, 3]);
   expect(await begun()).toEqual([]);
 });
