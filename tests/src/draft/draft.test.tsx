@@ -135,12 +135,12 @@ describe("while it runs", () => {
     expect(onClock.textContent).toBe(`${onTheClockHead}1.02, 0:48`);
   });
 
-  it("S12.14: shows a pick's surname on the board, his whole name where two share it, and his full name on hover and to a screen reader (#4684)", async () => {
+  it("S04.57 S12.14: shows a pick by first initial and surname, his whole name where two would read the same, and his full name on hover and to a screen reader (#4684)", async () => {
     const picks = [pickOf(1, 0, "Erling Haaland"), pickOf(2, 1, "João Pedro"), pickOf(3, 2, "Pedro Porro"), pickOf(4, 2, "Bukayo Saka"), pickOf(5, 1, "Ben Saka")];
     openDraft({ draft: liveDraft({ picksMade: 5 }), board: { ...emptyBoard, picks } });
     const shown = await board();
-    for (const plate of ["Haaland", "Pedro", "Porro", "Bukayo Saka", "Ben Saka"]) expect(within(shown).getByText(plate, { exact: true })).toBeTruthy();
-    const haaland = within(shown).getByText("Haaland", { exact: true });
+    for (const plate of ["E.Haaland", "J.Pedro", "P.Porro", "Bukayo Saka", "Ben Saka"]) expect(within(shown).getByText(plate, { exact: true })).toBeTruthy();
+    const haaland = within(shown).getByText("E.Haaland", { exact: true });
     expect(haaland.getAttribute("title")).toBe("Erling Haaland");
     expect(haaland.getAttribute("aria-hidden")).toBe("true");
     expect(within(shown).getByText("Erling Haaland", { selector: ".sr-only" })).toBeTruthy();

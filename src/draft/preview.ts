@@ -22,7 +22,7 @@ const YOURS = order[7].teamId;
 const ROUNDS = 20;
 
 /** The first 32 picks, in pick order: who, from where, playing where. Each is named in full, as
- *  Sportmonks names him, so the board shows his surname as it would a real draft's (#4684). */
+ *  Sportmonks names him, so the board shows his first initial and surname as it would a real draft's (#4684, S04.57). */
 const TAKEN: readonly [string, string, Position][] = [
   ["Erling Haaland", "MCI", "ST"], ["Mohamed Salah", "LIV", "W"], ["Cole Palmer", "CHE", "CAM"], ["Alexander Isak", "LIV", "ST"], ["Bukayo Saka", "ARS", "W"],
   ["Ollie Watkins", "AVL", "ST"], ["Chris Wood", "NFO", "ST"], ["Bryan Mbeumo", "MUN", "W"], ["Antoine Semenyo", "BOU", "W"], ["Gabriel", "ARS", "CB"],
