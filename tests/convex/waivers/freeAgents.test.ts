@@ -147,7 +147,7 @@ describe("in the window", () => {
 
     expect(await w.lettersTo(BOB)).toContainEqual({
       subject: `${TEAM_1} signed ${nameOf(SAKA)}`,
-      body: `${displayNameOf(ANN)} signed ${nameOf(SAKA)} for ${TEAM_1} as a free agent and dropped ${nameOf(ANNS_FIRST_DROP)}. He has left the Premier League.`, // one-home-ok: pins the exact words a manager reads
+      body: `${displayNameOf(ANN)} signed ${nameOf(SAKA)} for ${TEAM_1} as a free agent and dropped ${nameOf(ANNS_FIRST_DROP)}. Left the Premier League.`, // one-home-ok: pins the exact words a manager reads
     });
   });
 

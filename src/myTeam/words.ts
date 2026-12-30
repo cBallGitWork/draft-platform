@@ -134,7 +134,7 @@ export const transactionKindWords: Record<ListedAs, string> = {
 };
 /** Who made a transaction, as By says it: "You", or whoever did, with where a commissioner's move
  *  took him ("Gareth, to Hull Hearts"; "Gareth, out for bids" for a release once the draft is
- *  over, S15.21; "Gareth. He has left the Premier League." for one who had left, S15.3). A trade's By names the other team. */
+ *  over, S15.21; "Gareth. Left the Premier League." for one who had left, S15.3). A trade's By names the other team. */
 export function transactionByWords(transaction: Transaction): string {
   if (transaction.kind === "traded") return withTeamWords(transaction.otherTeamName);
   // Nobody did it: the football data lost him, and he stays on the team (S15.22).

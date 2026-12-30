@@ -206,7 +206,7 @@ describe("the letters", () => {
 
     expect(await w.lettersTo(BOB)).toContainEqual({
       subject: `${TEAM_1} signed ${nameOf(SAKA)} with a bid`, // one-home-ok: pins the exact words a manager reads
-      body: `${displayNameOf(ANN)} signed ${nameOf(SAKA)} for ${TEAM_1} with a bid and dropped ${nameOf(ANNS_FIRST_DROP)}. He has left the Premier League.`, // one-home-ok: pins the exact words a manager reads
+      body: `${displayNameOf(ANN)} signed ${nameOf(SAKA)} for ${TEAM_1} with a bid and dropped ${nameOf(ANNS_FIRST_DROP)}. Left the Premier League.`, // one-home-ok: pins the exact words a manager reads
     });
   });
 });

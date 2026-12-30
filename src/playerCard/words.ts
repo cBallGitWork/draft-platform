@@ -15,7 +15,7 @@ export { backWords } from "../shared/controls/words";
 
 export const loadingWords = "Loading the player…";
 export const noSuchPlayerWords = "Player not found. The link may be wrong.";
-export { noLongerInLeagueWords as goneWords } from "../shared/words";
+export { leftLeagueWords as goneWords } from "../shared/words";
 
 /** The card's head (the approved picture): his name, his positions, club and owner, his figures
  *  beside them, and his actions. */

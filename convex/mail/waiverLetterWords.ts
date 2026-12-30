@@ -9,8 +9,8 @@ import type { Words } from "./letterShape";
 /** Where a dropped player goes, as his drop's event holds it (convex/schema/squads.ts). */
 export type DropWent = Pick<Extract<LeagueEvent, { kind: "playerDropped" }>, "toWaivers" | "gone">;
 
-/** A player who has left the Premier League, as a letter and the screens (src/shared/words.ts) say it. */
-export const leftLeagueWords = "He has left the Premier League.";
+/** A player who has left the Premier League, one line on every screen and letter (S12.70). */
+export const leftLeagueWords = "Left the Premier League.";
 
 /** Where a dropped player goes, as a letter says it: on waivers, bids on him settling in at least 24
  *  hours; a free agent again when he was signed after the last deadline (spec/08); or, once he has
