@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { autoSubs, gameweekPlay, type MatchPlayed } from "../../../convex/lineup/autoSubs";
+import type { Lineup } from "../../../convex/lineup/lineup";
 import { filledLineup, openLimits, presetNamed, withPositions } from "../../support/convex/lineup.harness";
 import {
   KEEPER,
@@ -180,10 +181,15 @@ describe("when no one on the bench can play the slot", () => {
   });
 
   test("the further back of two areas as near", () => {
-    // Defence and attack each stand two rows from midfield, and each has a free cell one lane from
-    // his: defence's centre, attack's left and centre.
-    const { lineup, positions } = withBench(["CB", "ST"]);
-    const result = subbed(lineup, positions, plays(lineup, [LEFT_CENTRE_MIDFIELDER]));
+    // Defence and midfield each stand one row from the holding slot, and each has its centre free.
+    const { lineup, positions } = withBench(["CB", "CM"]);
+    const oneHolding: Lineup = {
+      ...lineup,
+      starters: lineup.starters.map((starter) =>
+        starter.playerCode === LEFT_CENTRE_MIDFIELDER ? { ...starter, area: "defensiveMidfield", lane: "centre" } : starter,
+      ),
+    };
+    const result = subbed(oneHolding, positions, plays(oneHolding, [LEFT_CENTRE_MIDFIELDER]));
 
     expect(result.substitutions).toEqual([
       { off: LEFT_CENTRE_MIDFIELDER, on: FIRST, area: "defence", lane: "centre", into: "hisOwnArea" },

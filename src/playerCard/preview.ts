@@ -8,7 +8,7 @@ import type { LeaguePosition } from "../../convex/positions/positionTables";
 import type { Line } from "../../convex/shared/lineNames";
 import type { Id } from "../../convex/_generated/dataModel";
 import { ASSIST_REASON } from "../../convex/football/feed/sportmonksAssistRule";
-import { areasOf, type Area, type SlotPosition } from "../../convex/lineup/pitch";
+import { AREAS, areasOf, type Area, type SlotPosition } from "../../convex/lineup/pitch";
 import { basePoints, cardPositions, cardSet, logCategories, rankOfPlayer } from "../../convex/playerCard/cardPoints";
 import { NEXT_FIXTURES_SHOWN } from "../../convex/playerCard/cardLimits";
 import { roleStatCounted } from "../../convex/lineup/roleStatWords";
@@ -42,7 +42,7 @@ const MINUTES_PLAYED = [90, 90, 90, 78, 64, 90, 58, 90];
 /** Whether he plays in his club's match in `gameweek`: not where he sits it out. */
 const playsIn = (player: PreviewPlayer, gameweek: number) => player.code !== PREVIEW_UNPLAYED && (player.code * 7 + gameweek * 13) % 6 !== 0;
 /** His furthest forward area, which his goals go by. */
-const goalAreaOf = (player: PreviewPlayer) => areasOf(player.ownPositions).at(-1)!;
+const goalAreaOf = (player: PreviewPlayer) => AREAS.findLast((area) => areasOf(player.ownPositions).includes(area))!;
 /** Whether he is due a goal in `gameweek`, should his club score. */
 const dueAGoal = (player: PreviewPlayer, gameweek: number) => playsIn(player, gameweek) && (player.code * 31 + gameweek * 17) % 10 < (SCORES_IN_TEN[goalAreaOf(player)] ?? 0);
 
