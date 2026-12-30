@@ -110,6 +110,10 @@ whole word, any case. Add a row when Craig rewrites a line for a reason a word c
 | has been processed | say the result: "Claim done." |
 | click | press, or the action itself |
 | soccer | football |
+| win a bid | American: "a successful bid", or "signed Saka with a bid" |
+| wins a bid | the same |
+| won the bid | the same |
+| last winner | the same |
 | morale | FM's word: say form, or nothing |
 | board confidence | FM's word |
 
