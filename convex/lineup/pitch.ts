@@ -54,7 +54,7 @@ export const sameShape = (one: readonly Cell[], other: readonly Cell[]): boolean
 
 /** Whether every one of these cells is one of the shape's: the shape itself, or it with a slot left
  *  empty (spec/05 `S05.49`). */
-export const withinShape = (cells: readonly Cell[], shape: readonly { area: string; lane: string }[]): boolean =>
+export const withinShape = (cells: readonly { area: string; lane: string }[], shape: readonly { area: string; lane: string }[]): boolean =>
   cells.length <= shape.length && cells.every((cell) => shape.some((each) => sameCell(each, cell)));
 
 /** The pitch's order for a sort, ALL_CELLS's: back to front, then left to right. */

@@ -1,3 +1,4 @@
+import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** Tailwind's `lg`, from which a screen's panels sit beside its list rather than under it. */
@@ -18,16 +19,26 @@ export const useDesk = () => useSyncExternalStore(onWidthChange, () => besideQue
  *  `target` (the panel, or the column it tops) so its top, with its title, is on screen (#4519). Only a
  *  reveal scrolls: a panel open by default or a live update moves nothing, and beside the list nothing
  *  ever does. The scroll waits until `ready` (the panel drawn); `atOpen` reveals it once as the page
- *  opens, for a panel a link named. */
+ *  opens, for a panel a link named. One made while the address is still settling, as a page opened
+ *  from a link is, is made again once the router has drawn it and put the page back at the top (#4711). */
 export function useRevealOnPhone<T extends HTMLElement>({ ready = true, atOpen = false }: { ready?: boolean; atOpen?: boolean } = {}) {
   const target = useRef<T>(null);
   const [asked, ask] = useState(atOpen ? 1 : 0);
   const done = useRef(0);
+  // Outside a router (a component test) there is no address to settle.
+  const router = useRouter({ warn: false }) as ReturnType<typeof useRouter> | undefined;
   useEffect(() => {
     if (!ready || done.current === asked) return;
     done.current = asked;
-    if (!besideQuery().matches) target.current?.scrollIntoView({ block: "start" });
-  }, [asked, ready]);
+    if (besideQuery().matches) return;
+    target.current?.scrollIntoView({ block: "start" });
+    if (router === undefined || router.state.status === "idle") return;
+    const drawn = router.subscribe("onRendered", () => {
+      drawn();
+      target.current?.scrollIntoView({ block: "start" });
+    });
+    return drawn;
+  }, [asked, ready, router]);
   const reveal = useCallback(() => ask((times) => times + 1), []);
   return [target, reveal] as const;
 }

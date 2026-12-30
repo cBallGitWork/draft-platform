@@ -180,7 +180,7 @@ async function runTeam(
   // An empty slot the first lineup left is never illegal (`S05.49`); one its manager saved empty, as
   // nobody fitted it, is until a man on the bench can fill it (#4203). One left since it was saved is.
   const gapsSaved = held.vacated.every(({ playerCode }) => held.savedGaps?.includes(playerCode) === true);
-  const gapsIllegal = held.vacated.length > 0 && (!gapsSaved || gapFillable(held, positions, rulesInMode));
+  const gapsIllegal = held.vacated.length > 0 && (!gapsSaved || gapFillable(held, positions, rulesInMode, rules.presets));
   const illegal = gapsIllegal ? problems.length > 0 : !onlyEmptySlots(problems);
 
   let lineup: AutoTeamLineup | null = null;

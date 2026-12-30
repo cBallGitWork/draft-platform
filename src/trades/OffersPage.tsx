@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
+import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { NoTeam } from "../ui/NoTeam";
 import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { ClosedOffers, FinishedTrades } from "./ClosedOffers";
@@ -137,9 +138,12 @@ function OffersBody({
   // A row picked here puts its offer in the address too, so Continue naming the offer the address
   // named before still changes it and selects that one again (#4304).
   const navigate = useNavigate();
+  // On a phone the picked one's panel is under every list, so it is scrolled to; one open by default isn't.
+  const [panel, reveal] = useRevealOnPhone<HTMLDivElement>();
   const pick = (offerId: Id<"tradeOffers">) => {
     choose(offerId);
     markClosedAsk(false);
+    reveal();
     void navigate({ ...offerLink(offerId), replace: true, resetScroll: false });
   };
   if (settling) return <StillLoading />;
@@ -192,26 +196,28 @@ function OffersBody({
             </>
           )}
         </div>
-        {review !== undefined && (
-          <ReviewPanel
-            key={review.offerId}
-            leagueId={leagueId}
-            trade={review}
-            changes={changes}
-          />
-        )}
-        {view !== null && selected !== null && (
-          <OfferPanel
-            key={selected.offer.offerId}
-            leagueId={leagueId}
-            offer={selected.offer}
-            sides={selected.sides}
-            squadCount={myTeamOf(view).players.length}
-            squadMaximum={view.squadMaximum}
-            open={!shutTo(view.shut, selected.offer.pickTerms !== null)}
-            changes={changes}
-          />
-        )}
+        <div ref={panel} className="min-w-0">
+          {review !== undefined && (
+            <ReviewPanel
+              key={review.offerId}
+              leagueId={leagueId}
+              trade={review}
+              changes={changes}
+            />
+          )}
+          {view !== null && selected !== null && (
+            <OfferPanel
+              key={selected.offer.offerId}
+              leagueId={leagueId}
+              offer={selected.offer}
+              sides={selected.sides}
+              squadCount={myTeamOf(view).players.length}
+              squadMaximum={view.squadMaximum}
+              open={!shutTo(view.shut, selected.offer.pickTerms !== null)}
+              changes={changes}
+            />
+          )}
+        </div>
       </div>
     </PageSection>
   );

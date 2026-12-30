@@ -6,6 +6,7 @@ import { LINE_OF_AREA, type Area } from "../../../convex/lineup/pitch";
 import { lineLimitsOf } from "../../../convex/rules/firstRules";
 import { fourFourTwo, KEEPER, startersPositions, STRIKER } from "../../support/convex/autoSubs.harness";
 import { FIRST_SUB, openLimits, withPositions } from "../../support/convex/lineup.harness";
+import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 
 // A slot nobody can fill (spec/05 `S05.49`): set aside, so a save with it goes through; refused
 // while a man on the bench could fill it.
@@ -13,7 +14,7 @@ import { FIRST_SUB, openLimits, withPositions } from "../../support/convex/lineu
 const IN_GOAL = openLimits({ goalkeeper: { minimum: 1, maximum: 1 } });
 /** The 4-4-2 without `gone`, its bench as given. */
 const without = (gone: number, bench: number[]): Lineup => ({ starters: fourFourTwo.starters.filter(({ playerCode }) => playerCode !== gone), bench });
-const judged = saveProblems;
+const judged = (lineup: Lineup, positions: PlayerPositions, rules: RulesInMode) => saveProblems(lineup, positions, rules, FIRST_PRESETS);
 /** Each bench man plays these positions. */
 const benchPlaying = (positions: readonly ("GK" | "CM" | "ST")[]) =>
   positions.reduce<PlayerPositions>((held, position, index) => withPositions(held, FIRST_SUB + index, [position]), startersPositions);

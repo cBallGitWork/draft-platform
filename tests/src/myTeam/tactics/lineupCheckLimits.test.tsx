@@ -73,7 +73,7 @@ describe("the toolbar's alert, under the gameweek's fewest and most starting", (
 
 describe("what stops an eleven standing", () => {
   const members = new Map(squad.map((member) => [member.playerCode, member]));
-  const issueOf = (starters: typeof lineup.starters) => standingIssue(benchedBut(starters), members, FIRST_RULES.areaLimits);
+  const issueOf = (starters: typeof lineup.starters) => standingIssue(benchedBut(starters), members, FIRST_RULES);
 
   it("is nothing for eleven inside the league's limits", () => {
     expect(issueOf(lineup.starters)).toBeNull();
@@ -91,11 +91,11 @@ describe("what stops an eleven standing", () => {
 
   it("S05.49 S05.94 is nothing for a keeper's slot nobody left in the squad can fill", () => {
     const noKeeper = new Map([...members].filter(([, { positions }]) => !positions.includes("GK")));
-    expect(standingIssue({ ...lineup, starters: outfielders, bench: [] }, noKeeper, FIRST_RULES.areaLimits)).toBeNull();
+    expect(standingIssue({ ...lineup, starters: outfielders, bench: [] }, noKeeper, FIRST_RULES)).toBeNull();
   });
 
   it("S05.94 says no keeper once a benched keeper can fill the slot saved empty", () => {
-    expect(standingIssue(benchedBut(outfielders), members, FIRST_RULES.areaLimits)).toBe(SHORT);
+    expect(standingIssue(benchedBut(outfielders), members, FIRST_RULES)).toBe(SHORT);
   });
 
   it("ends the men's line before an area's", () => {
@@ -105,7 +105,7 @@ describe("what stops an eleven standing", () => {
 
   it("leaves out of a refusal what it says itself, and keeps the rest", () => {
     const short = benchedBut(outfielders);
-    const besides = (refusal: string | null) => refusalBesides(refusal, short, members, FIRST_RULES.areaLimits);
+    const besides = (refusal: string | null) => refusalBesides(refusal, short, members, FIRST_RULES);
     const other = "Player 2 isn't in your squad.";
     expect(refusedAs(outfielders)).toContain("This one starts 10.");
     expect(besides(refusedAs(outfielders))).toBeNull();

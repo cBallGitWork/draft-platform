@@ -293,6 +293,16 @@ describe("a start date the draft can't start on", () => {
     ]);
   });
 
+  test("S16.12: links the commissioner to the draft room, where he can start it or set a new date, not the read-only Rules", async () => {
+    await (await as(COMMISSIONER)).mutation(api.draft.draftStart.setStart, { leagueId, startsAt: Date.now() + DAY_MS });
+    await changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, size: null } }));
+    silenceConsoleWarn();
+    await pass(DAY_MS);
+
+    const filed = await t.run((ctx) => ctx.db.query("letters").collect());
+    expect(filed.filter(({ subject }) => subject === NOT_STARTED).map(({ link }) => link)).toEqual([{ to: "draft" }]);
+  });
+
   describe("as it came while the league was being deleted", () => {
     const setStart = async (startsAt: number) => (await as(COMMISSIONER)).mutation(api.draft.draftStart.setStart, { leagueId, startsAt });
 
