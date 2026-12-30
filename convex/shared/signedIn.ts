@@ -98,7 +98,9 @@ function withHandoversIn(lineup: Eleven, handovers: readonly Handover[], players
     // line today when the row is written, as all do if the new eleven misses a limit on the lines
     // set (`withLinesStoodOn`, spec/22 `S22.6`).
     starters = after.starters.map(({ playerCode, role, line, ...cell }) => ({ playerCode, ...heldCell(cell), ...(role !== undefined && { role }), ...(line !== undefined && { line }) }));
-    bench = after.bench.filter((playerCode) => playerCode !== dropped);
+    // A man the saved bench didn't name stays unnamed, so every one who joined, this run's signings
+    // among them, ends the bench in the order he joined (spec/05).
+    bench = after.bench.filter((playerCode) => playerCode !== dropped && bench.includes(playerCode));
     anyIn = true;
   }
   return anyIn ? { starters, bench: benchAsShown(starters, bench, inSquad) } : null;
