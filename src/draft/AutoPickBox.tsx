@@ -22,7 +22,7 @@ export function AutoPickBox({
   const idle = busy || team === undefined;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select aria-label={chooseTeamWords} value={team?.teamId ?? ""} onChange={(event) => setChosen(event.target.value)} className="text-box w-55 lg:min-h-8">
+      <select aria-label={chooseTeamWords} value={team?.teamId ?? ""} onChange={(event) => setChosen(event.target.value)} className="text-box w-45 lg:min-h-8">
         <option value="">{chooseTeamWords}</option>
         {teams.map(({ teamId, name }) => (
           <option key={teamId} value={teamId}>

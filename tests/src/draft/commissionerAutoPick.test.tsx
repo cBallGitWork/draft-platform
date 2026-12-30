@@ -18,14 +18,14 @@ const inPanel = async () => within(await commissionerPanel());
 const putOn = async () => (await inPanel()).getByRole("button", { name: putOnAutoPickWords });
 const teamBox = async () => (await inPanel()).queryByRole<HTMLSelectElement>("combobox", { name: chooseTeamWords });
 const offered = async () => [...((await teamBox())?.options ?? [])].slice(1).map((option) => option.text);
-const choose = async (team: string) => userEvent.selectOptions((await teamBox())!, team);
+const chooseTeam = async (team: string) => userEvent.selectOptions((await teamBox())!, team);
 
 describe("S04.45: Put a team on auto-pick", () => {
   // Team 1, with a manager, is on the clock; the commissioner's own team is Team 2 (the board's).
   it("S04.45: puts the team chosen on auto-pick, paused or not, the button greyed until one is chosen", async () => {
     const app = openAs(commissioner, { draft: liveDraft({ picksMade: 0 }) });
     expect((await putOn()).hasAttribute("disabled")).toBe(true);
-    await choose("Team 1");
+    await chooseTeam("Team 1");
     await userEvent.click(await putOn());
     expect(app.draft.changes.putOnAutoPick).toHaveBeenCalledWith(league.leagueId, draftOrder[0].teamId);
     // The box goes back to Choose a team after a press.
@@ -39,7 +39,7 @@ describe("S04.45: Put a team on auto-pick", () => {
   it("S04.45: puts a team that isn't on the clock on auto-pick", async () => {
     // Team 3, with no manager, is on the clock; Team 1 is not.
     const app = openAs(commissioner, { draft: liveDraft({ picksMade: 2 }) });
-    await choose("Team 1");
+    await chooseTeam("Team 1");
     await userEvent.click(await putOn());
     expect(app.draft.changes.putOnAutoPick).toHaveBeenCalledWith(league.leagueId, draftOrder[0].teamId);
   });
