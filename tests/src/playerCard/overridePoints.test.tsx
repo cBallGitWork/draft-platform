@@ -21,6 +21,7 @@ import {
   overrideLabels,
   overrideMatchWords,
   overrideRemovedWords,
+  overrideScoreWords,
   overrideWholeWords,
   overrideWords,
   removeOverrideWords,
@@ -196,6 +197,18 @@ describe("overriding", () => {
     // A match his team didn't count him in says only that the points are his whole score.
     await userEvent.selectOptions(screen.getByLabelText(overrideLabels.match), overrideMatchWords(3, "COV", "ARS"));
     expect(descriptionOf(screen.getByLabelText(overrideLabels.points))).toBe(`${overrideWholeWords} ${overrideHint}`);
+  });
+
+  it("S22.8: in a classic league, with no roles or team instructions, says only that the points are his whole score (#4588)", async () => {
+    const classic = { ...previewGameMode, scoresRoles: false, scoresInstructions: false, showsStars: false, classic: true };
+    const started: PlayedMatch = { ...MATCH, forTeam: 10 };
+    openCard(managerIn(commissioned), { cards: [{ ...SAKA, mode: classic, matches: [started, EARLIER] }] });
+    await userEvent.click(await screen.findByRole("button", { name: OVERRIDE_TITLE }));
+
+    const described = descriptionOf(screen.getByLabelText(overrideLabels.points));
+    expect(described).toBe(`${overrideScoreWords} ${forTeamWords(SAKA.ownerTeamName!, 10, [])} ${overrideHint}`);
+    expect(described).toContain("Saka Potatoes get 10 from him now.");
+    expect(described).not.toMatch(/role|instruction/i);
   });
 
   it("says why the server refused, and keeps what was typed", async () => {
