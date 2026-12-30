@@ -87,8 +87,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
 - Clubs, players, fixtures, rounds and scores sit behind one seam, so another feed can replace
   Sportmonks: `Football` in `convex/football/matches/football.ts`, filled by Sportmonks' adapter
   (`convex/football/feed/sportmonks.ts`, below) and written by the one writer,
-  `convex/football/matches/footballRows.ts`, a competition at a time, so a sync marks no other competition's
-  rows dropped (#3467, #3468). Nothing else goes through it. The rest of `convex/football/feed/`
+  `convex/football/matches/footballRows.ts`, a competition at a time, its held rows the feed no
+  longer sends marked dropped by `droppedRows.ts`, so a sync marks no other competition's rows
+  dropped (#3467, #3468). Nothing else goes through it. The rest of `convex/football/feed/`
   reads Sportmonks' own shapes directly, so another feed would replace it too.
 - Players, clubs and matches are keyed on Sportmonks' ids, named `playerId`, `clubId` and
   `fixtureId`, with no FPL code kept: a fresh start empties every table holding one and reloads
@@ -535,7 +536,8 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
 - A real competition's clubs: `convex/football/clubs/`, their players (`players.ts`), kits and colours
   (`clubKits.ts`, `clubColours.ts`) and a club's page (`clubPage.ts`, `clubFixtures.ts`).
 - A real competition's matches: `convex/football/matches/`, the `Football` seam (`football.ts`) and
-  its one writer (`footballRows.ts`), the held matches (`fixtures.ts`), each match's scores, team
+  its one writer (`footballRows.ts`), the marking of rows the feed no longer sends
+  (`droppedRows.ts`), the held matches (`fixtures.ts`), each match's scores, team
   sheets, team stats and commentary, and what a sync's rows set off (`afterFootballSync.ts`).
 - A gameweek played or ended in test mode (S20.46 to S20.48, S20.50): the admin's buttons in
   `convex/admin/testGameweek.ts` and `src/admin/testGameweek/`; the run in `convex/e2e/`
