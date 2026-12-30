@@ -4,7 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { draftStarted } from "../../support/convex/draft.harness";
 import { askToJoin, makeLink } from "../../support/convex/joining.harness";
-import { ADMIN, actingAs, ANN, BOB, CO_COMMISSIONER, COMMISSIONER, freshLeague, managerGoes, MANAGERS, noCommissionerLeague, OUTSIDER, teamName, type TestConvex } from "../../support/convex/leagues.harness";
+import { ADMIN, actingAs, ANN, BOB, CAT, CO_COMMISSIONER, COMMISSIONER, freshLeague, managerGoes, MANAGERS, noCommissionerLeague, OUTSIDER, teamName, type TestConvex } from "../../support/convex/leagues.harness";
 import { NEXT } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { tradeLeague } from "../../support/convex/trades.harness";
@@ -82,7 +82,22 @@ describe("the line-ups", () => {
 
 test("counts the trades in review the reader may block", async () => {
   const league = await tradeLeague();
-  expect((await jobsOf(league)).tradesToVeto).toBe(0);
+  expect((await jobsOf(league)).tradesToReview).toBe(0);
   await league.annTradesForSaka();
-  expect((await jobsOf(league)).tradesToVeto).toBe(1);
+  expect((await jobsOf(league)).tradesToReview).toBe(1);
+});
+
+test("S08.47 S01.2 under a league vote, counts the trades the reader can still vote on, until he votes Against", async () => {
+  const league = await tradeLeague();
+  await league.tradesAre({ review: "vote", deadline: null });
+  // With no commissioner every manager reads Run the league (S01.2), so a voter's count shows.
+  await league.t.run((ctx) => ctx.db.patch("leagues", league.leagueId, { commissionerEmail: undefined, coCommissionerEmail: undefined }));
+  const offerId = await league.annTradesForSaka();
+  expect((await jobsOf(league, CAT)).tradesToReview).toBe(1);
+  expect((await jobsOf(league, ANN)).tradesToReview).toBe(0);
+
+  await league.against(CAT, offerId);
+  expect((await jobsOf(league, CAT)).tradesToReview).toBe(0);
+  await league.takeBack(CAT, offerId);
+  expect((await jobsOf(league, CAT)).tradesToReview).toBe(1);
 });

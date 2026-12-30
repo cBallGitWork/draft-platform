@@ -15,8 +15,8 @@ import { lineupModeOf } from "../../../convex/lineup/lineup";
 import { saveProblems } from "../../../convex/lineup/emptySlots";
 import { PLANS_KEPT, planRefusals, problemWords } from "../../../convex/lineup/lineupWords";
 import { CLUB_COLOURS } from "../../../convex/football/clubs/clubColours";
-import { areasOf, cellsOf, LANES, type Cell } from "../../../convex/lineup/pitch";
-import { everyRoleOf } from "../../../convex/lineup/roles";
+import { areasOf, type Cell } from "../../../convex/lineup/pitch";
+import { ratedRoles } from "../../../convex/stars/stars";
 import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/shared/starsShape";
 import type { ChipFlag } from "../../../convex/shared/playerAvailability";
 import { reasonHeld } from "../../../convex/shared/sidelineReason";
@@ -102,11 +102,10 @@ const PLAYERS: readonly PreviewPlayer[] = [
 ];
 
 /** Made-up stars, as the preview's points are: a half-star step from his code and the role's place,
- *  for every role in every area he plays (as convex/stars/stars.ts's ratedRoles). Murillo has no
+ *  for every role the site rates him in. Murillo has no
  *  match yet ("—") and Watkins too few to be sure ("?"). */
 function previewStars(playerCode: number, positions: readonly Position[]): RoleStars[] {
-  const roles = areasOf(positions).flatMap((area) => [...new Set(cellsOf(area, LANES).flatMap((cell) => everyRoleOf(cell).map(({ key }) => key)))].map((role) => ({ area, role })));
-  return roles.map(({ area, role }, index) => ({
+  return ratedRoles(positions).map(({ area, role }, index) => ({
     area,
     role,
     stars: playerCode === PREVIEW_UNRATED ? NO_DATA : playerCode === PREVIEW_UNPLAYED ? UNSURE : 0.5 + ((playerCode * 7 + index * 3) % 10) / 2,

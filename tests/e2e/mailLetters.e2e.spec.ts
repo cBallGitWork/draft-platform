@@ -26,10 +26,10 @@ import { bidOnFirstReleased, settleBids, signedInPage } from "../support/e2eWaiv
 
 /** In a letter's row, after its kind and sender and before its time: the offer letter's subject,
  *  "Trade offer: Rice for Palmer"; the commissioner's review letter's, "Stop the trade between…?";
- *  a won bid's, "Lions won the bid for Saka". */
+ *  a won bid's, "Lions signed Saka with a bid". */
 const OFFER_SUBJECT = /Trade offer: /;
 const REVIEW_SUBJECT = /Stop the trade between /;
-const WON_BID_SUBJECT = /won the bid for /;
+const WON_BID_SUBJECT = / signed .+ with a bid/;
 /** The commissioner's release's letter to the team's manager, "Saka was removed from Tigers". */
 const RELEASED_SUBJECT = / was removed from /;
 /** Asked of every seeded manager, as none has saved his team's colours (S12.33). */

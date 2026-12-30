@@ -34,3 +34,12 @@ near-black. The page stays neutral, never slate or indigo.
 28px. plate.md's rules won on the first two: no digits ("remove digits"), the page stays neutral
 ("ok neutral is i guess"). The row height was left to a design call: 28px, Claude's (plate.md,
 Decided).
+
+## Position colours, one for each area (1 Nov 2026; replaced 30 Dec 2026)
+
+The approved Tactics picture gave each of the six areas a colour of its own: goalkeeper sand
+`#e3cf98`, defence blue `#2f6bd8`, defensive midfield olive `#4e6b45`, midfield teal `#41c3ae`,
+attacking midfield purple `#9a3db8`, attack pink `#f28c8c`. Craig, 30 Dec 2026: "so randomn".
+Shown three ways to order them, he said yes to four families: keeper, defence, midfield and attack
+(plate.md, Marks: position chips). Pictures approved before then keep these colours; their layout
+still binds.

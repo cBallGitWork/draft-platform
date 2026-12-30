@@ -134,7 +134,7 @@ export const transactionKindWords: Record<ListedAs, string> = {
 };
 /** Who made a transaction, as By says it: "You", or whoever did, with where a commissioner's move
  *  took him ("Gareth, to Hull Hearts"; "Gareth, out for bids" for a release once the draft is
- *  over, S15.21; "Gareth. He has left the Premier League." for one who had left, S15.3). A trade's By names the other team. */
+ *  over, S15.21; "Gareth. Left the Premier League." for one who had left, S15.3). A trade's By names the other team. */
 export function transactionByWords(transaction: Transaction): string {
   if (transaction.kind === "traded") return withTeamWords(transaction.otherTeamName);
   // Nobody did it: the football data lost him, and he stays on the team (S15.22).
@@ -208,3 +208,8 @@ export const seasonOverWords = lineupRefusals.seasonOver;
  *  (spec/05 `S05.83`), and its hover. */
 export const notPlayingWords = `No minutes in ${NOT_PLAYING_GAMEWEEKS}`;
 export const notPlayingLabel = `No minutes in his club's last ${NOT_PLAYING_GAMEWEEKS} gameweeks`;
+
+// A commissioner running no team in his league (S13.23).
+
+/** The button that makes his team in one press. */
+export const makeYourTeamWords = "Make your team";

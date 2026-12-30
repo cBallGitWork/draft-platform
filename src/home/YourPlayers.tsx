@@ -107,7 +107,7 @@ export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; ne
           {news.map((player) => (
             <li key={player.playerCode} className="grid min-h-filter grid-cols-squad-news items-center gap-2 border-b border-panel-rule px-3">
               <span aria-hidden="true" className="flex shrink-0 items-center gap-px">
-                {!player.gone && <StatusChip flag={player} className="size-3" />}
+                <StatusChip flag={player} className="size-3" />
               </span>
               <Link to={playerCardPath(leagueId, player.playerCode)} className="inline-flex min-h-tap min-w-0 items-center font-semibold lg:min-h-0">
                 {player.name}

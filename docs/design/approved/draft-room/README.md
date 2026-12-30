@@ -9,14 +9,16 @@ from the moment the league is set up (`spec/04`, Starting it).
 
 ## The pictures
 
-Four are drawn from one board, `DraftRoom.dc.html`, whose `state` switch picks the state; the
-`-Scrolled`, `-AutoPick` and `-Slow` files are copies with a different default.
+Five are drawn from one board, `DraftRoom.dc.html`, whose `state` switch picks the state; the
+`-Scrolled`, `-AutoPick`, `-Slow` and `-EmailsOff` files are copies with a different default.
 
 - `1440.png`: the draft live, you on the clock at round 4, pick 3, with 0:48 left and B. Fernandes
   selected.
 - `1440-scrolled.png`: the same, scrolled down the players list in a window 900 high.
 - `1440-auto-pick.png`: the same, just after a second missed pick has put you on auto-pick.
 - `1440-slow.png`: a slow draft: the same as live, on an 8-hour clock.
+- `1440-emails-off.png`: a slow draft with the auto-pick and emails-off notices both showing, and in
+  the Commissioner panel a team chosen to put on auto-pick and one already on it.
 - `1440-before.png`, from its own board `DraftRoom-Before.dc.html` (4 Nov 2026): before the start: the
   draft order (set by the commissioner), where you pick, the countdown to the start, and the
   commissioner's start controls. No Draft button; the queue works. Its colours, menu, position codes
@@ -36,6 +38,15 @@ same board to match. It came from that day's page playtests: all three managers 
 and the Draft button as they scrolled, and none noticed they had been put on auto-pick. Until #4669 builds it, the room is
 still as the 4 Nov pictures had it, so a build before that one leaves those differences alone.
 
+30 Dec 2026: Craig's "Yes, build them", to "Shall I save these two drawings as approved and have them
+built?", shown the Commissioner panel's team box and `1440-emails-off.png`. `1440.png`,
+`1440-auto-pick.png` and `1440-slow.png` were redrawn with the team box. Until #4786 builds it, the
+panel still has a button for every team, so a build before that one leaves that difference alone.
+
+The same day, asked about the position colours ("so randomn") and "31 on the site's ranking", Craig said yes to the
+four families of position colours and to "31st" (each in a change of its own the same day: the colours'
+values in plate.md, Position chips, and the words in `src/draft/`). The five pictures of the live draft show both.
+
 ## The Football Manager idea
 
 FM's Squad and Recruitment pages: one full-width table with a view picker, and a right-hand column
@@ -47,7 +58,7 @@ FPL Draft: a column a team, a row a round. Their organisation, never their colou
 - The top bar's button says "Make your pick" while you are on the clock (`S12.67`; Craig, 29 Dec
   2026).
 - Scrolling, on the desk (`S04.47`): the title bar, all of it, stays at the top of the window, and the
-  auto-pick notice with it. Under it stay the players list's own bar and its column heads. What stays
+  auto-pick and emails-off notices with it. Under it stay the players list's own bar and its column heads. What stays
   sits just under the title bar whatever its height, so nothing slides behind it, no row shows in the
   gaps between, and a row reached with the Tab key is never hidden under it.
 - The right-hand column stays beside the list. The selected player's panel, its Draft button
@@ -91,9 +102,14 @@ FPL Draft: a column a team, a row a round. Their organisation, never their colou
 - Commissioner (only the commissioner sees it): Pause the draft, Undo last pick and Pick for <team>
   while live; Start the draft now, Change the start and I'll pick for <team> before it. Pick time
   can be changed only while paused, or before the start.
-- Put <team> on auto-pick, after Pick for <team> in the same row, while live: puts the team on the
-  clock on auto-pick, when it has a manager and isn't on it already (`S04.45`; Craig, 29 Dec 2026).
-  Not drawn.
+- Put on auto-pick, beside a team box under the Last pick line, while live (`S04.45`): puts the team
+  chosen in the box on auto-pick. The box offers each team with a manager that isn't on auto-pick and
+  isn't the commissioner's own, in the draft's order. It opens on "Choose a team" and goes back to it
+  after a press; the button is greyed until a team is chosen. Both go when there is no team to offer.
+- On auto-pick: <teams>, the line under them, names each team with a manager that is on auto-pick,
+  but the commissioner's own, in the draft's order. With none, it isn't there.
+- The emails-off notice (`S11.3`): a strip as tall as the auto-pick notice, below it when both show,
+  a 1px `--color-ground` line between them. Nothing on it to press.
 
 ## Placeholders
 

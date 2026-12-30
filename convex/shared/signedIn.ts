@@ -181,16 +181,22 @@ async function lineupAfterArrivals(
   if (row === null || row.firstLineup === true) return null;
   const rules = season.inGameweek(fromGameweek);
   const squad = await squadCodes(ctx, teamId);
-  const codes = [...new Set([...namedCodes(row), ...arrivals.arriving, ...squad])];
+  const codes = [...new Set([...namedCodes(row), ...(row.asLeft === undefined ? [] : namedCodes(row.asLeft)), ...arrivals.arriving, ...squad])];
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, codes);
-  const lineup = arrivals.inLineup(row, {
+  const players: SigningPlayers = {
     positions,
     rules: { areaLimits: rules.areaLimits, mode },
     ratingsOf: await starsLookupIn(ctx, codes, gameModeOf(rules)),
     inSquad: new Set(squad),
     injured: await injuredIn(ctx, codes),
-  });
-  if (lineup === null) return { fromGameweek, before: row, after: null };
+  };
+  const changed = arrivals.inLineup(row, players);
+  // The lineup the auto team goes back to takes the same move, so one signed for a man it has on the
+  // bench starts once it does (spec/09 `S09.16`).
+  const leftChanged = row.asLeft === undefined ? null : arrivals.inLineup(row.asLeft, players);
+  const asLeft = row.asLeft === undefined || leftChanged === null ? row.asLeft : { ...row.asLeft, starters: withLinesStoodOn(leftChanged.starters, mode), bench: leftChanged.bench, savedGaps: savedGapsIn(row.asLeft, leftChanged.starters) };
+  if (changed === null && leftChanged === null) return { fromGameweek, before: row, after: null };
+  const lineup = changed ?? { starters: row.starters, bench: row.bench };
   const kept = stillKept(row, lineup.starters);
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, row, () => ({
     ...lineup,
@@ -202,8 +208,9 @@ async function lineupAfterArrivals(
     managersEleven: managersElevenOf(row),
     savedGaps: savedGapsIn(row, lineup.starters),
     subsShape: row.subsShape,
+    asLeft,
   }));
-  return { fromGameweek, before: row, after: lineup };
+  return { fromGameweek, before: row, after: changed };
 }
 
 /** Which of `codes` have the red cross now (spec/05 `S05.59`), the admin's say over the feed's

@@ -62,9 +62,9 @@ describe("a two-position player", () => {
   it("S12.29: sets a code whose colour can't be read as words on its chip's fill and ink", () => {
     render(<PositionCodes positions={["ST", "W"]} />);
 
-    expect(classOf(POSITION_NAMES.ST)).toContain("text-area-attack");
-    expect(classOf(POSITION_NAMES.ST)).not.toContain("bg-");
-    expect(classOf(POSITION_NAMES.W)).toContain("bg-area-attacking-midfield");
-    expect(classOf(POSITION_NAMES.W)).toContain("text-fact");
+    expect(classOf(POSITION_NAMES.W)).toContain("text-area-attacking-midfield");
+    expect(classOf(POSITION_NAMES.W)).not.toContain("bg-");
+    expect(classOf(POSITION_NAMES.ST)).toContain("bg-area-attack");
+    expect(classOf(POSITION_NAMES.ST)).toContain("text-fact");
   });
 });

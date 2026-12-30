@@ -105,6 +105,7 @@ beforeEach(async () => {
       "draft/draftRanking:view": () => caller.query(api.draft.draftRanking.view, {}),
       "draft/draftRanking:players": () => caller.query(api.draft.draftRanking.players, {}),
       "draft/draftStart:ofLeague": () => caller.query(api.draft.draftStart.ofLeague, { leagueId }),
+      "draft/notDrafting:ofLeague": () => caller.query(api.draft.notDrafting.ofLeague, { leagueId }),
       "feedback/feedback:list": () => caller.query(api.feedback.feedback.list, {}),
       "feedback/feedback:markRead": () => caller.mutation(api.feedback.feedback.markRead, { feedbackId }),
       "feedback/feedback:remove": () => caller.mutation(api.feedback.feedback.remove, { feedbackId }),
@@ -152,6 +153,7 @@ beforeEach(async () => {
       "joining/joinRequests:ask": () => caller.mutation(api.joining.joinRequests.ask, { token: NO_SUCH_LINK }),
       "joining/joinRequests:joinPage": () => caller.query(api.joining.joinRequests.joinPage, { token: NO_SUCH_LINK }),
       "joining/joinRequests:waitingMine": () => caller.query(api.joining.joinRequests.waitingMine, {}),
+      "joining/joinRequests:ownTeamRoom": () => caller.query(api.joining.joinRequests.ownTeamRoom, { leagueId }),
       "leagues/leagueDeletion:undo": () => caller.mutation(api.leagues.leagueDeletion.undo, { leagueId: beingDeleted }),
       "leagues/leagues:create": () =>
         caller.mutation(api.leagues.leagues.create, { name: "Another league", maxTeams: 4, commissionerEmail: COMMISSIONER }),

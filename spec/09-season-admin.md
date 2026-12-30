@@ -23,6 +23,8 @@ From `/grill the auto team and fixture edits` (5 Nov 2026).
 
 - It keeps the team's last lineup. At the deadline it swaps any starter who is out (`spec/06`,
   Availability) for the first bench player who fits, the way an auto-sub comes on (`spec/05`). `S09.3`
+- Once a man it swapped out is fit again, he goes back in, so the team returns to how the manager
+  left it (Craig, 30 Dec 2026: "Puts Saka back in"). `S09.16`
 - When no bench player fits, the slot stays empty and scores nothing, and the rest of the lineup is
   kept (Craig, 12 Nov 2026, on #1437: "Leave the slot empty"). `S09.2`
 - It only ever touches the lineup, never dropping or adding players.
@@ -37,6 +39,8 @@ From `/grill the auto team and fixture edits` (5 Nov 2026).
   that gameweek and no deadline letter goes out (`spec/16`), as squads aren't finished (Craig,
   23 Dec 2026, on #3491: "yes" to Claude's recommendation). A manager's switch set to end after
   that gameweek still ends then (Craig, 24 Dec 2026, on #3491: "Ends after Gameweek 12"). `S09.15`
+- Set to end after a gameweek, it goes off when that gameweek is over, after its last match, not at
+  its deadline (Craig, 30 Dec 2026: "When gameweek 12 is over"). `S09.17`
 
 ## Fixture edits
 

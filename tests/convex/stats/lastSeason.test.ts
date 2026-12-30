@@ -11,6 +11,7 @@ import { lastSeasonPoints } from "../../../convex/stats/lastSeason";
 import { lastPricedSeason } from "../../../convex/stats/seasonPoints";
 import { ARSENAL, completeRecord, insertClubs, insertPlayers, insertSeasonPoints, TESTS_SEASON, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { at } from "../../support/convex/seasonPoints.harness";
+import { CENTRE_BACK, played, RIGHT_BACK } from "../../support/convex/positionStarts.harness";
 import { holdExampleScoring } from "../../support/convex/siteScoring.harness";
 import { everyJobRuns, freshConvex, MADE_UP_CODES, type TestConvex } from "../../support/convex/test.harness";
 
@@ -53,6 +54,22 @@ test("reads each player at his main position, one with no points there on 0, and
       [1, 120],
       [2, 0],
       [3, 0],
+    ]),
+  );
+});
+
+test("S19.10: one with no position is read where he started most, as Scouting shows him, and on 0 while no start places him", async () => {
+  await t.run(async (ctx) => {
+    await insertPlayers(ctx, [player(4, [])]);
+    const row = await ctx.db.query("playerPositions").filter((q) => q.eq(q.field("code"), 3)).unique();
+    await ctx.db.patch("playerPositions", row!._id, { starts: played(CENTRE_BACK, CENTRE_BACK, RIGHT_BACK) });
+  });
+  await keep(LAST, 3, { CB: 70, FB: 90, ST: 40 });
+  await keep(LAST, 4, { ST: 40 });
+  expect(await read()).toEqual(
+    new Map([
+      [3, 70],
+      [4, 0],
     ]),
   );
 });

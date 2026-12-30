@@ -11,6 +11,8 @@ import { sendFailedWords } from "./words";
 
 /** No page opened by Older: one array for good, so the queries built from it stay the same object. */
 const NONE_OPENED: Id<"letters">[] = [];
+/** Nothing waiting yet, or no league to wait in. */
+const NONE_WAITING: LetterSummary[] = [];
 
 /** Mail's letters a page at a time: the newest page, and under it each page Older opened, each read
  *  under the last letter of the page above as that page stands now, so a new letter pushing the
@@ -40,6 +42,8 @@ const useLetters: MailSeam["useLetters"] = (leagueId) => {
     return Object.fromEntries(asked.entries());
   }, [isAuthenticated, leagueId, under]);
   const pages = useQueries(queries) as Record<number, LetterSummary[] | Error | undefined>;
+  // Home's own read, which the top bar holds open too, so Needs you misses no letter past the pages (S16.25).
+  const waiting = useQuery(api.mail.mail.latest, isAuthenticated && leagueId !== null ? { leagueId } : "skip")?.needsYou ?? NONE_WAITING;
 
   const letters: LetterSummary[] = [];
   let ready = true;
@@ -76,9 +80,9 @@ const useLetters: MailSeam["useLetters"] = (leagueId) => {
   // listed last until Older reaches its own page, and then only there.
   const beyond = (pages[0] as LetterSummary[]).slice(LETTERS_SHOWN);
   letters.push(...beyond.filter((carried) => !letters.some((letter) => letter.letterId === carried.letterId)));
-  if (failed === undefined) return { letters, older };
+  if (failed === undefined) return { letters, older, waiting };
   const page = failed;
-  return { letters, older, tryAgain: () => open({ leagueId, under: under.slice(0, page - 1), again: under[page - 1] }) };
+  return { letters, older, waiting, tryAgain: () => open({ leagueId, under: under.slice(0, page - 1), again: under[page - 1] }) };
 };
 
 const useOffer: MailSeam["useOffer"] = (letterId) => {
