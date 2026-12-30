@@ -172,8 +172,9 @@ export type MatchupSide = Infer<typeof side>;
 const opponent = v.union(v.object({ kind: v.literal("team"), teamName: v.string() }), v.object({ kind: v.literal(LEAGUE_AVERAGE) }));
 
 /** Who a game not yet scored is against: a team with its colours, which its half of the header
- *  takes as a scored game's does (S12.27), or the league's average. */
-const fixtureOpponent = v.union(v.object({ kind: v.literal("team"), teamName: v.string(), colours: teamColours }), v.object({ kind: v.literal(LEAGUE_AVERAGE) }));
+ *  takes as a scored game's does (S12.27), and its id, which its name opens (S12.68); or the
+ *  league's average. */
+const fixtureOpponent = v.union(v.object({ kind: v.literal("team"), teamId: v.id("teams"), teamName: v.string(), colours: teamColours }), v.object({ kind: v.literal(LEAGUE_AVERAGE) }));
 
 /** A commentary line (matchup/vidiprinter.ts): its words, and what it is worth to the men it is
  *  priced for. */
