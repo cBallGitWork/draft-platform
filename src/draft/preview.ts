@@ -19,15 +19,16 @@ const order = NAMES.map((name, index) => ({ teamId: `preview-draft-team-${index 
 const YOURS = order[7].teamId;
 const ROUNDS = 20;
 
-/** The first 32 picks, in pick order: who, from where, playing where. */
+/** The first 32 picks, in pick order: who, from where, playing where. Each is named in full, as
+ *  Sportmonks names him, so the board shows his surname as it would a real draft's (#4684). */
 const TAKEN: readonly [string, string, Position][] = [
-  ["Haaland", "MCI", "ST"], ["Salah", "LIV", "W"], ["Palmer", "CHE", "CAM"], ["Isak", "LIV", "ST"], ["Saka", "ARS", "W"],
-  ["Watkins", "AVL", "ST"], ["Wood", "NFO", "ST"], ["Mbeumo", "MUN", "W"], ["Semenyo", "BOU", "W"], ["Gabriel", "ARS", "CB"],
-  ["Wirtz", "LIV", "CAM"], ["Eze", "ARS", "CAM"], ["Rice", "ARS", "CDM"], ["Sánchez", "CHE", "GK"], ["Raya", "ARS", "GK"],
-  ["Gvardiol", "MCI", "CB"], ["Van Dijk", "LIV", "CB"], ["Kluivert", "BOU", "CAM"], ["Cunha", "MUN", "W"], ["Pedro Porro", "TOT", "FB"],
-  ["Caicedo", "CHE", "CDM"], ["Ekitiké", "LIV", "ST"], ["Foden", "MCI", "CAM"], ["Muñoz", "CRY", "FB"], ["João Pedro", "CHE", "ST"],
-  ["Pickford", "EVE", "GK"], ["Mateta", "CRY", "ST"], ["Saliba", "ARS", "CB"], ["Rogers", "AVL", "W"], ["Bowen", "WHU", "W"],
-  ["Sarr", "CRY", "W"], ["Gordon", "NEW", "W"],
+  ["Erling Haaland", "MCI", "ST"], ["Mohamed Salah", "LIV", "W"], ["Cole Palmer", "CHE", "CAM"], ["Alexander Isak", "LIV", "ST"], ["Bukayo Saka", "ARS", "W"],
+  ["Ollie Watkins", "AVL", "ST"], ["Chris Wood", "NFO", "ST"], ["Bryan Mbeumo", "MUN", "W"], ["Antoine Semenyo", "BOU", "W"], ["Gabriel", "ARS", "CB"],
+  ["Florian Wirtz", "LIV", "CAM"], ["Eberechi Eze", "ARS", "CAM"], ["Declan Rice", "ARS", "CDM"], ["Robert Sánchez", "CHE", "GK"], ["David Raya", "ARS", "GK"],
+  ["Joško Gvardiol", "MCI", "CB"], ["Virgil van Dijk", "LIV", "CB"], ["Justin Kluivert", "BOU", "CAM"], ["Matheus Cunha", "MUN", "W"], ["Pedro Porro", "TOT", "FB"],
+  ["Moisés Caicedo", "CHE", "CDM"], ["Hugo Ekitiké", "LIV", "ST"], ["Phil Foden", "MCI", "CAM"], ["Daniel Muñoz", "CRY", "FB"], ["João Pedro", "CHE", "ST"],
+  ["Jordan Pickford", "EVE", "GK"], ["Jean-Philippe Mateta", "CRY", "ST"], ["William Saliba", "ARS", "CB"], ["Morgan Rogers", "AVL", "W"], ["Jarrod Bowen", "WHU", "W"],
+  ["Ismaïla Sarr", "CRY", "W"], ["Dominic Calvert-Lewin", "LEE", "ST"],
 ];
 
 const snake = snakeOrder(order, ROUNDS);

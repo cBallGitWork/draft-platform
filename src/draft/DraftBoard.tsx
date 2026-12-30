@@ -4,6 +4,7 @@ import { pickOwner } from "../../convex/draft/snakeOrder";
 import { Panel, PanelNote } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
 import { ManagerName } from "../ui/ManagerName";
+import { plateNamesOf } from "../ui/pitch/plateNames";
 import { pickAt, pickInRoundAt, roundOf, roundsShown, runsLeftToRight } from "./board";
 import { ClockLeft, type OnTheClock } from "./ClockLeft";
 import { DESK_ACTION } from "./deskAction";
@@ -61,6 +62,7 @@ export function DraftBoard({
   const first = shown[0];
   const last = shown[shown.length - 1];
   const made = new Map(picks.map((pick) => [pick.pick, pick]));
+  const plates = boardNamesOf(picks);
   const names = new Map(order.map(({ teamId, name }) => [teamId, name]));
   const aside = (
     <span className="flex items-center gap-3">
@@ -107,6 +109,7 @@ export function DraftBoard({
                       slot={slotWords(round, pickInRoundAt(round, column, teams))}
                       traded={tradedTo(owner, teamId, name, names)}
                       made={made.get(pick)}
+                      plate={plates.get(pick)}
                       onTheClock={onTheClock?.pick === pick ? onTheClock : null}
                       yours={teamId === yourTeamId}
                     />
@@ -127,6 +130,15 @@ export function DraftBoard({
 const BOARD_TEAMS = "--board-teams";
 const BOARD_MIN_WIDTH = "min-w-[calc(var(--spacing)*12+var(--board-teams)*var(--spacing-board-column))]";
 
+/** Each pick's name on the board, by pick: the player's surname, as the pitches give it and the
+ *  approved picture draws it, or his whole name where two on the board share one, so a 120px column
+ *  holds it on a phone (#4684). */
+function boardNamesOf(picks: readonly BoardPick[]): ReadonlyMap<number, string> {
+  const taken = picks.flatMap((pick) => (pick.player === null ? [] : [{ pick: pick.pick, name: pick.player.name }]));
+  const plates = plateNamesOf(taken.map(({ name }) => name));
+  return new Map(taken.map(({ pick }, index) => [pick, plates[index]!]));
+}
+
 /** Who holds `team`'s pick when it was traded, or null when `team` still holds it. An owner no
  *  longer in the draft order is logged and the pick shown as `team`'s, rather than breaking the board. */
 function tradedTo<Team>(owner: Team, team: Team, name: string, names: ReadonlyMap<Team, string>) {
@@ -142,17 +154,20 @@ function tradedTo<Team>(owner: Team, team: Team, name: string, names: ReadonlyMa
 /** One pick's cell: the player taken, the pick on the clock with its time left (standing still and
  *  muted under "Paused" while the commissioner has paused the draft; S04.42), or the slot to come.
  *  A traded pick to come shows the team holding it, "via" the team whose turn it is, as the approved
- *  picture draws it; made or on the clock, the same words take a last line. */
+ *  picture draws it; made or on the clock, the same words take a last line. A player taken shows his
+ *  board name (`plate`), his full name on hover and for screen readers. */
 function BoardCell({
   slot,
   traded,
   made,
+  plate,
   onTheClock,
   yours,
 }: {
   slot: string;
   traded: { owner: string; team: string } | null;
   made: BoardPick | undefined;
+  plate: string | undefined;
   onTheClock: OnTheClock | null;
   yours: boolean;
 }) {
@@ -192,12 +207,16 @@ function BoardCell({
     );
   }
   const { name, clubShortName, position } = made.player;
+  const shown = plate ?? name;
   return (
     <td className={className}>
       <span className="flex items-center gap-1 font-semibold">
         {position !== null && <PositionChip label={position} />}
-        <span className="min-w-0 truncate">{name}</span>
+        <span title={name} aria-hidden={shown === name ? undefined : true} className="min-w-0 truncate">
+          {shown}
+        </span>
       </span>
+      {shown !== name && <span className="sr-only">{name}</span>}
       <span className="block text-muted">{pickedWords(clubShortName, slot, made.auto)}</span>
       {viaLine}
     </td>
