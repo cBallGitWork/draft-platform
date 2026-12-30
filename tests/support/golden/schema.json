@@ -30920,6 +30920,12 @@
             },
             "optional": true
           },
+          "upNextEmailsBackAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "timeouts": {
             "fieldType": {
               "type": "array",

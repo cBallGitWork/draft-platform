@@ -3,7 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { UP_NEXT_EMAIL_OVER_MS } from "../../../convex/draft/draftLetters";
-import { UP_NEXT_SUBJECT as UP_NEXT, upNextEmailSubject } from "../../../convex/mail/draftLetterWords";
+import { UP_NEXT_SUBJECT as UP_NEXT, upNextEmailsStoppedLetter, upNextEmailSubject } from "../../../convex/mail/draftLetterWords";
 import { startOfNextDay } from "../../../convex/outbound/emailLimit";
 import { momentIn } from "../../../convex/shared/moments";
 import { DAY_MS, SECOND_MS } from "../../../convex/shared/time";
@@ -23,7 +23,8 @@ let sent: SentEmail[];
 
 const MIDS = [101, 102, 103, 104].map((code) => midfielder(code));
 const [A1] = MIDS.map(({ code }) => code);
-const STOPPED = "Up-next emails are off";
+/** The league letter's subject, which tells no time. */
+const STOPPED = upNextEmailsStoppedLetter(0, String).subject;
 const OVER_10_MINUTES = UP_NEXT_EMAIL_OVER_MS / SECOND_MS + 1;
 
 const { as, start, pick, pass, read, setPickSeconds, setSquadSize } = draftSteps(() => ({ t, leagueId }));
@@ -57,8 +58,7 @@ describe("the up-next emails stopped for the day", () => {
     expect(await stoppedLetters()).toEqual(
       [COMMISSIONER, ANN, BOB].map((to) => ({
         to,
-        subject: STOPPED,
-        body: `The site has used up today's emails, so "you're up next" emails are off until ${momentIn(backAt, undefined)}. You'll still get a letter here in Mail when you're up. Keep an eye on the draft room.`,
+        ...upNextEmailsStoppedLetter(backAt, (at) => momentIn(at, undefined)),
         read: false,
       })),
     );
