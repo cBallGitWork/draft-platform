@@ -12,7 +12,7 @@ import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { reopenGoal } from "../stats/dubiousGoals";
 import { WINNING_GOAL, winnerOf } from "../football/feed/sportmonksWinningGoal";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
-import { answeredGoalsOf, assistTaken, goalMovesOf, handSetFigureOf, heldAssistsOf, moveKeptFeed, sentAssisterOf, sportmonksAgrees, storeHandSetSteps, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
+import { answeredGoalsOf, assistTaken, clockNowOf, goalMovesOf, handSetFigureOf, heldAssistsOf, moveKeptFeed, sentAssisterOf, sportmonksAgrees, storeHandSetSteps, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
 import { asRecord, ASSISTS, GOALS, OWN_GOALS } from "../stats/matchRecords";
 import { handSetOf, isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { writeRecords, writeRows } from "../stats/matchRecordWrites";
@@ -45,6 +45,7 @@ export const saveStats = mutation({
     const before = await statsHeld(ctx, fixtureCode);
     const row = await editableRecord(ctx, fixtureCode, playerCode);
     const stats = { ...row.stats };
+    const minute = await clockNowOf(ctx, fixtureCode);
     for (const { stat, value } of figures) {
       const figure = await handSetFigureOf(ctx, fixtureCode, playerCode, stat);
       if (value === null) {
@@ -55,8 +56,8 @@ export const saveStats = mutation({
         continue;
       }
       const at = Date.now();
-      if (figure === null) await ctx.db.insert("matchStatEdits", { fixtureCode, playerCode, stat, value, feed: stats[stat], by, at });
-      else await ctx.db.patch("matchStatEdits", figure._id, { value, by, at });
+      if (figure === null) await ctx.db.insert("matchStatEdits", { fixtureCode, playerCode, stat, value, feed: stats[stat], by, at, minute });
+      else await ctx.db.patch("matchStatEdits", figure._id, { value, by, at, minute });
       stats[stat] = value;
     }
     await writeHisStats(ctx, row, stats);

@@ -11,6 +11,7 @@ import { inMatchOf, scoredByMatch, type TeamInGameweek } from "../gameweekScorer
 import type { SlotPoints } from "../scoring/teamPoints";
 import { inTenths } from "../scoring/values";
 import { signedWords } from "../shared/numberWords";
+import { handSetOf } from "../stats/matchRecordReads";
 import { thresholdStepsOf } from "./thresholdSteps";
 import { vidiprinterTeam } from "./instructionLines";
 import type { NamedMan } from "./matchupShape";
@@ -103,10 +104,11 @@ export async function commentaryByMatch(
       row: await heldWithGoalAnswers(ctx, fixture.code),
       score: await reads.score(fixture.code),
       steps: await thresholdStepsOf(ctx, fixture.code),
+      handSet: await handSetOf(ctx, fixture.code),
     })),
   );
-  const read: VidiprinterMatch[] = held.flatMap(({ fixture, row, steps }) =>
-    row === null ? [] : [{ fixtureCode: fixture.code, kickoff: fixture.kickoff, lines: row.lines, steps }],
+  const read: VidiprinterMatch[] = held.flatMap(({ fixture, row, steps, handSet }) =>
+    row === null ? [] : [{ fixtureCode: fixture.code, kickoff: fixture.kickoff, lines: row.lines, steps, handSet }],
   );
   const lines = vidiprinter(read, players, inGameweek.set).map((line) => ({
     ...shownLine(line),

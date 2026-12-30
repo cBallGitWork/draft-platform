@@ -10,7 +10,7 @@ import { goalsWithMoves, WINNING_GOAL, winningScorer, type AnsweredGoals } from 
 import { scoreOf } from "../football/matches/matchScores";
 import { FULL_TIME, storeThresholdSteps } from "../matchup/thresholdSteps";
 import { ASSISTS, GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
-import { dubiousGoalsOf, handSetOf, MATCH_GOALS_MOST, readMatchOf, takenBackOf } from "./matchRecordReads";
+import { dubiousGoalsOf, handSetOf, MATCH_GOALS_MOST, readMatchOf, statusOf, takenBackOf } from "./matchRecordReads";
 
 // The figures the admin sets by hand, the goals he moves and the winning goal he ticks (`S07.11`,
 // `S07.13`, `S07.17`, `S07.18`, `S07.21`;
@@ -190,6 +190,12 @@ export function lockedAsSent(stats: Record<string, number>, figures: readonly Do
     else sent[stat] = feed;
   }
   return sent;
+}
+
+/** The match clock while it is being played, undefined after full time or with no clock read: where
+ *  the line of a card or an assist the admin sets falls (spec/10 `S10.24`, #4633). */
+export async function clockNowOf(ctx: QueryCtx, fixtureCode: number): Promise<number | undefined> {
+  return (await statusOf(ctx, fixtureCode)) === null ? ((await scoreOf(ctx, fixtureCode))?.minutes ?? undefined) : undefined;
 }
 
 /** The threshold steps a write by hand makes, from his `held` row to his `records`, stored as a read's
