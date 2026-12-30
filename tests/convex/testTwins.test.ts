@@ -157,7 +157,6 @@ const STILL_TWINNED: string[] = [
   "tests/src/myTeam/transactions.test.tsx defines SAKA, rows",
   "tests/src/playerCard/livePlayerCard.test.tsx defines PLAYER_CODE",
   "tests/src/playerCard/overridePoints.test.tsx defines MATCH, SAKA, openCard",
-  "tests/src/playerCard/waiverAction.test.tsx defines SQUAD",
   "tests/src/rules/rulesEdits.test.ts defines CHANGES_FROM, SAVED",
   "tests/src/scoring/staleSave.test.tsx defines REFUSAL",
   "tests/src/scouting/scouts/scoutsPanel.test.tsx defines PALMER, SAKA, openScouting",

@@ -88,4 +88,8 @@ describe("S08.14: the card's drop, bid or signing is shut in the lock (#4511)", 
     expect(actionAt(action, [12], DEADLINE - 1)).toMatchObject({ shut: false });
     expect(actionAt(action, [], DEADLINE + DAY_MS)).toMatchObject({ shut: false });
   });
+
+  test("S08.1: before the draft is over, the card waits for the draft, never the lock, with a gameweek under way", () => {
+    expect(actionAt({ kind: "notDrafted" }, [12], DEADLINE)).toEqual({ kind: "notDrafted" });
+  });
 });

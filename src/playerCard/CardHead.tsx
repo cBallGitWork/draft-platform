@@ -193,7 +193,9 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
  *  agent's, Claim or Pick up in place of the trade; the manager's own, Drop alone. */
 function Actions({ league, card, seam }: { league: LeagueSummary; card: PlayerCard; seam: PlayerCardSeam }) {
   const action = seam.useCardAction(league.leagueId, card.code);
-  if (action?.kind === "drop") return <WaiverAction leagueId={league.leagueId} card={card} seam={seam} />;
+  // Before the draft is over, an owned man with an action is the manager's own: its line stands alone in Drop's place (S08.1).
+  const own = action?.kind === "drop" || (action?.kind === "notDrafted" && card.ownerTeamId !== null);
+  if (own) return <WaiverAction leagueId={league.leagueId} card={card} seam={seam} />;
   return (
     <>
       <ShortlistAction leagueId={league.leagueId} playerCode={card.code} gone={card.gone} seam={seam} />

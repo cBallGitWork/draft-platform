@@ -276,7 +276,7 @@ function dropGoesAt({ pickedUpAt, gone }: Extract<HeldCardAction, { kind: "drop"
  *  `clockOf`'s times: under rotating for good, under reverse table order until a gameweek ends, as
  *  waiverOrder.ts's `winnersNow` counts winners (#2648). The bid order is that run's (`orderAt`). */
 export function cardActionAt(held: HeldCardAction, clock: HeldWaiverClock, now: number): CardAction {
-  if (held.kind === "none" || held.kind === "held") return held;
+  if (held.kind === "none" || held.kind === "held" || held.kind === "notDrafted") return held;
   const deadlines = deadlineMapOf(clock.gameweeks);
   const shut = underWayAt(deadlines, clock.underWay, now) !== null;
   if (held.kind === "drop") return { kind: "drop", shut, goes: dropGoesAt(held, deadlines, now) };

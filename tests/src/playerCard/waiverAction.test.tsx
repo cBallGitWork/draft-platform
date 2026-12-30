@@ -1,7 +1,8 @@
 // The player card's claim or drop (#1200; spec/12, the player card's actions; spec/08): Drop for a
 // player in the manager's own squad, asked once more; Claim for one on waivers, with the run that can
 // first take him; Pick up for a free agent; both naming who goes, or nobody. The server's own rules
-// and refusals are tested in tests/convex/waivers/.
+// and refusals are tested in tests/convex/waivers/; the lines that stand in for a button, in
+// waiverActionShut.test.tsx.
 
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -12,34 +13,21 @@ import {
   bidInWords,
   bidOrderWords,
   bidsClosedWords,
-  bidsLockedWords,
   claimWords,
   confirmDropWords,
   chooseDropWords,
   dropGoesWords,
-  dropLockedWords,
   dropNobodyWords,
   dropWords,
   keepWords,
   pickUpWords,
-  signLockedWords,
-  undraftedHeldWords,
   whoGoesLabel,
   withdrawOneWords,
   withdrawWords,
 } from "../../../src/playerCard/words";
 import { A_CLAIM_ID } from "../../support/src/playerCard.harness";
-import { HELD, openCard, RICE, SAKA } from "../../support/src/playerCardScreen.harness";
+import { FIRST_RUN, HELD, openCard, REVERSE, RICE, SAKA, SQUAD, withAction } from "../../support/src/playerCardScreen.harness";
 import { league, manager } from "../../support/src/shell.harness";
-
-const FIRST_RUN = { at: Date.parse("2026-11-12T18:00:00Z"), skippedIf: null };
-const SQUAD = [
-  { playerCode: 2001, playerName: "Mbeumo" },
-  { playerCode: 2002, playerName: "Wissa" },
-];
-/** Reverse table order, the caller's team with no win holding it at the back. */
-const REVERSE = { closed: false, order: "reverseStandings", wonBid: false, bids: [] } satisfies Partial<CardAction>;
-const withAction = (playerCode: number, action: CardAction, waiverRefusal: string | null = null) => ({ ...HELD, actions: new Map([[playerCode, action]]), waiverRefusal });
 
 describe("a player in the manager's squad", () => {
   it("drops him once asked again, and keeps him on Keep him", async () => {
@@ -86,13 +74,6 @@ describe("a player in the manager's squad", () => {
     await userEvent.click(screen.getByRole("button", { name: dropWords }));
     expect(await screen.findByText(dropRefusals.locked)).toBeTruthy();
   });
-});
-
-it("S08.38: a player nobody drafted, still waiting to go on waivers, says bids aren't open yet, with no button to sign or bid", async () => {
-  openCard(RICE, withAction(RICE.code, { kind: "held" }));
-  expect(await screen.findByText(undraftedHeldWords(RICE.name))).toBeTruthy();
-  for (const name of [pickUpWords, claimWords]) expect(screen.queryByRole("button", { name })).toBeNull();
-  expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
 });
 
 describe("S08.39: a player whose bids have closed, his run still to be made", () => {
@@ -249,52 +230,6 @@ describe("a free agent", () => {
     expect(screen.getByLabelText<HTMLSelectElement>(whoGoesLabel).selectedOptions[0]?.text).toBe(dropNobodyWords);
     await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
     expect(app.playerCard.waiverChanges.pickUp).toHaveBeenCalledExactlyOnceWith(league.leagueId, RICE.code, null);
-  });
-});
-
-describe("S08.14: from the deadline until the gameweek's last match is over (#4511)", () => {
-  const BID: Extract<CardAction, { kind: "claim" }> = { kind: "claim", firstRun: FIRST_RUN, squad: SQUAD, full: false, ...REVERSE, shut: true };
-
-  it("a player up for bids says bids are closed, with no Bid and nobody to name", async () => {
-    openCard(RICE, withAction(RICE.code, BID));
-    expect((await screen.findByText(bidsLockedWords)).textContent).toBe("Bids are closed from the deadline until the gameweek's last match is over."); // one-home-ok: pins the whole line a manager reads
-    expect(screen.queryByRole("button", { name: claimWords })).toBeNull();
-    expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
-    expect(screen.queryByText(/bids first/)).toBeNull();
-  });
-
-  it("a free agent says signing opens when bids next settle, with no Sign and nobody to name", async () => {
-    openCard(RICE, withAction(RICE.code, { kind: "pickUp", squad: SQUAD, full: true, shut: true }));
-    expect((await screen.findByText(signLockedWords)).textContent).toBe("Free agents can't be signed from the deadline until bids next settle."); // one-home-ok: pins the whole line a manager reads
-    expect(screen.queryByRole("button", { name: pickUpWords })).toBeNull();
-    expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
-  });
-
-  it("his own man says he can't be dropped, with no Drop to ask", async () => {
-    openCard(SAKA, withAction(SAKA.code, { kind: "drop", goes: "waivers", shut: true }));
-    expect(await screen.findByText(dropLockedWords)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: dropWords })).toBeNull();
-    expect(screen.queryByText(confirmDropWords(SAKA.name))).toBeNull();
-  });
-
-  it("a bid already in still shows, and Withdraw takes it back", async () => {
-    const app = openCard(RICE, withAction(RICE.code, { ...BID, bids: [{ claimId: A_CLAIM_ID, dropName: null }] }));
-    expect(await screen.findByText(bidInWords(FIRST_RUN))).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: withdrawWords }));
-    expect(app.playerCard.waiverChanges.withdraw).toHaveBeenCalledWith(league.leagueId, A_CLAIM_ID);
-  });
-
-  it("Bid and Drop come back by themselves once the last match is over", async () => {
-    const app = openCard(RICE, withAction(RICE.code, BID));
-    await screen.findByText(bidsLockedWords);
-    app.playerCard.showActions(new Map([[RICE.code, { ...BID, shut: false }]]));
-    expect(await screen.findByRole("button", { name: claimWords })).toBeTruthy();
-    expect(screen.queryByText(bidsLockedWords)).toBeNull();
-
-    app.playerCard.showActions(new Map([[RICE.code, { kind: "drop", goes: "waivers", shut: true }]]));
-    await screen.findByText(dropLockedWords);
-    app.playerCard.showActions(new Map([[RICE.code, { kind: "drop", goes: "waivers", shut: false }]]));
-    expect(await screen.findByRole("button", { name: dropWords })).toBeTruthy();
   });
 });
 
