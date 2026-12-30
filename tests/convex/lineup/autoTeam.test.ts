@@ -10,7 +10,7 @@ import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import type { Availability } from "../../../convex/shared/playerAvailability";
 import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
-import { holdGameweeks, KICKS_OFF_IN } from "../../support/convex/leagueRules.harness";
+import { gameweekOver, holdGameweeks, KICKS_OFF_IN } from "../../support/convex/leagueRules.harness";
 import { deletes } from "../../support/convex/leagueDeletion.harness";
 import { ADMIN, COMMISSIONER, actingAs, addManager, lettersTo, teamName, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { FIRST_SUB } from "../../support/convex/lineup.harness";
@@ -124,17 +124,39 @@ describe("switched on by a person", () => {
     expect(await startersIn(NEXT)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => playerCode));
   });
 
-  test("a holiday ends after its gameweek: on through it, off from the next, with a letter", async () => {
+  test("S09.17 a holiday ends once its gameweek is over: on through it, off from the next, with a letter then", async () => {
     await switches(ANN, true, NEXT);
     await setAvailability(OUT_MIDFIELDER, "out");
     await passDeadline();
     expect(await startersIn(NEXT)).not.toContain(OUT_MIDFIELDER);
+    const ended = autoTeamLetters.ended(await teamNameOf(), NEXT).subject;
+    expect(await switchOf()).toEqual({ by: ANN, endsAfter: NEXT });
+    expect(await subjectsTo(BOB)).not.toContain(ended);
+
+    await gameweekOver(t, NEXT);
     expect(await switchOf()).toBeNull();
-    expect(await subjectsTo(BOB)).toContain(autoTeamLetters.ended(await teamNameOf(), NEXT).subject);
+    expect(await subjectsTo(BOB)).toContain(ended);
 
     await setAvailability(DOUBTFUL_MIDFIELDER, "out");
     await passWeekOn();
     expect(await startersIn(NEXT + 1)).toContain(DOUBTFUL_MIDFIELDER);
+  });
+
+  test("S09.17 one gameweek over never ends a holiday set to end after a later one", async () => {
+    await switches(ANN, true, NEXT + 1);
+    await passDeadline();
+    await gameweekOver(t, NEXT);
+    expect(await switchOf()).toEqual({ by: ANN, endsAfter: NEXT + 1 });
+  });
+
+  test("S09.17 with his gameweek never final, he is back for the next deadline all the same, with the letter", async () => {
+    await switches(ANN, true, NEXT);
+    await passDeadline();
+    await setAvailability(OUT_MIDFIELDER, "out");
+    await passWeekOn();
+    expect(await startersIn(NEXT + 1)).toContain(OUT_MIDFIELDER);
+    expect(await switchOf()).toBeNull();
+    expect(await subjectsTo(BOB)).toContain(autoTeamLetters.ended(await teamNameOf(), NEXT).subject);
   });
 
   test("switching it on and off files a letter to the whole league", async () => {
@@ -201,6 +223,7 @@ describe("a gameweek the league doesn't play", () => {
     await switches(ANN, true, NEXT);
     await untick(NEXT);
     await passDeadline();
+    await gameweekOver(t, NEXT);
     expect(await switchOf()).toBeNull();
     expect(await subjectsTo(BOB)).toContain(autoTeamLetters.ended(await teamNameOf(), NEXT).subject);
   });
@@ -218,6 +241,7 @@ test("in a league being deleted, which its managers can't see, the lineup is set
   await runDue();
 
   expect(await startersIn(NEXT)).toContain(FIRST_SUB);
+  await gameweekOver(t, NEXT);
   expect(await switchOf()).toBeNull();
   expect(await subjectsTo(BOB)).toEqual(before);
 });
@@ -305,8 +329,8 @@ describe("an illegal lineup", () => {
       return real(ctx, league, kind, to, letter, by);
     });
     try {
-      // Bob's holiday ends after NEXT: his step, run after or before Ann's, still switches it off.
-      await (await actingAs(t, BOB)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: bobsTeam, on: true, endsAfter: NEXT });
+      // Bob's holiday ended with the gameweek before: his step, run after or before Ann's, still switches it off.
+      await t.run((ctx) => ctx.db.patch("teams", bobsTeam, { autoTeam: { by: BOB, endsAfter: NEXT - 1 } }));
       await releasedUnmended(OUT_MIDFIELDER);
       await passDeadline();
     } finally {
@@ -321,7 +345,7 @@ describe("an illegal lineup", () => {
     expect(await subjectsTo(ANN)).not.toContain(autoTeamLetters.fixed(name, NEXT).subject);
 
     expect(await t.run(async (ctx) => (await ctx.db.get("teams", bobsTeam))!.autoTeam ?? null)).toBeNull();
-    expect(await subjectsTo(ANN)).toContain(autoTeamLetters.ended(await teamName(t, bobsTeam), NEXT).subject);
+    expect(await subjectsTo(ANN)).toContain(autoTeamLetters.ended(await teamName(t, bobsTeam), NEXT - 1).subject);
   });
 });
 

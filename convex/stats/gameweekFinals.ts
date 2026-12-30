@@ -31,6 +31,8 @@ export async function askToStoreFinalGameweeks(ctx: MutationCtx, gameweeks: Iter
   for (const gameweek of new Set(gameweeks)) {
     if (gameweek === null || !(await isGameweekFinal(ctx, gameweek, "the leagues might never be asked to store it"))) continue;
     await recordFinal(ctx, gameweek, Date.now());
+    // Away mode set to end after it goes off now (`S09.17`).
+    await ctx.scheduler.runAfter(0, internal.lineup.autoTeam.endEveryLeague, { gameweek });
     anyFinal = true;
   }
   if (anyFinal) await askEveryLeagueToStore(ctx);

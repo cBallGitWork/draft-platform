@@ -31,14 +31,14 @@ export function autoTeamSwitchedWords(event: Switched, who: string): Words {
   };
 }
 
-/** The letters the app files about the auto team at a deadline, with no one's name on them. */
+/** The letters the app files about the auto team, at a deadline or as a gameweek ends, with no one's name on them. */
 export const autoTeamLetters = {
   /** Its lineup couldn't stand, so the auto team set it for this gameweek alone. */
   fixed: (teamName: string, gameweek: number): Words => ({
     subject: `Away mode set ${teamName}'s line-up for gameweek ${gameweek}`,
     body: `${teamName}'s line-up broke the league's rules at the gameweek ${gameweek} deadline, so Away mode set it for that gameweek only. It's off again from gameweek ${gameweek + 1}.`,
   }),
-  /** The gameweek its manager named has begun, so it is off from the next. */
+  /** The gameweek its manager named is over, so it is off from the next. */
   ended: (teamName: string, gameweek: number): Words => ({
     subject: `${teamName} is out of Away mode`,
     body: `Away mode looked after ${teamName} to the end of gameweek ${gameweek}, as its manager asked. It's off from gameweek ${gameweek + 1}.`,

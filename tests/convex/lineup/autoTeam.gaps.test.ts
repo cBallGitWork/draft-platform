@@ -7,7 +7,7 @@ import type { Position } from "../../../convex/positions/positionTables";
 import { WEEK_MS } from "../../../convex/shared/time";
 import { KEEPER } from "../../support/convex/autoSubs.harness";
 import { draftStarted, LIVE_DRAFT_ROUNDS } from "../../support/convex/draft.harness";
-import { holdGameweeks } from "../../support/convex/leagueRules.harness";
+import { gameweekOver, holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { autoTeamLetters } from "../../../convex/lineup/autoTeamWords";
 import { actingAs, ANN, COMMISSIONER, freshLeague, lettersTo, teamName, type TestConvex } from "../../support/convex/leagues.harness";
 import { FIRST_SUB, KEEPER_CELL, presetNamed } from "../../support/convex/lineup.harness";
@@ -127,6 +127,7 @@ describe("a deadline passing while the squad is still filling", () => {
     const before = await cellsIn(NEXT);
     await availabilityIs(t, OUT, "out");
     await deadlinePasses();
+    await gameweekOver(t, NEXT);
 
     expect(await t.run(async (ctx) => (await ctx.db.get("teams", annsTeam))!.autoTeam ?? null)).toBeNull();
     expect(await cellsIn(NEXT)).toEqual(before);

@@ -80,6 +80,8 @@ test("a lock with another match in its gameweek still to lock asks no league to 
   expect((await heldMatch(t)).status).toMatchObject({ state: "locked" });
   expect(await pendingJobs(t, internal.table.finalScores.storeEveryLeague)).toHaveLength(0);
   expect(await pendingJobs(t, internal.stats.teamSeasonStats.storeEveryLeague)).toHaveLength(0);
+  // S09.17: Away mode set to end after the gameweek waits for its last match.
+  expect(await pendingJobs(t, internal.lineup.autoTeam.endEveryLeague)).toHaveLength(0);
   expect(await pendingJobs(t, internal.stars.starsRefresh.refreshMatch)).toHaveLength(1);
 });
 
@@ -93,6 +95,8 @@ test("the gameweek's last match to lock asks the table and the stat race to stor
 
   expect(await pendingJobs(t, internal.table.finalScores.storeEveryLeague)).toHaveLength(1);
   expect(await pendingJobs(t, internal.stats.teamSeasonStats.storeEveryLeague)).toHaveLength(1);
+  // S09.17: and Away mode set to end after it to go off.
+  expect((await pendingJobs(t, internal.lineup.autoTeam.endEveryLeague)).map((job) => job.args[0])).toEqual([{ gameweek: GAMEWEEK }]);
 });
 
 test("a match read every ten minutes still locks an hour after the first read found full time", async () => {
