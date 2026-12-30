@@ -79,8 +79,17 @@ export const playerFlagShape = v.object({
 });
 export type PlayerFlag = Infer<typeof playerFlagShape>;
 
-/** His flag now: the admin's setting over the feed's, with the feed's reason where he may miss out. */
-export async function flagOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "availability" | "availabilityReason" | "sidelineKind">): Promise<PlayerFlag> {
+/** The flag of a man who has left the Premier League: the red cross, as an injured man's (spec/12
+ *  `S12.69`), with no feed reason, as his last one is from the club he left. */
+export const LEFT_FLAG: PlayerFlag = { availability: "out", availabilityReason: null, sidelineKind: "injury" };
+
+/** What his flag is read from: his row's own flag, and whether he has left (`hasLeft`). */
+type FlaggedRow = Pick<Doc<"players">, "code" | "availability" | "availabilityReason" | "sidelineKind" | "droppedAt" | "competition">;
+
+/** His flag now: the admin's setting over the feed's, with the feed's reason where he may miss out;
+ *  `LEFT_FLAG` once he has left the Premier League, whatever either says. */
+export async function flagOf(ctx: QueryCtx, player: FlaggedRow): Promise<PlayerFlag> {
+  if (hasLeft(player)) return LEFT_FLAG;
   return flagFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)));
 }
 
@@ -97,7 +106,7 @@ export type ChipReads = { clubsPlaying: ReadonlySet<number> | null; oneBookingAw
 /** His chip's flag now, `reads` from `chipReadsNow`, read once by the caller. */
 export async function chipFlagOf(
   ctx: QueryCtx,
-  player: Pick<Doc<"players">, "code" | "clubCode" | "availability" | "availabilityReason" | "sidelineKind">,
+  player: FlaggedRow & Pick<Doc<"players">, "clubCode">,
   reads: ChipReads,
 ): Promise<ChipFlag> {
   return chipFlagFrom(await flagOf(ctx, player), player.clubCode, reads.clubsPlaying, await reads.oneBookingAwayOf(player));
