@@ -32,7 +32,8 @@ const UNDER_PHONE_SHEET = "max-lg:pb-phone-sheet";
 
 /** On the desk the column stays beside the list under the pinned title bar (S04.47; pinnedHead.ts),
  *  the selected player's panel still at its top while the rest scrolls under it when the window is
- *  too short for them all. */
+ *  too short for them all. The row never wraps there: from 1024 the list gives up width so the
+ *  column, and its Draft button, stay beside it, never under hundreds of rows (#4803). */
 const PINNED_COLUMN = "lg:sticky lg:top-(--pinned-head) lg:max-h-[calc(100dvh-var(--pinned-head))] lg:overflow-y-auto";
 const PINNED_PANEL = "lg:sticky lg:top-0 lg:z-1 lg:bg-panel-solid";
 
@@ -118,7 +119,7 @@ export function PickRoom({
   const queue = useMemo(() => (lists?.queue ?? []).map(({ code }) => code), [lists]);
   const figureOf = useMemo(() => new Map((figures?.players ?? []).map((figure) => [figure.code, figure])), [figures]);
   return (
-    <div className={`flex flex-wrap items-start gap-2${selected === null ? "" : ` ${UNDER_PHONE_SHEET}`}`}>
+    <div className={`flex flex-wrap items-start gap-2 lg:flex-nowrap${selected === null ? "" : ` ${UNDER_PHONE_SHEET}`}`}>
       <DraftPlayers
         leagueId={leagueId}
         usePlayersList={seam.usePlayersList}

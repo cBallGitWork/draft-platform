@@ -7,8 +7,10 @@
 
 import { expect, type Page } from "@playwright/test";
 import { DRAFT_PATH } from "../../src/frame/menu";
-import { BOARD_TITLE, clockAPickHead, draftPlayerWords, notLegalWords, PLAYERS_TITLE, selectLabel } from "../../src/draft/words";
-import { DESK, PHONE } from "../../scripts/viewports.mjs";
+import { BOARD_TITLE, clockAPickHead, draftPlayerWords, notLegalWords, PLAYERS_TITLE, selectLabel, statsLabel } from "../../src/draft/words";
+import { currentLeagueLabel } from "../../src/frame/words";
+import { LEAGUES_TITLE } from "../../src/leagues/words";
+import { DESK, NARROWEST_DESK, PHONE } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
 import { previewUrl } from "../support/smoke/previewUrl";
 
@@ -61,7 +63,40 @@ test.describe("the draft room, on the dev server's preview", { tag: "@dev" }, ()
       const bar = (await title.boundingBox())!;
       expect((await heads.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
     });
+
+    // S13.10: the top bar's league list opens over the pinned title bar, so every league in it can
+    // be pressed; a press on anything covering one would close the list instead (#4803). A trial
+    // press checks nothing covers it without switching league.
+    test(`S13.10 opens the league list over the draft room's title bar${named}`, async ({ page }) => {
+      await page.goto(previewUrl(path, "manager"));
+      await page.getByRole("button", { name: new RegExp(`^${currentLeagueLabel}`) }).click();
+      const choices = await page.getByRole("list", { name: LEAGUES_TITLE }).getByRole("button").all();
+      expect(choices.length).toBeGreaterThan(1);
+      for (const choice of choices) await choice.click({ trial: true, timeout: HIT_TIMEOUT_MS });
+    });
   }
+});
+
+test.describe("the draft room on the narrowest desk, on the dev server's preview", { tag: "@dev" }, () => {
+  test.use({ viewport: NARROWEST_DESK });
+
+  // S04.47: at 1024 the right-hand column stays beside the list, so the Draft button of a player
+  // picked near the top is on screen, then and well down the list (#4803).
+  test("S04.47 keeps the Draft button beside the list at 1024", async ({ page }) => {
+    await page.goto(previewUrl(DRAFT_PATH, "manager"));
+    const players = page.getByRole("region", { name: new RegExp(`^${PLAYERS_TITLE}`) });
+    await players.getByRole("button", { name: selectLabel(SALAH) }).click();
+    const draftSalah = page.getByRole("button", { name: draftPlayerWords(SALAH) });
+    await expect(draftSalah).toBeInViewport();
+    await scrollToFoot(page);
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(SCROLLED_WELL_DOWN);
+    await expect(draftSalah).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    // The list's bar keeps its stats inside the list, never over the panel beside it.
+    const list = (await players.boundingBox())!;
+    const stats = (await players.getByRole("combobox", { name: statsLabel }).boundingBox())!;
+    expect(stats.x + stats.width).toBeLessThanOrEqual(list.x + list.width);
+  });
 });
 
 test.describe("the draft room on a phone, on the dev server's preview", { tag: "@dev" }, () => {
@@ -78,6 +113,8 @@ test.describe("the draft room on a phone, on the dev server's preview", { tag: "
 
 /** How far down a scroll to the foot of the room's preview must reach to test what stays. */
 const SCROLLED_WELL_DOWN = 200;
+/** How long a press waits for its league to be uncovered before it fails, well under the test's own. */
+const HIT_TIMEOUT_MS = 3000;
 /** The preview's pick time (src/draft/preview.ts). */
 const LIVE_PICK_SECONDS = 90;
 

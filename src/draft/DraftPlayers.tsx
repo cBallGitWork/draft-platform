@@ -135,12 +135,12 @@ export function DraftPlayers({
   const listed = list && figures && withFigures(list.players.filter(undrafted), figures.players);
   const players = listed && sortedPlayers(keptPlayers(listed, position, find), sort);
   const titleBar = (
-    <span className="ml-3 flex grow flex-wrap items-center gap-x-3 lg:flex-nowrap">
+    <span className="ml-3 flex min-w-0 grow flex-wrap items-center gap-x-3 lg:flex-nowrap">
       <PositionTabs classic={list?.mode.classic ?? false} chosen={position} choose={setPosition} />
-      <BesideLabel id={FIND_ID} label={findLabel}>
+      <BesideLabel id={FIND_ID} label={findLabel} className="lg:shrink-0">
         <input id={FIND_ID} type="search" value={find} placeholder={findPlaceholder} onChange={(event) => setFind(event.target.value)} className="text-box w-full lg:min-h-bar-control lg:w-40" />
       </BesideLabel>
-      <span className="ml-auto flex items-center gap-3">
+      <span className="ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap">
         {listed && <span className="text-soft">{listedCountWords(listed.length, started)}</span>}
         <StatBox id={STATS_ID} label={statsLabel} noneWords={overviewWords} ownStats={list?.ownStats} scored={list?.scored} stat={stat} show={show} look="button" />
       </span>

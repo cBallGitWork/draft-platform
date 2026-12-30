@@ -264,8 +264,9 @@ export const PANEL_COLUMNS = "grid items-start gap-2 lg:grid-cols-2";
 export const PAGE_MAIN = "p-2 lg:px-4";
 
 /** The top bar every frame opens with: its plate (plate.md, Shape) and the row its parts sit in,
- *  apart because the signed-in frame puts the row inside the bar. */
-export const TOP_BAR = "bg-bar shadow-bevel-bar";
+ *  apart because the signed-in frame puts the row inside the bar. Its own layer, over anything the
+ *  page pins (the draft room's title bar, z-20), so its league list opens on top (#4803). */
+export const TOP_BAR = "relative z-30 bg-bar shadow-bevel-bar";
 export const TOP_BAR_ROW = "flex flex-wrap items-stretch";
 /** On the desk, a part whose words can run long (the league's name, the next job) gives way so the
  *  bar stays one row: as wide as its words where there's room, else cut, down to the basis its
