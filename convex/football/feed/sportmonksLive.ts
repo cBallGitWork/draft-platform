@@ -8,15 +8,17 @@ import { inPremierLeague } from "../../shared/competitions";
 import { anyLiveScores } from "../../shared/liveScoreRows";
 import { recordSideMatches, type SideMatches, type SideMatchOutcome } from "../../admin/sideRuns";
 import { ruleGoals } from "../../stats/dubiousGoalRows";
-import { statusOf } from "../../stats/matchRecordReads";
-import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksTickFields, sideMatchOutcome } from "../../schema";
+import { feedMarked, statusOf } from "../../stats/matchRecordReads";
+import { playingAgain } from "../../stats/matchStatsDue";
+import { takeBackFeedMark } from "../../match/abandonedMatches";
+import { matchState, ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksTickFields, sideMatchOutcome } from "../../schema";
 import { getData, sportmonksToken } from "./sportmonks";
 import { liveFixturesUrl, MULTI_FIXTURES_MAX } from "./sportmonksUrls";
 import { saidOfGoal } from "./sportmonksDubiousGoals";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import { holdLineupMen } from "../matches/footballRows";
 import { delayCommentary } from "../matches/matchCommentary";
-import { stillPlaying, upsertScore } from "../matches/matchScores";
+import { stillPlaying, tooSoonForFullTime, upsertScore } from "../matches/matchScores";
 import { competitionNamed, competitionsHeld } from "./sportmonksSync";
 import { sameValue } from "../../scouting/scoutingPlayers";
 import { dueSheetsAt, syncTeamSheets } from "./sportmonksTeamSheets";
@@ -61,7 +63,8 @@ const liveNow = v.object({ matches: v.array(liveMatch), sheets: v.array(v.number
  *  that finds full time can come before Sportmonks has sent them all. One whose held score is still
  *  being played is read on whatever its stats say: the admin's abandoned mark locks them mid-play
  *  (`S05.7`), and only this feed's own read can move the live score it wrote back to not played
- *  (matchScores.ts's `wins`). A match held under no competition yet waits for the six-hourly read
+ *  (matchScores.ts's `wins`). One the feed itself marked abandoned is read on through its window, so a
+ *  later read saying it is played takes the mark back (`writeMatch`, #4825). A match held under no competition yet waits for the six-hourly read
  *  to name one. */
 export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise<LiveMatch[]> {
   const on = new Set((await competitionsHeld(ctx)).filter((each) => each.on).map(({ competition }) => competition));
@@ -72,7 +75,7 @@ export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise
   // Uncapped: matches kicked off within one window, at most a round's few in each competition.
   for await (const { code, kickoff, droppedAt, competition, gameweek } of kickedOff) {
     if (droppedAt !== undefined || kickoff === null || competition === undefined || !on.has(competition)) continue;
-    if (!(await stillPlaying(ctx, code)) && (await statsWhole(ctx, code))) continue;
+    if (!(await stillPlaying(ctx, code)) && (await statsWhole(ctx, code)) && !(await feedMarked(ctx, code))) continue;
     found.push({ fixtureCode: code, kickoff, competition, gameweek });
   }
   return found;
@@ -215,13 +218,18 @@ async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: 
 
 /** One match's live read: its score, and its lineups, events and blank goals' ruled assists
  *  (spec/24) replaced whole. What a read leaves as it was isn't written again only to move
- *  `readAt` on, which nothing reads (#2000). Returns the ruled assists as stored, once the admin's
- *  answers and the lock have had their say (`ruleGoals`); `commentary` says whether the
+ *  `readAt` on, which nothing reads (#2000). A full time read sooner than any match can reach it
+ *  is not believed: the match is written as still being played (#4825). One held at full time that a
+ *  read says is still on is played again (`playingAgain`), and one the feed marked abandoned that a
+ *  read says is on or over has the mark taken back (`takeBackFeedMark`); `neverPlayed` says the read
+ *  calls it abandoned or awarded (S05.6, S05.70). Returns the ruled assists as stored, once the admin's
+ *  answers and the lock have had their say (`ruleGoals`), and the state written; `commentary` says whether the
  *  read had any, and `said` what it says around each goal sent with no assister. */
 export const writeMatch = internalMutation({
   args: {
     competition: v.number(),
     score: scoreRead,
+    neverPlayed: v.boolean(),
     men: v.array(sportmonksLineupMan),
     events: v.array(sportmonksEvent),
     ruledAssists: v.array(ruledAssist),
@@ -229,10 +237,14 @@ export const writeMatch = internalMutation({
     said: v.optional(v.array(saidOfGoal)),
     readAt: v.number(),
   },
-  returns: v.array(ruledAssist),
-  handler: async (ctx, { competition, score, men, events, ruledAssists: ruledNow, commentary, said = [], readAt }) => {
+  returns: v.object({ ruledAssists: v.array(ruledAssist), state: matchState }),
+  handler: async (ctx, { competition, score: read, neverPlayed, men, events, ruledAssists: ruledNow, commentary, said = [], readAt }) => {
+    const { fixtureCode } = read;
+    const tooSoon = !neverPlayed && read.state === "fullTime" && (await tooSoonForFullTime(ctx, fixtureCode, readAt));
+    const score = tooSoon ? { ...read, state: "live" as const } : read;
     await upsertScore(ctx, { ...score, readBy: "live", competition, readAt });
-    const { fixtureCode } = score;
+    if (!neverPlayed && score.state !== "upcoming") await takeBackFeedMark(ctx, fixtureCode);
+    await playingAgain(ctx, fixtureCode);
     const held = await ctx.db
       .query("sportmonksMatches")
       .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
@@ -246,7 +258,7 @@ export const writeMatch = internalMutation({
     else if (!sameValue({ men: held.men, events: held.events, ruledAssists: held.ruledAssists }, { men, events, ruledAssists })) {
       await ctx.db.replace("sportmonksMatches", held._id, row);
     }
-    return ruledAssists;
+    return { ruledAssists, state: score.state };
   },
 });
 

@@ -55,6 +55,11 @@ export function takenBackOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"ab
 
 /** Whether the match is marked abandoned: it counts as never played (spec/05 S05.6). */
 export const isAbandoned = async (ctx: QueryCtx, fixtureCode: number) => (await abandonedOf(ctx, fixtureCode)) !== null;
+/** Whether the match is marked abandoned by the feed, not the admin (match/abandonedMatches.ts). */
+export async function feedMarked(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
+  const mark = await abandonedOf(ctx, fixtureCode);
+  return mark !== null && mark.by === undefined;
+}
 
 /** The match's row in the stats window, provisional to locked, or null with none held. */
 export function statusOf(ctx: QueryCtx, fixtureCode: number) {
