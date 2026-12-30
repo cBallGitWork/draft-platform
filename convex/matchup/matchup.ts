@@ -1,4 +1,5 @@
 import { LINE_CELL } from "../lineup/pitch";
+import { isEmptySlot } from "../lineup/emptySlots";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
@@ -261,7 +262,7 @@ class SideScorer {
       wentOff !== undefined
         ? { kind: "off" as const, playerCode: wentOff.on, playerName: await this.name(wentOff.on) }
         : cameOn !== undefined
-          ? { kind: "on" as const, playerCode: cameOn.off, playerName: await this.name(cameOn.off) }
+          ? { kind: "on" as const, playerCode: cameOn.off, playerName: isEmptySlot({ playerCode: cameOn.off }) ? null : await this.name(cameOn.off) }
           : autoSubs.unfilled.includes(playerCode)
             ? { kind: "unreplaced" as const }
             : null;

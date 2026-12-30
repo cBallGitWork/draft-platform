@@ -74,7 +74,7 @@ const APPROVED: readonly (readonly [stat: string, name: string, shortCode: strin
   ["appearances", "Appearances", "Apps"],
   ["game_started", "Starts", "St"],
   ["minutes", "Minutes", "Min"],
-  ["total_sub_on", "Came on", "On"],
+  ["total_sub_on", "Came on", "On"], // one-home-ok: the approved name, held here
   ["total_sub_off", "Taken off", "Sub"],
   ["wins", "Wins", "W"],
   ["draws", "Draws", "D"],

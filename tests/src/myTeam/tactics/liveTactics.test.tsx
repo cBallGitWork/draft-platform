@@ -66,7 +66,13 @@ test("S14.1: an open role card asks for the same hour each minute, and a patch t
 test("a save asks lineup/lineups:save with the league and the lineup, and hands on the gameweek it saved from", async () => {
   convex.save.mockResolvedValue(9);
   expect(await changes().save(A_LEAGUE_ID, LINEUP, BASED_ON)).toBe(9);
-  expect(convex.save).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, lineup: { starters: [...LINEUP.starters], bench: LINEUP.bench }, basedOn: BASED_ON });
+  expect(convex.save).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, lineup: { starters: [...LINEUP.starters], bench: LINEUP.bench, empty: [] }, basedOn: BASED_ON });
+});
+
+test("S05.94 a save sends the slots the lineup leaves empty, so the server keeps them", async () => {
+  convex.save.mockResolvedValue(9);
+  await changes().save(A_LEAGUE_ID, { ...LINEUP, vacated: [{ area: "goalkeeper", lane: "centre", role: "goalkeeper" }] }, BASED_ON);
+  expect(convex.save).toHaveBeenCalledWith(expect.objectContaining({ lineup: expect.objectContaining({ empty: [{ area: "goalkeeper", lane: "centre" }] }) }));
 });
 
 test("a refusal comes back as the server's words; any other failure is said plainly", async () => {

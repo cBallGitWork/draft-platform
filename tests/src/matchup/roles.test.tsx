@@ -45,4 +45,11 @@ describe("each man's role", () => {
     ]);
     expect(within(screen.getByRole("list", { name: sidePitchLabel("Team 2") })).getByText(TARGET_MAN.name)).toBeTruthy();
   });
+
+  it("S05.94 reads a sub who filled a slot saved empty as on for nobody", async () => {
+    const filled = teamSide("Team 1", [], [{ ...slot("Pandur", { area: "goalkeeper", points: 3, status: FINISHED, autoSub: { kind: "on", playerCode: -1, playerName: null } }), role: roleOf("goalkeeper") }]);
+    openMatchup({ matchup: headToHead({ kind: "scored", team: filled, opponent: team2 }) });
+    await screen.findByRole("region", { name: "Team 1" });
+    expect(lineupRows("Team 1")).toEqual([`Pandur, GK ${roleOf("goalkeeper").name}, 3, ${statusLabels.finished} ${statusWords.finished}, Came on`]);
+  });
 });

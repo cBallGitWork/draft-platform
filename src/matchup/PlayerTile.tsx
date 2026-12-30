@@ -37,7 +37,9 @@ function tileLabel(man: TileMan): string {
   const parts = [head, `${atHalfTime ? statusLabels.halfTime : statusLabels[status.kind]} ${statusText(status)}`];
   if (overridden) parts.push(overriddenLabel);
   if (!counts) parts.push(notCountingLabel);
-  if (autoSub !== null) parts.push(autoSub.kind === "unreplaced" ? autoSubWords.unreplaced : autoSubWords[autoSub.kind](autoSub.playerName));
+  if (autoSub?.kind === "unreplaced") parts.push(autoSubWords.unreplaced);
+  else if (autoSub?.kind === "off") parts.push(autoSubWords.off(autoSub.playerName));
+  else if (autoSub?.kind === "on") parts.push(autoSubWords.on(autoSub.playerName));
   return parts.join(", ");
 }
 

@@ -2,12 +2,18 @@ import { describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Position } from "../../../convex/positions/positionTables";
 import { STARTER_COUNT } from "../../../convex/lineup/lineup";
+import { heldCell, sameCell, sameShape } from "../../../convex/lineup/pitch";
+import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
+import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import { rolesFor } from "../../../convex/lineup/roles";
 import { ARSENAL, CHELSEA, insertClubs, insertPlayers, setLines, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, holdGameweeks, NEXT } from "../../support/convex/leagueRules.harness";
 import { draftSteps } from "../../support/convex/draft.harness";
-import { ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
+import { ANN, BOB, COMMISSIONER, freshLeague } from "../../support/convex/leagues.harness";
+import { KEEPER_CELL } from "../../support/convex/lineup.harness";
+import { passNextDeadline, squadMoves } from "../../support/convex/lineupSquad.harness";
+import { elapse } from "../../support/convex/test.harness";
 
 // Picks after Ann saves her lineup mid-draft (spec/05 `S05.49`; #4495): an undone one leaves her
 // saved row at once, so it never holds a twelfth man; a striker doesn't lock her into the one shape
@@ -39,7 +45,11 @@ const A = Object.fromEntries(Object.entries(ANNS).map(([name, { code }]) => [nam
 /** Bob's picks, all central midfielders at Chelsea, taken in turn when the snake reaches him. */
 const BOBS_PICKS = Array.from({ length: 20 }, (_, index) => player(100 + index, ["CM"], CHELSEA));
 
-async function leagueWithAnn({ classic = false } = {}) {
+/** The league's rules with squads of up to `maximum`, and no limit on who is in them. */
+const squadsOf = (maximum: number) => (rules: LeagueRules): LeagueRules => ({ ...rules, squad: { size: { minimum: 1, maximum }, minimumByArea: null, maxPerClub: null } });
+const LARGEST_SQUAD = 18;
+
+async function leagueWithAnn({ classic = false, squadSize = LARGEST_SQUAD } = {}) {
   const made = await freshLeague({ managers: [ANN, BOB], maxTeams: 2, classic });
   const { t, leagueId, teams } = made;
   await t.run(async (ctx) => {
@@ -47,7 +57,7 @@ async function leagueWithAnn({ classic = false } = {}) {
     await insertPlayers(ctx, [...Object.values(ANNS), ...BOBS_PICKS]);
     if (classic) await setLines(ctx);
   });
-  await changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad: { size: { minimum: 1, maximum: 18 }, minimumByArea: null, maxPerClub: null } }));
+  await changeEveryRules(t, leagueId, squadsOf(squadSize));
   await holdGameweeks(t, { next: NEXT });
   const steps = draftSteps(() => ({ t, leagueId }));
   await steps.start();
@@ -84,7 +94,7 @@ async function leagueWithAnn({ classic = false } = {}) {
     const starters = held.starters.map((starter) => (starter.playerCode === code ? { ...starter, role } : starter));
     await (await steps.as(ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: { starters, bench: held.bench } });
   };
-  return { ...made, ...steps, leagueId, annDrafts, annPicksAndUndoes, lineup, storedRow, squad, annGivesAnotherRole, as: steps.as };
+  return { ...made, ...steps, leagueId, bobsTurns, annDrafts, annPicksAndUndoes, lineup, storedRow, squad, annGivesAnotherRole, as: steps.as };
 }
 
 const codesOf = (starters: readonly { playerCode: number }[]) => starters.map(({ playerCode }) => playerCode).sort((one, other) => one - other);
@@ -119,6 +129,59 @@ describe("a striker drafted after a mid-draft save (S05.49, #4495)", () => {
     const { starters, bench } = await league.lineup();
     expect(codesOf(starters)).toEqual(codesOf([A.raya, A.saliba, A.rice, A.haaland, A.saka, A.porro, A.gordon, A.robinson].map((playerCode) => ({ playerCode }))));
     expect(bench).toEqual([]);
+  });
+});
+
+describe("a slot she saved empty mid-draft, nobody picked for it since (S05.94, #4835)", () => {
+  /** Bob's last picks end the draft with ten outfield men in Ann's lineup and nobody in goal; there is room for a
+   *  keeper, who joins her squad, and the deadline passes. Returns the ten. */
+  const keeperJoinsThenDeadline = async (league: Awaited<ReturnType<typeof leagueWithAnn>>) => {
+    await league.bobsTurns();
+    const ten = (await league.lineup()).starters;
+    expect(ten).toHaveLength(STARTER_COUNT - 1);
+    expect(ten.some((starter) => sameCell(starter, KEEPER_CELL))).toBe(false);
+    await changeEveryRules(league.t, league.leagueId, squadsOf(LARGEST_SQUAD));
+    await (await squadMoves(league.t, league.leagueId, COMMISSIONER)).assign(A.raya, league.teams[0]);
+    await passNextDeadline(league.t);
+    await elapse(league.t, 0);
+    return ten;
+  };
+  const OUTFIELD_REST = [A.haaland, A.gabriel, A.porro, A.rice, A.isak, A.robinson, A.bruno, A.gordon] as const;
+
+  test("S05.94 stays through the picks after it, so a keeper signed goes in goal at the deadline", async () => {
+    const league = await leagueWithAnn({ squadSize: STARTER_COUNT - 1 });
+    await league.annDrafts(A.saliba, A.saka);
+    await league.annGivesAnotherRole(A.saka, ["W"]);
+    await league.annDrafts(...OUTFIELD_REST);
+    const ten = await keeperJoinsThenDeadline(league);
+
+    const { starters } = await league.lineup();
+    expect(starters.find((starter) => sameCell(starter, KEEPER_CELL))?.playerCode).toBe(A.raya);
+    expect(codesOf(starters)).toEqual(codesOf([...ten, { playerCode: A.raya }]));
+  });
+
+  test("S05.94 is empty again once a keeper picked into it is undone, so one signed later goes in goal at the deadline", async () => {
+    const league = await leagueWithAnn({ squadSize: STARTER_COUNT - 1 });
+    await league.annDrafts(A.saliba, A.saka);
+    await league.annGivesAnotherRole(A.saka, ["W"]);
+    await league.annPicksAndUndoes(A.pickford, "herself");
+    await league.annDrafts(...OUTFIELD_REST);
+    await keeperJoinsThenDeadline(league);
+
+    expect((await league.lineup()).starters.find((starter) => sameCell(starter, KEEPER_CELL))?.playerCode).toBe(A.raya);
+  });
+
+  test("S05.94 goes with the formation when a pick moves her into another, and she never holds more than eleven slots", async () => {
+    const league = await leagueWithAnn();
+    await league.annDrafts(A.haaland, A.isak);
+    await league.annGivesAnotherRole(A.isak, ["ST"]);
+    await league.annDrafts(A.watkins);
+
+    const { starters, savedGaps } = await league.storedRow();
+    expect(codesOf(starters.filter(({ playerCode }) => playerCode > 0))).toEqual(codesOf([A.haaland, A.isak, A.watkins].map((playerCode) => ({ playerCode }))));
+    expect(starters).toHaveLength(STARTER_COUNT);
+    expect(savedGaps).toHaveLength(STARTER_COUNT - 3);
+    expect(FIRST_PRESETS.some(({ cells }) => sameShape(cells, starters.map(heldCell)))).toBe(true);
   });
 });
 

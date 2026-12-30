@@ -10,13 +10,13 @@ import { squadAt, squadCodes, squadMovesSince, type MovesSinceOf, type SquadMove
 import { lostPlayerName, playerNameOf } from "../football/clubs/players";
 import { line, placementShape } from "../schema";
 import { namedCodes, reconciled, withUnmovedSetAside, type LineupMode, type PlayerPositions } from "./lineup";
-import { gapsKept, saveProblems } from "./emptySlots";
+import { cellsOnPitch, gapsSaved, saveProblems } from "./emptySlots";
 import { linesAsLeft, withLinesSet, withMovedLinesSetAside } from "./standing";
 import { firstLineup, keptOnBenchOf, withDroppedRoles } from "./firstLineup";
 import { lineupPlayersIn } from "../shared/lineupPlayers";
 import { gameModeOf } from "../rules/gameMode";
 import { starsLookupIn } from "../stars/playerStars";
-import { heldCell } from "./pitch";
+import { heldCell, type Cell } from "./pitch";
 import { inLawfulShape } from "./presets";
 import { onCutRole, withCutRolesDropped } from "../shared/bestRole";
 import { inClassicFormationShape } from "./classicFormations";
@@ -48,6 +48,9 @@ const sentLineup = v.object({
    *  the server's own (standing.ts `linesAsLeft`). */
   starters: v.array(v.object({ playerCode: v.number(), area: v.string(), lane: v.string(), role: v.optional(v.string()), line: v.optional(line) })),
   bench: v.array(v.number()),
+  /** The slots of its shape it leaves empty, as the Tactics tab shows them: kept while nobody fits
+   *  them, with any the tab doesn't know of (emptySlots.ts `gapsSaved`; `S05.94`). */
+  empty: v.optional(v.array(v.object({ area: v.string(), lane: v.string() }))),
   /** The classic formation picked, by name, if its shape is the one the starters stand in (#991):
    *  `classic`, as rows are saved with it (schema/lineup.ts). */
   classic: v.optional(v.string()),
@@ -231,9 +234,12 @@ export const save = mutation({
     const { kept: keptOutOfPosition, positions, mode } = await checkedPositions(ctx, leagueId, lineup, rules, existing, fromGameweek, nameOf);
     // A classic league's lineup has no shape (spec/22); lineupProblems refused any cell off the pitch.
     const { classic } = gameModeOf(rules);
-    if (!classic && !heldShapesOf(existing).some((held) => inLawfulShape(lineup.starters.map(heldCell), rules.presets, held))) refuse(lineupRefusals.notAFormation);
+    const lawful = (cells: readonly Cell[]) => heldShapesOf(existing).some((held) => inLawfulShape(cells, rules.presets, held));
+    const cells = lineup.starters.map(heldCell);
+    if (!classic && !lawful(cells)) refuse(lineupRefusals.notAFormation);
+    const empty = cellsOnPitch(lineup.empty ?? []) ?? refuse(lineupRefusals.notAFormation);
     // checkedSquad saw the lineup name the whole squad, so a starter of the row it doesn't is gone.
-    const gaps = gapsKept(lineup.starters.map(heldCell), namedCodes(lineup), existing?.starters ?? [], { presets: rules.presets, classic });
+    const gaps = gapsSaved(cells, namedCodes(lineup), existing?.starters ?? [], empty, { presets: rules.presets, classic, lawful });
     checkInstructions(lineup, rules);
     const starters = await withRolesFixed(ctx, lineup.starters, positions, rules);
     checkClassic(lineup.classic, starters, rules);
