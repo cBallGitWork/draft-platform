@@ -41,7 +41,7 @@ test("it asks squads/teamSquad:ofMyTeam for the league for the current hour, and
   vi.useFakeTimers({ now: Date.parse("2026-11-17T12:00:00Z") + SECOND_MS });
   try {
     const squad = { teamName: "Team 1", lastGameweek: null, players: [], scheduleGameweeks: [] };
-    convex.squad.mockImplementation(({ hour }: { hour: number }) => ({ ...squad, scheduleFrom: [{ from: hour, gameweek: null }] }));
+    convex.squad.mockImplementation(({ hour }: { hour: number }) => ({ ...squad, scheduleFrom: [{ from: hour, gameweek: null, noGame: [] }] }));
     const { result } = renderHook(() => liveMyTeam.useTeamSquad(A_LEAGUE_ID));
     expect(result.current).toEqual(squad);
     act(() => vi.advanceTimersByTime(MINUTE_MS));
