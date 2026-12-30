@@ -1,6 +1,7 @@
 // Sportmonks' reads' tests' shared setup (#1391, #1414): a fake Sportmonks answering each URL with
 // the recorded Scottish Premiership, and a second competition, the Premier League, made from it,
-// the clock at 67 minutes into the recorded live match, and the run rows read back.
+// the clock at 67 minutes into the recorded live match, the run rows read back, and a recorded
+// match as sportmonksPlayerStats reads it.
 
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";

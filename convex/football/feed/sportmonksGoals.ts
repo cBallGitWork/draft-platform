@@ -46,14 +46,13 @@ export function goalsRead(match: Pick<SportmonksMatchRead, "score" | "events">):
     }
     return [{ event, home: Number(found[1]), away: Number(found[2]) }];
   });
-  // A score repeated, or gone back on, in a later minute only happens when the earlier goal was
-  // struck off: it is left out and the later kept (#4756).
+  // Only a struck-off goal has its score repeated or gone back on in a later minute (#4756).
   const struckOff = (earlier: (typeof parsed)[number]) =>
     fullTime &&
     parsed.some((later) => {
       const [was, now] = [earlier.event.minute, later.event.minute];
-      const onFrom = later.home >= earlier.home && later.away >= earlier.away && later.home + later.away > earlier.home + earlier.away;
-      return was !== null && now !== null && was < now && !onFrom;
+      const goesOn = later.home >= earlier.home && later.away >= earlier.away && later.home + later.away > earlier.home + earlier.away;
+      return was !== null && now !== null && was < now && !goesOn;
     });
   const standing = parsed.filter((goal) => {
     if (!struckOff(goal)) return true;
