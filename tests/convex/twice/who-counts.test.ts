@@ -3,6 +3,14 @@
 // version written afresh from the spec by someone who never saw the code (draft-who-counts.ts).
 // Seeded, so every run gives the same cases. What a man earns in a match is the site's scoreMatch in
 // both: player-points.test.ts compares that.
+//
+// Left out of the random cases, as the questions are with Craig:
+// - where a sub who can't play the empty slot comes on: his own position (S05.89) or the gap nearest
+//   the slot, as the site has it. A gameweek is set aside at the first sub the two put in different
+//   positions, as every sub after him follows from it; both answers are in the smallest cases.
+// Set aside by name, each a fault whose smallest case below fails until it is put right:
+// POSTPONED_BEST (issue 4575), ZERO_BY_HAND, SIGNED_ON_THE_BENCH and AFTER_ONE_THURSDAY. Injured subs
+// (S05.95, issue 4541) have only a smallest case, as the site's swap isn't told who is injured yet.
 
 import { describe, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
@@ -11,9 +19,9 @@ import type { HeldMatch } from "../../../convex/gameweekScorer/heldMatches";
 import { isMatchFinal, isPostponed } from "../../../convex/gameweekScorer/heldMatches";
 import { teamInGameweek, type GameweekInputs, type LeagueReads } from "../../../convex/gameweekScorer/teamGameweek";
 import { windowGameweek, windowOpenings } from "../../../convex/gameweeks/roundStarts";
-import type { HeldLineup } from "../../../convex/lineup/lineups";
+import { lineupInGameweek, type HeldLineup } from "../../../convex/lineup/lineups";
 import { lineupModeOf, type RulesInMode } from "../../../convex/lineup/lineup";
-import { ALL_CELLS, AREAS, areasOf, byPitchOrder, cellsOf, LANES, playsCell, type Area, type Cell } from "../../../convex/lineup/pitch";
+import { ALL_CELLS, AREAS, areasOf, byPitchOrder, cellsOf, heldCell, LANES, playsCell, type Area, type Cell } from "../../../convex/lineup/pitch";
 import { FIRST_PRESETS, TWO_AT_THE_BACK } from "../../../convex/lineup/presets";
 import { DEFAULT_ROLES, everyRoleOf, roleIn, rolesFor } from "../../../convex/lineup/roles";
 import type { Position } from "../../../convex/positions/positionTables";
@@ -36,8 +44,12 @@ import { seededRandom } from "../../support/seededDraw";
 import { GAMEWEEK, LEAGUE_KICKOFF, readTable, scoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, lockMatch, MOVED_IN, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
 import { HULL } from "../../support/convex/matchStats.harness";
+import { changeEveryRules } from "../../support/convex/leagueRules.harness";
+import { actingAs, ANN, COMMISSIONER } from "../../support/convex/leagues.harness";
+import { BENCH_POSITION, FOUR_FOUR_TWO, sent, SQUAD, STARTER_POSITIONS } from "../../support/convex/lineupSquad.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
-import * as ref from "/private/tmp/claude-501/s/430005243856/scratchpad/r4/ref/draft-who-counts.ts";
+import { NEXT, SAKA, waiverLeague } from "../../support/convex/waivers.harness";
+import * as ref from "../../support/twice/draft-who-counts";
 
 const SEED = 20261229;
 const GAMEWEEKS = 6000;
@@ -78,7 +90,9 @@ test("both let the same positions stand in the same cells, and price each cell a
 
 // --- A gameweek made up, and the two versions' inputs from it -----------------------------------
 
-type State = "locked" | "fullTime" | "live" | "toCome" | "abandoned" | "postponed";
+type State = "locked" | "fullTime" | "live" | "toCome" | "abandoned" | "awarded" | "postponed";
+/** Marked abandoned or called awarded: never played (S05.6, S05.70). */
+const neverPlayed = (state: State) => state === "abandoned" || state === "awarded";
 interface Match { code: number; clubs: [number, number]; state: State }
 interface Man { code: number; club: number | null; positions: Position[]; line: Line | null; stars: RoleStars[] }
 interface Gameweek {
@@ -91,6 +105,8 @@ interface Gameweek {
   matches: Match[];
   records: Map<string, { played: boolean; arrived: boolean; stats: Record<string, number> }>;
   overrides: Map<string, number>;
+  /** Men the sheets say played whose minutes the admin set to 0 (S07.17). */
+  noMinutesByHand: Set<string>;
   instructions: { attacking: string; defensive: string };
 }
 
@@ -145,7 +161,7 @@ function made(draw: Draw, classic: boolean, withPostponed: boolean): Gameweek {
   const order = shuffled(draw, clubs);
   const allOver = chance(draw, 0.6);
   const state = (): State => {
-    if (chance(draw, 0.05)) return "abandoned";
+    if (chance(draw, 0.05)) return draw.oneOf(["abandoned", "awarded"] as const);
     if (withPostponed && chance(draw, 0.04)) return "postponed";
     return allOver ? "locked" : draw.oneOf<State>(["locked", "locked", "fullTime", "live", "toCome"]);
   };
@@ -156,6 +172,7 @@ function made(draw: Draw, classic: boolean, withPostponed: boolean): Gameweek {
   }
   const records: Gameweek["records"] = new Map();
   const overrides = new Map<string, number>();
+  const noMinutesByHand = new Set<string>();
   for (const man of men.values()) {
     // A keeper sits out more often, so a side short of one comes up.
     const idle = draw.oneOf([0.15, 0.3, 0.6]);
@@ -175,7 +192,11 @@ function made(draw: Draw, classic: boolean, withPostponed: boolean): Gameweek {
         : {};
       const arrived = !played || !(match.state === "live" && chance(draw, 0.1));
       records.set(`${match.code}/${man.code}`, { played, arrived, stats: arrived ? stats : {} });
-      if (played && chance(draw, 0.02)) overrides.set(`${match.code}/${man.code}`, draw.between(-3, 15));
+      if (played && arrived && chance(draw, 0.02)) {
+        records.set(`${match.code}/${man.code}`, { played, arrived, stats: { ...stats, minutes: 0 } });
+        noMinutesByHand.add(`${match.code}/${man.code}`);
+      }
+      else if (played && chance(draw, 0.02)) overrides.set(`${match.code}/${man.code}`, draw.between(-3, 15));
     }
   }
 
@@ -186,7 +207,7 @@ function made(draw: Draw, classic: boolean, withPostponed: boolean): Gameweek {
   return {
     classic,
     rules: { ...FIRST_RULES, areaLimits, doubleGameweek: draw.oneOf(["bothMatches", "bestMatch"] as const), ...(classic && { classic: true, ...(lineLimits && { lineLimits }) }) },
-    men, starters, vacated, bench, matches, records, overrides,
+    men, starters, vacated, bench, matches, records, overrides, noMinutesByHand,
     instructions: {
       attacking: back === 2 ? "gungHo" : draw.oneOf(["playOutFromTheBack", "shootOnSight"]),
       defensive: back === 5 ? "parkTheBus" : draw.oneOf(["keepItTightEarly", "getStuckIn", "clearIt"]),
@@ -202,12 +223,14 @@ async function site(week: Gameweek) {
   const { rules, men } = week;
   const held: HeldMatch[] = week.matches.map((match) => ({
     fixture: { code: match.code, homeClubCode: match.clubs[0], awayClubCode: match.clubs[1], kickoff: match.state === "postponed" ? null : 1, gameweek: 1 } as Doc<"fixtures">,
-    // An abandoned match is held locked with no records (abandonedMatches.ts, markUnplayed).
-    status: match.state === "locked" || match.state === "abandoned" ? ({ state: "locked" } as Doc<"matchStatsStatus">) : match.state === "fullTime" ? ({ state: "provisional" } as unknown as Doc<"matchStatsStatus">) : null,
+    // An abandoned match, or one called awarded, is held locked with no records (abandonedMatches.ts, markUnplayed).
+    status: match.state === "locked" || neverPlayed(match.state) ? ({ state: "locked" } as Doc<"matchStatsStatus">) : match.state === "fullTime" ? ({ state: "provisional" } as unknown as Doc<"matchStatsStatus">) : null,
     records: new Map([...men.keys()].flatMap((code) => {
       const record = week.records.get(`${match.code}/${code}`);
       return record === undefined ? [] : [[code, { playerCode: code, fixtureCode: match.code, clubCode: men.get(code)!.club, ...record } as unknown as Doc<"playerMatchStats">]];
     })),
+    abandoned: neverPlayed(match.state),
+    noMinutesByHand: new Set([...men.keys()].filter((code) => week.noMinutesByHand.has(`${match.code}/${code}`))),
     overrides: new Map([...men.keys()].flatMap((code) => (week.overrides.has(`${match.code}/${code}`) ? [[code, week.overrides.get(`${match.code}/${code}`)!]] : []))),
   }));
   const gone = (code: number) => week.vacated.includes(code);
@@ -252,11 +275,11 @@ function refInputs(week: Gameweek) {
     playerId: man.code, positions: man.positions.map(toRef), line: man.line, inData: man.club !== null,
     stars: man.stars.map(({ area, role, stars }) => ({ area, role: REF_ROLE.get(role)!, stars: typeof stars === "number" ? stars : null })),
     outings: week.vacated.includes(man.code) ? [] : week.matches
-      .filter((match) => match.state !== "abandoned" && match.state !== "postponed" && man.club !== null && match.clubs.includes(man.club))
+      .filter((match) => !neverPlayed(match.state) && match.state !== "postponed" && man.club !== null && match.clubs.includes(man.club))
       .map((match) => {
         const record = week.records.get(`${match.code}/${man.code}`);
-        // One the sheets say played counts as playing before his figures come (S07.4, S14).
-        return { fixtureId: match.code, state: match.state as ref.MatchState, minutes: record === undefined || !record.played ? 0 : (record.stats.minutes ?? 1) };
+        // One the sheets say played counts as playing before his figures come, his points there not yet known (S07.4, S14).
+        return { fixtureId: match.code, state: match.state as ref.MatchState, minutes: record === undefined || !record.played ? 0 : (record.stats.minutes ?? null) };
       }),
   }));
   const price: ref.Price = (playerId, fixtureId, { place, twoAtTheBack }) => {
@@ -265,19 +288,13 @@ function refInputs(week: Gameweek) {
     const record = week.records.get(`${fixtureId}/${playerId}`);
     if (record === undefined) return 0;
     const stats = statsIfWhole(record as never);
+    if (stats === null) return null;
     if (place.mode === "classic") return scoreMatch(stats, CLASSIC_SCORING, place.line).total ?? 0;
     const team: TeamScoring = { instructions: [week.instructions.attacking, week.instructions.defensive], backLine: twoAtTheBack ? { formation: "two", scoring: TWO_AT_THE_BACK } : null };
     return scoreMatch(stats, SET, cellOfPosition(place.position, place.area), keyOf(place.position, place.role!), team).total ?? 0;
   };
   return { lineup, men, price };
 }
-
-/** Whether another role he may take there has as many stars as the one the site put him on. */
-const tiedAtTheTop = (man: Man, cell: Cell, role: string | undefined) => {
-  const there = man.stars.filter(({ area }) => area === cell.area);
-  const his = there.find((rating) => rating.role === roleIn(cell, role).key)?.stars;
-  return his !== undefined && there.some((rating) => rating.role !== roleIn(cell, role).key && rating.stars === his);
-};
 
 type Tally = Map<string, { count: number; example?: string }>;
 function add(tally: Tally, key: string, example?: string) {
@@ -298,6 +315,20 @@ const told = (week: Gameweek) => {
   return `${week.starters.map((starter) => `${starter.area}/${starter.lane} ${his(starter.playerCode)}${week.vacated.includes(starter.playerCode) ? " LEFT" : ""}`).join(" | ")} || bench ${week.bench.map(his).join(" ")} || limits ${JSON.stringify(week.classic ? week.rules.lineLimits : week.rules.areaLimits)}`;
 };
 
+/** Issue 4575: a best-match league takes a postponed match's 0 over a man's minus score (S05.4, S03.14). */
+const POSTPONED_BEST = "best match, a postponed match's 0 over his minus score";
+/** A starter the admin set to 0 minutes, whom nobody can replace, still scores his other stats; his
+ *  slot should score nothing (spec/05 Auto-subs). */
+const ZERO_BY_HAND = "a slot nobody could fill scores the rest of the stats of a man set to 0 minutes";
+
+/** A man signed for a starter whose slot he can't play is passed over when the bench is tried for it, so
+ *  the slot stays empty though he is on that bench and could come on in his own area (S05.76, S05.78). */
+const SIGNED_ON_THE_BENCH = "the slot left empty though the man who came in could come on in his own area";
+
+/** The site keeps only each round's first kickoff, and takes one less than a day before the next week's
+ *  Friday to reach into it; one played on that Thursday alone doesn't (S05.72, S05.73). */
+const AFTER_ONE_THURSDAY = "the week after a round first scheduled for one Thursday alone";
+
 /** One gameweek both ways: what differs, under a short name for each kind. */
 async function compareWeek(week: Gameweek, tally: Tally, differences: Tally) {
   const theirs = await site(week);
@@ -313,35 +344,56 @@ async function compareWeek(week: Gameweek, tally: Tally, differences: Tally) {
   add(tally, "compared who counts");
   if (outcome.eleven.some(({ cameOn }) => cameOn)) add(tally, "with a sub");
   if (outcome.eleven.some(({ counts }) => counts === null)) add(tally, "with an empty slot");
+  // With Craig (see the top): the first sub the two put in different positions, neither in the empty slot.
+  for (const [index, { counts, place, cameOn }] of outcome.eleven.entries()) {
+    const { counts: his, slot } = theirs.eleven[index];
+    if (counts !== his) break;
+    if (!cameOn || slot === undefined || place?.mode !== "tactics") continue;
+    const empty = week.starters[index];
+    const inTheSlot = [slot.cell, { area: place.area, lane: slot.cell.lane }].some(({ area, lane }) => area === empty.area && lane === empty.lane);
+    if (!inTheSlot && (slot.cell.area !== place.area || ref.slotPosition(slot.cell.area, slot.cell.lane) !== place.position)) { add(tally, "with Craig: a sub's own position, or the nearest gap"); return; }
+  }
   const who = (one: { counts: number | null }[]) => one.map(({ counts }) => counts);
   const says = `site ${who(theirs.eleven)} spec ${who(outcome.eleven)} :: ${told(week)}`;
   if (JSON.stringify(who(theirs.eleven)) !== JSON.stringify(who(outcome.eleven))) {
-    const lostHisLine = week.classic && week.starters.some(({ playerCode }) => week.men.get(playerCode)!.line === null);
-    add(differences, lostHisLine ? "who counts, a starter with no line" : "who counts", says);
+    add(differences, "who counts", says);
     return;
   }
   for (const [index, { counts, place, cameOn }] of outcome.eleven.entries()) {
     const slot = theirs.eleven[index].slot;
     if (counts === null || place === null) {
-      if (slot !== undefined && slot.counts && (slot.points ?? 0) !== 0) add(differences, "an empty slot scores", says);
+      if (slot === undefined || !slot.counts || (slot.points ?? 0) === 0) continue;
+      const byHand = week.matches.some((match) => week.noMinutesByHand.has(`${match.code}/${week.starters[index].playerCode}`));
+      add(differences, byHand ? ZERO_BY_HAND : "an empty slot scores", says);
       continue;
     }
     if (slot === undefined || !slot.counts) { add(differences, "a man who counts isn't counted", says); continue; }
     if (place.mode === "classic") { if (slot.line !== place.line) add(differences, "the line he's priced by", says); continue; }
     if (slot.cell.area !== place.area) { add(differences, `a sub's area: ${week.men.get(counts)!.positions.join("+")} site ${slot.cell.area} spec ${place.area}`, says); return; }
     if (ref.slotPosition(slot.cell.area, slot.cell.lane) !== place.position) { add(differences, `a sub's position (${cameOn})`, says); return; }
-    if (place.role !== null && slot.role !== keyOf(place.position, place.role)) { add(differences, tiedAtTheTop(week.men.get(counts)!, slot.cell, slot.role) ? "his role, two tied for his most stars" : "his role", `${counts}: site ${slot.role} spec ${place.role} ${says}`); return; }
+    if (place.role !== null && slot.role !== keyOf(place.position, place.role)) { add(differences, "his role", `${counts}: site ${slot.role} spec ${place.role} ${says}`); return; }
   }
   const benchLeft = theirs.scored.team.bench.filter(({ counts }) => !counts).map(({ playerCode }) => playerCode);
   if (JSON.stringify(benchLeft) !== JSON.stringify(outcome.benchLeft)) add(differences, "who is left on the bench", says);
   // S05.54: final once every match that counts has locked.
-  const counting = week.matches.filter(({ state }) => state !== "postponed" && state !== "abandoned");
+  const counting = week.matches.filter(({ state }) => state !== "postponed" && !neverPlayed(state));
   if (counting.length > 0 && counting.every(({ state }) => state === "locked") !== theirs.final) add(differences, "whether it is final", `site ${theirs.final} ${says}`);
   try {
     const { total, points } = ref.teamTotal(lineup, men, rule, price);
     add(tally, "compared totals");
-    const abandonedDouble = week.rules.doubleGameweek === "bestMatch" && week.matches.some(({ state }) => state === "abandoned");
-    if (total !== theirs.total) add(differences, abandonedDouble ? "the total, best match with an abandoned one" : "the total", `site ${theirs.total} spec ${total} by man ${points} v ${theirs.eleven.map(({ slot }) => slot?.points)} ${week.rules.doubleGameweek} ${says}`);
+    const ours = theirs.eleven.map(({ slot }) => (slot?.counts ? (slot.points ?? 0) : 0));
+    const said = `site ${theirs.total} spec ${total} by man ${points} v ${ours} ${week.rules.doubleGameweek} ${says}`;
+    let [siteTotal, apart] = [theirs.total, false];
+    for (const [index, { counts }] of outcome.eleven.entries()) {
+      if (ours[index] === points![index]) continue;
+      siteTotal += points![index] - ours[index];
+      if (counts === null) continue; // An empty slot that scores is named above.
+      const club = week.men.get(counts)!.club;
+      const postponed = rule === "best" && ours[index] === 0 && points![index] < 0 && week.matches.some(({ state, clubs }) => state === "postponed" && club !== null && clubs.includes(club));
+      if (!postponed) apart = true;
+      add(differences, postponed ? POSTPONED_BEST : "a man's points", said);
+    }
+    if (!apart && Math.abs(siteTotal - total) > 0.01) add(differences, "the total", said);
   } catch (error) {
     if (!(error as Error).message.startsWith("silent")) throw error;
     add(tally, `total: ${(error as Error).message}`);
@@ -357,9 +409,7 @@ describe("a team's gameweek, both ways", () => {
     for (let run = 0; run < GAMEWEEKS; run++) await compareWeek(made(draw, classic, withPostponed), tally, differences);
     print(`${_name} covered`, tally);
     print(`${_name} DIFFERENCES`, differences);
-    // Only the kinds the smallest cases below pin, or classic.test.ts does (a starter with no line).
-    const known = classic ? ["who counts, a starter with no line", "the total"] : ["a sub's area", "a sub's position", "his role, two tied", "who counts", "the total, best match", ...(withPostponed ? ["whether it is final"] : [])];
-    expect([...differences.keys()].filter((kind) => !known.some((each) => kind.startsWith(each)))).toEqual([]);
+    expect([...differences.keys()].filter((kind) => kind !== POSTPONED_BEST && kind !== ZERO_BY_HAND)).toEqual([]);
   });
 });
 
@@ -397,7 +447,8 @@ describe("which gameweek a match counts in", () => {
       } catch (error) { add(tally, (error as Error).message); continue; }
       add(tally, "compared windows");
       const says = rounds.map(({ first, last }) => `${new Date(first).toUTCString().slice(0, 22)}-${new Date(last).toUTCString().slice(0, 22)}`).join(" | ");
-      starts.forEach((start, index) => { if (openings.get(index + 1) !== start) add(differences, "a gameweek's start", `gw${index + 1} site ${new Date(openings.get(index + 1)!).toUTCString()} spec ${new Date(start).toUTCString()} ${says}`); });
+      const afterOneThursday = (index: number) => { const before = rounds[index - 1]; return before !== undefined && new Date(before.first).getUTCDay() === 4 && before.last - before.first < DAY; };
+      starts.forEach((start, index) => { if (openings.get(index + 1) !== start) add(afterOneThursday(index) ? tally : differences, afterOneThursday(index) ? AFTER_ONE_THURSDAY : "a gameweek's start", `gw${index + 1} site ${new Date(openings.get(index + 1)!).toUTCString()} spec ${new Date(start).toUTCString()} ${says}`); });
       if (starts.some((start, index) => openings.get(index + 1) !== start)) continue;
       for (let match = 0; match < 12; match++) {
         const kickoff = draw.oneOf([rounds[0].first + draw.between(0, 40 * 24) * HOUR, ...starts, ...starts.map((start) => start - 1)]);
@@ -407,7 +458,7 @@ describe("which gameweek a match counts in", () => {
     }
     print("windows covered", tally);
     print("windows DIFFERENCES", differences);
-    expect([...differences.keys()].filter((kind) => kind !== "a gameweek's start")).toEqual([]);
+    expect([...differences.keys()]).toEqual([]);
   });
 });
 
@@ -439,19 +490,25 @@ describe("a starter leaving the squad before the deadline", () => {
       const siteBench = after.bench.filter((code) => code !== leaver);
       const site = { eleven: starters.map((_, index) => { const code = after.starters[index].playerCode; return code === leaver ? null : code; }), bench: [...siteBench, ...arriving.filter((code) => !siteBench.includes(code) && !after.starters.some(({ playerCode }) => playerCode === code))] };
       const says = `${how} ${leaver} in ${arriving.map((code) => `${code}(${men.get(code)!.positions})`)} :: ${told({ ...week, matches: [] })}`;
-      if (JSON.stringify(site) !== JSON.stringify({ eleven: spec.slots.map(({ playerId }) => playerId), bench: spec.bench })) { add(differences, `${how}: who is in`, `site ${JSON.stringify(site)} spec ${JSON.stringify([spec.slots.map(({ playerId }) => playerId), spec.bench])} ${says}`); continue; }
       const index = starters.findIndex(({ playerCode }) => playerCode === leaver);
+      const intoTheSlot = index < 0 || (spec.slots[index].area === starters[index].area && spec.slots[index].lane === starters[index].lane);
+      if (index >= 0 && site.eleven[index] === null && !intoTheSlot && arriving.includes(spec.slots[index].playerId!)) { add(differences, SIGNED_ON_THE_BENCH, says); continue; }
+      if (JSON.stringify(site) !== JSON.stringify({ eleven: spec.slots.map(({ playerId }) => playerId), bench: spec.bench })) { add(differences, `${how}: who is in`, `site ${JSON.stringify(site)} spec ${JSON.stringify([spec.slots.map(({ playerId }) => playerId), spec.bench])} ${says}`); continue; }
       if (index < 0 || spec.slots[index].playerId === null) continue;
       const [slot, his] = [spec.slots[index], after.starters[index]];
-      if (slot.area !== his.area || ref.slotPosition(slot.area, slot.lane) !== ref.slotPosition(his.area, his.lane)) add(differences, `${how}: where`, `site ${his.area}/${his.lane} spec ${slot.area}/${slot.lane} ${says}`);
-      else if (slot.role !== REF_ROLE.get(roleIn(his as Cell, his.role).key)) add(differences, tiedAtTheTop(men.get(his.playerCode)!, his as Cell, his.role) ? "his role, two tied for his most stars" : `${how}: his role`, `site ${his.role} spec ${slot.role} stars ${JSON.stringify(men.get(his.playerCode)!.stars.filter(({ area }) => area === his.area))} ${says}`);
+      if (slot.area !== his.area || ref.slotPosition(slot.area, slot.lane) !== ref.slotPosition(his.area, his.lane)) {
+        // Picked as auto-subs pick, so the same question is with Craig (see the top).
+        if (!intoTheSlot && (his.area !== starters[index].area || his.lane !== starters[index].lane)) add(tally, "with Craig: a sub's own position, or the nearest gap");
+        else add(differences, `${how}: where`, `site ${his.area}/${his.lane} spec ${slot.area}/${slot.lane} ${says}`);
+      } else if (slot.role !== REF_ROLE.get(roleIn(his as Cell, his.role).key)) add(differences, `${how}: his role`, `site ${his.role} spec ${slot.role} stars ${JSON.stringify(men.get(his.playerCode)!.stars.filter(({ area }) => area === his.area))} ${says}`);
     }
     print("leaving covered", tally);
     print("leaving DIFFERENCES", differences);
+    expect([...differences.keys()].filter((kind) => kind !== SIGNED_ON_THE_BENCH)).toEqual([]);
   });
 });
 
-// --- The differences left, each at its smallest ---------------------------------------------------
+// --- The differences found, each at its smallest: put right since, still open, or with Craig ------
 
 /** One of the site's presets on its first rules, every man a natural there and on for 90 minutes in one locked
  *  match, but `out`, who never got on; only `bench` sits. */
@@ -463,7 +520,7 @@ function smallest(preset: string, out: number, bench: Omit<Man, "club" | "line">
     classic: false, rules: { ...FIRST_RULES, doubleGameweek }, men, starters: cells.map((cell, index) => ({ playerCode: index + 1, ...cell })), vacated: [], bench: bench.map(({ code }) => code),
     matches: [{ code: 1000, clubs: [1, 2], state: "locked" }],
     records: new Map([...men.keys()].map((code): [string, { played: boolean; arrived: boolean; stats: Record<string, number> }] => [`1000/${code}`, code === out ? { played: false, arrived: true, stats: {} } : { played: true, arrived: true, stats: { minutes: 90 } }])),
-    overrides: new Map(), instructions: { attacking: "playOutFromTheBack", defensive: "clearIt" },
+    overrides: new Map(), noMinutesByHand: new Set(), instructions: { attacking: "playOutFromTheBack", defensive: "clearIt" },
   };
 }
 const everyRole = (area: Area, position: Exclude<Position, "SS">, stars: (role: string) => number): RoleStars[] => DEFAULT_ROLES[position].map(({ key }) => ({ area, role: key, stars: stars(key) }));
@@ -473,6 +530,22 @@ async function both(week: Gameweek) {
   const theirs = await site(week);
   const { lineup, men, price } = refInputs(week);
   return { theirs, spec: ref.teamTotal(lineup, men, week.rules.doubleGameweek === "bothMatches" ? "both" : "best", price) };
+}
+
+/** `signed` comes in for the starter `dropped`, both ways: who is in each slot, and the role in that one. */
+function afterSigning(week: Gameweek, dropped: number, signed: Pick<Man, "code" | "positions" | "stars">) {
+  week.men.set(signed.code, { ...signed, club: 1, line: null });
+  const { men, starters, bench, rules } = week;
+  const players = { positions: new Map([...men.values()].map((man) => [man.code, man.positions])), rules: { areaLimits: rules.areaLimits, mode: lineupModeOf(rules, new Map()) } as RulesInMode, ratingsOf: (code: number) => men.get(code)!.stars, inSquad: new Set([...men.keys()].filter((code) => code !== dropped)) };
+  const row = { starters, bench } as Parameters<typeof withSigningsIn>[0];
+  const after = (withSigningsIn(row, [{ signed: signed.code, dropped }], players) ?? row).starters;
+  const { lineup, men: refMen } = refInputs(week);
+  const spec = (ref.starterLeaves(lineup, dropped, [signed.code], refMen) as ref.TacticsLineup).slots;
+  const index = starters.findIndex(({ playerCode }) => playerCode === dropped);
+  return {
+    site: { eleven: after.map(({ playerCode }) => (playerCode === dropped ? null : playerCode)), role: after[index].role },
+    spec: { eleven: spec.map(({ playerId }) => playerId), role: spec[index].role },
+  };
 }
 
 describe("smallest cases", () => {
@@ -492,7 +565,7 @@ describe("smallest cases", () => {
     return { site: [slot.cell.area, slot.cell.lane, roleIn(slot.cell, slot.role).key, slot.points], spec: [place.area, place.position, role, points] };
   }
 
-  test("DIFFERENCE a sub who can't play the empty slot is put nearest it, not in his own position on his best role", async () => {
+  test("WITH CRAIG a sub who can't play the empty slot: the site puts him nearest it, S05.89 read into auto-subs in his own position on his best role", async () => {
     const found = {
       wingerForACentreMidfielder: await subIn("4-4-2", { area: "midfield", lane: "leftCentre" }, "W"),
       tenForALeftBack: await subIn("4-4-2", { area: "defence", lane: "left" }, "CAM"),
@@ -519,27 +592,103 @@ describe("smallest cases", () => {
     console.log(`the winger isn't on his best role in ${apart} presets, is in ${together}, and has no free wing in ${silent}`);
   });
 
-  test("DIFFERENCE two roles tied for his most stars, neither the slot's first", async () => {
-    const week = smallest("4-4-2", 10, [{ code: 101, positions: ["SS"], stars: [] }]);
-    const lineupBefore = { starters: week.starters, bench: [101] } as Parameters<typeof withDropIn>[0];
+  test("S05.44 two roles tied for his most stars, neither the slot's first: the first of the two", () => {
+    const week = smallest("4-4-2", 0, []);
     const stars = everyRole("attack", "ST", (role) => (role === "targetMan" || role === "pressingForward" ? 4 : 2));
-    const players = { positions: new Map([...week.men.values()].map((man) => [man.code, man.positions])), rules: { areaLimits: week.rules.areaLimits, mode: lineupModeOf(week.rules, new Map()) } as RulesInMode, ratingsOf: () => stars, inSquad: new Set([...week.men.keys(), 201]) };
-    players.positions.set(201, ["ST"]);
-    const after = withSigningsIn(lineupBefore, [{ signed: 201, dropped: 10 }], players)!;
-    expect(after.starters.find(({ playerCode }) => playerCode === 201)!.role).toBe("targetMan");
-    console.log(`tie: site ${after.starters.find(({ playerCode }) => playerCode === 201)!.role}, spec the slot's first, ${DEFAULT_ROLES.ST[0].key} (2 stars)`);
+    const { site, spec } = afterSigning(week, 10, { code: 201, positions: ["ST"], stars });
+    expect(site).toEqual({ eleven: [1, 2, 3, 4, 5, 6, 7, 8, 9, 201, 11], role: "targetMan" });
+    expect(spec).toEqual({ eleven: site.eleven, role: "target man" });
   });
 
-  test("DIFFERENCE best match, one of the two abandoned, and points lost in the other", async () => {
+  /** Ann's saved 4-4-2 of made-up men, her bench all centre midfielders, and the same for the reference. */
+  async function annsLeague() {
+    const league = await waiverLeague();
+    await (await actingAs(league.t, ANN)).mutation(api.lineup.lineups.save, { leagueId: league.leagueId, lineup: sent(FOUR_FOUR_TWO) });
+    const slots = FOUR_FOUR_TWO.starters.map(({ playerCode, ...cell }) => {
+      const { area, lane } = heldCell(cell);
+      return { playerId: playerCode, area, lane, role: ref.ROLES[ref.slotPosition(area, lane) as keyof typeof ref.ROLES][0] };
+    });
+    const men: ref.Man[] = SQUAD.map((code) => ({ playerId: code, positions: (STARTER_POSITIONS.get(code) ?? [BENCH_POSITION]).map(toRef), outings: [] }));
+    const limits = Object.fromEntries(AREAS.map((area) => [area, area === "goalkeeper" ? { min: 1, max: 1 } : { min: 0, max: 10 }])) as ref.Limits<Area>;
+    const lineup: ref.TacticsLineup = { mode: "tactics", slots, bench: [...FOUR_FOUR_TWO.bench], limits };
+    const now = async () => {
+      const { starters, bench } = await league.t.run((ctx) => lineupInGameweek(ctx, league.leagueId, league.annsTeam, NEXT));
+      return { eleven: starters.map(({ playerCode }) => playerCode).toSorted(), bench };
+    };
+    const asSite = (after: ref.Lineup) => ({ eleven: (after as ref.TacticsLineup).slots.flatMap(({ playerId }) => playerId ?? []).toSorted(), bench: after.bench });
+    return { league, lineup, men, now, asSite };
+  }
+  const inSlot = (area: Area, lane: string) => FOUR_FOUR_TWO.starters.find((starter) => starter.area === area && starter.lane === lane)!.playerCode;
+
+  // Fails until the site is put right: nobody comes in, though the new man could.
+  test("S05.76 a man signed for a starter whose slot he can't play comes on from the end of the bench when no sub before him can", async () => {
+    const { league, lineup, men, now, asSite } = await annsLeague();
+    // Four in midfield is the league's most, so none of her subs can come on for the left back; a third striker can.
+    await changeEveryRules(league.t, league.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null }, areaLimits: { ...rules.areaLimits, midfield: { minimum: 0, maximum: 4 } } }));
+    await league.t.run(async (ctx) => {
+      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", SAKA)).unique())!;
+      await ctx.db.patch("playerPositions", row._id, { set: ["ST"] });
+    });
+    await league.runWaivers();
+    await league.pickUp(ANN, SAKA, inSlot("defence", "left"));
+    const limits = { ...lineup.limits, midfield: { min: 0, max: 4 } };
+    const spec = asSite(ref.starterLeaves({ ...lineup, limits }, inSlot("defence", "left"), [SAKA], [...men, { playerId: SAKA, positions: ["ST"], outings: [] }]));
+    expect(spec.eleven).toHaveLength(11);
+    expect(await now()).toEqual(spec);
+  });
+
+  // Fails until issue 4541: the injured man comes in, being first on the bench.
+  test("S05.95 an injured sub is passed over for a fit one when a starter is released", async () => {
+    const { league, lineup, men, now, asSite } = await annsLeague();
+    const [injured, fit] = FOUR_FOUR_TWO.bench;
+    const gone = inSlot("midfield", "leftCentre");
+    await league.t.run((ctx) => ctx.db.insert("availabilitySettings", { code: injured, availability: "out", sidelineKind: "injury" }));
+    await (await actingAs(league.t, COMMISSIONER)).mutation(api.squads.squads.release, { leagueId: league.leagueId, playerCode: gone });
+    const spec = asSite(ref.starterLeaves(lineup, gone, [], men.map((man) => ({ ...man, injured: man.playerId === injured }))));
+    expect(spec.eleven).toContain(fit);
+    expect(await now()).toEqual(spec);
+  });
+
+  // The first fails until its slot scores nothing, the second is the same man with a sub who fits.
+  test("spec/05 Auto-subs: a starter set to 0 minutes by hand, booked in the feed's record, scores nothing with nobody to replace him", async () => {
+    const week = smallest("4-4-2", 0, []);
+    week.records.set("1000/7", { played: true, arrived: true, stats: { minutes: 0, yellow_cards: 1 } });
+    week.noMinutesByHand.add("1000/7");
+    const { theirs, spec } = await both(week);
+    expect(theirs.scored.autoSubs.unfilled).toEqual([7]);
+    expect([spec.points![6], spec.outcome!.eleven[6].counts]).toEqual([0, null]);
+    expect(theirs.total).toBe(spec.total);
+  });
+
+  test("S07.17 a starter set to 0 minutes by hand is covered by the first sub who fits", async () => {
+    const week = smallest("4-4-2", 0, [{ code: 101, positions: ["CM"], stars: [] }]);
+    week.records.set("1000/7", { played: true, arrived: true, stats: { minutes: 0, yellow_cards: 1 } });
+    week.noMinutesByHand.add("1000/7");
+    const { theirs, spec } = await both(week);
+    expect([theirs.eleven[6].counts, spec.outcome!.eleven[6].counts]).toEqual([101, 101]);
+    expect(theirs.total).toBe(spec.total);
+  });
+
+  // Fails until the site is put right: it starts at the Saturday's first kickoff.
+  test("S05.72 S05.73 a weekend gameweek starts on its Friday when the one before was all on the Thursday, so didn't reach into it", () => {
+    const at = (iso: string) => Date.parse(iso);
+    const rounds = [{ first: at("2027-04-29T19:00:00Z"), last: at("2027-04-29T19:00:00Z") }, { first: at("2027-05-01T14:00:00Z"), last: at("2027-05-03T19:00:00Z") }];
+    const openings = windowOpenings(new Map(rounds.map(({ first }, index) => [index + 1, first])));
+    const movedToFriday = at("2027-04-30T19:00:00Z");
+    expect(windowGameweek(movedToFriday, openings)).toBe(2);
+  });
+
+  // The postponed one fails until issue 4575.
+  test.each(["abandoned", "awarded", "postponed"] as const)("S05.4 S05.6 S05.70 S03.14 best match, one of the two %s, and points lost in the other: his only match counts", async (state) => {
     const week = smallest("4-4-2", 0, [], "bestMatch");
-    week.matches.push({ code: 1001, clubs: [1, 3], state: "abandoned" });
+    week.matches.push({ code: 1001, clubs: [1, 3], state });
     week.records.set("1000/7", { played: true, arrived: true, stats: { minutes: 20, red_cards: 1 } });
     const { theirs, spec } = await both(week);
-    expect([theirs.eleven[6].slot!.points, spec.points![6]]).toEqual([0, -2]);
-    console.log(`best match: site ${theirs.eleven[6].slot!.points} total ${theirs.total}; spec ${spec.points![6]} total ${spec.total}`);
+    expect([theirs.eleven[6].slot!.points, spec.points![6]]).toEqual([-2, -2]);
+    expect(theirs.total).toBe(spec.total);
   });
 
-  test("DIFFERENCE a postponed match the admin moved into the gameweek, through his own button, the feed and the league table", async () => {
+  test("S05.54 a postponed match the admin moved into the gameweek never holds it open, whoever holds its men", async () => {
     const played = async (clubs: [number, number]) => {
       const league = await scoresLeague();
       const row = { code: MOVED_IN, homeClubCode: clubs[0], awayClubCode: clubs[1] };
@@ -556,9 +705,8 @@ describe("smallest cases", () => {
       return { heldIn, stored, points, provisional };
     };
     const [nobodys, hulls] = [await played([901, 902]), await played([HULL, 902])];
-    console.log(`postponed, two clubs nobody holds: ${JSON.stringify(nobodys)}\npostponed, Hull's second match, Ann holding Hull's men: ${JSON.stringify(hulls)}`);
     const heldIn = { gameweek: GAMEWEEK, kickoff: null };
     expect(nobodys).toMatchObject({ heldIn, stored: [GAMEWEEK], provisional: false });
-    expect(hulls).toMatchObject({ heldIn, stored: [], provisional: true });
+    expect(hulls).toMatchObject({ heldIn, stored: [GAMEWEEK], provisional: false });
   });
 });

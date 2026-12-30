@@ -289,6 +289,15 @@ export function goalsConcededWhileOn(on: number, off: number | null, concededAt:
   return count;
 }
 
+/**
+ * S07.16: the minutes the substitutions and cards show for a man who played and has nothing sent. He
+ * came on, so he is never on the 0 minutes of a man who didn't play (spec/05 Auto-subs): S10.1's first
+ * band, from 1 minute, is his.
+ */
+export function minutesFromEvents(on: number, off: number | null): number {
+  return Math.max(1, Math.floor(Math.min(off ?? 90, 90)) - Math.floor(on));
+}
+
 /** S07.12: only men who played get a win, draw or loss. (Not priced in the first set.) */
 export function result(played: boolean, clubGoals: number, otherGoals: number): "win" | "draw" | "loss" | null {
   if (!played) return null;

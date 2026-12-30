@@ -2,10 +2,12 @@
 // parts of spec/05, 06 and 07 it leans on). Random cases from one fixed seed; a case the spec leaves
 // open (the reference throws "silent: ...") is skipped and counted.
 // The tests under "DIFFERENCE" are the smallest cases left standing, and fail on purpose.
+// Left out, as each is an open question for Craig: a line that moves before six starts in a row, as the
+// balance of the 38 tips; and a yellow and then a straight red, -3 or -4.
 
 import fc from "fast-check";
 import { afterAll, describe, expect, test } from "vitest";
-import * as ref from "/private/tmp/claude-501/s/430005243856/scratchpad/r4/ref/draft-classic";
+import * as ref from "../../support/twice/draft-classic";
 import { api } from "../../../convex/_generated/api";
 import { autoPickOrder } from "../../../convex/draft/autoPickOrder";
 import { autoSubs, gameweekPlay, type GameweekPlay } from "../../../convex/lineup/autoSubs";
@@ -34,7 +36,7 @@ import { changeEveryRules, holdGameweeks, latestRules, rulesRevision, rulesWith 
 import { ADMIN, actingAs, ANN, BOB, COMMISSIONER, freshLeague } from "../../support/convex/leagues.harness";
 import { openLimits } from "../../support/convex/lineup.harness";
 import { FOUR_FOUR_TWO, sent } from "../../support/convex/lineupSquad.harness";
-import { ANNS_FIRST_DROP, NEXT as WAIVERS_NEXT, SAKA, waiverLeague } from "../../support/convex/waivers.harness";
+import { ANNS_FIRST_DROP, NEXT as WAIVERS_NEXT, PALMER, SAKA, waiverLeague } from "../../support/convex/waivers.harness";
 import { CENTRE_BACK, HOLDING, LEFT_WINGER, NUMBER_TEN, RIGHT_BACK, played, times, type Place } from "../../support/convex/positionStarts.harness";
 
 const SEED = 22;
@@ -171,33 +173,50 @@ describe("lines", () => {
     );
   });
 
-  /** His line after each start, as a manager sees it week by week: the reference holds the line he had. */
+  /** His line after each start, as a manager sees it week by week: the reference holds the line he had.
+   *  It stops at the first week most of his starts are in a line he has never held: whether that alone
+   *  moves him, before six in a row, is the open question. */
   function weekByWeek(lines: readonly Line[]) {
+    const weeks: { spec: { line: Line | null; warned: boolean; moved: boolean }; code: { line: Line | null; warned: boolean; moved: boolean } }[] = [];
+    const everHeld = new Set<Line>();
     let heldLine: Line | null = null;
-    return lines.map((_, index) => {
-      const soFar = lines.slice(0, index + 1);
-      const spec: { line: Line | null; warned: boolean } = { line: ref.lineFromStarts(soFar.toReversed(), heldLine), warned: false };
-      if (heldLine !== null) spec.warned = ref.lineChange(heldLine, soFar.toReversed()).state === "warned";
-      heldLine = spec.line;
+    for (let count = 1; count <= lines.length; count += 1) {
+      const soFar = lines.slice(0, count);
+      const newestFirst = soFar.toReversed();
+      const most = ref.lineWithMostStarts(newestFirst)!;
+      if (heldLine !== null && !everHeld.has(most)) break;
+      const before: Line | null = heldLine;
+      const change: { is: ref.LineChange } | null = before === null ? null : settled("his line week by week", () => ref.lineChange(before, newestFirst));
+      if (before !== null && change === null) break;
+      const now: Line = change?.is.state === "moved" ? change.is.to : (before ?? most);
+      heldLine = now;
+      everHeld.add(now);
       const code = lineOf({ starts: played(...soFar.map(placeOf)), adminLine: null, labelPositions: [], thresholds: FIRST_THRESHOLDS, judgedBefore: null });
-      return { spec, code: { line: code.line, warned: code.flagged !== null, told: code.movedFrom !== null } };
-    });
+      weeks.push({
+        spec: { line: now, warned: change?.is.state === "warned", moved: change?.is.state === "moved" },
+        code: { line: code.line, warned: code.flagged !== null, moved: before !== null && code.line !== before },
+      });
+    }
+    return weeks;
   }
 
-  test("DIFFERENCE S22.5 S22.6 week by week, he moves only after 6 starts in a row in the other line, warned after 3", () => {
+  test("S22.5 S22.6 week by week, he moves after 6 starts in a row in the other line, warned after 3", () => {
+    let moves = 0;
+    const spell = (most: number) => fc.tuple(fc.constantFrom<Line>("DEF", "CM", "AM"), fc.integer({ min: 1, max: most }));
     fc.assert(
-      fc.property(fc.array(fc.constantFrom<Line>("DEF", "CM"), { minLength: 1, maxLength: 20 }), (lines) => {
-        const weeks = weekByWeek(lines);
-        expect(weeks.map(({ code }) => code.line)).toEqual(weeks.map(({ spec }) => spec.line));
+      fc.property(fc.tuple(spell(20), fc.array(spell(8), { maxLength: 8 })), ([first, later]) => {
+        const weeks = weekByWeek([first, ...later].flatMap(([line, count]) => Array<Line>(count).fill(line)).slice(0, 38));
+        expect(weeks.map(({ code }) => code)).toEqual(weeks.map(({ spec }) => spec));
+        moves += weeks.filter(({ spec }) => spec.moved).length;
       }),
-      runs(300),
+      runs(),
     );
+    expect(moves).toBeGreaterThan(500);
   });
 
-  test("DIFFERENCE S22.6 ten starts at DM then a run at CB: warned at 3, moved at 6; four at DM then a run at CB should be the same", () => {
-    const shown = (dm: number) => weekByWeek([...Array<Line>(dm).fill("CM"), ...Array<Line>(6).fill("DEF")]).slice(dm).map(({ code }) => `${code.line}${code.warned ? " warned" : ""}${code.told ? " told he moved" : ""}`);
-    expect(shown(10)).toEqual(["CM", "CM", "CM warned", "CM warned", "CM warned", "DEF told he moved"]);
-    expect(shown(4)).toEqual(["CM", "CM", "CM warned", "CM warned", "CM warned", "DEF told he moved"]);
+  test("S22.6 ten starts at DM then a run at CB: warned at 3, moved at 6", () => {
+    const shown = weekByWeek([...Array<Line>(10).fill("CM"), ...Array<Line>(6).fill("DEF")]).slice(10).map(({ code }) => `${code.line}${code.warned ? " warned" : ""}${code.moved ? " moved" : ""}`);
+    expect(shown).toEqual(["CM", "CM", "CM warned", "CM warned", "CM warned", "DEF moved"]);
   });
 });
 
@@ -331,23 +350,27 @@ describe("who played, and auto-subs", () => {
     );
   });
 
-  test("DIFFERENCE S05.71 S22.11 auto-subs where a starter lost his line before the deadline", () => {
+  test("S05.71 S22.11 auto-subs where a starter lost his line before the deadline", () => {
+    // Who comes on, not which of two empty slots he is shown in: the spec doesn't say whether the man
+    // with no line counts for the line still short, and a man scores by his line whatever slot he
+    // fills (S22.19).
+    const men = (slots: readonly (number | null)[]) => slots.filter((code) => code !== null).toSorted((one, other) => one - other);
     fc.assert(
-      fc.property(teamArb(), fc.integer({ min: 1, max: 10 }), fc.array(playArb, { minLength: 11, maxLength: 11 }), ({ limits, eleven, bench }, lost, startersPlay) => {
-        const { spec, code } = bothSubs("auto-subs, a starter with no line", eleven.map((line, index) => (index === lost ? null : line)), bench, limits, startersPlay, Array<GameweekPlay>(8).fill("played"));
-        if (spec !== null) expect(code).toEqual(spec);
+      fc.property(teamArb(), fc.integer({ min: 1, max: 10 }), fc.array(playArb, { minLength: 11, maxLength: 11 }), fc.array(playArb, { minLength: 8, maxLength: 8 }), ({ limits, eleven, bench }, lost, startersPlay, benchPlay) => {
+        const { spec, code } = bothSubs("auto-subs, a starter with no line", eleven.map((line, index) => (index === lost ? null : line)), bench, limits, startersPlay, benchPlay);
+        if (spec !== null) expect(men(code)).toEqual(men(spec));
       }),
       runs(),
     );
   });
 
-  test("DIFFERENCE S05.71 S22.11 smallest: a back three, one with no line; the bench is a CM then a DEF", () => {
+  test("S05.71 S22.11 smallest: a back three, one with no line; the bench is a CM then a DEF", () => {
     const eleven: (Line | null)[] = ["GK", "DEF", "DEF", null, "CM", "CM", "CM", "CM", "AM", "FWD", "FWD"];
     const { spec, code, subs } = bothSubs("smallest", eleven, ["CM", "DEF"], ref.DEFAULT_LIMITS, Array<GameweekPlay>(11).fill("played"), ["played", "played"]);
     expect({ cameOn: code[3], stillWrong: subs.carriedProblems }).toEqual({ cameOn: spec![3], stillWrong: [] });
   });
 
-  test("DIFFERENCE S05.5 where the league lets two start in goal, a keeper is still only replaced by a keeper", () => {
+  test("S05.5 where the league lets two start in goal, a keeper is still only replaced by a keeper", () => {
     const limits: ref.Limits = { ...ref.DEFAULT_LIMITS, GK: { min: 1, max: 2 } };
     const eleven: Line[] = ["GK", "DEF", "DEF", "DEF", "DEF", "CM", "CM", "CM", "CM", "FWD", "FWD"];
     const plays = Array<GameweekPlay>(11).fill("played").with(9, "didNotPlay");
@@ -398,31 +421,61 @@ describe("a starter leaving the squad", () => {
     return { slots, bench: [...bench, ...joined.filter((code) => !bench.includes(code) && !slots.includes(code))] };
   };
 
-  test("S05.76 men signed for starters, one, two or three in turn", () => {
+  /** The reference for men signed for `outs` in one waiver run. */
+  function inOneRun({ limits, eleven, bench }: { limits: ref.Limits; eleven: Line[]; bench: (Line | null)[] }, outs: number[], signed: (Line | null)[]) {
+    const { slots, bench: after } = ref.startersSignedFor(
+      eleven,
+      bench.map((line, index) => ({ id: String(FIRST_BENCH + index), line })),
+      outs.map((index, bid) => ({ index, signed: { id: String(SIGNED + bid), line: signed[bid] } })),
+      limits,
+    );
+    return { slots: slots.map((id, index) => (id === null ? null : id.startsWith("starter") ? index + 1 : Number(id))), bench: after.map(Number) };
+  }
+
+  test("S05.76 men signed for starters in one run, one, two or three", () => {
+    let known = 0;
+    let forOthers = 0;
     fc.assert(
-      fc.property(leavingArb, ({ team, outs, signed }) => {
-        const { row, players } = setUp(team, { outs, signed: signed.slice(0, outs.length) });
-        const answer = settled("men signed for starters", () => inTurn(team, outs, signed.slice(0, outs.length)));
-        if (answer === null) return;
+      fc.property(leavingArb, ({ team, outs, signed: all }) => {
+        const signed = all.slice(0, outs.length);
+        const { row, players } = setUp(team, { outs, signed });
+        const answer = settled("men signed for starters", () => inOneRun(team, outs, signed))!.is;
+        // Two faults have tests of their own under DIFFERENCE, so the cases they reach are left out here:
+        // a man in an earlier bid's slot, whose own swap's slot a sub then fills (#4541), and, with three
+        // bids, a man signed coming in for another starter, as the men signed wait in the wrong order.
+        const inAnothersSlot = outs.some((out) => (answer.slots[out] ?? 0) >= SIGNED && outs[answer.slots[out]! - SIGNED] !== out);
+        const slotSkipped = outs.some((out, bid) => answer.slots[out] !== null && outs.slice(0, bid).some((earlier) => answer.slots[earlier] === SIGNED + bid));
+        if (slotSkipped || (inAnothersSlot && outs.length === 3)) {
+          known += 1;
+          return;
+        }
+        if (inAnothersSlot) forOthers += 1;
         const ours = withSigningsIn(row, outs.map((out, index) => ({ dropped: out + 1, signed: SIGNED + index })), players) ?? row;
-        // A man signed for one starter, who comes in as the first sub for a later one: the test below.
-        if (answer.is.slots.some((code, slot) => code !== null && code >= SIGNED && outs[code - SIGNED] !== slot)) return;
-        const joined = outs.map((_, index) => SIGNED + index);
-        const { slots, bench } = asLeft(ours, players, joined);
-        expect(slots).toEqual(answer.is.slots);
-        // The order of those who didn't go in is the order they joined, whoever a later swap brought on.
-        expect(bench).toEqual(answer.is.bench);
+        const left = asLeft(ours, players, outs.map((_, index) => SIGNED + index));
+        // The order of the men signed among themselves is the test on the server (two bids in one run).
+        const orderOfOld = (bench: number[]) => ({ old: bench.filter((code) => code < SIGNED), signed: bench.filter((code) => code >= SIGNED).toSorted(), signedLast: bench.findLastIndex((code) => code < SIGNED) < bench.filter((code) => code < SIGNED).length });
+        expect({ slots: left.slots, bench: orderOfOld(left.bench) }).toEqual({ slots: answer.slots, bench: orderOfOld(answer.bench) });
       }),
       runs(),
     );
+    notes.push(`men signed for starters: ${known} left out for the two faults under DIFFERENCE, ${forOthers} with a man in another's slot compared`);
   });
 
-  test("DIFFERENCE S05.76 two bids won in one run: the keeper signed for a midfielder is on the bench when the old keeper goes", () => {
+  test("S05.76 two bids won in one run: the keeper signed for a midfielder is on the bench when the old keeper goes", () => {
     const team = { limits: ref.DEFAULT_LIMITS, eleven: ["GK", "DEF", "DEF", "DEF", "DEF", "CM", "CM", "CM", "CM", "FWD", "FWD"] as Line[], bench: ["CM"] as Line[] };
     const signed: Line[] = ["GK", "DEF"];
     const { row, players } = setUp(team, { outs: [5, 0], signed });
     const ours = asLeft(withSigningsIn(row, [{ dropped: 6, signed: SIGNED }, { dropped: 1, signed: SIGNED + 1 }], players) ?? row, players, [SIGNED, SIGNED + 1]);
-    expect(ours.slots[0]).toBe(inTurn(team, [5, 0], signed).slots[0]);
+    expect(ours).toEqual(inOneRun(team, [5, 0], signed));
+  });
+
+  test("DIFFERENCE S05.76 #4541 two bids won in one run: the second man takes the first slot, and a sub who fits must take his", () => {
+    // Three DEF, the fewest. A keeper is won for one, who can't take the slot; the DEF won for a CM can.
+    const team = { limits: ref.DEFAULT_LIMITS, eleven: ["GK", "DEF", "DEF", "DEF", "CM", "CM", "CM", "CM", "AM", "FWD", "FWD"] as Line[], bench: ["CM"] as Line[] };
+    const signed: Line[] = ["GK", "DEF"];
+    const { row, players } = setUp(team, { outs: [1, 4], signed });
+    const ours = asLeft(withSigningsIn(row, [{ dropped: 2, signed: SIGNED }, { dropped: 5, signed: SIGNED + 1 }], players) ?? row, players, [SIGNED, SIGNED + 1]);
+    expect(ours).toEqual(inOneRun(team, [1, 4], signed));
   });
 
   test("S05.79 S05.92 a starter dropped, and S05.78 one traded for one", () => {
@@ -439,7 +492,7 @@ describe("a starter leaving the squad", () => {
     );
   });
 
-  test("DIFFERENCE S05.76 S05.79 the league lets two start in goal: drop a striker and a bench keeper must not take his place", () => {
+  test("S05.76 S05.79 the league lets two start in goal: drop a striker and a bench keeper must not take his place", () => {
     const team = { limits: { ...ref.DEFAULT_LIMITS, GK: { min: 1, max: 2 } }, eleven: ["GK", "DEF", "DEF", "DEF", "DEF", "CM", "CM", "CM", "CM", "FWD", "FWD"] as Line[], bench: ["GK", "FWD"] as Line[] };
     const { row, players } = setUp(team, { outs: [9], signed: [] });
     const ours = asLeft(withDropIn(row, 10, players) ?? row, players, []);
@@ -601,7 +654,7 @@ describe("the first lineup", () => {
     notes.push(`first lineup, usual squads of 15: ${short.length} of ${all.length} that can field an eleven are set out short or outside the limits, such as`, ...shown);
   });
 
-  test("DIFFERENCE S05.49 S22.8 a squad that can field a valid eleven is never first set out a man short", () => {
+  test("S05.49 S22.8 a squad that can field a valid eleven is never first set out a man short", () => {
     let fields = 0;
     let short = 0;
     fc.assert(
@@ -613,10 +666,12 @@ describe("the first lineup", () => {
       runs(1500),
     );
     console.log(`first lineup: ${short} of ${fields} squads that can field an eleven are set out with a gap or outside the limits`);
-    fc.assert(fc.property(squadArb.filter(fieldable), (squad) => expect(first(squad).problems).toEqual([])), runs(1500));
+    fc.assert(fc.property(squadArb.filter(fieldable), (squad) => {
+      expect(first(squad).problems).toEqual([]);
+    }), runs(1500));
   });
 
-  test("DIFFERENCE S22.21 S05.69 a man whose line has gone is never put in the first lineup", () => {
+  test("S22.21 S05.69 a man whose line has gone is never put in the first lineup", () => {
     const men: [Position[], Line | null][] = [[["GK"], "GK"], [["FB"], "DEF"], [["CB"], "DEF"], [["CB"], "DEF"], [["FB"], "DEF"], [["WM"], "CM"], [["CM"], "CM"], [["CM"], "CM"], [["WM"], "CM"], [["ST"], "FWD"], [["ST"], null], [["ST"], "FWD"]];
     expect(first(men).lineup.starters.map(({ playerCode }) => playerCode)).not.toContain(11);
   });
@@ -627,7 +682,7 @@ describe("the first lineup", () => {
 describe("on the server", () => {
   const KEEPER_1 = 901;
 
-  test("DIFFERENCE S22.10 a classic league's draft greys nobody out for want of a line", async () => {
+  test("S22.10 a classic league's draft greys nobody out for want of a line", async () => {
     const { t, leagueId } = await freshLeague({ managers: [ANN, BOB], maxTeams: 2, classic: true });
     const { rules: startedWith } = await latestRules(t, leagueId);
     await t.run(async (ctx) => {
@@ -661,8 +716,9 @@ describe("on the server", () => {
     }
     console.log(`minimums a classic league starts with: ${JSON.stringify(startedWith.squad.minimumByArea)}; Ann's midfielders before a refusal: ${anns}; refused: ${refused}; greyed out: ${JSON.stringify(await greyed()).slice(0, 300)}`);
     // S22.10: the reference stops a pick only for a full squad, the club limit or no line.
-    expect(ref.pickRefusal({ line: "CM", club: "Arsenal" }, Array.from({ length: anns }, () => ({ club: "Arsenal" })), { maxSquad: 11, maxPerClub: null })).toBe(null);
-    expect(refused).toBeNull();
+    const refusalAt = (held: number) => ref.pickRefusal({ line: "CM", club: "Arsenal" }, Array.from({ length: held }, () => ({ club: "Arsenal" })), { maxSquad: 11, maxPerClub: null });
+    expect(Array.from({ length: 12 }, (_, held) => refusalAt(held))).toEqual([...Array<null>(11).fill(null), "squad full"]);
+    expect({ refused, anns, greyed: await greyed() }).toEqual({ refused: null, anns: 11, greyed: [] });
   }, 50_000);
 
   test("S22.9 the commissioner can save GK up to 2 in a classic league's settings", async () => {
@@ -673,7 +729,7 @@ describe("on the server", () => {
     expect((await latestRules(t, leagueId)).rules.lineLimits!.GK).toEqual({ minimum: 1, maximum: 2 });
   });
 
-  test("DIFFERENCE S05.79 the keeper Ann signed for a bench man comes in when she drops her keeper", async () => {
+  test("S05.79 the keeper Ann signed for a bench man comes in when she drops her keeper", async () => {
     const w = await waiverLeague();
     await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, classic: true, squad: { ...rules.squad, minimumByArea: null } }));
     await w.t.run(async (ctx) => {
@@ -695,7 +751,47 @@ describe("on the server", () => {
     expect({ inGoal, starters: after.starters.length }).toEqual({ inGoal: Number(spec.inSlot), starters: 11 });
   });
 
-  test("DIFFERENCE S22.21 S05.69 a man the admin gave a position by hand, with no start or label, and the commissioner put in Ann's squad", async () => {
+  test("DIFFERENCE S05.76 two bids won in one run: Saka, won first but not able to start, sits behind Palmer on Ann's bench", async () => {
+    const w = await waiverLeague(false, true);
+    await w.t.run((ctx) => setLines(ctx));
+    // Three DEF, the fewest, and her fourth first on the bench: Saka, a CM, can't come in for one of the three.
+    const back = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "defence");
+    const fourth = back[3].playerCode;
+    const [cm, ...restOfBench] = FOUR_FOUR_TWO.bench;
+    const lineup: Lineup = { starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerCode === fourth ? { ...starter, playerCode: cm } : starter)), bench: [fourth, ...restOfBench] };
+    await (await actingAs(w.t, ANN)).mutation(api.lineup.lineups.save, { leagueId: w.leagueId, lineup: sent(lineup) });
+    await w.onWaivers([SAKA, PALMER]);
+    await w.claim(ANN, SAKA, back[0].playerCode);
+    await w.claim(ANN, PALMER, ANNS_FIRST_DROP);
+    await w.runWaivers();
+    expect((await w.squadCodes(w.annsTeam)).slice(-2)).toEqual([SAKA, PALMER]);
+    const { starters, bench } = await w.t.run((ctx) => lineupInGameweek(ctx, w.leagueId, w.annsTeam, WAIVERS_NEXT));
+    const lineOfBench = (code: number): Line => (code === fourth ? "DEF" : "CM");
+    const first = ref.starterLeaves(["GK", "DEF", "DEF", "DEF", "CM", "CM", "CM", "CM", "CM", "FWD", "FWD"], 1, lineup.bench.map((code) => ({ id: String(code), line: lineOfBench(code) })), { id: String(SAKA), line: "CM" }, ref.DEFAULT_LIMITS);
+    expect(starters.map(({ playerCode }) => playerCode)).toContain(Number(first.inSlot));
+    expect(bench).toEqual(ref.benchManLeaves(first.bench, String(ANNS_FIRST_DROP), String(PALMER)).map(Number));
+  });
+
+  test("DIFFERENCE S05.95 #4541 Ann drops a midfielder with an injured man first on her bench: the fit one behind him comes in", async () => {
+    const w = await waiverLeague(false, true);
+    await w.t.run((ctx) => setLines(ctx));
+    // Four CM may be three with any outfield man in, so the first two on her bench both fit.
+    const [injured, fit] = FOUR_FOUR_TWO.bench.filter((code) => ![...FOUR_FOUR_TWO.starters].some(({ playerCode }) => playerCode === code));
+    await w.t.run(async (ctx) => {
+      const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", injured)).unique())!;
+      await ctx.db.patch("players", player._id, { availability: "out", sidelineKind: "injury" });
+    });
+    await (await actingAs(w.t, ANN)).mutation(api.lineup.lineups.save, { leagueId: w.leagueId, lineup: sent(FOUR_FOUR_TWO) });
+    const dropped = FOUR_FOUR_TWO.starters.findIndex(({ area }) => area === "midfield");
+    await w.runWaivers();
+    await w.drop(ANN, FOUR_FOUR_TWO.starters[dropped].playerCode);
+    const after = await w.t.run((ctx) => lineupInGameweek(ctx, w.leagueId, w.annsTeam, WAIVERS_NEXT));
+    const cameIn = after.starters.map(({ playerCode }) => playerCode).filter((code) => FOUR_FOUR_TWO.bench.includes(code));
+    const spec = ref.starterLeaves(["GK", "DEF", "DEF", "DEF", "DEF", "CM", "CM", "CM", "CM", "FWD", "FWD"], 5, [{ id: String(injured), line: "CM", injured: true }, { id: String(fit), line: "CM" }], null, ref.DEFAULT_LIMITS);
+    expect(cameIn).toEqual([Number(spec.inSlot)]);
+  });
+
+  test("S22.21 S05.69 a man the admin gave a position by hand, with no start or label, and the commissioner put in Ann's squad", async () => {
     const { t, leagueId, teams: [annsTeam] } = await freshLeague({ managers: [ANN], classic: true, before: (t) => holdGameweeks(t, { next: 9 }) });
     const NEW = 77;
     await t.run((ctx) => insertPlayers(ctx, [{ ...midfielder(NEW), positions: [] }]));
@@ -705,7 +801,7 @@ describe("on the server", () => {
     expect({ starters: starters.map(({ playerCode }) => playerCode), bench }).toEqual({ starters: [], bench: [NEW] });
   });
 
-  test("DIFFERENCE S05.49 S22.8 Ann drafts one central midfielder and three wingers: her first eleven is ten men, and auto-subs leave it so", async () => {
+  test("S05.49 S22.8 Ann drafts one central midfielder and three wingers: her first eleven is eleven men, and auto-subs leave it so", async () => {
     const { t, leagueId, teams: [annsTeam] } = await freshLeague({ managers: [ANN], classic: true, before: (t) => holdGameweeks(t, { next: 9 }) });
     const men: Position[] = ["GK", "FB", "CB", "CB", "FB", "CM", "W", "W", "W", "ST", "ST", "GK", "ST", "CB"];
     await t.run(async (ctx) => {

@@ -31,7 +31,7 @@ import { BELLOUMI, DEWSBURY_HALL, TZOLAKIS } from "../../support/convex/teamPoin
 import { freshConvex, silenceConsoleError } from "../../support/convex/test.harness";
 import { SM } from "../../support/recorded/sportmonks.payloads";
 import { seededRandom } from "../../support/seededDraw";
-import * as ref from "/private/tmp/claude-501/s/430005243856/scratchpad/r4/ref/draft-goals-and-assists.ts";
+import * as ref from "../../support/twice/draft-goals-and-assists";
 
 const SEED = 20261229;
 afterEach(() => {

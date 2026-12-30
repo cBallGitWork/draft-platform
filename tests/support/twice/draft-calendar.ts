@@ -795,8 +795,9 @@ export function deadlineLetterNeedsYou(now: number, deadline: number, emptySlots
 // with nothing wrong. The 1 Nov limits it doesn't touch: the last 24 hours, and only with a team.
 export function continueGoesToTactics(a: {
   now: number; deadline: number; hasTeam: boolean; emptySlots: number; startersOutOrDoubtful: number; openedTacticsThisGameweek: boolean;
+  onTheClock?: boolean; // S12.67 (29 Dec 2026): his draft pick goes ahead of all of it
 }): boolean {
-  if (!a.hasTeam) return false;
+  if (!a.hasTeam || a.onTheClock) return false;
   if (!deadlineLetterNeedsYou(a.now, a.deadline, a.emptySlots, a.startersOutOrDoubtful)) return false;
   if (a.openedTacticsThisGameweek)
     silent("Continue once he has opened Tactics but left the lineup still needing something");

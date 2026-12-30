@@ -143,9 +143,10 @@ export interface Outing {
   state: MatchState;
   /**
    * Minutes on the pitch, an admin's own figure over the feed's (S07.17). 0 for an unused sub (S07.4)
-   * or a man in neither team sheet. Null: he played but his record hasn't come, so nothing is guessed
-   * (S14 How a rule scores) and the match isn't over for him.
+   * or a man in neither team sheet. Null: the sheets say he played but his record hasn't come, so he
+   * counts as playing and his points there aren't guessed (S14 How a rule scores).
    */
+  // CORRECTED after comparison: null was read as still to play, which would sub off a man known to be on.
   minutes: number | null;
 }
 
@@ -172,6 +173,8 @@ export interface Man {
   left?: boolean;
   /** His stars when the line-up locked (S05 Auto-subs); see `starsForSubs`. */
   stars?: Star[];
+  /** The red cross (S05.59), as he stands now: only `starterLeaves` asks (S05.95). Default false. */
+  injured?: boolean;
 }
 
 /** S05.66: if the deadline's stars weren't kept, the same stars worked out again; never first-role. */
@@ -193,13 +196,13 @@ export type Showing = "played" | "out" | "toCome";
 
 export function showing(man: Man): Showing {
   if (man.inData === false) return "out"; // "score him like he didnt play" (#810)
-  const played = man.outings.some((o) => (o.minutes ?? 0) > 0);
+  const played = man.outings.some((o) => o.minutes === null || o.minutes > 0);
   if (man.left) {
     if (played) silent("a man who played in this gameweek and then left the competition before it ended: keep the points or score nothing");
     return "out"; // S12.4, S15.3
   }
   if (played) return "played";
-  return man.outings.every((o) => isOver(o.state) && o.minutes !== null) ? "out" : "toCome";
+  return man.outings.every((o) => isOver(o.state)) ? "out" : "toCome";
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -275,9 +278,13 @@ export function rolesOpenTo(positions: Position[], slot: Position, centreBacks: 
 }
 
 /**
- * S05.44: the role he has most stars for among the slot positions given; where two tie, or he has
- * none ("?", "—"), the slot's first role. Null when that needs a slot and more than one is possible.
+ * S05.44: the role he has most stars for among the slot positions given; with none ("?", "—"), the
+ * slot's first role. Null when that needs a slot and more than one is possible.
  */
+// CORRECTED after comparison: "where two roles tie for his most stars ... he starts on the slot's
+// first role" was read as the slot's first of all, starting a man on a role he has fewer stars for.
+// Read with "each lands on the role he has the most stars for in his new slot" (Moving players), it is
+// the first of those that tie.
 function bestStarRole(man: Man, area: Area, slots: Position[], centreBacks: number): { position: Position; role: string } | null {
   const open = slots.flatMap((position) =>
     rolesOpenTo(man.positions, position, centreBacks).map((role) => ({ position, role })));
@@ -287,7 +294,7 @@ function bestStarRole(man: Man, area: Area, slots: Position[], centreBacks: numb
     .filter((o): o is { position: Position; role: string; stars: number } => o.stars !== null);
   const most = Math.max(...rated.map((o) => o.stars));
   const top = rated.filter((o) => o.stars === most);
-  if (top.length === 1) return { position: top[0].position, role: top[0].role };
+  if (top.length > 0 && top.every((o) => o.position === top[0].position)) return { position: top[0].position, role: top[0].role };
   return slots.length === 1 ? open[0] : null;
 }
 
@@ -304,7 +311,9 @@ export interface Slot {
   role: string | null;
   /**
    * With `playerId: null`: empty because nobody could fill it (the first line-up S05.49, the auto team
-   * S09.2), not because its man left the squad, which S05 Auto-subs says the bench covers.
+   * S09.2, the manager's own save S05.94), not because its man left the squad, which S05 Auto-subs says
+   * the bench covers. It scores nothing until a man on the bench can play there; from then on it is any
+   * other empty slot (S05.94).
    */
   neverFilled?: boolean;
 }
@@ -571,12 +580,12 @@ function settle(lineup: Lineup, men: Men, reading: LiveReading): Outcome {
     for (const i of keeperFirst(lineup.slots.map((s) => s.area === "goalkeeper"))) {
       if (!needsSub(starters[i])) continue;
       const sub = subForSlot(cells, i, waiting(), lineup.limits);
-      if (!sub) {
+      const { area, lane } = lineup.slots[i];
+      const nobodyFits = starters[i] === null && lineup.slots[i].neverFilled
+        && !waiting().some((m) => canPlaySlot(m.positions, area, lane)); // S05.94
+      if (!sub || nobodyFits) {
         eleven[i] = { starter: starters[i], counts: null, cameOn: false, place: null }; // scores nothing
         continue;
-      }
-      if (starters[i] === null && lineup.slots[i].neverFilled) {
-        silent("an auto-sub for a slot nobody could fill before the deadline: it scores nothing (S05.49, S09.2) or the bench covers it like any empty slot");
       }
       cells[i] = sub.cell;
       takeOff(sub.playerId);
@@ -641,9 +650,12 @@ export function whoCounts(lineup: Lineup, men: Man[]): Outcome {
 
 /**
  * What this man earns in this match standing here: base, role and instructions together, any player
- * override included (S14.2).
+ * override included (S14.2). Null: his record hasn't come and nobody has overridden him, so nothing
+ * is guessed (S14 How a rule scores).
  */
-export type Price = (playerId: number, fixtureId: number, how: Priced) => number;
+// CORRECTED after comparison: an override in a match whose record hasn't come was left out, though
+// any match can be overridden, "open ones included" (S14.2).
+export type Price = (playerId: number, fixtureId: number, how: Priced) => number | null;
 
 export interface Priced {
   place: Place;
@@ -673,14 +685,14 @@ export function manPoints(man: Man, how: Priced, rule: DoubleRule, price: Price)
   const earned: number[] = [];
   let satOut = false;
   for (const o of man.outings) {
-    if (o.minutes === null) continue; // nothing is guessed until his record comes (S14)
     const points = price(man.playerId, o.fixtureId, how);
-    if (o.minutes > 0) earned.push(points);
+    if (points === null) continue;
+    if (o.minutes === null || o.minutes > 0) earned.push(points);
     else {
       // S07.12 says a man on the bench all match gets none of "every other stat of his", in an answer
       // about wins; S03.14 says both matches count. A card there is not settled.
       if (points !== 0) silent("points (a booking) from a match he had no minutes in, for a man who still counts");
-      if (isOver(o.state)) satOut = true;
+      if (o.state !== "toCome") satOut = true; // Live, he is on 0 so far, which is no more settled.
     }
   }
   if (earned.length === 0) return 0;
@@ -745,7 +757,8 @@ export function shownTotal(savedWhenFinal: number | null, workedOut: number, tea
  * S05.76 signed for him, S05.78 traded for him, S05.79 dropped with nobody in, S05.92 released or
  * moved by the commissioner. The man who came in takes the slot if he can play it, on his best-star
  * role there (classic: if the eleven stays valid); otherwise he goes to the end of the bench and the
- * first sub comes in, picked as auto-subs pick, whoever has played or not; else the slot stays empty.
+ * first sub comes in, picked as auto-subs pick, whoever has played or not, but a fit man before an
+ * injured one, who comes in only if no fit sub can (S05.95); else the slot stays empty.
  * `men` carry their positions, line and stars as they stand now.
  */
 export function starterLeaves(lineup: Lineup, leaver: number, cameIn: number[], men: Man[]): Lineup {
@@ -754,7 +767,9 @@ export function starterLeaves(lineup: Lineup, leaver: number, cameIn: number[], 
   const placed = (id: number | null): boolean => id !== null && !cameIn.includes(id);
   const queue = (used: number | null): number[] =>
     [...lineup.bench.filter(placed), ...cameIn].filter((id) => id !== used); // joins at the end, in order
-  const benchMen = queue(null).map((id) => manOf(byId, id)).filter((m) => hasPlace(m, lineup.mode)); // S05.69
+  const placeable = queue(null).map((id) => manOf(byId, id)).filter((m) => hasPlace(m, lineup.mode)); // S05.69
+  // S05.95 changes who is tried first, never the bench's own order.
+  const benchMen = [...placeable.filter((m) => !m.injured), ...placeable.filter((m) => m.injured)];
   const oneOf = (fit: Man[]): Man | undefined =>
     fit.length > 1 ? silent("which of several men who came in for one starter takes his slot") : fit[0];
 

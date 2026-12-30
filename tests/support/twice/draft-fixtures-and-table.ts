@@ -592,7 +592,8 @@ export const TABLE_SHOWS_PLACE_ARROWS = false;
 
 /**
  * Form: a team's last five results, oldest first, the newest on the right (S12.28, S12.62). A live
- * result is the last one, drawn as an outline until final (docs/design/approved/table). A game against
+ * result is drawn as an outline until final (docs/design/approved/table), both of them where a team
+ * plays two games in the gameweek. A game against
  * the league's average is a result like any other (S09.4).
  */
 export function form(team: TeamId, format: Format, gameweeks: readonly PlayedGameweek[], readings: Readings = {}): { outcome: Outcome; final: boolean }[] {

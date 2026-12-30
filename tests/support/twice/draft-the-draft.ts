@@ -368,8 +368,8 @@ export function minimumsStillMissing(squadAreas: Area[][], minimums: Minimums): 
   return units.filter((_, u) => !place(u, new Set())).length;
 }
 
-/** Biggest flow through a small network. */
-function maxFlow(edges: [string, string, number][], from: string, to: string): number {
+/** Biggest flow through a small network, and how much of it went from one node to the next. */
+function flowOf(edges: [string, string, number][], from: string, to: string): { flow: number; sent: (a: string, b: string) => number } {
   const room = new Map<string, Map<string, number>>();
   const node = (n: string) => room.get(n) ?? room.set(n, new Map()).get(n)!;
   for (const [a, b, c] of edges) {
@@ -386,7 +386,7 @@ function maxFlow(edges: [string, string, number][], from: string, to: string): n
           cameFrom.set(next, queue[i]);
           queue.push(next);
         }
-    if (!cameFrom.has(to)) return flow;
+    if (!cameFrom.has(to)) return { flow, sent: (a, b) => room.get(b)?.get(a) ?? 0 };
     let push = Infinity;
     for (let n = to; n !== from; n = cameFrom.get(n)!) push = Math.min(push, node(cameFrom.get(n)!).get(n)!);
     for (let n = to; n !== from; n = cameFrom.get(n)!) {
@@ -428,7 +428,7 @@ function legalFinishExists(side: Side, pool: Man[], rules: SquadRules): boolean 
   }
   for (const c of clubs) edges.push(["club:" + c, "signed", Math.min(side.picksLeft, clubRoom(side, c, rules.clubMaximum))]);
   // All minimums met and all spare picks used; the squad's own men can't fill more than total - missing of them.
-  return maxFlow(edges, "start", "end") === total(rules.minimums) + spare;
+  return flowOf(edges, "start", "end").flow === total(rules.minimums) + spare;
 }
 
 /**
@@ -436,50 +436,48 @@ function legalFinishExists(side: Side, pool: Man[], rules: SquadRules): boolean 
  * club over any team's maximum?
  */
 export function allCanReachMinimums(sides: Side[], pool: Man[], rules: SquadRules): boolean {
-  const units = sides.flatMap((_, s) =>
-    (Object.keys(rules.minimums) as Area[]).flatMap((a) =>
-      Array.from({ length: rules.minimums[a] ?? 0 }, () => ({ s, a })),
-    ),
-  );
-  const men = [
-    ...sides.flatMap((side, s) => side.owned.map((m) => ({ m, only: s as number | null }))),
-    ...pool.map((m) => ({ m, only: null as number | null })),
-  ];
-  const room = sides.map((side) => new Map(pool.map((p) => [p.club, clubRoom(side, p.club, rules.clubMaximum)])));
-  let tries = 0;
-  const solve = (barred: Set<string>): boolean => {
-    if (++tries > 20000) throw new Error("too many ways to share the players out to check");
-    const unitOf = new Map<number, number>();
-    const place = (u: number, seen: Set<number>): boolean => {
-      const { s, a } = units[u];
-      for (let i = 0; i < men.length; i++) {
-        const { m, only } = men[i];
-        if (seen.has(i) || !m.areas.includes(a)) continue;
-        if (only === null ? room[s].get(m.club) === 0 || barred.has(s + "|" + i) : only !== s) continue;
-        seen.add(i);
-        const held = unitOf.get(i);
-        if (held === undefined || place(held, seen)) {
-          unitOf.set(i, u);
-          return true;
-        }
+  const areas = (Object.keys(rules.minimums) as Area[]).filter((a) => (rules.minimums[a] ?? 0) > 0);
+  // Players alike in club and areas are counted together; one who fills no minimum is no help to anyone.
+  const kinds = new Map<string, { club: string; areas: Area[]; count: number }>();
+  for (const p of pool) {
+    const helps = areas.filter((a) => p.areas.includes(a));
+    if (helps.length === 0) continue;
+    const key = p.club + "|" + helps.join(",");
+    const kind = kinds.get(key) ?? { club: p.club, areas: helps, count: 0 };
+    kind.count++;
+    kinds.set(key, kind);
+  }
+  const clubs = new Map<string, string[]>();
+  for (const [key, { club }] of kinds) clubs.set(club, [...(clubs.get(club) ?? []), key]);
+  const fixed: [string, string, number][] = [...kinds].map(([key, { count }]) => ["start", "kind:" + key, count]);
+  sides.forEach((side, s) => {
+    for (const a of areas) fixed.push([s + ":" + a, "end", rules.minimums[a]!]);
+    side.owned.forEach((m, i) => {
+      fixed.push(["start", s + ":owned:" + i, 1]);
+      for (const a of areas) if (m.areas.includes(a)) fixed.push([s + ":owned:" + i, s + ":" + a, 1]);
+    });
+    for (const [key, k] of kinds) for (const a of k.areas) fixed.push([s + ":kind:" + key, s + ":" + a, k.count]);
+  });
+  /** `most`: how many of each kind each team may take, where a club maximum has been shared out among its kinds. */
+  const solve = (most: Map<string, number>): boolean => {
+    const cap = (s: number, key: string) => Math.min(kinds.get(key)!.count, clubRoom(sides[s], kinds.get(key)!.club, rules.clubMaximum), most.get(s + ":" + key) ?? Infinity);
+    const lent = sides.flatMap((_, s) => [...kinds.keys()].map((key): [string, string, number] => ["kind:" + key, s + ":kind:" + key, cap(s, key)]));
+    const { flow, sent } = flowOf([...fixed, ...lent], "start", "end");
+    if (flow < sides.length * total(rules.minimums)) return false;
+    // A share-out that puts a team over its maximum at a club: try each way of sharing its room there among the kinds.
+    for (const [s, side] of sides.entries())
+      for (const [club, keys] of clubs) {
+        const room = clubRoom(side, club, rules.clubMaximum);
+        if (keys.reduce((taken, key) => taken + sent("kind:" + key, s + ":kind:" + key), 0) <= room) continue;
+        const ways = (left: number, [key, ...rest]: string[]): Map<string, number>[] =>
+          key === undefined
+            ? [new Map()]
+            : Array.from({ length: Math.min(left, cap(s, key)) + 1 }, (_, n) => n).flatMap((n) => ways(left - n, rest).map((way) => new Map([...way, [s + ":" + key, n]])));
+        return ways(room, keys).some((way) => solve(new Map([...most, ...way])));
       }
-      return false;
-    };
-    for (let u = 0; u < units.length; u++) if (!place(u, new Set())) return false;
-    // A share-out that breaks a club maximum: one of the men over it must go elsewhere. Try each.
-    const taken = new Map<string, number[]>();
-    for (const [i, u] of unitOf) {
-      if (men[i].only !== null) continue;
-      const { s } = units[u];
-      const key = s + "|" + men[i].m.club;
-      const list = [...(taken.get(key) ?? []), i];
-      taken.set(key, list);
-      if (list.length > room[s].get(men[i].m.club)!)
-        return list.some((j) => solve(new Set([...barred, s + "|" + j])));
-    }
     return true;
   };
-  return solve(new Set());
+  return solve(new Map());
 }
 
 /** The undrafted players anyone could still be given: a position and a place in the league's competitions. */
@@ -564,6 +562,7 @@ export type AutoPickLists = {
   doNotDraft: string[];
   ranking: Record<string, number>; // the admin's, 1 is best; empty when none is uploaded
   lastSeasonPoints: Record<string, number>; // classic points at his line in a classic league (S22.25). Absent: a newcomer
+  injured?: string[]; // everyone with the red cross (S04.46, S05.59). Not the doubtful or the suspended
 };
 
 /** 04 Auto-pick (#1094): A to Z by the name the site shows. */
@@ -594,6 +593,7 @@ export function usualOrder(players: Player[], lists: AutoPickLists): Player[] {
  * 04 Auto-pick: the best left in his queue, then the usual order, skipping anyone he can't take or on his
  * do-not-draft list. If every legal player is on that list, it is ignored for this pick only (#1094).
  * Drafted players and any who left stay listed in a queue but are skipped (#1092, S04.25).
+ * An injured man is skipped too, unless he is in the queue (S04.46).
  */
 export function autoPickChoice(
   team: TeamState,
@@ -608,10 +608,17 @@ export function autoPickChoice(
   const can = (p: Player) => whyCantPick(p, team, others, undrafted, rules) === null;
   const queued = lists.queue.map((id) => byId.get(id)).filter((p): p is Player => p !== undefined);
   const usual = usualOrder(pickable(undrafted), lists);
-  const choice =
-    queued.find(can) ?? usual.find((p) => !barred.has(p.id) && can(p)) ?? usual.find((p) => barred.has(p.id) && can(p));
-  if (!choice) throw new Error("no legal pick: an error, the draft pauses (S04.36)");
-  return choice;
+  const injured = new Set(lists.injured ?? []);
+  const fit = (p: Player) => !injured.has(p.id);
+  const first = queued.find(can) ?? usual.find((p) => !barred.has(p.id) && fit(p) && can(p));
+  if (first) return first;
+  // Nobody he may take is fit, off the do-not-draft list and out of the queue.
+  const legal = usual.filter(can);
+  if (legal.length === 0) throw new Error("no legal pick: an error, the draft pauses (S04.36)");
+  if (!legal.some(fit)) silent("whom auto-pick takes when every player it may take is injured and none is in the queue");
+  if (!legal.every((p) => barred.has(p.id)))
+    silent("whether auto-pick takes an injured man or a fit one on the do-not-draft list when those are all that is left");
+  return legal.find(fit)!; // every legal player is on the list, so it is ignored for this pick (#1094)
 }
 
 /** S04.15: auto-pick keeps a gone manager's lists while the team has none; a new manager starts with both empty. */
@@ -747,11 +754,17 @@ export type ClockCheck =
 /**
  * What the server does when it looks at a running clock. S04.22: a pick 1 minute or more late means the site
  * was down, so it is no missed pick and the team gets its full clock again; a team with no manager is picked
- * for at once. `hadAClock` is false where the pick was due at once (draftPicksAt gave the clock's start).
+ * for at once. Whether that goes for a team with no manager whose clock was the commissioner's to use, as he picks
+ * for it or his undo put its pick back, is a question with Craig (30 Dec 2026), so it is left open here. `hadAClock`
+ * is false where the pick was due at once (draftPicksAt gave the clock's start).
  */
 export function checkClock(c: Control, clockEndsAt: number, now: number, pickMs: number, hadAClock = true): ClockCheck {
   if (now < clockEndsAt) return { does: "wait" };
-  if (!c.hasManager) return { does: "autoPick", missedPick: false };
+  if (!c.hasManager) {
+    if (hadAClock && now - clockEndsAt >= OUTAGE_LATE_MS)
+      silent("a team with no manager whose clock, the commissioner's to use, ran out in an outage: picked for at once or a fresh clock");
+    return { does: "autoPick", missedPick: false };
+  }
   if (now - clockEndsAt >= OUTAGE_LATE_MS) {
     if (!hadAClock)
       silent("a manager on auto-pick whose at-once pick fell due while the site was down: picked for at once or a full clock");

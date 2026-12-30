@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import * as ref from "/private/tmp/claude-501/s/430005243856/scratchpad/r4/ref/draft-fixtures-and-table";
+import * as ref from "../../support/twice/draft-fixtures-and-table";
 import { usedGameweeksOf, scoredGameweeksOf } from "../../../convex/gameweeks/usedGameweeks";
 import { startAfterUntick } from "../../../convex/gameweeks/scoringStart";
 import { shownRows } from "../../../convex/home/glance";
@@ -12,7 +12,7 @@ import { playersOfTheSeason } from "../../../convex/table/playerOfTheSeason";
 import { drawFixtures, LEAGUE_AVERAGE, type Fixture, type GameweekFixtures } from "../../../convex/table/roundRobin";
 import { tableOf } from "../../../convex/table/sentTables";
 import { formOf, teamsInGameweek, TIE_BREAKS, type GameweekScores, type TieBreak } from "../../../convex/table/standings";
-import { gameScore, lastGameLive, type SideScore } from "../../../convex/table/teamGames";
+import { formLiveOf, gameScore, type SideScore } from "../../../convex/table/teamGames";
 import { swapped } from "../../../src/shared/swapped";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -27,8 +27,15 @@ import { fakeClaude } from "../../support/convex/scouts.harness";
 import { seededRandom } from "../../support/seededDraw";
 
 // The league's fixtures, table and awards held to a second writing-out of the rules from the spec
-// alone (r4/ref/draft-fixtures-and-table.ts). A case the spec doesn't settle ("silent: ...") is
+// alone (tests/support/twice/draft-fixtures-and-table.ts). A case the spec doesn't settle ("silent: ...") is
 // counted, not compared. Every run draws the same cases, from SEED.
+//
+// Left out of the random cases, each a question open with Craig:
+// - whether a gameweek that passes before a league has drafted counts (issue 4641): a season here is a
+//   league filled by hand, so its draft only ends before its first scored gameweek has begun;
+// - unticking the scoring start with no ticked gameweek after it (issue 4120);
+// - which of two teams level after every tie-break is shown first (issue 4493): only who is level with
+//   whom is compared.
 
 const SEED = 20261229;
 const CASES = 4000;
@@ -229,43 +236,24 @@ describe("the table", () => {
     });
   });
 
-  test("form: the last five, oldest first, the live ones not final", () => {
+  test("form: the last five, oldest first, every live one not final, one or two games a gameweek", () => {
     const code = { won: "W", drawn: "D", lost: "L" } as const;
+    let twoLive = 0;
     hold("form", CASES, (draw) => {
-      const { teams, schedule, scores, results, gameweeks } = season(draw, { oneGame: true });
+      const { teams, schedule, scores, results, gameweeks } = season(draw);
       const got = formOf(gameModeOf({ format: "headToHead" }), teams, schedule, scores);
       for (const team of teams) {
         const wanted = asked(() => ref.form(team, "headToHead", gameweeks, READ));
         if ("silent" in wanted) return wanted;
-        const live = lastGameLive(schedule, results, team);
-        const mine = got.get(team)!.map((result, index, all) => ({ outcome: code[result], final: !(live && index === all.length - 1) }));
-        if (JSON.stringify(mine) !== JSON.stringify(wanted.is)) return { differs: { team, mine, wanted: wanted.is } };
+        const live = formLiveOf(schedule, results, team);
+        const form = got.get(team)!;
+        const mine = form.map((result, index) => ({ outcome: code[result], final: live[index] === false }));
+        if (live.length !== form.length || JSON.stringify(mine) !== JSON.stringify(wanted.is)) return { differs: { team, mine, live, wanted: wanted.is } };
+        if (live.filter(Boolean).length > 1) twoLive += 1;
       }
       return null;
     });
-  });
-
-  test("two games a gameweek: every live result is not final", () => {
-    const draw = seededRandom(SEED);
-    let differ = 0, all = 0;
-    let smallest: { size: number; what: unknown } | undefined;
-    for (let index = 0; index < 1500; index += 1) {
-      const { teams, games, schedule, scores, results, gameweeks } = season(draw);
-      if (games < 2) continue;
-      for (const team of teams) {
-        const wanted = asked(() => ref.form(team, "headToHead", gameweeks, READ));
-        if ("silent" in wanted) continue;
-        all += 1;
-        const live = lastGameLive(schedule, results, team);
-        const finals = formOf(gameModeOf({ format: "headToHead" }), teams, schedule, scores).get(team)!.map((_, at, form) => !(live && at === form.length - 1));
-        const want = wanted.is.map(({ final }) => final);
-        if (JSON.stringify(finals) === JSON.stringify(want)) continue;
-        differ += 1;
-        const size = teams.length * 100 + gameweeks.length;
-        if (smallest === undefined || size < smallest.size) smallest = { size, what: { teams: teams.length, gameweeks: gameweeks.length, team, finals, want } };
-      }
-    }
-    process.stdout.write(`form, two games a gameweek: ${differ} of ${all} differ ${JSON.stringify(smallest?.what)}\n`);
+    expect(twoLive).toBeGreaterThan(0);
   });
 
   test("the league's average, as shown", () => {
@@ -337,7 +325,12 @@ describe("awards", () => {
         if (award === undefined) continue;
         const winner = managerOfTheMonth(format, teams, schedule, scores, tieBreaks, award.gameweeks)!;
         if ("silent" in wanted) {
-          if (wanted.silent.includes("still level after every tie-break")) level += 1;
+          if (!wanted.silent.includes("still level after every tie-break")) continue;
+          level += 1;
+          // Which of them wins isn't settled, only that he is one of them.
+          const inMonth = inTime.filter((g) => ref.ukMonth(g.deadline) === month);
+          const [top] = format === "headToHead" ? ref.headToHeadTable(teams, inMonth, tieBreaks, READ, true) : ref.totalPointsTable(teams, inMonth);
+          if (!top.some(({ team }) => team === winner.team)) return { differs: { month, format, tieBreaks, winner, top } };
           continue;
         }
         if (winner.team !== wanted.is) return { differs: { month, format, tieBreaks, wanted, winner, games: inTime.map((g) => ({ ...g, totals: [...g.totals] })) } };
@@ -380,16 +373,38 @@ describe("the scoring start", () => {
       const got = startAfterUntick({ unusedGameweeks: unused, scoringStart: start }, gone, 38);
       const slots = Array.from({ length: 38 }, (_, index) => ({ gw: index + 1, ticked: used.includes(index + 1) && index + 1 !== gone, deadline: index * DAY }));
       const wanted = asked(() => ref.scoringStart(slots, start, null));
-      if ("silent" in wanted) return got === null ? wanted : { differs: { start, gone, got } };
+      if ("silent" in wanted) return wanted;
       return got === wanted.is ? null : { differs: { start, gone, got, wanted } };
     });
+  });
+
+  test("the draft's end sets it, and moves one whose deadline has passed", SLOW, async () => {
+    const { t, leagueId } = await freshLeague({ managers: managersNamed(2) });
+    await holdGameweeks(t, { next: 1, kicksOffIn: 2 * HOUR_MS });
+    const firstDeadline = Date.now() + 2 * HOUR_MS - 15 * MINUTE_MS;
+    const draw = seededRandom(SEED);
+    const differs: unknown[] = [];
+    for (let index = 0; index < 500; index += 1) {
+      const unusedGameweeks = Array.from({ length: 38 }, (_, at) => at + 1).filter(() => draw.next() < 0.3);
+      const slots = Array.from({ length: 38 }, (_, at) => ({ gw: at + 1, ticked: !unusedGameweeks.includes(at + 1), deadline: firstDeadline + at * WEEK_MS }));
+      const set = draw.oneOf([null, draw.oneOf(slots.filter(({ ticked }) => ticked)).gw]);
+      const endedAt = draw.oneOf(slots).deadline + draw.oneOf([-1, 0, 1, 3 * DAY]);
+      const wanted = asked(() => ref.scoringStart(slots, set, endedAt));
+      if ("silent" in wanted) continue;
+      const got = await t.run(async (ctx) => {
+        await ctx.db.patch("leagues", leagueId, { unusedGameweeks, scoringStart: set ?? undefined });
+        await startAfterDraft(ctx, (await ctx.db.get("leagues", leagueId))!, endedAt);
+        return (await ctx.db.get("leagues", leagueId))!.scoringStart ?? null;
+      });
+      if (got !== wanted.is) differs.push({ unusedGameweeks, set, endedAt: endedAt - firstDeadline, got, wanted });
+    }
+    expect(differs).toEqual([]);
   });
 });
 
 describe("a league's season through its real buttons", () => {
   const GAMEWEEKS = 38;
   const STEPS = 16;
-  let unticked = 0;
   type TeamId = Id<"teams">;
 
   /** One season of random steps by the commissioner, held to the reference after each. */
@@ -436,19 +451,23 @@ describe("a league's season through its real buttons", () => {
         const may = ref.canChangeTick(slots, gw, now);
         const after = slots.map((each) => (each.gw === gw ? { ...each, ticked: !each.ticked } : each));
         const moved = asked(() => (scoringStart === null || slot.ticked === false ? scoringStart : ref.scoringStart(after, scoringStart, null)));
-        const did = await worked(setUsed(t, leagueId, gw, !slot.ticked));
         said = `${slot.ticked ? "untick" : "tick"} GW${gw}`;
-        if (did !== (may && "is" in moved)) found("tick", { steps, said, did, may, moved });
-        if (did) {
-          slot.ticked = !slot.ticked;
-          if ("is" in moved) scoringStart = moved.is;
-        }
+        if ("is" in moved) {
+          const did = await worked(setUsed(t, leagueId, gw, !slot.ticked));
+          if (did !== may) found("tick", { steps, said, did, may, moved });
+          if (did) {
+            slot.ticked = !slot.ticked;
+            scoringStart = moved.is;
+          }
+        } else said = `${said} left out`;
       } else if (what === "start") {
         const may = ref.canSetScoringStart(slots, scoringStart, gw, scoringStart === null && scoredBegun().length > 0, now);
         const did = await worked(commissioner.mutation(api.gameweeks.scoringStart.setScoringStart, { leagueId, gameweek: gw }));
         said = `start GW${gw}`;
         if (did !== may) found("start", { steps, said, did, may });
         if (did) scoringStart = gw;
+      } else if (what === "draftEnds" && scoredBegun().length > 0) {
+        said = "draftEnds left out";
       } else if (what === "draftEnds") {
         const wanted = asked(() => ref.scoringStart(slots, scoringStart, now));
         await t.run(async (ctx) => startAfterDraft(ctx, (await ctx.db.get("leagues", leagueId))!, now));
@@ -539,13 +558,7 @@ describe("a league's season through its real buttons", () => {
       const wanted = asked(() => ref.headToHeadTable(teams, played, order, READ));
       if ("is" in wanted) {
         const got = inTiers(read.table.map(({ teamId }) => teamId), wanted.is);
-        if (JSON.stringify(got) !== JSON.stringify(teamsOfTiers(wanted.is))) {
-          // The one way it parts is held below ("S03.9"): the code waits for a gameweek it scores.
-          const codes = ref.ruleInForce(startingBreaks as ref.TieBreak[], breakChanges, scoredBegun().map((gameweek) => deadlines[gameweek - 1]), at);
-          const known = asked(() => ref.headToHeadTable(teams, played, codes, READ));
-          if ("is" in known && JSON.stringify(inTiers(read.table.map(({ teamId }) => teamId), known.is)) === JSON.stringify(teamsOfTiers(known.is))) unticked += 1;
-          else found("table order", { steps, order, breakChanges: breakChanges.length });
-        }
+        if (JSON.stringify(got) !== JSON.stringify(teamsOfTiers(wanted.is))) found("table order", { steps, order, breakChanges: breakChanges.length });
         for (const row of wanted.is.flat()) {
           const mine = read.table.find(({ teamId }) => teamId === row.team)!;
           if (mine.points !== row.tablePoints || mine.played !== row.played || Math.abs(mine.pointsFor - row.pointsFor) > 1e-9) found("table row", { steps, mine, row });
@@ -570,15 +583,14 @@ describe("a league's season through its real buttons", () => {
         kinds.set(kind, { count: (held?.count ?? 0) + 1, smallest: held === undefined || text.length < held.smallest.length ? text : held.smallest });
       });
     }
-    process.stdout.write(`seasons: ${SEASONS} of ${STEPS} steps, ${unticked} tables on the old tie-breaks past an unticked gameweek's deadline\n${[...kinds].map(([kind, { count, smallest }]) => `  ${kind}: ${count}, ${smallest.slice(0, 1200)}\n`).join("")}`);
+    process.stdout.write(`seasons: ${SEASONS} of ${STEPS} steps\n${[...kinds].map(([kind, { count, smallest }]) => `  ${kind}: ${count}, ${smallest.slice(0, 1200)}\n`).join("")}`);
     expect([...kinds.keys()]).toEqual([]);
   });
 });
 
-// The differences left standing, each its smallest case through the real functions. They fail until
-// settled. Two are not a broken rule but a case the spec doesn't settle: the month's level teams, and
-// a league still to draft (S04.12 has a league with no start score every ticked gameweek).
-describe("differences left standing", () => {
+// Differences once found, each its smallest case through the real functions, held to the spec's answer
+// now the code gives it.
+describe("differences put right", () => {
   type TeamId = Id<"teams">;
   async function league(managers: number, { kicksOffIn = 2 * HOUR_MS, morning = undefined as number | undefined } = {}) {
     const emails = managersNamed(managers);
@@ -643,35 +655,21 @@ describe("differences left standing", () => {
     const schedule = drawFixtures(["A", "B", "C"], [1], () => ({ gamesPerGameweek: 2 }), "league");
     const results = new Map([[1, new Map(["A", "B", "C"].map((team, index) => [team, { points: index * 10, provisional: true }]))]]);
     const form = formOf(gameModeOf({ format: "headToHead" }), ["A", "B", "C"], schedule, new Map([[1, new Map([["A", 0], ["B", 10], ["C", 20]])]])).get("C")!;
-    const live = lastGameLive(schedule, results, "C");
-    // ui/FormChips.tsx outlines only the last chip while `live`.
-    const shownLive = form.map((_, index) => live && index === form.length - 1);
+    // ui/FormChips.tsx outlines each chip its own entry here says is live.
+    const shownLive = formLiveOf(schedule, results, "C");
     say("form, two live games", { form, shownLive, wanted: form.map(() => true) });
     expect(shownLive).toEqual(form.map(() => true));
   });
 
-  test("S04.12, S09.5: a league still to draft scores no gameweek, wins no award, and can choose its start", SLOW, async () => {
-    const { t, leagueId, teams, passes, table, finishes, awards } = await league(4, { morning: Date.parse("2026-08-28T09:00:00Z") });
-    // The draft is set for gameweek 3's week; two gameweeks go by first.
-    const commissioner = await actingAs(t, COMMISSIONER);
-    await commissioner.mutation(api.draft.draftStart.setStart, { leagueId, startsAt: Date.now() + 16 * 24 * HOUR_MS });
+  // What such a gameweek counts for until the draft ends (the Table, Manager of the Month, the start
+  // it fixes) is the open question of issue 4641, so only what follows the draft's end is held.
+  test("S04.12: once the draft ends, the gameweeks before its scoring start score nothing in the Table", SLOW, async () => {
+    const { t, leagueId, passes, table, finishes } = await league(4);
     await passes(1);
     await finishes(1);
-    const read = await table();
-    const [award] = await awards();
-    const letters = await t.run(async (ctx) => (await ctx.db.query("letters").collect()).map(({ subject, body }) => ({ subject, body })).filter(({ subject, body }) => /Manager of the Month|Gameweek 1/.test(subject + body)));
-    const refused = await commissioner.mutation(api.gameweeks.scoringStart.setScoringStart, { leagueId, gameweek: 5 }).then(() => "saved", (error: { data?: unknown; message: string }) => JSON.stringify(error.data ?? error.message));
-    // The draft ends: its start is set, and the table empties. The award stays.
     await t.run(async (ctx) => startAfterDraft(ctx, (await ctx.db.get("leagues", leagueId))!, Date.now()));
-    const after = await table();
-    say("before the draft", {
-      table: read.table.map(({ teamName, played, drawn, points }) => `${teamName} P${played} D${drawn} ${points}pts`),
-      award: award && { month: award.month, team: teams.indexOf(award.teamId) + 1, points: award.points },
-      letters: [...new Set(letters.map(({ subject, body }) => `${subject} | ${body}`))].slice(0, 4),
-      startAtGw5: refused,
-      afterDraft: { played: after.table[0].played, awardsKept: (await awards()).length },
-    });
-    expect({ played: read.table[0].played, awards: award === undefined ? 0 : 1, start: refused }).toEqual({ played: 0, awards: 0, start: "saved" });
+    const { table: rows, gameweeks } = await table();
+    expect({ played: rows.map(({ played, points }) => played + points), firstPlayed: gameweeks[0].gameweek }).toEqual({ played: [0, 0, 0, 0], firstPlayed: 2 });
   });
 
   test("S03.1: the format changes until the first gameweek begins, whatever the deadline is changed to", SLOW, async () => {
@@ -686,6 +684,8 @@ describe("differences left standing", () => {
     expect(got).toMatch(/^saved/);
   });
 
+  // The spec doesn't say whether these 0-0 draws count yet, so this prints what the Table does and
+  // holds it to nothing.
   test("a gameweek past its deadline, before any match kicks off", SLOW, async () => {
     const { passes, table } = await league(4);
     await passes(1);

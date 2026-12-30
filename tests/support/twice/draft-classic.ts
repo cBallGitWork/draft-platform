@@ -151,9 +151,13 @@ export function lineFromStarts(
 ): Line | null {
   const known = starts.filter((s): s is Line => s !== null);
   if (known.length !== starts.length) {
-    // Settled only if a start with no line could not matter: every known start is one line.
+    // Settled only if a start with no line could not matter: every known start is one line, and one of
+    // them is in the window however it is filled.
     const one = new Set(known);
     if (one.size === 0) return held;
+    if (starts.slice(0, STARTS_WINDOW).every((s) => s === null)) {
+      return silent("a start with a line, behind 38 newer ones that give none");
+    }
     if (one.size === 1 && (held === null || one.has(held))) return known[0];
     return silent("a start that gives no line: whether it breaks a run or fills the window");
   }
@@ -502,13 +506,15 @@ export type AfterLeaving = {
   bench: string[];
 };
 
-type BenchMan = { id: string; line: Line | null };
+/** `injured`: out with the red cross (S05.59), not doubtful or suspended. */
+type BenchMan = { id: string; line: Line | null; injured?: boolean };
 
 /**
  * S05.76, S05.78, S05.79, S05.92 in a classic league. `lines` is the eleven before he went and
  * `index` his slot. The man signed for him goes in, whatever line he plays, if the eleven still
  * makes a valid formation; if not he joins the end of the bench and the first sub who does comes
- * in; if none, the slot stays empty. With nobody signed, the first sub comes in at once.
+ * in; if none, the slot stays empty. With nobody signed, the first sub comes in at once. Either way
+ * an injured sub comes in only if no fit one can (S05.95, 29 Dec 2026).
  * For a gameweek not begun: one already begun keeps the eleven it locked.
  */
 export function starterLeaves(
@@ -518,9 +524,35 @@ export function starterLeaves(
   const ids = bench.map((b) => b.id);
   if (signed !== null && fits(lines, index, signed.line, limits)) return { inSlot: signed.id, bench: ids };
   const after = signed === null ? ids : [...ids, signed.id];
-  const sub = bench.find((b) => fits(lines, index, b.line, limits));
+  const canComeIn = bench.filter((b) => fits(lines, index, b.line, limits));
+  const sub = canComeIn.find((b) => b.injured !== true) ?? canComeIn[0];
   if (sub === undefined) return { inSlot: null, bench: after };
   return { inSlot: sub.id, bench: after.filter((id) => id !== sub.id) };
+}
+
+/**
+ * S05.76 for several starters signed for in one waiver run. Every man won has joined by the time the
+ * line-up is put right, so each is on the end of the bench, in the order won, until he goes in: one
+ * won by a later bid may be the first sub for an earlier slot, rather than leave a man short. A slot
+ * whose own man is already in elsewhere goes to the first sub.
+ */
+export function startersSignedFor(
+  eleven: readonly (Line | null)[], bench: readonly BenchMan[],
+  swaps: readonly { index: number; signed: BenchMan }[], limits: Limits,
+): { slots: (string | null)[]; bench: string[] } {
+  const lines = [...eleven];
+  const slots: (string | null)[] = eleven.map((_, i) => `starter ${i}`);
+  let sitting: BenchMan[] = [...bench, ...swaps.map((s) => s.signed)];
+  for (const { index, signed } of swaps) {
+    const waiting = sitting.some((b) => b.id === signed.id);
+    const others = sitting.filter((b) => b.id !== signed.id);
+    const { inSlot } = starterLeaves(lines, index, others, waiting ? signed : null, limits);
+    slots[index] = inSlot;
+    if (inSlot === null) continue;
+    lines[index] = sitting.find((b) => b.id === inSlot)!.line;
+    sitting = sitting.filter((b) => b.id !== inSlot);
+  }
+  return { slots, bench: sitting.map((b) => b.id) };
 }
 
 /** S05.78: a one-for-one trade is as a signing. Beyond that the spec doesn't pair men to slots. */

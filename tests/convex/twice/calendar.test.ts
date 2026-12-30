@@ -1,7 +1,8 @@
 // Deadlines and gameweeks worked out twice: by the site (gameweeks/, home/homeAt.ts, trades/tradeShut.ts,
 // stats/), and by a version written afresh from the spec by someone who never saw the code
 // (draft-calendar.ts). Seeded, so every run gives the same cases. A test whose name starts DIFFERENCE
-// holds the smallest case of a difference still standing, and fails on purpose.
+// holds the smallest case of a difference still standing, and fails on purpose. Put right on 30 Dec 2026
+// against that day's main and spec.
 
 import { describe, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
@@ -32,11 +33,11 @@ import { seededRandom } from "../../support/seededDraw";
 import { matchesOf, recordedKickoffs, seasonRounds } from "../../support/recorded/season.payloads";
 import { insertClubs, insertRound } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, setUsed } from "../../support/convex/leagueRules.harness";
-import { actingAs, ANN, BOB, freshLeague, lettersTo } from "../../support/convex/leagues.harness";
+import { actingAs, ANN, freshLeague } from "../../support/convex/leagues.harness";
 import { lineupsLeague, NEXT, SQUAD_CLUB } from "../../support/convex/lineupSquad.harness";
 import { leagueHomeOf, tacticsOf } from "../../support/convex/screenReads.harness";
 import { syncWith } from "../../support/convex/seasonSync.harness";
-import * as ref from "/private/tmp/claude-501/s/430005243856/scratchpad/r4/ref/draft-calendar.ts";
+import * as ref from "../../support/twice/draft-calendar";
 
 const SEED = 20261229;
 const SLOW = { timeout: 55_000 };
@@ -179,22 +180,22 @@ describe("which gameweek a match counts in", () => {
     expect(differ).toEqual([]);
   });
 
-  test("LATENT S05.73: a round from Sunday to Tuesday, the next from Thursday: Tuesday's match stays in the first", () => {
+  // The two below are one fault, and fail on purpose: the site knows only when the round before began, never
+  // when it ends. No season held has either shape (the recorded season above).
+  test("DIFFERENCE S05.73: a round from Sunday to Tuesday, the next from Thursday: Tuesday's match stays in the first", () => {
     // Boxing Day 2027 is a Sunday: GW18 Sun 26 to Tue 28 Dec, GW19 from Thu 30 Dec.
     const day = (date: number, hour: number) => Date.UTC(2027, 11, date, hour);
     const rounds = [{ n: 18, firstScheduled: [day(26, 15), day(28, 20)] }, { n: 19, firstScheduled: [day(30, 20)] }];
     const spec = ref.gameweekOfMatch({ status: "scheduled", kickoff: day(28, 20) }, ref.windows(rounds));
-    expect(spec).toBe(18);
-    // Held as it is, not failed: no season held has it (the recorded season above), so it is told as latent.
-    expect(windowGameweek(day(28, 20), openingsOf(rounds))).toBe(19);
+    expect({ countsIn: windowGameweek(day(28, 20), openingsOf(rounds)) }).toEqual({ countsIn: spec });
   });
 
-  test("LATENT S05.72: a round all on a Thursday, the next from Saturday: Friday is the next one's", () => {
+  test("DIFFERENCE S05.72: a round all on a Thursday, the next from Saturday: Friday is the next one's", () => {
     // Boxing Day 2030 is a Thursday: GW18 all on Thu 26 Dec, GW19 from Sat 28 Dec, a GW19 match moved to Friday.
     const day = (date: number, hour: number) => Date.UTC(2030, 11, date, hour);
     const rounds = [{ n: 18, firstScheduled: [day(26, 15)] }, { n: 19, firstScheduled: [day(28, 15)] }];
-    expect(ref.gameweekOfMatch({ status: "scheduled", kickoff: day(27, 20) }, ref.windows(rounds))).toBe(19);
-    expect(windowGameweek(day(27, 20), openingsOf(rounds))).toBe(18);
+    const spec = ref.gameweekOfMatch({ status: "scheduled", kickoff: day(27, 20) }, ref.windows(rounds));
+    expect({ countsIn: windowGameweek(day(27, 20), openingsOf(rounds)) }).toEqual({ countsIn: spec });
   });
 });
 
@@ -254,7 +255,7 @@ describe("deadlines and the gameweek each page means", () => {
         say("a rule change's", nextGameweekAt(held, now), next.out?.n ?? size + 1);
         say("Home's line-up", clockAt({ gameweeks: held, margins: { beforeMs: 0, afterMs: 0 }, matches: [] }, now).lineupGameweek, next.out?.n ?? null);
         if (next.out !== null && next.out.deadline !== null) {
-          say("News'", moveGameweekOf({}, deadlines)(now), next.out.n);
+          say("News'", moveGameweekOf(deadlines)(now), next.out.n);
           say("the next deadline", nextDeadline(deadlines, now)?.at ?? null, next.out.deadline);
         }
         // Never one with no date behind a begun gameweek: trades have stopped, so no offer is made.
@@ -263,7 +264,7 @@ describe("deadlines and the gameweek each page means", () => {
         const closes = settled(() => ref.offerCloses(now, gameweeks, stop === null ? null : { ...stop, lastMatchOver: null }));
         if ("silent" in closes) seen.silentWith(closes.silent);
         else {
-          const got = offerCloses(deadlines, now, stop?.n ?? null);
+          const got = offerCloses(deadlines, now, stop?.n ?? null, null); // Players only: a pick trade is the-draft.test.ts's.
           const want = closes.out;
           if ("at" in want) say("an offer closes", got?.at ?? null, want.at);
           else if ("afterLastMatchOf" in want) say("an offer closes after", got?.at === null ? got.gameweek : `at ${got?.at}`, want.afterLastMatchOf);
@@ -316,26 +317,27 @@ describe("deadlines and the gameweek each page means", () => {
     expect(seen.done("Continue").shown).toEqual([]);
   });
 
-  const footballDiffers = (draw: Draw, seen: ReturnType<typeof tally<{ size: number; what: string }>>, leaveOut: boolean) => {
-    const rounds = drawRounds(draw, { packed: 0 });
-    const windows = settled(() => ref.windows(rounds));
-    if ("silent" in windows) return void seen.silentWith(windows.silent);
-    const firsts = rounds.map(({ n, firstScheduled }) => ({ gameweek: n, firstKickoff: Math.min(...firstScheduled) }));
-    const gameweeks = firsts.map(({ gameweek, firstKickoff }) => ({ n: gameweek, deadline: firstKickoff - 15 * MINUTE_MS }));
-    const now = near(draw, firsts.map(({ firstKickoff }) => firstKickoff));
-    if (leaveOut && firsts.some(({ firstKickoff }) => now >= firstKickoff - 15 * MINUTE_MS && now < firstKickoff)) return;
-    const want = settled(() => ref.footballOpensOn(now, windows.out, gameweeks));
-    if ("silent" in want) return void seen.silentWith(want.silent);
-    const got = openingGameweek(firsts, now);
-    seen.judged(got === want.out ? null : { size: rounds.length, what: `at ${iso(now)} opens on GW${got} by the code, GW${want.out} by the spec` });
-  };
-  test("spec/18: the gameweek Football opens on, 3000 moments, less the 15 minutes from a deadline to its kickoff", () => {
+  test("spec/18 S07.9: the gameweek Football opens on, by the default deadline or the league's own, 6000 moments", () => {
     const draw = seededRandom(SEED + 6);
     const seen = tally<{ size: number; what: string }>();
-    for (let i = 0; i < 3000; i += 1) footballDiffers(draw, seen, true);
-    expect(seen.done("Football opens on").shown).toEqual([]);
+    for (let i = 0; i < 6000; i += 1) {
+      const rounds = drawRounds(draw, { packed: 0 });
+      const windows = settled(() => ref.windows(rounds));
+      if ("silent" in windows) { seen.silentWith(windows.silent); continue; }
+      const firsts = rounds.map(({ n, firstScheduled }) => ({ gameweek: n, firstKickoff: Math.min(...firstScheduled) }));
+      const gap = chance(draw, 0.5) ? draw.oneOf(GAPS) : null; // Null: no league, so the default 15 minutes.
+      const gameweeks = firsts.map(({ gameweek, firstKickoff }) => ({ n: gameweek, deadline: firstKickoff - (gap ?? ref.DEFAULT_DEADLINE_MINUTES) * MINUTE_MS }));
+      const now = near(draw, [...firsts.map(({ firstKickoff }) => firstKickoff), ...gameweeks.map(({ deadline }) => deadline)]);
+      const want = settled(() => ref.footballOpensOn(now, windows.out, gameweeks));
+      if ("silent" in want) { seen.silentWith(want.silent); continue; }
+      const got = openingGameweek(firsts, now, gap === null ? null : gameweeks.map(({ n, deadline }) => ({ gameweek: n, deadline })));
+      seen.judged(got === want.out ? null : { size: rounds.length, what: `at ${iso(now)}, gap ${gap}, opens on GW${got} by the code, GW${want.out} by the spec` });
+    }
+    const { compared, shown } = seen.done("Football opens on");
+    expect(compared).toBeGreaterThan(3000);
+    expect(shown).toEqual([]);
   });
-  test("DIFFERENCE S07.9: from the deadline to the first kickoff, Football opens on the gameweek under way", () => {
+  test("S07.9 #4437: from the deadline to the first kickoff, Football opens on the gameweek under way", () => {
     const firsts = [{ gameweek: 18, firstKickoff: Date.UTC(2026, 11, 29, 19, 30) }, { gameweek: 19, firstKickoff: Date.UTC(2027, 0, 1, 20) }];
     const now = Date.UTC(2027, 0, 1, 19, 50);
     const windows = ref.windows(firsts.map(({ gameweek, firstKickoff }) => ({ n: gameweek, firstScheduled: [firstKickoff] })));
@@ -363,13 +365,12 @@ describe("the clock on Home and Scouting", () => {
       const margins = { beforeMs: 3 * HOUR_MS, afterMs: 2 * HOUR_MS };
       const say = (got: boolean, by: string) => seen.judged(got === want ? null : { size: matches.length, what: `${by}: ${got} by the code, ${want} by the spec at ${iso(now)}, ${held.map((match) => `${iso(match.kickoff)} to ${iso(match.fullTimeAt)}`)}` });
       say(matchdayAt(held, margins, now) !== null, "matchdayAt");
-      const quietGap = [...days.values()].some((day) => day.some(({ fullTimeAt }) => fullTimeAt !== null && fullTimeAt + 2 * HOUR_MS <= now) && day.some(({ kickoff }) => kickoff > now + 3 * HOUR_MS));
-      if (!quietGap) say(clockAt({ gameweeks: [], margins, matches: held }, now).matchday !== null, "clockAt");
+      say(clockAt({ gameweeks: [], margins, matches: held }, now).matchday !== null, "clockAt");
     }
     expect(seen.done("matchday mode").shown).toEqual([]);
   });
 
-  test("DIFFERENCE spec/12 matchday mode: a day's early match over, its late one 3 hours off, Home stays live", () => {
+  test("spec/12 matchday mode, #4436: a day's early match over, its late one 3 hours off, Home stays live", () => {
     // Saturday 2 January 2027 with its 15:00s and 17:30 called off: 12:30 and 20:00 left.
     const day = (hour: number, minute = 0) => Date.UTC(2027, 0, 2, hour, minute);
     const [early, late] = [{ fixtureCode: 1, gameweek: 19, kickoff: day(12, 30), fullTimeAt: day(14, 25) }, { fixtureCode: 2, gameweek: 19, kickoff: day(20), fullTimeAt: null }];
@@ -523,7 +524,7 @@ const refRounds = (payloads: SportmonksPayloads): ref.Round[] => seasonRounds(pa
 describe("deadlines as the feed moves matches", () => {
   const deadlinesIn = async (t: Awaited<ReturnType<typeof freshLeague>>["t"], leagueId: Id<"leagues">) => new Map(await t.run(async (ctx) => [...(await leagueDeadlines(ctx, leagueId))]));
 
-  test("S05.25 S05.21 S05.72 S05.54: 12 seasons of six syncs, matches moved, postponed, given dates and rounds no longer sent", SLOW, async () => {
+  test("S05.25 S05.21 S05.72 S05.54: 12 seasons of six syncs, matches moved, postponed, given dates, and rounds left out and sent again", SLOW, async () => {
     const draw = seededRandom(SEED + 11);
     const seen = tally<{ size: number; what: string }>();
     for (let season = 0; season < 12; season += 1) {
@@ -534,6 +535,7 @@ describe("deadlines as the feed moves matches", () => {
       const windows = ref.windows(refRounds(payloads));
       const last = new Map<number, number | null>(windows.map(({ n }) => [n, null]));
       let dropped: number | null = null;
+      let putBack = () => {};
       const log: string[] = [];
       for (let step = 0; step < 6; step += 1) {
         if (step > 0) {
@@ -549,11 +551,21 @@ describe("deadlines as the feed moves matches", () => {
             }
             log.push(`${iso(Date.now())} round match ${match.id} ${iso(from)} -> ${iso(kickoffOf(match))}`);
           }
-          // The feed stops sending a round, once a season, and never sends it again.
-          if (dropped === null && chance(draw, 0.15)) {
-            dropped = draw.between(FROM_ROUND, TO_ROUND);
-            for (const stage of payloads.schedule) stage.rounds = stage.rounds?.filter(({ name }) => Number(name) !== dropped);
-            log.push(`${iso(Date.now())} round ${dropped} not sent`);
+          // The feed stops sending a round, and may send it again (#4426), its first match moved or not.
+          if (dropped === null && chance(draw, 0.25)) {
+            const out = draw.between(FROM_ROUND, TO_ROUND);
+            const whole = payloads.schedule.map((stage) => stage.rounds);
+            for (const stage of payloads.schedule) stage.rounds = stage.rounds?.filter(({ name }) => Number(name) !== out);
+            putBack = () => payloads.schedule.forEach((stage, index) => { stage.rounds = whole[index]; });
+            dropped = out;
+            log.push(`${iso(Date.now())} round ${out} not sent`);
+          } else if (dropped !== null && chance(draw, 0.5)) {
+            putBack();
+            const back = matchesOf(payloads).filter((match) => (kickoffOf(match) ?? 0) > Date.now() + 5 * HOUR_MS);
+            const first = back.toSorted((one, other) => kickoffOf(one)! - kickoffOf(other)!)[0];
+            if (first !== undefined && chance(draw, 0.5)) moveTo(first, kickoffOf(first)! - 4 * HOUR_MS);
+            log.push(`${iso(Date.now())} round ${dropped} sent again${first === undefined ? "" : `, match ${first.id} now ${iso(kickoffOf(first))}`}`);
+            dropped = null;
           }
         }
         expect(await syncWith(t, payloads)).toMatchObject({ ok: true });
@@ -583,7 +595,7 @@ describe("deadlines as the feed moves matches", () => {
     expect(shown).toEqual([]);
   });
 
-  test("DIFFERENCE S05.20 S05.21: a round left out of one read, then sent again and moved, has the deadline its first kickoff gives", SLOW, async () => {
+  test("S05.20 S05.21, #4426: a round left out of one read, then sent again and moved, has the deadline its first kickoff gives", SLOW, async () => {
     const { t, leagueId } = await freshLeague();
     const whole = fewRounds();
     await syncWith(t, whole);
@@ -633,23 +645,53 @@ describe("a gameweek unticked, or with every match postponed", () => {
     return { ...league, deadlines, spec };
   }
 
-  test("DIFFERENCE S12.51 S12.22 S13.16: with the next gameweek unticked, Home, its News and My team mean the same deadline", SLOW, async () => {
+  /** The gameweek whose deadline Home's strip counts down to, as DeadlineStrip.tsx's first box picks it. */
+  function stripsGameweek({ stage, deadline, nextDeadline }: Awaited<ReturnType<typeof leagueHomeOf>>, now: number): number | string | null {
+    if (stage.kind !== "season") return stage.kind;
+    return nextDeadline !== null && (nextDeadline.gameweek < stage.gameweek! || (deadline !== null && deadline <= now)) ? nextDeadline.gameweek : stage.gameweek;
+  }
+
+  test("S12.51 S12.22 S13.16, #4427: with the next gameweek unticked, Home, its News and My team mean the same deadline", SLOW, async () => {
     const { t, leagueId, deadlines, spec } = await unticked();
     const ann = await actingAs(t, ANN);
-    const home = await leagueHomeOf(ann, leagueId, Date.now());
-    const strip = home.deadline !== null && home.deadline <= Date.now() ? home.nextDeadline?.gameweek : home.stage.kind === "season" ? home.stage.gameweek : home.thisGameweek?.gameweek;
-    const league = (await t.run((ctx) => ctx.db.get("leagues", leagueId)))!;
+    const strip = stripsGameweek(await leagueHomeOf(ann, leagueId, Date.now()), Date.now());
     const tactics = await tacticsOf(ann, leagueId);
-    expect({ myTeam: tactics.kind === "open" ? tactics.gameweek : null, news: moveGameweekOf(league, deadlines)(Date.now()), homesStrip: strip }).toEqual({ myTeam: spec.n, news: spec.n, homesStrip: spec.n });
+    expect({ myTeam: tactics.kind === "open" ? tactics.gameweek : null, news: moveGameweekOf(deadlines)(Date.now()), homesStrip: strip }).toEqual({ myTeam: spec.n, news: spec.n, homesStrip: spec.n });
   });
 
-  test("DIFFERENCE S16.14: with the next gameweek unticked, its deadline letter still goes", SLOW, async () => {
-    const { t, leagueId, spec } = await unticked();
-    vi.setSystemTime(ref.deadlineLetterAt(spec.deadline!, "no draft")! + MINUTE_MS);
-    const before = (await lettersTo(t, BOB)).length;
-    await t.mutation(internal.mail.deadlineLetter.fileLeague, { leagueId });
-    expect({ letters: (await lettersTo(t, BOB)).length - before }).toEqual({ letters: 1 });
+  test("S12.51 S12.22 S13.16: the same through 20 leagues' weeks, gameweeks unticked and ticked again at random", SLOW, async () => {
+    const draw = seededRandom(SEED + 12);
+    const seen = tally<{ size: number; what: string }>();
+    for (let league = 0; league < 20; league += 1) {
+      const { t, leagueId } = await leagueWithClubs();
+      const ann = await actingAs(t, ANN);
+      const off = new Set<number>();
+      for (let step = 0; step < 6; step += 1) {
+        const gameweeks = [...new Map(await t.run(async (ctx) => [...(await leagueDeadlines(ctx, leagueId))]))].map(([n, deadline]) => ({ n, deadline }));
+        const next = ref.nextToLock(Date.now(), gameweeks)!;
+        for (let changes = draw.between(0, 3); changes > 0; changes -= 1) {
+          const n = next.n + draw.between(0, 4);
+          await setUsed(t, leagueId, n, off.has(n));
+          if (!off.delete(n)) off.add(n);
+        }
+        const now = Date.now();
+        const tactics = await tacticsOf(ann, leagueId);
+        const say = (which: string, got: unknown) => seen.judged(got === next.n ? null : { size: off.size, what: `${which}: GW${String(got)} by the code, GW${next.n} by the spec at ${iso(now)}, unticked ${[...off].toSorted((one, other) => one - other).join(", ")}` });
+        say("My team", tactics.kind === "open" ? tactics.gameweek : null);
+        say("News", moveGameweekOf(new Map(gameweeks.map(({ n, deadline }) => [n, deadline])))(now));
+        say("Home's strip", stripsGameweek(await leagueHomeOf(ann, leagueId, now), now));
+        // On to a day or two, or to this deadline or a millisecond short of it.
+        vi.setSystemTime(draw.oneOf([next.deadline!, next.deadline! - 1, next.deadline! + 2 * DAY_MS, Math.min(next.deadline! - 1, now + 2 * DAY_MS)]));
+        await t.mutation(internal.gameweeks.deadlineRecorder.recordDueDeadlines, {});
+      }
+    }
+    const { compared, shown } = seen.done("the next deadline, some gameweeks unticked");
+    expect(compared).toBe(360);
+    expect(shown).toEqual([]);
   });
+
+  // Left out, open questions for Craig: whether an unticked gameweek's deadline letter goes (S16.14), and
+  // whether Your lineup and Needs you count down to its lineup (#4489).
 
   /** Ann's men marked no game while GW11 is the one to set, her club playing in every gameweek but,
    *  with `blank`, GW9, whose one match was called off before its deadline. */
@@ -677,7 +719,7 @@ describe("a gameweek unticked, or with every match postponed", () => {
   test("S05.57: with every gameweek played, nobody whose club has a match is marked no game", SLOW, async () => {
     expect(await markedNoGame(false)).toMatchObject({ settingGameweek: NEXT + 2, markedNoGame: 0 });
   });
-  test("DIFFERENCE S05.57: once a whole gameweek has been called off, nobody whose club has a match is marked no game", SLOW, async () => {
+  test("S05.57, #4425: once a whole gameweek has been called off, nobody whose club has a match is marked no game", SLOW, async () => {
     expect(await markedNoGame(true)).toMatchObject({ settingGameweek: NEXT + 2, markedNoGame: 0 });
   });
 });

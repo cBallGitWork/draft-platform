@@ -29,7 +29,7 @@ import { actingAs, addManagers, freshLeague, managersNamed, teamsIn, COMMISSIONE
 import { elapse } from "../../support/convex/test.harness";
 import { waiversOf } from "../../support/convex/screenReads.harness";
 import { passNextDeadline } from "../../support/convex/lineupSquad.harness";
-import * as ref from "/private/tmp/claude-501/s/430005243856/scratchpad/r4/ref/draft-waivers.ts";
+import * as ref from "../../support/twice/draft-waivers";
 
 const SEED = 20261229;
 type Draw = ReturnType<typeof seededRandom>;
