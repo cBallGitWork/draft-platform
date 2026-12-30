@@ -3,7 +3,7 @@ import type { Id } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { checkSoon } from "../leagues/leagueChecks";
 import { latestRules } from "../rules/rulesHistory";
-import { refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
+import { memberOf, refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { squadOf } from "../squads/squadPlace";
 import { draftStartRefusals } from "./draftStart";
 import { draftOf } from "./draftRow";
@@ -55,14 +55,14 @@ export const markNotDrafting = mutation({
   },
 });
 
-/** What League settings' Draft tab reads for the button, for whoever runs the league: whether the
- *  league has said it isn't drafting, and whether the button shows, its draft not started and
- *  every squad filled. */
+/** What League settings' Draft tab reads for the button, for anyone in the league, who reads it as
+ *  Rules (S03.12): whether the league has said it isn't drafting, and whether the button shows, its
+ *  draft not started and every squad filled. */
 export const ofLeague = query({
   args: { leagueId: v.id("leagues") },
   returns: v.object({ notDrafting: v.boolean(), canPress: v.boolean() }),
   handler: async (ctx, { leagueId }) => {
-    await runnerOf(ctx, leagueId);
+    await memberOf(ctx, leagueId);
     const draft = await draftOf(ctx, leagueId);
     if (draft?.notDrafting !== undefined) return { notDrafting: true, canPress: false };
     return { notDrafting: false, canPress: draft?.started === undefined && (await firstShort(ctx, leagueId)) === null };

@@ -21,6 +21,7 @@ import {
 } from "./words";
 import { unchangedHandOnOutcome } from "./handOn/words";
 import { unchangedStepDownOutcome } from "./stepDown/words";
+import { unchangedNotDraftingOutcome } from "./notDrafting/words";
 
 const view = {
   part: leagueSettingsOf(previewRules),
@@ -48,6 +49,8 @@ const scoringStart = {
 
 /** The draft waiting for the commissioner, with no date set, its rounds the first rules' squad. */
 const draftStart = { startsAt: null, started: false, over: false, rounds: view.part.squadMaximum, teams: teamOrder.teams.length };
+/** The preview's squads are empty, so "We're not drafting" doesn't show, as the picture draws it. */
+const notDrafting = { notDrafting: false, canPress: false };
 
 /** One trade in review between two other teams, ending tomorrow: the commissioner's to review. */
 const tradesInReview = [
@@ -81,6 +84,8 @@ export const previewLeagueSettings: LeagueSettingsSeam = {
   useGameweeks: () => previewSeason,
   useDraftStart: () => draftStart,
   setDraftStart: previewSays(unchangedDraftStartOutcome),
+  useNotDrafting: () => notDrafting,
+  markNotDrafting: previewSays(unchangedNotDraftingOutcome),
   useWaivers: () => previewWaivers,
   usePendingClaims: previewClaims.usePendingClaims,
   useTradesInReview: () => tradesInReview,

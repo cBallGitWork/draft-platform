@@ -17,6 +17,7 @@ import {
 } from "./words";
 import { handOnFailedWords } from "./handOn/words";
 import { stepDownFailedWords } from "./stepDown/words";
+import { notDraftingFailedWords } from "./notDrafting/words";
 
 /** The settings, read with no minute, so they are asked again only when they change; the gameweek a
  *  change takes effect from is judged here at the minute, so it moves on at a deadline (#2008),
@@ -46,6 +47,8 @@ const useTradesInReview: LeagueSettingsSeam["useTradesInReview"] = (leagueId) =>
 
 const useRunners: LeagueSettingsSeam["useRunners"] = (leagueId) => useQuery(api.leagues.leagueRunners.runners, { leagueId });
 
+const useNotDrafting: LeagueSettingsSeam["useNotDrafting"] = (leagueId) => useQuery(api.draft.notDrafting.ofLeague, { leagueId });
+
 /** The draft's date while it waits; one under way or over has started, and it is over only past its
  *  last 10 seconds ("ending" is still running). Its rounds and teams either way. */
 const useDraftStart: LeagueSettingsSeam["useDraftStart"] = (leagueId) => {
@@ -66,6 +69,7 @@ export function useLiveLeagueSettings(): LeagueSettingsSeam {
   const mark = useMutation(api.draft.draftCommissioner.markForCommissioner);
   const setScoringStart = useMutation(api.gameweeks.scoringStart.setScoringStart);
   const setStart = useMutation(api.draft.draftStart.setStart);
+  const markNotDrafting = useMutation(api.draft.notDrafting.markNotDrafting);
   const setMaxTeams = useMutation(api.leagues.leagues.setMaxTeams);
   const nameCoCommissioner = useMutation(api.leagues.leagues.nameCoCommissioner);
   const nameCommissioner = useMutation(api.leagues.leagues.nameCommissioner);
@@ -86,6 +90,8 @@ export function useLiveLeagueSettings(): LeagueSettingsSeam {
         refusalOf(() => setScoringStart({ leagueId, gameweek }), "Setting the scoring start", scoringStartFailedWords),
       useDraftStart,
       setDraftStart: (leagueId, startsAt, from) => answerOf(() => setStart({ leagueId, startsAt, from }), "Setting the draft's start", draftStartFailedWords),
+      useNotDrafting,
+      markNotDrafting: (leagueId) => refusalOf(() => markNotDrafting({ leagueId }), "Saying the league isn't drafting", notDraftingFailedWords),
       useWaivers: liveClaims.useWaivers,
       usePendingClaims: liveClaims.usePendingClaims,
       useTradesInReview,
@@ -97,6 +103,6 @@ export function useLiveLeagueSettings(): LeagueSettingsSeam {
       handOnSetUp: (leagueId, email) => refusalOf(() => handOnSetUp({ leagueId, email }), "Handing the league on", handOnFailedWords),
       stepDownAsCoCommissioner: (leagueId) => refusalOf(() => stepDown({ leagueId }), "Stepping down", stepDownFailedWords),
     }),
-    [changeSettings, setTeamOrder, drawTeamOrder, mark, setScoringStart, setStart, setMaxTeams, nameCoCommissioner, nameCommissioner, handOnSetUp, stepDown],
+    [changeSettings, setTeamOrder, drawTeamOrder, mark, setScoringStart, setStart, markNotDrafting, setMaxTeams, nameCoCommissioner, nameCommissioner, handOnSetUp, stepDown],
   );
 }
