@@ -262,6 +262,20 @@ describe("reverse table order", () => {
     expect(await orderNow()).toEqual(catLast);
   });
 
+  test("S03.16 S08.18: with Bob and Cat level on 40, the Table has Cat, who drafted later, above Bob, and Cat still bids before Bob", async () => {
+    await w.t.run(async (ctx) => {
+      const bobs = await ctx.db.query("finalScores").filter((q) => q.eq(q.field("teamId"), w.bobsTeam)).unique();
+      await ctx.db.patch("finalScores", bobs!._id, { points: 40 });
+    });
+    const bob = await actingAs(w.t, BOB);
+    const table = (await bob.query(api.table.leagueTable.ofLeague, { leagueId: w.leagueId })).table.map(({ teamId }) => teamId);
+    expect(table).toEqual([w.catsTeam, w.bobsTeam, w.annsTeam]);
+
+    const view = await waiversOf(bob, w.leagueId);
+    expect(view.teams.map(({ teamId }) => teamId)).toEqual([w.annsTeam, w.catsTeam, w.bobsTeam]);
+    expect(view.teams.map(({ tablePlace }) => tablePlace)).toEqual([3, 1, 2]);
+  });
+
   test("rotating from the start never looks at the table: the reverse of the draft order", async () => {
     await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, waivers: { ...rules.waivers, order: "rotating" } }));
     expect(await orderNow()).toEqual(w.teams.toReversed());

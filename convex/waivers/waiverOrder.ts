@@ -12,7 +12,7 @@ import { seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { standingsOf } from "../table/leagueTable";
 import { tableOf } from "../table/sentTables";
-import type { TableRow } from "../table/standings";
+import { levelOrder, type TableRow } from "../table/standings";
 import { keepStart, startingFrom, typeSwitches, waiverOrderRow, waiverStartRow, type OrderState, type OrderType } from "./orderSwitch";
 import { endedInHour, heldWaiverClock, windowOpenAt, type RunAhead } from "../shared/runsAhead";
 import { waiverClockOf } from "./waiverClock";
@@ -49,11 +49,17 @@ export function winnersNow<Team>(
   return order === "reverseStandings" && held.gameweek !== gameweek ? [] : [...held.winners];
 }
 
-type WaiverTable = TableRow<Id<"teams">>[];
+type WaiverTable = {
+  /** The table, top first, teams level after its tie-breaks as the Table has them (S03.16). */
+  table: TableRow<Id<"teams">>[];
+  /** Its teams bottom first, those level after its tie-breaks by the reverse of the draft order, so
+   *  the team that drafted last bids first (S08.18): reverse table order's starting order. */
+  bidOrder: Id<"teams">[];
+};
 
-/** The league's table as the gameweek `ended` ended, top first, teams level after its tie-breaks
- *  in the draft order: the table the waiver order reads. A gameweek still under way counts for
- *  nothing in it, and before any has ended everyone is on 0. */
+/** The league's table as the gameweek `ended` ended, the table the waiver order reads, and the bid
+ *  order it starts. A gameweek still under way counts for nothing in it, and before any has ended
+ *  everyone is on 0. */
 async function waiverTable(
   ctx: QueryCtx,
   league: Doc<"leagues">,
@@ -63,7 +69,10 @@ async function waiverTable(
 ): Promise<WaiverTable> {
   const { rules, schedule, scores, tieBreaks } = await standingsOf(ctx, league, season);
   const endedScores = new Map([...scores].filter(([gameweek]) => ended !== null && gameweek <= ended));
-  return tableOf(rules.format, draftOrder, schedule, endedScores, tieBreaks);
+  const tableIn = (order: readonly Id<"teams">[]) => tableOf(rules.format, order, schedule, endedScores, tieBreaks);
+  // Teams still level keep the order they come in: the draft order here, so reversed they bid in
+  // its reverse.
+  return { table: tableIn(levelOrder(draftOrder)), bidOrder: tableIn(draftOrder).map(({ team }) => team).toReversed() };
 }
 
 const draftOrderIn = async (ctx: QueryCtx, league: Doc<"leagues">) => draftOrderOf(await teamsOf(ctx, league._id), league.draftOrder).map(({ _id }) => _id);
@@ -84,10 +93,8 @@ export async function orderNow(
   const start = startingFrom(state.type, state.start, gameweek, draftOrder.toReversed());
   if (start !== null) return withWinnersLast(start, winners);
   if (state.type === "rotating") return withWinnersLast(draftOrder.toReversed(), winners);
-  // Teams still level after the table's tie-breaks keep the order they come in: the draft order,
-  // so reversed they go by its reverse.
-  const standings = table ?? (await waiverTable(ctx, league, season, draftOrder, gameweek));
-  return withWinnersLast(standings.map(({ team }) => team).toReversed(), winners);
+  const { bidOrder } = table ?? (await waiverTable(ctx, league, season, draftOrder, gameweek));
+  return withWinnersLast(bidOrder, winners);
 }
 
 /** The league's OrderState at `at`: the type in force for the latest gameweek begun (S03.11), with
@@ -204,8 +211,9 @@ export const ofLeague = query({
     // place and points, so the list reads in order.
     const orders = await Promise.all(
       endedInHour(deadlines, clock.underWay, hour).map(async (ended) => {
-        const table = await waiverTable(ctx, league, season, draftOrder, ended);
-        const order = await orderNow(ctx, league, season, state, ended, table);
+        const read = await waiverTable(ctx, league, season, draftOrder, ended);
+        const { table } = read;
+        const order = await orderNow(ctx, league, season, state, ended, read);
         const teams = order.map((teamId) => {
           const place = table.findIndex(({ team }) => team === teamId);
           const name = names.get(teamId);

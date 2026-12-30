@@ -176,13 +176,13 @@ describe("the awards a store gives", () => {
     expect((await awardsOf(league)).filter((award) => "playerCode" in award)).toHaveLength(1);
   });
 
-  test("S09.6, S08.18: teams dead level over the month go by the draft order, as the Table has them, not by who joined first", async () => {
+  test("S09.6, S03.16: teams dead level over the month go by the reverse of the draft order, as the Table has them, not by who joined first", async () => {
     const league = await leagueUpTo(GAMEWEEK);
     const { t, leagueId, annsTeam, bobsTeam } = league;
     await changeEveryRules(t, leagueId, (rules) => ({ ...rules, format: "totalPoints" }));
-    // Bob joined second but drafts first; both score 61.5 in the league's only gameweek.
+    // Bob joined second and drafts second; both score 61.5 in the league's only gameweek.
     await t.run(async (ctx) => {
-      await ctx.db.patch("leagues", leagueId, { scoringStart: GAMEWEEK, draftOrder: [bobsTeam, annsTeam] });
+      await ctx.db.patch("leagues", leagueId, { scoringStart: GAMEWEEK, draftOrder: [annsTeam, bobsTeam] });
       const level = { points: 61.5, provisional: false };
       const results = new Map([[GAMEWEEK, new Map([[annsTeam, level], [bobsTeam, level]])]]);
       await giveAwards(ctx, (await ctx.db.get("leagues", leagueId))!, await seasonRules(ctx, leagueId), results, [GAMEWEEK]);
