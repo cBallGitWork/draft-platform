@@ -3,7 +3,7 @@
 // Tactics screen all judge a gap by this file, so the three never differ (#4114). Pure.
 
 import { STARTER_COUNT, lineupProblems, type Lineup, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
-import { ALL_CELLS, playsCell, sameCell, withinShape, type Cell } from "./pitch";
+import { ALL_CELLS, heldCell, playsCell, sameCell, withinShape, type Cell } from "./pitch";
 import { inLawfulShape, type Preset } from "./presets";
 import type { PlayerCode } from "../football/clubs/players";
 
@@ -58,6 +58,47 @@ export function gapsKept<Starter extends Placement & Cell>(
   const gone = before.filter((left) => !named.includes(left.playerCode) && !cells.some((cell) => sameCell(cell, left)));
   if (gone.length === 0 || cells.length + gone.length > STARTER_COUNT) return [];
   return classic || inLawfulShape([...cells, ...gone], presets, before) ? gone : [];
+}
+
+/** The code a slot is held under on the row when its manager saved it empty though no man had stood
+ *  there, nobody left fitting it: a starter no player is. Held so, it stays in the lineup's shape as
+ *  a slot left by a man who has gone does (`gapsKept`), and the Tactics tab, the auto team,
+ *  auto-subs and scoring read it as one, so a man who fits it fills it at the deadline (`S05.94`;
+ *  #4835). Sportmonks' ids are all above nought. */
+const emptySlotCode = (index: number): PlayerCode => -(index + 1);
+
+/** Whether the row's starter is a slot saved empty (`emptySlotCode`), no player. */
+const isEmptySlot = ({ playerCode }: Pick<Placement, "playerCode">): boolean => playerCode < 0;
+
+/** The empty slots a save keeps on the row: `gapsKept`'s, for men gone, then `emptySlotsKept`'s,
+ *  for those the Tactics tab sent `empty`. A slot saved empty before is no man gone: the tab sends
+ *  it again while it stays empty. `lawful` is whether cells stand in a shape the save may take. */
+export function gapsSaved<Starter extends Placement & Cell>(
+  cells: readonly Cell[],
+  named: readonly PlayerCode[],
+  before: readonly Starter[],
+  empty: readonly { area: string; lane: string }[],
+  shapes: { presets: readonly Preset[]; classic: boolean; lawful: (cells: readonly Cell[]) => boolean },
+): (Placement & Cell)[] {
+  const gone = gapsKept(cells, named, before.filter((starter) => !isEmptySlot(starter)), shapes);
+  return [...gone, ...emptySlotsKept(empty, cells, gone, shapes)];
+}
+
+/** Of `empty`, the slots the Tactics tab saved with nobody in, those neither the starters' `cells`
+ *  nor the `gaps` kept for men gone hold, each under its `emptySlotCode`. None where they'd field
+ *  more than eleven or, outside a classic league, stand the side in no lawful shape. The save has
+ *  already refused a gap a bench man could fill (`saveProblems`). */
+function emptySlotsKept(
+  empty: readonly { area: string; lane: string }[],
+  cells: readonly Cell[],
+  gaps: readonly Cell[],
+  { lawful, classic }: { lawful: (cells: readonly Cell[]) => boolean; classic: boolean },
+): (Cell & { playerCode: PlayerCode })[] {
+  const held = [...cells, ...gaps];
+  const kept = empty.map(heldCell).filter((cell, index, all) => !held.some((each) => sameCell(each, cell)) && all.findIndex((each) => sameCell(each, cell)) === index);
+  if (kept.length === 0 || held.length + kept.length > STARTER_COUNT) return [];
+  if (!classic && !lawful([...held, ...kept])) return [];
+  return kept.map((cell, index) => ({ playerCode: emptySlotCode(index), ...cell }));
 }
 
 /** Whether the bench man, started in a free cell he plays that leaves the starters in one of
