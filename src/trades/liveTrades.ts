@@ -30,6 +30,8 @@ export const liveTrades: TradesSeam = {
     useQuery(api.trades.tradeSquads.ofTicks, toTeamId === null ? "skip" : { leagueId, toTeamId, gives: [...gives], gets: [...gets] }),
   useReviews: (leagueId) =>
     useQuery(api.trades.reviewScreen.toReview, { leagueId }),
+  useOfferClosed: (leagueId, offerId) =>
+    useQuery(api.trades.tradeScreen.offerClosed, offerId === undefined ? "skip" : { leagueId, offerId }),
   useTradeChanges: function useTradeChanges() {
     const offer = useMutation(api.trades.tradeOffers.offer);
     const counter = useMutation(api.trades.tradeOffers.counter);

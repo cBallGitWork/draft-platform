@@ -178,6 +178,11 @@ export type TradesData = {
   tickWarnings?: (toTeamId: Id<"teams">, ticks: { gives: readonly number[]; gets: readonly number[] }) => TeamWarnings;
   loading?: boolean;
   refusal?: string | null;
+  /** Offers the server still holds that the caller's lists leave out: a trade in review he can't
+   *  act on, or another league's (#4634). Any other offer in no league's view has closed. */
+  held?: Id<"tradeOffers">[];
+  /** Another league's view, for a manager in two (#4634); `view` is every other league's. */
+  views?: Partial<Record<Id<"leagues">, TradesView>>;
 };
 
 export function fakeTrades({
@@ -187,6 +192,8 @@ export function fakeTrades({
   tickWarnings = () => [],
   loading = false,
   refusal = null,
+  held = [],
+  views = {},
 }: TradesData = {}) {
   const changes = {
     offer: vi.fn<TradeChanges["offer"]>(async () => refusal ?? { offerId: SENT_OFFER }),
@@ -206,9 +213,9 @@ export function fakeTrades({
   };
   return {
     ...changes,
-    useTrades: vi.fn<TradesSeam["useTrades"]>(() => {
+    useTrades: vi.fn<TradesSeam["useTrades"]>((leagueId) => {
       const now = useSyncExternalStore(subscribe, () => shown);
-      return loading ? undefined : now;
+      return loading ? undefined : (views[leagueId] ?? now);
     }),
     /** The server's answer changes while Trades is open: another offer closes, a player moves. */
     showView(next: TradesView) {
@@ -222,6 +229,12 @@ export function fakeTrades({
     useReviews: vi.fn<TradesSeam["useReviews"]>(() =>
       loading ? undefined : reviews,
     ),
+    useOfferClosed: vi.fn<TradesSeam["useOfferClosed"]>((_, offerId) => {
+      if (loading || offerId === undefined) return undefined;
+      const offers = [shown, ...Object.values(views)].flatMap((each) => each?.offers ?? []);
+      const open = [...offers, ...reviews].some((offer) => offer.offerId === offerId);
+      return !open && !held.includes(offerId);
+    }),
     useTradeChanges: vi.fn<TradesSeam["useTradeChanges"]>(() => changes),
   };
 }

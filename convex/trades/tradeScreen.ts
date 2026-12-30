@@ -6,7 +6,7 @@ import { leaguePositionsNow, positionedIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
-import { managerOf, teamsOf } from "../shared/leagueAccess";
+import { managerOf, memberOf, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../football/clubs/players";
 import { closedOffer, closedOffersOf, type ClosedOffer } from "./closedOffers";
 import { finishedTrade, finishedTradesOf, type FinishedTrade } from "./finishedTrades";
@@ -14,7 +14,8 @@ import { namedPicks, tradedPlayer, tradedShown, type TradedPlayer } from "./trad
 import { tradesShutReason } from "./tradeShutWords";
 import { squadCodes } from "../squads/squadPlace";
 import { limitsReader, squadWarning } from "../squads/squads";
-import { leagueOffers } from "./tradeClose";
+import { deadlinePassedAsRecorded, leagueOffers } from "./tradeClose";
+import { passedDeadlinesOf } from "../gameweeks/passedDeadlines";
 import { isInTrade, playersIn } from "./tradeWords";
 import { pickHolders, tradablePick } from "./tradePicks";
 import { inReviewAmong, screenReviewer, type Reviewer } from "./tradeReviewers";
@@ -169,5 +170,24 @@ export const ofMyTeam = query({
       gameweeks: [...deadlines].map(([gameweek, deadline]) => ({ gameweek, deadline })),
       phases,
     };
+  },
+});
+
+/** Whether the offer an address names (a Mail letter's link) has closed, so Trades says so only
+ *  then (#4465, #4634): its row is gone, as closing deletes it, or it is this league's, unanswered
+ *  and past its deadline, though the cron hasn't cleared it yet. One still in review that the
+ *  caller can't act on, or one in another league (left in the address after a switch), hasn't.
+ *  The id is the address's text, so a garbled one reads as closed rather than failing the page. */
+export const offerClosed = query({
+  args: { leagueId: v.id("leagues"), offerId: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { leagueId, offerId: asked }) => {
+    await memberOf(ctx, leagueId);
+    const offerId = ctx.db.normalizeId("tradeOffers", asked);
+    if (offerId === null) return true;
+    const offer = await ctx.db.get("tradeOffers", offerId);
+    if (offer === null) return true;
+    if (offer.leagueId !== leagueId || offer.review !== undefined) return false;
+    return deadlinePassedAsRecorded(offer, await passedDeadlinesOf(ctx, leagueId));
   },
 });

@@ -16,7 +16,8 @@ import {
   tradeWithTitle,
   yourOfferToTitle,
 } from "../../../src/trades/words";
-import { league, manager, openApp, panel } from "../../support/src/shell.harness";
+import { currentLeagueLabel } from "../../../src/frame/words";
+import { league, manager, managerIn, openApp, panel } from "../../support/src/shell.harness";
 import {
   MY_TEAM,
   quietTrades,
@@ -99,6 +100,35 @@ describe("a letter's link to an offer that has closed (#4465)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Team 2" }));
     expect(await panel(offerToYouTitle("Team 2"))).toBeTruthy();
     expect(screen.getByRole("button", { name: acceptWords })).toBeTruthy();
+    expect(screen.queryByText(offerClosedWords)).toBeNull();
+  });
+});
+
+describe("an offer the address names that hasn't closed, though his lists leave it out (#4634)", () => {
+  it("S16.1 S16.2: after a row is picked in one league, switching to another opens its first offer and never says closed", async () => {
+    const workLeague = { ...league, leagueId: "league-2" as Id<"leagues">, name: "Work League" };
+    const tigers = screenOffer({ offerId: "offer-tigers" as Id<"tradeOffers">, fromTeamName: "Tigers" });
+    const lions = screenOffer({ offerId: "offer-lions" as Id<"tradeOffers">, fromTeamName: "Lions" });
+    const inTwo = managerIn(league, workLeague);
+    const app = openApp(TRADES_PATH, inTwo, {
+      trades: { view: { ...quietTrades, offers: [tigers] }, views: { [workLeague.leagueId]: { ...quietTrades, offers: [lions] } } },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Tigers" }));
+    expect(app.search()).toBe(`?offer=${tigers.offerId}`);
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${currentLeagueLabel} `) }));
+    await userEvent.click(screen.getByRole("button", { name: /^Work League/ }));
+    app.becomes({ ...inTwo, currentLeagueId: workLeague.leagueId });
+    expect(await panel(offerToYouTitle("Lions"))).toBeTruthy();
+    expect(screen.queryByText(offerClosedWords)).toBeNull();
+  });
+
+  it("S16.2: a vote letter's trade still in review, for a voter in Away mode, opens his first offer and never says closed", async () => {
+    const open = screenOffer({ offerId: "offer-2" as Id<"tradeOffers"> });
+    const inReview = "review-away" as Id<"tradeOffers">;
+    openApp(`${TRADES_PATH}?offer=${inReview}`, manager, {
+      trades: { view: { ...quietTrades, offers: [open] }, held: [inReview] },
+    });
+    expect(await panel(offerToYouTitle("Team 2"))).toBeTruthy();
     expect(screen.queryByText(offerClosedWords)).toBeNull();
   });
 });
