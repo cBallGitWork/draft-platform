@@ -8,7 +8,7 @@ import { clubsByCode } from "../football/clubs/players";
 import { draftCloses, draftClosesOf } from "./draftCloses";
 import { leagueOffers } from "./tradeClose";
 import { namedPicks, teamNameIn, termsShown, tradedPlayer } from "./tradedPlayers";
-import { mayBlock, mayVoteYet, votersAmong } from "./tradeReviewers";
+import { mayBlock, votersAmong } from "./tradeReviewers";
 import { isInTrade } from "./tradeWords";
 
 // The trades the caller reviews, for the Offers tab's To review group (#383; Craig, 10 Nov 2026):
@@ -56,14 +56,22 @@ function yoursOn(
   return reviewer.against.includes(email) ? "takeBack" : "against";
 }
 
+/** Whether the trade in review waits on `email`, for Mail's Needs you: he is its vetoer, or can
+ *  still vote on it, not yet Against (S08.47); `teams` are the league's. Pure. */
+export function reviewWaitsOn(teams: readonly Doc<"teams">[], offer: Doc<"tradeOffers">, email: string): boolean {
+  const reviewer = offer.review?.reviewer;
+  if (reviewer === undefined) return false;
+  return reviewer.kind === "veto" ? reviewer.by === email : yoursOn(teams, offer, email) === "against";
+}
+
 /** How many of the league's trades in review `email` may block or can still vote on, for Home's
  *  Run the league (S08.47). */
 export async function tradesToReview(ctx: QueryCtx, leagueId: Id<"leagues">, email: string): Promise<number> {
   const teams = await teamsOf(ctx, leagueId);
   const offers = await leagueOffers(ctx, leagueId);
   return offers.filter((offer) => {
-    const reviewer = offer.review?.reviewer;
-    return reviewer !== undefined && (mayBlock(reviewer, email) || mayVoteYet(reviewer, votersAmong(teams, offer), email));
+    const yours = yoursOn(teams, offer, email);
+    return yours === "block" || yours === "against";
   }).length;
 }
 

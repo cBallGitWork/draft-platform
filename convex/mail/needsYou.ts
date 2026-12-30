@@ -6,7 +6,7 @@ import { teamOf, teamsOf } from "../shared/leagueAccess";
 import type { LeagueDeadlines } from "../gameweeks/deadline";
 import { passedDeadlinesOf } from "../gameweeks/passedDeadlines";
 import { deadlinePassedAsRecorded } from "../trades/tradeClose";
-import { mayVoteYet, votersAmong } from "../trades/tradeReviewers";
+import { reviewWaitsOn } from "../trades/reviewScreen";
 
 /** Which of `rows`, someone's letters newest first, wait on them (S16.3; Craig, 14 Nov 2026, on
  *  #1030: a letter leaves Needs you once nothing waits on him, and stays in All): the newest letter
@@ -48,13 +48,10 @@ export async function waitingOn(
     seen.add(offerId);
     const offer = await ctx.db.get("tradeOffers", offerId);
     if (offer === null) continue;
-    const reviewer = offer.review?.reviewer;
     const waits =
-      reviewer === undefined
+      offer.review === undefined
         ? (await ctx.db.get("teams", offer.toTeamId))?.managerEmail === email && !deadlinePassedAsRecorded(offer, await passedIn(offer.leagueId))
-        : reviewer.kind === "veto"
-          ? reviewer.by === email
-          : mayVoteYet(reviewer, votersAmong(await teamsIn(offer.leagueId), offer), email);
+        : reviewWaitsOn(await teamsIn(offer.leagueId), offer, email);
     if (waits) waiting.add(row._id);
   }
   return waiting;
