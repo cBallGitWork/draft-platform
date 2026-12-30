@@ -43,6 +43,9 @@ built?", shown the Commissioner panel's team box and `1440-emails-off.png`. `144
 `1440-auto-pick.png` and `1440-slow.png` were redrawn with the team box. Until #4786 builds it, the
 panel still has a button for every team, so a build before that one leaves that difference alone.
 
+The same day, asked about the position colours ("so randomn") and "31 on the site's ranking", Craig said yes to the
+four families of position colours (plate.md, Marks) and to "31st": the five pictures of the live draft show both.
+
 ## The Football Manager idea
 
 FM's Squad and Recruitment pages: one full-width table with a view picker, and a right-hand column

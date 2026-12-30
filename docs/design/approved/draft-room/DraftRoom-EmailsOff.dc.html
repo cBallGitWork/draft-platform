@@ -115,7 +115,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
         </sc-if>
         <dl style="margin: 0; display: grid; grid-template-columns: 96px minmax(0, 1fr); row-gap: 6px; column-gap: 8px; padding: 10px 12px">
           <dt style="color: #a1a5ab">Plays</dt><dd style="margin: 0"><span class="chip" style="background: #9a3db8; color: #ffffff">AM</span></dd>
-          <dt style="color: #a1a5ab">Rank</dt><dd style="margin: 0"><span style="color: #ffe600; font-weight: 700">31</span> <span style="color: #a1a5ab">on the site's ranking</span></dd>
+          <dt style="color: #a1a5ab">Rank</dt><dd style="margin: 0"><span style="color: #ffe600; font-weight: 700">31st</span></dd>
           <dt style="color: #a1a5ab">Pts 25/26</dt><dd style="margin: 0"><span style="color: #ffe600; font-weight: 700; font-size: 15px">164</span> <span style="color: #a1a5ab">in 36 games</span></dd>
           <dt style="color: #a1a5ab">Your squad</dt><dd style="margin: 0">{{squadLine}}</dd>
         </dl>
@@ -176,7 +176,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
 <script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["live","scrolled","auto","slow","emails"],"default":"emails"},"$preview":{"width":1440,"height":1240}}'>
 class Component extends DCLogic {
   renderVals() {
-    const LINE = { GK: ['#e3cf98', '#111214'], CB: ['#2f6bd8', '#ffffff'], FB: ['#2f6bd8', '#ffffff'], CDM: ['#4e6b45', '#ffffff'], CM: ['#41c3ae', '#111214'], CAM: ['#9a3db8', '#ffffff'], W: ['#9a3db8', '#ffffff'], ST: ['#f28c8c', '#111214'] };
+    const LINE = { GK: ['#e3cf98', '#111214'], CB: ['#2f6bd8', '#ffffff'], FB: ['#2f6bd8', '#ffffff'], CDM: ['#1d6b43', '#ffffff'], CM: ['#36a066', '#111214'], CAM: ['#f0938a', '#111214'], W: ['#f0938a', '#111214'], ST: ['#d13a33', '#ffffff'] };
     const SHOWN = { CAM: 'AM', CDM: 'DM' }; const chip = (pos) => ({ pos: SHOWN[pos] ?? pos, bg: LINE[pos][0], ink: LINE[pos][1] });
     const TEAMS = ['Kroos Control', 'Rovers XI', 'Bale Out', 'Pep Talk', 'Klopp Shop', 'Havertz Rent', 'Expected Toulouse', 'Saka Potatoes', 'Show Me Your Moyes', 'Dirty Dozen'];
     const ME = 7;
