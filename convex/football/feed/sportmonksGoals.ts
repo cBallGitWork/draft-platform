@@ -3,6 +3,7 @@
 // goals that don't add up said rather than thrown (#4446, #4580). Pure; sportmonksPlayerStats.ts gives the men their stats from them.
 
 import { GOAL_TYPES, sentGoal } from "./sportmonksEventStats";
+import { byEventMinute } from "./sportmonksMatch";
 import type { SportmonksMatchRead } from "./sportmonksPlayerStats";
 import { SPORTMONKS } from "./sportmonksRaw";
 
@@ -26,7 +27,7 @@ export class GoalWithoutScore extends Error {}
  *  than give anyone the wrong result. At full time a result further on is a goal missing, and a goal
  *  whose side that leaves untold is left out; so is a goal with no result, one that isn't one goal on
  *  (a second 1-0) and one past the final score, the goals then not adding up either (#4580). Of two
- *  goals where the later minute's score repeats or goes back on the earlier's, the earlier was struck
+ *  goals where the later one's score (by minute, then extra minute) repeats or goes back on the earlier's, the earlier was struck
  *  off, so it is the one left out (#4756). */
 export function goalsRead(match: Pick<SportmonksMatchRead, "score" | "events">): { goals: Goal[]; short: string | null } {
   const { fixtureCode, state, homeGoals, awayGoals } = match.score;
@@ -46,13 +47,13 @@ export function goalsRead(match: Pick<SportmonksMatchRead, "score" | "events">):
     }
     return [{ event, home: Number(found[1]), away: Number(found[2]) }];
   });
-  // Only a struck-off goal has its score repeated or gone back on in a later minute (#4756).
+  // Only a struck-off goal has its score repeated or gone back on later, by minute and then extra
+  // minute, so 90+1 is before 90+6 (#4756, #4839).
   const struckOff = (earlier: (typeof parsed)[number]) =>
     fullTime &&
     parsed.some((later) => {
-      const [was, now] = [earlier.event.minute, later.event.minute];
       const goesOn = later.home >= earlier.home && later.away >= earlier.away && later.home + later.away > earlier.home + earlier.away;
-      return was !== null && now !== null && was < now && !goesOn;
+      return earlier.event.minute !== null && later.event.minute !== null && byEventMinute(earlier.event, later.event) < 0 && !goesOn;
     });
   const standing = parsed.filter((goal) => {
     if (!struckOff(goal)) return true;
