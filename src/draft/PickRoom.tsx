@@ -1,6 +1,9 @@
 import { type ReactNode, useMemo, useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
+import { areasOf } from "../../convex/lineup/pitch";
 import { cardOpensAt } from "../../convex/playerCard/cardPoints";
+import type { Position } from "../../convex/positions/positionTables";
+import { isLine } from "../../convex/shared/lineNames";
 import type { ListedPlayer } from "../scouting/seam";
 import { useKeptView } from "../shared/keptView";
 import { AutoPickPanel } from "./AutoPickPanel";
@@ -27,6 +30,12 @@ const PHONE_SHEET =
   "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:max-h-phone-sheet max-lg:overflow-y-auto max-lg:bg-panel-solid max-lg:shadow-bevel-panel";
 const UNDER_PHONE_SHEET = "max-lg:pb-phone-sheet";
 
+/** On the desk the column stays beside the list under the pinned title bar (S04.47; pinnedHead.ts),
+ *  the selected player's panel still at its top while the rest scrolls under it when the window is
+ *  too short for them all. */
+const PINNED_COLUMN = "lg:sticky lg:top-(--pinned-head) lg:max-h-[calc(100dvh-var(--pinned-head))] lg:overflow-y-auto";
+const PINNED_PANEL = "lg:sticky lg:top-0 lg:z-1 lg:bg-panel-solid";
+
 /** The reader's turn; null off the clock, before the start and once every pick is made. */
 function yourTurn(draft: DraftState, board: DraftBoard, onTheClock: OnTheClock | null): YourTurn | null {
   if (draft.status !== "live" || onTheClock === null) return null;
@@ -45,16 +54,20 @@ function yourUndo(draft: DraftState, board: DraftBoard): YourUndo | null {
   return { until: draft.clock.startsAt, pausedAt: draft.clock.pausedAt, name };
 }
 
-/** How many players the reader's picks so far hold, of `player`'s main position and of his club too. */
+/** How many players the reader's picks so far hold, of `player`'s main position and of his club too,
+ *  and which of the areas his squad still needs `player` plays (S04.48), a classic league's lines
+ *  none, as it has no minimums. */
 function yourSquad(board: DraftBoard, player: ListedPlayer): YourSquad {
   if (board.yourTeamId === null) return null;
   const yours = board.picks.flatMap(({ teamId, player: picked }) => (teamId === board.yourTeamId && picked !== null ? [picked] : []));
   const main = cardOpensAt(player.positions);
+  const his = areasOf(player.positions.filter((position): position is Position => !isLine(position)));
   return {
     size: yours.length,
     atPosition: yours.filter(({ position }) => position === main).length,
     atClub: yours.filter(({ clubShortName }) => clubShortName === player.club.shortName).length,
     maxPerClub: board.maxPerClub,
+    countsAs: board.stillNeed.flatMap(({ area }) => (his.includes(area) ? [area] : [])),
   };
 }
 
@@ -118,9 +131,9 @@ export function PickRoom({
         select={setSelected}
         picksMade={picksMade}
       />
-      <div className="flex min-w-0 grow basis-draft-widgets flex-col gap-2 lg:shrink-0 lg:grow-0">
+      <div className={`flex min-w-0 grow basis-draft-widgets flex-col gap-2 lg:shrink-0 lg:grow-0 ${PINNED_COLUMN}`}>
         {selected !== null && (
-          <div className={PHONE_SHEET}>
+          <div className={`${PHONE_SHEET} ${PINNED_PANEL}`}>
             <PickPanel
               key={selected.code}
               leagueId={leagueId}
@@ -143,7 +156,7 @@ export function PickRoom({
         {draft.status !== "over" && (
           <>
             <QueuePanel leagueId={leagueId} seam={seam} />
-            <AutoPickPanel leagueId={leagueId} board={board} teams={draft.order.length} seam={seam} />
+            <AutoPickPanel leagueId={leagueId} board={board} seam={seam} />
           </>
         )}
         {children?.(selected, () => {

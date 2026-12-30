@@ -5,9 +5,11 @@ import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { useMinute } from "../shared/useMinute";
 import { Loading, PAGE_STACK, PageSection } from "../ui/Panel";
 import { isSlowDraft, pickMakers, picksOf, pickInRoundOf, roundOf } from "./board";
+import { AutoPickNotice, onAutoPickOf } from "./AutoPickPanel";
 import { ClockLeft, pausedAtOf, type OnTheClock } from "./ClockLeft";
 import { CommissionerPanel } from "./CommissionerPanel";
 import { DraftBoard } from "./DraftBoard";
+import { usePinnedHead } from "./pinnedHead";
 import { PickRoom } from "./PickRoom";
 import type { DraftBoard as Board, DraftSeam, DraftState } from "./seam";
 import {
@@ -30,6 +32,8 @@ import {
   setByCommissionerWords,
   startsHead,
   stateWords,
+  stillNeedHead,
+  stillNeedWords,
   youPickHead,
   youPickWords,
   yourNextHead,
@@ -54,6 +58,7 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
   // The minute is for the waiting countdown only: the room's reads take none, so the page doesn't
   // blank to Loading as it turns (#1531).
   const now = useMinute();
+  const pinnedHead = usePinnedHead();
   const draft = seam.useDraft(league.leagueId);
   const board = seam.useBoard(league.leagueId);
   if (draft === undefined || board === undefined) {
@@ -84,8 +89,17 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
     ) : draft.status === "waiting" ? (
       <WaitingFacts draft={draft} board={board} now={now} />
     ) : undefined;
+  // On auto-pick, the notice under the title bar, pinned with it (S04.29); not once it is over.
+  const yoursNow = draft.status === "live" && draft.onTheClock.teamId === board.yourTeamId;
+  const onAutoPick = draft.status === "over" ? null : onAutoPickOf(board, draft.order.length, yoursNow);
+  const notice = onAutoPick === null ? null : <AutoPickNotice leagueId={league.leagueId} on={onAutoPick} seam={seam} />;
   return (
-    <PageSection title={title} aside={facts} className={facts === undefined ? PAGE_STACK : `${PAGE_STACK} ${TITLE_CENTRED}`}>
+    <PageSection
+      title={title}
+      aside={facts}
+      className={facts === undefined ? PAGE_STACK : `${PAGE_STACK} ${TITLE_CENTRED}`}
+      pinned={{ className: "pinned-head", ref: pinnedHead, under: notice }}
+    >
       <DraftBoard draft={draft} picks={board.picks} tradedPicks={board.tradedPicks} yourTeamId={board.yourTeamId} onTheClock={onTheClock} />
       <PickRoom leagueId={league.leagueId} seam={seam} draft={draft} board={board} onTheClock={onTheClock}>
         {(selected, unselect) =>
@@ -98,25 +112,28 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
 }
 
 /** One reading of the header: its head over it, ruled off from the one before. */
-function Fact({ head, underlined = false, children }: { head: string; underlined?: boolean; children: ReactNode }) {
+function Fact({ head, underlined = false, shortens = false, children }: { head: string; underlined?: boolean; shortens?: boolean; children: ReactNode }) {
   return (
-    <div className={`border-l border-plate-rule px-3 py-1 lg:flex lg:flex-col lg:justify-center lg:px-4 ${underlined ? "shadow-event-under" : ""}`}>
+    <div className={`border-l border-plate-rule px-3 py-1 lg:flex lg:flex-col lg:justify-center lg:px-4 ${underlined ? "shadow-event-under" : ""} ${shortens ? "min-w-0" : ""}`}>
       <dt className="text-soft">{head}</dt>
-      <dd className="text-lead font-bold">{children}</dd>
+      <dd className={`text-lead font-bold ${shortens ? "truncate" : ""}`}>{children}</dd>
     </div>
   );
 }
 
-/** The header's readings; on the desk they fill the title plate to its right edge, over its padding. */
+/** The header's readings; on the desk they fill the title plate to its right edge, over its padding.
+ *  From 1440 they keep to one line, the fact that `shortens` cut short when it is tight (the
+ *  approved draft room README); narrower, they wrap. */
+const WIDE_ONE_LINE = "min-[90rem]:flex-1 min-[90rem]:flex-nowrap min-[90rem]:justify-end";
 function Facts({ children }: { children: ReactNode }) {
-  return <dl className="flex min-w-0 flex-wrap items-stretch lg:-mr-4">{children}</dl>;
+  return <dl className={`flex min-w-0 flex-wrap items-stretch lg:-mr-4 ${WIDE_ONE_LINE}`}>{children}</dl>;
 }
 
 /** The team names of the order, by id. */
 const namesOf = (order: DraftState["order"]) => new Map<Id<"teams">, string>(order.map(({ teamId, name }) => [teamId, name]));
 
 /** While it runs: the pick and round on the clock, whose turn it is, the clock (muted while paused,
- *  S04.42), who is next, and the reader's next pick. */
+ *  S04.42), who is next, the reader's next pick, and what his squad still needs (S04.48). */
 function LiveFacts({ draft, board, onTheClock, paused }: { draft: Live; board: Board; onTheClock: OnTheClock; paused: boolean }) {
   const { order, rounds } = draft;
   const teams = order.length;
@@ -142,12 +159,13 @@ function LiveFacts({ draft, board, onTheClock, paused }: { draft: Live; board: B
           <ClockLeft onTheClock={onTheClock} />
         </span>
       </Fact>
-      {upcoming.length > 0 && <Fact head={nextHead}>{nextWords(upcoming)}</Fact>}
+      {upcoming.length > 0 && <Fact head={nextHead} shortens>{nextWords(upcoming)}</Fact>}
       {yourNext !== undefined && (
         <Fact head={yourNextHead(yours)}>
           {roundPickWords(roundOf(yourNext, teams), pickInRoundOf(yourNext, teams))} <span className="text-derived">{inWordsTo(yourNext - pick)}</span>
         </Fact>
       )}
+      {board.stillNeed.length > 0 && <Fact head={stillNeedHead}>{stillNeedWords(board.stillNeed)}</Fact>}
     </Facts>
   );
 }

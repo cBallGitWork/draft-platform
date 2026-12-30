@@ -39,7 +39,7 @@ export function liveDraft({ picksMade = 1, rounds = 2, paused = false, afterBrea
 
 /** No picks yet or traded, the reader's team Team 2, 90 seconds a pick, off auto-pick with no
  *  timeouts of 2. */
-export const emptyBoard: DraftBoard = { picks: [], yourTeamId: YOUR_TEAM, pickSeconds: 90, yourAutoPick: { on: false, timeouts: 0, limit: 2 }, tradedPicks: [], maxPerClub: null, lastPickAt: null };
+export const emptyBoard: DraftBoard = { picks: [], yourTeamId: YOUR_TEAM, pickSeconds: 90, yourAutoPick: { on: false, timeouts: 0, limit: 2 }, tradedPicks: [], maxPerClub: null, lastPickAt: null, stillNeed: [] };
 
 /** A player on the reader's queue or do-not-draft list, as the server sends him. */
 export const draftListed = (code: number, name: string): DraftLists["queue"][number] => ({
@@ -114,6 +114,7 @@ export function fakeDraft({
   greyedOnTheClock = [],
 }: DraftData = {}) {
   const held = serverStore(draft);
+  const heldBoard = serverStore(board);
   const answer = async () => refusal ?? null;
   const draftChanges = { makePick: vi.fn<DraftChanges["makePick"]>(() => Promise.resolve(pickAnswer)), undoMyPick: vi.fn<DraftChanges["undoMyPick"]>(answer) };
   const commissionerChanges = {
@@ -149,7 +150,9 @@ export function fakeDraft({
     useDraft: vi.fn<DraftSeam["useDraft"]>(() => held.use((now) => (loading ? undefined : now))),
     /** The draft the server holds from now on. */
     serverHolds: held.set,
-    useBoard: vi.fn<DraftSeam["useBoard"]>(() => (loading ? undefined : board)),
+    useBoard: vi.fn<DraftSeam["useBoard"]>(() => heldBoard.use((now) => (loading ? undefined : now))),
+    /** The board the server holds from now on. */
+    boardHolds: heldBoard.set,
     useInMenu: vi.fn<DraftSeam["useInMenu"]>(() => inMenu),
     usePlayersList: fakeScouting({ players, ...scouting }).usePlayersList,
     useGreyedOut: vi.fn<DraftSeam["useGreyedOut"]>(() => greyed),

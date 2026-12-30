@@ -41,7 +41,22 @@ let lists: DraftLists = STARTING_LISTS;
 /** The players the queue and the do-not-draft list start with: the draft room's players list
  *  holds them too, as a queue holds only players still to draft (#1969). */
 export const previewListsPlayers: readonly StartingListed[] = [...STARTING_LISTS.queue, ...STARTING_LISTS.doNotDraft];
-let autoPick: NonNullable<DraftBoard["yourAutoPick"]> = { on: false, timeouts: 1, limit: 2 };
+type AutoPick = NonNullable<DraftBoard["yourAutoPick"]>;
+/** Each auto-pick state `?autoPick=` shows, for the pictures' check (S04.29): put on it by two
+ *  missed picks or by the commissioner, his full clock still to come, or his picks made at once,
+ *  after missed picks or by his own choice. Off it, one missed pick of two. */
+export const PREVIEW_AUTO_PICKS: Readonly<Record<string, AutoPick>> = {
+  missed: { on: true, timeouts: 2, limit: 2, fullClock: true },
+  commissioner: { on: true, timeouts: 0, limit: 2, fullClock: true },
+  atOnce: { on: true, timeouts: 3, limit: 2 },
+  chosen: { on: true, timeouts: 1, limit: 2 },
+};
+/** The `?autoPick=` asked for, if the preview has it. */
+export const askedAutoPick = () => new URLSearchParams(window.location.search).get("autoPick") ?? "";
+/** Read from the address on first use, never at import: smoke and Convex tests import this with no
+ *  `window`. */
+let autoPick: AutoPick | undefined;
+const currentAutoPick = () => (autoPick ??= PREVIEW_AUTO_PICKS[askedAutoPick()] ?? { on: false, timeouts: 1, limit: 2 });
 
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -68,10 +83,11 @@ export function listInPreview(players: readonly Listed[], list: DraftList = "que
 }
 
 /** The preview's auto-pick, live (a hook), for its board. */
-export const usePreviewAutoPick = () => useSyncExternalStore(subscribe, () => autoPick);
+export const usePreviewAutoPick = () => useSyncExternalStore(subscribe, currentAutoPick);
 
 const setAutoPick = (on: boolean) => {
-  autoPick = on ? { ...autoPick, on } : { ...autoPick, on, timeouts: 0 };
+  const was = currentAutoPick();
+  autoPick = on ? { ...was, on } : { ...was, on, timeouts: 0 };
   changed();
   return Promise.resolve(null);
 };
