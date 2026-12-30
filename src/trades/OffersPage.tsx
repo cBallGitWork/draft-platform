@@ -10,7 +10,7 @@ import { OfferPanel } from "./OfferPanel";
 import { OFFER_GROUPS, sidesOf } from "./offerSides";
 import { myTeamOf } from "./offerStart";
 import { OffersTable } from "./OffersTable";
-import { offerLink, wasSentHere } from "./paths";
+import { heldInList, offerLink, wasSentHere } from "./paths";
 import { ReviewPanel } from "./ReviewPanel";
 import type {
   TradeChanges,
@@ -112,9 +112,10 @@ function OffersBody({
   asked?: Id<"tradeOffers">;
   useOfferClosed: TradesSeam["useOfferClosed"];
 }) {
-  const isOpen = (offerId: Id<"tradeOffers">) =>
-    reviews.some((trade) => trade.offerId === offerId) ||
-    (view?.offers.some((offer) => offer.offerId === offerId) ?? false);
+  const listed = [...reviews.map((trade) => trade.offerId), ...(view?.offers.map((offer) => offer.offerId) ?? [])];
+  const isOpen = (offerId: Id<"tradeOffers">) => listed.includes(offerId);
+  // An offer sent here is spared the closed line only until the list has held it once (#4713).
+  listed.forEach(heldInList);
   const [chosen, choose] = useState<Id<"tradeOffers"> | null>(asked ?? null);
   // An address naming an offer already closed (an old Mail letter's link) says so and opens no
   // other offer in its place until a row is picked (#4465); one that closes while selected moves on.
