@@ -24,6 +24,7 @@ import type {
 import type { DubiousGoal, DubiousGoalsSeam } from "../../../src/admin/dubiousGoalsTab/seam";
 import type { BotLeagues, TestLeagueSeam } from "../../../src/admin/testLeague/seam";
 import type { TestGameweek, TestGameweekSeam } from "../../../src/admin/testGameweek/seam";
+import type { FirstKickoff } from "../../../src/shared/openingGameweek";
 
 /** The run time "Next waiver run" says it used, unless a test says otherwise. */
 export const NEXT_WAIVER_RUN = Date.parse("2026-12-16T18:00:00Z");
@@ -58,6 +59,8 @@ export type AdminData = {
   bookingLimits?: readonly CompetitionBookingLimits[];
   /** Any gameweek's matches (#1417), and his log of moves (undefined: still loading). */
   gameweekMatches?: readonly GameweekMatch[];
+  /** Each gameweek's first kickoff, which the Matches tab opens by: gameweek 14 under way unless a test says. */
+  firstKickoffs?: FirstKickoff[];
   moveLog?: { rows: readonly MatchMoveLogRow[]; more: boolean };
   /** The men to look at, for the tab and each match (spec/07 S07.13, S07.17): none unless a test says. */
   matchMarks?: MatchMarks;
@@ -117,6 +120,7 @@ export function fakeAdmin({
   settingsLoading = false,
   bookingLimits = [],
   gameweekMatches = [],
+  firstKickoffs = [{ gameweek: OPENING_GAMEWEEK, firstKickoff: 0 }],
   moveLog,
   matchMarks = { total: { noStats: 0, newer: 0 }, matches: [] },
   playedMatches = {},
@@ -152,7 +156,7 @@ export function fakeAdmin({
     savePlatformSettings: vi.fn<AdminSeam["savePlatformSettings"]>(async () => null),
     useBookingLimits: vi.fn<AdminSeam["useBookingLimits"]>(() => bookingLimits),
     saveBookingLimits: vi.fn<AdminSeam["saveBookingLimits"]>(async () => null),
-    useGameweeks: vi.fn<AdminSeam["useGameweeks"]>(() => ({ seasonGameweeks: SEASON_GAMEWEEKS, firstKickoffs: [{ gameweek: OPENING_GAMEWEEK, firstKickoff: 0 }] })),
+    useGameweeks: vi.fn<AdminSeam["useGameweeks"]>(() => ({ seasonGameweeks: SEASON_GAMEWEEKS, firstKickoffs })),
     useGameweekMatches: vi.fn<AdminSeam["useGameweekMatches"]>(() => gameweekMatches),
     useMatchMoveLog: vi.fn<AdminSeam["useMatchMoveLog"]>(() => moveLog),
     useMatchMarks: vi.fn<AdminSeam["useMatchMarks"]>(() => matchMarks),

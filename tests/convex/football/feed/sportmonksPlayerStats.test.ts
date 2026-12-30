@@ -219,11 +219,27 @@ test("S07.10: a goal missing from between two sent is short too, the sent goal w
   expect(recordOf(sportmonksPlayerStats(gap), SM.kyogo)).toMatchObject({ [WORKED_OUT.winningGoal]: 0 });
 });
 
-test("goals past the final score still throw, naming the match", () => {
+test("S07.10, S07.11: at full time a goal past the final score is left out, the goals not adding up and giving no winning goal", () => {
   const over = oldFirm(SM_STATE.fullTime, (raw) => {
     raw.events!.push({ ...raw.events!.find((event) => event.id === 502)!, id: 508, result: "3-1", minute: 80 });
   });
-  expect(() => sportmonksPlayerStats(over)).toThrow(`The goals Sportmonks sent for match ${SM.oldFirm} come to 3-1, its score to 2-1`);
+  const read = goalsRead(over);
+  expect(read.goals.map(({ eventId }) => eventId)).not.toContain(508);
+  expect(read.short).toBe(`Sportmonks sent 4 goals for match ${SM.oldFirm}, its score 2-1`);
+  expect(recordOf(sportmonksPlayerStats(over), SM.kyogo)).toMatchObject({ [WORKED_OUT.wins]: 1, [WORKED_OUT.winningGoal]: 0 });
+});
+
+test("S07.10: at full time a goal with no result, or a second with the same result, is left out and the goals don't add up", () => {
+  const noResult = oldFirm(SM_STATE.fullTime, (raw) => {
+    raw.events!.find((event) => event.id === 504)!.result = null;
+  });
+  expect(goalsRead(noResult).short).toContain("its score 2-1");
+  expect(goalsRead(noResult).goals.map(({ eventId }) => eventId)).not.toContain(504);
+  const twice = oldFirm(SM_STATE.fullTime, (raw) => {
+    raw.events!.push({ ...raw.events!.find((event) => event.id === 502)!, id: 508, minute: 2 });
+  });
+  expect(goalsRead(twice).short).toContain("its score 2-1");
+  expect(goalsRead(twice).goals.filter(({ eventId }) => eventId === 502 || eventId === 508)).toHaveLength(1);
 });
 
 test("the live tick stores each man's stats, and a match whose stats can't be worked out still has its score, failing on the row", async () => {

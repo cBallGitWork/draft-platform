@@ -94,7 +94,7 @@ export function PickRoom({
   const listChanges = seam.useListChanges();
   // The man he had selected when he left for a player's card, when he comes Back (#4462): his row
   // as it read then, so one drafted since says "On <team>" (`selectedNow`).
-  const { kept, keep } = useKeptView<ListedPlayer | null>("draftSelected");
+  const { kept, keep } = useKeptView<ListedPlayer | null>("draftSelected", leagueId);
   const [chosen, setSelected] = useState<ListedPlayer | null>(kept ?? null);
   keep(chosen);
   const selected = chosen === null ? null : selectedNow(chosen, draft, board);

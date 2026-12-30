@@ -4,6 +4,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { matchMoveRefusals, matchMoveWarnings } from "../../../convex/gameweeks/matchMoves";
+import { MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import {
   fixturesTitle,
   moreMovesWords,
@@ -52,6 +53,17 @@ describe("moving a match", () => {
     expect(first.textContent).toContain(ARSENAL_SPURS.match);
     expect(first.textContent).not.toContain(movedFromWords(13));
     expect(second.textContent).toContain(movedFromWords(13));
+  });
+
+  it("S07.9: opens on the gameweek whose default deadline has passed, 10 minutes before its first match kicks off", async () => {
+    const app = openMatches({
+      firstKickoffs: [
+        { gameweek: 18, firstKickoff: Date.now() - WEEK_MS },
+        { gameweek: 19, firstKickoff: Date.now() + 10 * MINUTE_MS },
+      ],
+    });
+    await screen.findByText(noGameweekMatchesWords);
+    expect(app.admin.useGameweekMatches).toHaveBeenLastCalledWith(19);
   });
 
   it("shows another gameweek from its tab or the arrows, to either end of the season, and says so when one has no matches", async () => {

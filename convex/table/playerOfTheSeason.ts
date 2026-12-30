@@ -7,7 +7,7 @@ import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { fileLetter, wholeLeague } from "../mail/letters";
 import { cardLinesIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
-import { siteScoringByGameweek } from "../scoring/siteVersions";
+import { leagueScoringByGameweek } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
 import { heldFixturesSeason } from "../football/matches/fixtures";
 import { playerNameOf } from "../football/clubs/players";
@@ -21,7 +21,7 @@ import { playerOfTheSeasonLetter } from "./awardWords";
 // he played in, off the bench too, never one he sat out as an unused substitute; any still level
 // share it (Craig, 19 and 26 Nov 2026, on #2678). A match counts what his card shows for it in the
 // league (seasonPoints.ts): his base points at his main position under the site's set that
-// gameweek, in a classic league classic's own at his line (spec/22 `S22.26`), or the league's override, which counts even while his record isn't whole. It is
+// gameweek of the league's own season (#4615), in a classic league classic's own at his line (spec/22 `S22.26`), or the league's override, which counts even while his record isn't whole. It is
 // awarded once every gameweek of the league is final (awards.ts's `giveAwards`), counted a gameweek
 // a run so a season of match records never meets Convex's read limits, and stored in `awards`, so
 // it is awarded and Mailed once.
@@ -64,7 +64,7 @@ const seasonAwardOf = (ctx: MutationCtx, leagueId: Id<"leagues">, season: number
 /** `tallies` with each match of the gameweek its players played in added. */
 async function tallyGameweek(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number, tallies: readonly SeasonTally[]): Promise<SeasonTally[]> {
   const byPlayer = new Map(tallies.map((tally) => [tally.playerCode, tally]));
-  const set = (await siteScoringByGameweek(ctx))(gameweek);
+  const set = (await leagueScoringByGameweek(ctx, leagueId))(gameweek);
   const lookup = await playerPositionsNow(ctx, leagueId);
   const lineOf = await cardLinesIn(ctx, leagueId, lookup);
   const why = "Player of the Season would be cut short";

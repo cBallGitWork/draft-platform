@@ -111,7 +111,7 @@ export function DraftPlayers({
   picksMade: number;
 }) {
   // As he left it for a player's card, when he comes Back (#4462).
-  const { kept: left, keep } = useKeptView<KeptList>("draftPlayers");
+  const { kept: left, keep } = useKeptView<KeptList>("draftPlayers", leagueId);
   const [position, setPosition] = useState<LeaguePosition | null>(left?.position ?? null);
   const [find, setFind] = useState(left?.find ?? "");
   const [picksSeen, setPicksSeen] = useState(picksMade);

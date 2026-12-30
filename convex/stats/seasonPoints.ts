@@ -21,7 +21,7 @@ import { matchRecordOf } from "./matchRecordReads";
 import { isWhole, SEASON_PLAYERS_MOST, statsIfWhole } from "./matchRecords";
 import { eachPlayerPage, seasonRowOf, seasonsKeptBefore } from "./seasonRebuilds";
 import { isPlayedThisSeason, playerRecords, seasonRecords, type FixtureReader } from "./seasonRecords";
-import { seasonOfFixture } from "./seasonStats";
+import { liveReader, seasonOfFixture, type LiveReader } from "./seasonStats";
 
 // Each player's season points on Scouting (#525; spec/19, The players list): the total his card
 // shows in the league, whoever held him: each match his card lists this season (seasonRecords.ts)
@@ -84,7 +84,8 @@ export const matchPointsAt = (record: Doc<"playerMatchStats">, set: StoredScorin
   "line" in at ? scoreMatch(statsIfWhole(record), CLASSIC_SCORING, at.line).total : basePoints(statsIfWhole(record), set, [at.position])[0].total;
 
 /** Sets these players' rows for the season of the matches held (heldFixturesSeason) afresh from their
- *  records, each match read once: a row while any of his records there is whole, none before. Only
+ *  records, each match read once: a row while any of his records there is whole, none before. A
+ *  match still live is left for its full time to count, as his card leaves it (#4632). Only
  *  that season's row is read, so a match that left the feed or moved comes off at the next refresh,
  *  and last season's rows are left as they were. */
 async function refreshSeasonPoints(ctx: MutationCtx, playerCodes: Iterable<number>): Promise<void> {
@@ -93,8 +94,9 @@ async function refreshSeasonPoints(ctx: MutationCtx, playerCodes: Iterable<numbe
   if (codes.length === 0 || season === null) return;
   const setIn = await siteScoringByGameweek(ctx);
   const fixtureOf = readOnce((code: number) => fixtureByCode(ctx, code));
+  const live = liveReader(ctx);
   for (const playerCode of codes) {
-    const inSeason = await seasonRecords(ctx, playerCode, season, fixtureOf);
+    const inSeason = await notLive(await seasonRecords(ctx, playerCode, season, fixtureOf), live);
     const row = await seasonRowOf(ctx, "playerSeasonPoints", season, playerCode);
     if (!inSeason.some(({ record }) => isWhole(record))) {
       if (row !== null) await ctx.db.delete("playerSeasonPoints", row._id);
@@ -102,6 +104,12 @@ async function refreshSeasonPoints(ctx: MutationCtx, playerCodes: Iterable<numbe
     }
     await keepRow(ctx, row, { season, playerCode }, inSeason.map(({ record, gameweek }) => ({ stats: statsIfWhole(record), set: setIn(gameweek) })));
   }
+}
+
+/** `records` less those of a match still live. */
+async function notLive<Each extends { record: Doc<"playerMatchStats"> }>(records: Each[], live: LiveReader): Promise<Each[]> {
+  const each = await Promise.all(records.map(async (one) => ((await live(one.record.fixtureCode)) ? [] : [one])));
+  return each.flat();
 }
 
 /** His season's points row set to these matches' sums, each at every position under its own set, and
@@ -204,7 +212,8 @@ async function overridesIn(ctx: QueryCtx, leagueId: Id<"leagues">, season: numbe
   if (rows.length === 0) return new Map();
   const setIn = await siteScoringByGameweek(ctx);
   const fixtureOf = readOnce((code: number) => fixtureByCode(ctx, code));
-  const counted = (await Promise.all(rows.map((row) => heldOverride(ctx, row, season, setIn, fixtureOf)))).filter((each) => each !== null);
+  const live = liveReader(ctx);
+  const counted = (await Promise.all(rows.map((row) => heldOverride(ctx, row, season, setIn, fixtureOf, live)))).filter((each) => each !== null);
   return groupedBy(counted, ({ playerCode }) => playerCode);
 }
 
@@ -220,11 +229,12 @@ export async function leagueOverrides(ctx: QueryCtx, leagueId: Id<"leagues">, on
   return held.filter((row) => wanted.has(row.playerCode));
 }
 
-/** The override as it counts this season, or null for a match his card doesn't list this season. */
-async function heldOverride(ctx: QueryCtx, override: Doc<"pointsOverrides">, season: number, setIn: SetIn, fixtureOf: FixtureReader) {
+/** The override as it counts this season, or null for a match his card doesn't list this season or
+ *  one still live, which no season total counts until full time (#4632). */
+async function heldOverride(ctx: QueryCtx, override: Doc<"pointsOverrides">, season: number, setIn: SetIn, fixtureOf: FixtureReader, live: LiveReader) {
   const { fixtureCode, playerCode, points } = override;
   const fixture = await fixtureOf(fixtureCode);
-  if (fixture === null || !isPlayedThisSeason(fixture) || seasonOfFixture(fixture) !== season) return null;
+  if (fixture === null || !isPlayedThisSeason(fixture) || seasonOfFixture(fixture) !== season || (await live(fixtureCode))) return null;
   const record = await matchRecordOf(ctx, fixtureCode, playerCode);
   if (record === null || record.played === false) return null;
   const set = setIn(fixture.gameweek);
