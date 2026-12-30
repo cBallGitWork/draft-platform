@@ -5,8 +5,7 @@ import { Choice } from "../ui/Choice";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { FindPlayerPanel } from "../ui/FindPlayerPanel";
 import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote, Problem } from "../ui/Panel";
-import { PositionChips } from "../ui/PositionChip";
-import { PositionChipRow } from "../ui/PositionChip";
+import { PositionChipRow, PositionChips } from "../ui/PositionChip";
 import { useChange } from "../shared/useChange";
 import type { AdminSeam, AvailabilityRow } from "./seam";
 import {
