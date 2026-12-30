@@ -95,7 +95,7 @@ describe("a commissioner's change of deadline", () => {
     expect(await change(leagueId, rulesWith({ deadline: { minutesBeforeFirstKickoff: 30 } }))).toBe(9);
   });
 
-  test("S03.11 once a league that played the season has begun its last gameweek, a change isn't refused: it waits for next season", async () => {
+  test("S03.11 once the last gameweek has begun, a change isn't refused: it waits for next season", async () => {
     await holdGameweeks(t, { next: PL_GAMEWEEKS });
     const leagueId = await adminCreatesLeague(t);
     await t.run((ctx) => recordPassedDeadlines(ctx));
