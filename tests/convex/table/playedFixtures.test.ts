@@ -4,7 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { changeRulesTo, holdGameweeks, playUpTo, rulesRevision, rulesWith, setUsed } from "../../support/convex/leagueRules.harness";
-import { actingAs, addManager, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, COMMISSIONER, DAN, freshLeague, lettersTo, teamsIn } from "../../support/convex/leagues.harness";
+import { actingAs, addManager, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, COMMISSIONER, DAN, filledByHand, freshLeague, lettersTo, teamsIn } from "../../support/convex/leagues.harness";
 import { leagueSettingsOf } from "../../support/convex/screenReads.harness";
 import type { LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
 import { teamNumbered } from "../../../convex/leagues/teams";
@@ -26,6 +26,7 @@ let leagueId: Id<"leagues">;
 let firstKickoff: number;
 beforeEach(async () => {
   ({ t, leagueId } = await freshLeague({ managers: [ANN, BOB, CAT] }));
+  await filledByHand(t, leagueId);
   firstKickoff = Date.now() + KICKS_OFF_IN;
   await holdGameweeks(t, { next: 1, kicksOffIn: KICKS_OFF_IN });
 });
@@ -96,6 +97,7 @@ describe("a gameweek begun with no head-to-head never gets fixtures (#282)", () 
     playUpTo(firstKickoff,PLAYED);
     const later = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Later");
     await addManagers(t, later, [ANN, BOB, CAT, DAN]);
+    await filledByHand(t, later);
     const before = await readOf(later);
     expect(before[0].gameweek).toBe(PLAYED + 1);
 

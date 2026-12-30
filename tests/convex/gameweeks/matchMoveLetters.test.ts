@@ -4,7 +4,7 @@ import { adminByline, matchWords } from "../../../convex/mail/letterWords";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { GAMEWEEK, holdHullAndEverton, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { storedLeague } from "../../support/convex/gameweekScoresMatch.harness";
-import { ANN, BOB, COMMISSIONER, lettersTo } from "../../support/convex/leagues.harness";
+import { ANN, BOB, COMMISSIONER, filledByHand, lettersTo } from "../../support/convex/leagues.harness";
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
@@ -54,6 +54,8 @@ test("S07.9: a match not yet played, or with nobody from it in a lineup, moves n
     for (const row of await ctx.db.query("squadPlayers").collect()) await ctx.db.delete("squadPlayers", row._id);
     for (const row of await ctx.db.query("lineups").collect()) await ctx.db.patch("lineups", row._id, { starters: [], bench: [] });
   });
+  // Filled by hand still, with nobody from the match, so it isn't a league still to draft (S04.53).
+  await filledByHand(league.t, league.leagueId);
   await move(league, HULL_EVERTON, MOVED_TO);
   expect(await movesTold(league, ANN)).toEqual([]);
 });
