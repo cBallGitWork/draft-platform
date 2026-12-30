@@ -15,6 +15,7 @@ import {
   overrideLabels,
   overrideMatchWords,
   overrideRemovedWords,
+  overrideScoreWords,
   overrideWholeWords,
   overrideWords,
   removeOverrideWords,
@@ -55,6 +56,8 @@ export function OverridePoints({ leagueId, card, selected, seam }: { leagueId: I
     pickedMatch?.forTeam === undefined || card.ownerTeamName === null
       ? null
       : forTeamWords(card.ownerTeamName, pickedMatch.forTeam, [...(pickedMatch.role === undefined ? [] : [pickedMatch.role]), ...(pickedMatch.instructions ?? [])]);
+  // A league with no roles or team instructions (classic, `S22.8`) is told only that it is his whole score.
+  const whole = card.mode.scoresRoles || card.mode.scoresInstructions ? overrideWholeWords : overrideScoreWords;
 
   /** Shuts the form, forgetting what was typed and said. */
   function shut() {
@@ -107,7 +110,7 @@ export function OverridePoints({ leagueId, card, selected, seam }: { leagueId: I
               ))}
             </select>
             <p id={WHOLE_ID} className="text-muted">
-              {forTeam === null ? overrideWholeWords : `${overrideWholeWords} ${forTeam}`}
+              {forTeam === null ? whole : `${whole} ${forTeam}`}
             </p>
             <OverrideFields
               idPrefix={ID_PREFIX}

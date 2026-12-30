@@ -109,9 +109,11 @@ export const noFixturesWords = "No dated fixtures ahead.";
 export { cancelWords as cancelOverrideWords } from "../shared/controls/words";
 export { overriddenDoneWords, overriddenWords, overrideFailedWords, overrideHint, overrideLabels, overrideWords, removeOverrideFailedWords, removeOverrideWords } from "../shared/match/words";
 export const OVERRIDE_TITLE = "Override points";
-/** Beside the points box: the points typed are his whole score in the match, replacing his role's
- *  and instructions' lines too, and what his team gets from him now (#4443, spec/14 S14.2). */
-export const overrideWholeWords = "Type his whole score for the match. It replaces his role and team instruction points too, so count them in.";
+/** Beside the points box: the points typed are his whole score in the match, and what his team gets
+ *  from him now (#4443, spec/14 S14.2). A league that plays roles or team instructions is told they
+ *  are replaced too; a classic one plays neither (`S22.8`, #4588). */
+export const overrideScoreWords = "Type his whole score for the match.";
+export const overrideWholeWords = `${overrideScoreWords} It replaces his role and team instruction points too, so count them in.`;
 export const forTeamWords = (team: string, points: number, parts: readonly { name: string; points: number }[]) =>
   `${team} get ${figureWords(points)} from him now` +
   (parts.length === 0 ? "." : `, including ${parts.map(({ name, points: moved }) => `${name} ${signedWords(moved)}`).join(" and ")}.`);
