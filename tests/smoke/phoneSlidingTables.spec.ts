@@ -2,7 +2,7 @@
 // keeps its points, or whose row it is, pinned in view (#4520, #4762, #4842; moved here from
 // phoneJobs.spec.ts). Fails on any console or page error (errorsTest.ts).
 
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 import { previewMatch } from "../../src/competition/matchPreview";
 import { clubPath, matchPath } from "../../src/competition/paths";
 import { clubTabWords, matchTabWords, playerStatsLabel, statViewWords } from "../../src/competition/words";
@@ -18,14 +18,8 @@ import { squadTableLabel } from "../../src/shared/words";
 import { tableTabLink } from "../../src/table/paths";
 import { PHONE } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
-import { expectPageSound, expectTapsBigEnough } from "../support/smoke/pageChecks";
+import { expectFitsThePhone } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
-
-/** The page fits the phone and every tap on it is big enough for a thumb. */
-async function expectFitsThePhone(page: Page) {
-  await expectPageSound(page);
-  await expectTapsBigEnough(page);
-}
 
 /** A table that slides sideways in its own box on the phone, that box: it slides, the page doesn't. */
 async function slidingBox(table: Locator) {

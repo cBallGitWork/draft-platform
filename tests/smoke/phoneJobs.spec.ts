@@ -5,7 +5,7 @@
 // the list is scrolled to, its title on screen (#4519); a sliding table's pinned cells are
 // phoneSlidingTables.spec.ts. Fails on any console or page error (errorsTest.ts).
 
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { BOARD_TITLE } from "../../src/draft/words";
 import { DRAFT_PATH, MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH, MY_TEAM_SQUAD_PATH, SCOUTING_PATH, TABLE_PATH } from "../../src/frame/menu";
 import { openPanelLabel } from "../../src/myTeam/squad/words";
@@ -32,14 +32,8 @@ import { previewSaid, proLeague } from "../../src/shared/preview";
 import { FIXED_NOW } from "../../scripts/fixedClock.mjs";
 import { DESK, PHONE } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
-import { expectPageSound, expectTapsBigEnough, expectTitleShown } from "../support/smoke/pageChecks";
+import { expectFitsThePhone, expectTitleShown } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
-
-/** The page fits the phone and every tap on it is big enough for a thumb. */
-async function expectFitsThePhone(page: Page) {
-  await expectPageSound(page);
-  await expectTapsBigEnough(page);
-}
 
 test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: "@dev" }, () => {
   test.use({ viewport: PHONE });
