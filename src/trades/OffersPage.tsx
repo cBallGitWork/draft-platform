@@ -63,6 +63,7 @@ function Offers({ leagueId, seam, asked }: PageProps) {
       reviews={reviews}
       changes={changes}
       asked={asked}
+      useOfferClosed={seam.useOfferClosed}
     />
   );
 }
@@ -82,6 +83,7 @@ function ReviewsOnly({ leagueId, seam, asked }: PageProps) {
       reviews={reviews}
       changes={changes}
       asked={asked}
+      useOfferClosed={seam.useOfferClosed}
     />
   );
 }
@@ -100,6 +102,7 @@ function OffersBody({
   reviews,
   changes,
   asked,
+  useOfferClosed,
 }: {
   leagueId: Id<"leagues">;
   /** The manager's own offers; null for a commissioner with no team. */
@@ -107,23 +110,28 @@ function OffersBody({
   reviews: readonly TradeToReview[];
   changes: TradeChanges;
   asked?: Id<"tradeOffers">;
+  useOfferClosed: TradesSeam["useOfferClosed"];
 }) {
-  const isOpen = (offerId: Id<"tradeOffers"> | undefined) =>
+  const isOpen = (offerId: Id<"tradeOffers">) =>
     reviews.some((trade) => trade.offerId === offerId) ||
     (view?.offers.some((offer) => offer.offerId === offerId) ?? false);
   const [chosen, choose] = useState<Id<"tradeOffers"> | null>(asked ?? null);
   // An address naming an offer already closed (an old Mail letter's link) says so and opens no
   // other offer in its place until a row is picked (#4465); one that closes while selected moves on.
-  // One just sent here is never called closed, though the list may not have it yet (#4515).
-  const askedClosed = (offerId: Id<"tradeOffers"> | undefined) =>
-    offerId !== undefined && !isOpen(offerId) && !wasSentHere(offerId);
-  const [closedAsk, markClosedAsk] = useState(askedClosed(asked));
-  // The page stays up as the address names another offer (Continue), so each newly named one is selected.
-  const [followed, follow] = useState(asked);
-  if (followed !== asked) {
+  // One just sent here is never called closed, though the list may not have it yet (#4515). One his
+  // lists leave out is asked of the server, which still holds a trade in review he can't act on and
+  // another league's offer left in the address after a switch, neither of them closed (#4634).
+  const [closedAsk, markClosedAsk] = useState(false);
+  // The page stays up as the address names another offer (Continue), so each newly named one is
+  // selected; `followed` is the one last settled, null before the first.
+  const [followed, follow] = useState<Id<"tradeOffers"> | undefined | null>(null);
+  const unseen = asked !== undefined && followed !== asked && !isOpen(asked) && !wasSentHere(asked);
+  const closedOnServer = useOfferClosed(leagueId, unseen ? asked : undefined);
+  const settling = unseen && closedOnServer === undefined;
+  if (followed !== asked && !settling) {
     follow(asked);
     if (asked !== undefined) choose(asked);
-    markClosedAsk(askedClosed(asked));
+    markClosedAsk(unseen && closedOnServer === true);
   }
   // A row picked here puts its offer in the address too, so Continue naming the offer the address
   // named before still changes it and selects that one again (#4304).
@@ -133,6 +141,7 @@ function OffersBody({
     markClosedAsk(false);
     void navigate({ ...offerLink(offerId), replace: true, resetScroll: false });
   };
+  if (settling) return <StillLoading />;
   const rows =
     view === null
       ? []

@@ -72,6 +72,9 @@ export type TradesSeam = {
   /** The trades in review the caller reviews, live (a hook): undefined while they load. A
    *  commissioner with no team asks it too. */
   useReviews(leagueId: Id<"leagues">): TradeToReview[] | undefined;
+  /** Whether the offer the address names has closed, as the server holds it (a hook): undefined
+   *  while it loads, or when no offer is asked about (#4634). */
+  useOfferClosed(leagueId: Id<"leagues">, offerId: Id<"tradeOffers"> | undefined): boolean | undefined;
   /** The changes a manager makes to his trades (a hook). */
   useTradeChanges(): TradeChanges;
 };

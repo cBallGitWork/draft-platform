@@ -244,6 +244,8 @@ export const previewTrades: TradesSeam = {
   }),
   useTickWarnings: (_, toTeamId, ticks) => (toTeamId === null ? undefined : previewTickWarnings(toTeamId, ticks)),
   useReviews: () => toReview,
+  // The preview holds only the offers it shows, so any other it is asked about has closed.
+  useOfferClosed: (_, offerId) => (offerId === undefined ? undefined : true),
   useTradeChanges: () => changes,
 };
 
