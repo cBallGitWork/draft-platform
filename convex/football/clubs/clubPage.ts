@@ -5,7 +5,7 @@ import { clubRecord, clubRow, scoreRead } from "../../schema";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { memberOf } from "../../shared/leagueAccess";
 import { inPremierLeague, PREMIER_LEAGUE } from "../../shared/competitions";
-import { clubOf, currentClubs, findClubByCode, type Club } from "./players";
+import { clubOf, clubsByCode, currentClubs, findClubByCode, type Club } from "./players";
 import { RESULTS } from "../../table/standings";
 import { clubPageOf, type HeldMatch } from "./clubFixtures";
 import { NOT_LIVE, scoredFixtures, standingsOf } from "../competitionTable/standings";
@@ -57,22 +57,23 @@ export const ofClub = query({
     const { rows } = await standingsOf(ctx, PREMIER_LEAGUE, NOT_LIVE);
     const tableClubs = new Map(rows.map(({ club, position, points }) => [club.code, { club, position, points }]));
     const current = new Map((await currentClubs(ctx)).map((each) => [each.code, clubOf(each)]));
-    const clubIn = (code: number): Club => {
-      const club = current.get(code);
-      if (club === undefined) throw new Error(`A current match names club ${code}, which isn't a current club`);
-      return club;
-    };
+    // Between seasons last season's matches are still held after next season's clubs are (#4828), so
+    // a club gone down is named as its held row last named it.
+    const heldClub = clubsByCode(ctx);
+    const clubIn = (code: number): Promise<Club> => Promise.resolve(current.get(code) ?? heldClub(code));
     const markedAt = await abandonedAt(ctx);
-    const matches: HeldMatch[] = scored.map(({ fixture, score }) => ({
-      fixtureCode: fixture.code,
-      gameweek: fixture.gameweek,
-      kickoff: fixture.kickoff,
-      home: clubIn(fixture.homeClubCode),
-      away: clubIn(fixture.awayClubCode),
-      score: score === null ? null : scoreOnly(score),
-      // A kickoff after the mark is a new date, so the match is to come again.
-      abandoned: fixture.kickoff !== null && fixture.kickoff <= (markedAt.get(fixture.code) ?? Number.NEGATIVE_INFINITY),
-    }));
+    const matches: HeldMatch[] = await Promise.all(
+      scored.map(async ({ fixture, score }) => ({
+        fixtureCode: fixture.code,
+        gameweek: fixture.gameweek,
+        kickoff: fixture.kickoff,
+        home: await clubIn(fixture.homeClubCode),
+        away: await clubIn(fixture.awayClubCode),
+        score: score === null ? null : scoreOnly(score),
+        // A kickoff after the mark is a new date, so the match is to come again.
+        abandoned: fixture.kickoff !== null && fixture.kickoff <= (markedAt.get(fixture.code) ?? Number.NEGATIVE_INFINITY),
+      })),
+    );
     return clubPageOf(clubWithDetailsOf(held), matches, (code) => tableClubs.get(code) ?? null);
   },
 });
