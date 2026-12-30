@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
+import { marksOf } from "../../../convex/match/matchMarks";
+import { statLineOf } from "../../../convex/match/matchStatLine";
 import { BOBS_TEAM, EVERTON_STARTERS, HULL_SCORER } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords } from "../../support/convex/gameweekScoresMatch.harness";
 import { ADMIN, ANN, BOB } from "../../support/convex/leagues.harness";
@@ -33,4 +35,17 @@ test("before kickoff, from the sheets, no man has a mark", async () => {
   const page = (await matchAs(league, ANN))!;
   expect(page.men.length).toBeGreaterThan(0);
   expect(page.men.every(({ marks }) => Object.values(marks).every((count) => count === 0))).toBe(true);
+});
+
+test("S14.27 a man sent off for a second yellow has a red card mark and no yellow, on his marks and his stat line", () => {
+  for (const record of [{ yellow_cards: 1, second_yellow: 1, red_cards: 0 }, { yellow_cards: 1, second_yellow: 1, red_cards: 1 }]) {
+    expect(marksOf(record)).toMatchObject({ yellowCards: 0, redCards: 1 });
+    expect(statLineOf(record)).toMatchObject({ yellowCards: 0, redCards: 1 });
+  }
+});
+
+test("S14.27 a lone yellow and a straight red stay as they are", () => {
+  expect(marksOf({ yellow_cards: 1 })).toMatchObject({ yellowCards: 1, redCards: 0 });
+  expect(statLineOf({ red_cards: 1 })).toMatchObject({ yellowCards: 0, redCards: 1 });
+  expect(statLineOf({ yellow_cards: 1, red_cards: 1 })).toMatchObject({ yellowCards: 1, redCards: 1 });
 });

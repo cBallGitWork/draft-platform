@@ -1,5 +1,5 @@
 import { v, type Infer } from "convex/values";
-import type { CategoryPoints } from "../scoring/scoring";
+import { cardsCounted, type CategoryPoints } from "../scoring/scoring";
 import {
   ASSISTS,
   BIG_CHANCES_MISSED,
@@ -64,8 +64,9 @@ export type MatchStatLine = Infer<typeof matchStatLine>;
 
 /** A man's stats from his record: 0 for a stat it leaves out, as the scoring counts it, and null
  *  before his record has arrived, so the page shows placeholders, never made-up figures. */
-export function statLineOf(stats: Readonly<Record<string, number>> | undefined): MatchStatLine | null {
-  if (stats === undefined) return null;
+export function statLineOf(record: Readonly<Record<string, number>> | undefined): MatchStatLine | null {
+  if (record === undefined) return null;
+  const stats = cardsCounted(record);
   const line = Object.fromEntries(Object.entries(MATCH_STAT_KEYS).map(([column, stat]) => [column, stats[stat] ?? 0]));
   return line as MatchStatLine;
 }
