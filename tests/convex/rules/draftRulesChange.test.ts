@@ -1,9 +1,11 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
 import { draftStarted, draftSteps, LIVE_DRAFT_ROUNDS } from "../../support/convex/draft.harness";
-import { holdGameweeks, NEXT, rulesRevision } from "../../support/convex/leagueRules.harness";
+import { HOUR_MS } from "../../../convex/shared/time";
+import { FIRST_GAMEWEEK } from "../../../convex/gameweeks/usedGameweeks";
+import { holdGameweeks, KICKS_OFF_IN, NEXT, rulesRevision } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN, BOB, COMMISSIONER, eventsIn, freshLeague, lettersTo, type TestConvex } from "../../support/convex/leagues.harness";
 import { leagueSettingsOf } from "../../support/convex/screenReads.harness";
 
@@ -45,11 +47,14 @@ describe("S04.30: before the draft starts", () => {
     expect(letter.body.split("\n")[0]).toMatch(new RegExp(`changed the league's draft settings, for this draft, and its format, from gameweek ${NEXT}\\.$`)); // one-home-ok: pins the exact words a manager reads
   });
 
-  test("S04.1: a squad change alone counts for the draft now", async () => {
+  // The league was made mid-season, so its first rules are from gameweek 1 and signings read them
+  // until its first deadline: a squad change reaches them only from its gameweek (#4646).
+  test("S04.1: a squad change alone counts for the draft now, and for signings from the gameweek", async () => {
+    expect((await read()).firstRulesFrom).toBe(FIRST_GAMEWEEK);
     await change((settings) => ({ ...settings, squadMaximum: settings.squadMaximum! - 1 }));
 
-    expect(await lastChange()).toMatchObject({ changed: ["squad"], forDraft: ["squad"] });
-    expect((await lastLetter()).subject).toBe("The league's rules change for this draft"); // one-home-ok: pins the exact words a manager reads
+    expect(await lastChange()).toMatchObject({ changed: ["squad"], forDraft: ["squad"], signingsWait: true });
+    expect((await lastLetter()).subject).toBe(`The league's rules change for this draft and from gameweek ${NEXT}`); // one-home-ok: pins the exact words a manager reads
   });
 
   test("S03.11: a change the draft doesn't read keeps its gameweek", async () => {
@@ -57,6 +62,29 @@ describe("S04.30: before the draft starts", () => {
 
     expect(await lastChange()).not.toHaveProperty("forDraft");
     expect((await lastLetter()).subject).toBe(`The league's rules change from gameweek ${NEXT}`); // one-home-ok: pins the exact words a manager reads
+  });
+});
+
+describe("S03.11: before a draft, once a gameweek has begun since the league was made", () => {
+  /** Moves the clock past gameweek NEXT's kickoff, so a change counts from the one after (#4646). */
+  const firstGameweekBegins = () => vi.setSystemTime(Date.now() + KICKS_OFF_IN + HOUR_MS);
+
+  test("S04.1: a squad change alone counts for the draft now, and for signings from the gameweek", async () => {
+    firstGameweekBegins();
+    await change((settings) => ({ ...settings, squadMaximum: settings.squadMaximum! - 1 }));
+
+    expect(await lastChange()).toMatchObject({ fromGameweek: NEXT + 1, changed: ["squad"], forDraft: ["squad"], signingsWait: true });
+    const letter = await lastLetter();
+    expect(letter.subject).toBe(`The league's rules change for this draft and from gameweek ${NEXT + 1}`); // one-home-ok: pins the exact words a manager reads
+    expect(letter.body.split("\n")[0]).toMatch(new RegExp(`squad limits, for this draft\\. The new squad limits count for signings from gameweek ${NEXT + 1}\\.$`)); // one-home-ok: pins the exact words a manager reads
+  });
+
+  test("S04.30: a pick time changed alone still counts for the draft alone", async () => {
+    firstGameweekBegins();
+    await change((settings) => ({ ...settings, draft: { ...settings.draft, pickSeconds: 60 } }));
+
+    expect(await lastChange()).not.toHaveProperty("signingsWait");
+    expect((await lastLetter()).subject).toBe("The league's rules change for this draft"); // one-home-ok: pins the exact words a manager reads
   });
 });
 

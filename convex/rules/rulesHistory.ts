@@ -94,9 +94,12 @@ function rulesInForce(history: readonly RulesRow[], leagueId: Id<"leagues">, gam
  *  (null), those its first gameweek starts on; a change waiting for a later gameweek isn't among
  *  them. What the waiver run reads at its own moment (../waivers/waiverRun.ts). */
 export function rulesSince(history: readonly RulesRow[], leagueId: Id<"leagues">, begun: number | null): LeagueRules {
-  const first = (history[0] ?? newestRow(history, leagueId)).fromGameweek;
+  const first = firstFromOf(history, leagueId);
   return rulesInForce(history, leagueId, Math.max(begun ?? first, first));
 }
+
+/** The gameweek the league's first rules are from. Throws if it has none. */
+export const firstFromOf = (history: readonly RulesRow[], leagueId: Id<"leagues">): number => (history[0] ?? newestRow(history, leagueId)).fromGameweek;
 
 /** The league's `rulesSince` from its history. What trades read: their review and deadline change
  *  from the next gameweek, like any rule (spec/03; #25, #1473). */

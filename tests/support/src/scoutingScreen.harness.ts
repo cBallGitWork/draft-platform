@@ -32,6 +32,8 @@ export const SAKA = player(1, "Saka", ARSENAL, ["W"], "Saka Potatoes");
 export const RICE = player(2, "Rice", ARSENAL, ["CDM", "CM"], null);
 export const PALMER = player(3, "Palmer", CHELSEA, ["CAM"], "Kroos Control");
 export const HELD: ScoutingData = { clubs: [ARSENAL, CHELSEA], players: [SAKA, RICE, PALMER] };
+/** A run on a Thursday still to come, whenever the tests run, so bids on it are open. */
+export const THURSDAY_TO_COME = { at: Date.parse("2099-11-12T18:00:00Z"), skippedIf: null };
 
 export const openScouting = (scouting: ScoutingData = HELD) => openApp(SCOUTING_PATH, manager, { scouting });
 /** Scouting opened, then its All view chosen: it opens on free agents. */

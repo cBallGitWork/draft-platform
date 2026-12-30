@@ -6,6 +6,7 @@ import { settingsRefusals } from "../../../convex/rules/leagueSettings";
 import type { LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { WEEK_MS } from "../../../convex/shared/time";
+import { FIRST_GAMEWEEK } from "../../../convex/gameweeks/usedGameweeks";
 import { HELD_FIRST_RULES, holdGameweeks, NEXT, NO_AREA_MINIMUMS, rulesIn, rulesRevision } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { actingAs, addManagers, adminCreatesLeague, COMMISSIONER, CO_COMMISSIONER, eventsIn, lastEventAt, MANAGERS, TEST_LEAGUE_TEAMS, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
@@ -59,7 +60,7 @@ describe("reading them", () => {
       changesFrom: NEXT,
       seasonGameweeks: 38,
       presetNames: HELD_FIRST_RULES.presets.map(({ name }) => name),
-      draftParts: ["draft", "squad"],
+      draftParts: ["draft", "squad"], firstRulesFrom: FIRST_GAMEWEEK,
     });
   });
 

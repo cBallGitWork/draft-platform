@@ -80,6 +80,7 @@ export function PickPanel({
   lists,
   listChanges,
   close,
+  picked,
 }: {
   leagueId: Id<"leagues">;
   player: ListedPlayer;
@@ -99,6 +100,8 @@ export function PickPanel({
   lists: DraftLists | null | undefined;
   listChanges: DraftListChanges;
   close: () => void;
+  /** Called once the server has made his pick, never when it refuses it. */
+  picked: () => void;
 }) {
   const change = useChange();
   const lineId = useId();
@@ -144,7 +147,7 @@ export function PickPanel({
             aria-label={draftPlayerWords(player.name)}
             aria-describedby={lineId}
             disabled={!canPick}
-            onClick={() => turn.kind === "yours" && void change.run(() => changes.makePick(leagueId, turn.onTheClock.pick, player.code))}
+            onClick={() => turn.kind === "yours" && void change.run(() => changes.makePick(leagueId, turn.onTheClock.pick, player.code)).then((made) => made && picked())}
             className="action flex-col justify-center py-3"
           >
             <span className="text-title font-bold">{draftPlayerWords(player.name)}</span>

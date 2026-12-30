@@ -237,15 +237,21 @@ function signInAddressAfter(problem: LinkProblem): string {
 /** Redeems a link's code with Convex Auth's sign-in, signed in as nobody, and keeps the session it
  *  gives where the tab's session is read from; says what went wrong if it didn't sign in. Convex
  *  Auth answers a used or expired code with no session when no provider is named (as its own
- *  reading of the address does). */
+ *  reading of the address does). A link that didn't sign in ends the session held before it, as
+ *  the library's own sign-in did, so the sign-in page can say what was wrong and send a new link:
+ *  kept, it sent its person on to where the link led, never told (S02.7, #4682). */
 async function redeemLink(url: string, code: string): Promise<LinkProblem | null> {
   try {
     const { tokens } = await new ConvexHttpClient(url).action(api.auth.signIn, { params: { code } });
-    if (!tokens) return "expired";
+    if (!tokens) {
+      forgetSession(url);
+      return "expired";
+    }
     keepSession(url, tokens);
     return null;
   } catch (error) {
     console.error(LINK_CHECK_FAILED_LOG, error);
+    forgetSession(url);
     return "unchecked";
   }
 }
@@ -257,10 +263,20 @@ export function convexAuthKey(url: string, part: "JWT" | "RefreshToken"): string
   return `__convexAuth${part}_${url.replace(/[^a-zA-Z0-9]/g, "")}`;
 }
 
-/** Keeps a session where Convex Auth reads it: the tab's own store in a bot's tab (testSignIn.tsx),
+/** Where Convex Auth reads the tab's session: the tab's own store in a bot's tab (testSignIn.tsx),
  *  else the browser's. */
+function sessionStore(): Storage {
+  return window.sessionStorage.getItem(TEST_MANAGER_TAB) === null ? window.localStorage : window.sessionStorage;
+}
+
 function keepSession(url: string, tokens: { token: string; refreshToken: string }) {
-  const store = window.sessionStorage.getItem(TEST_MANAGER_TAB) === null ? window.localStorage : window.sessionStorage;
+  const store = sessionStore();
   store.setItem(convexAuthKey(url, "JWT"), tokens.token);
   store.setItem(convexAuthKey(url, "RefreshToken"), tokens.refreshToken);
+}
+
+function forgetSession(url: string) {
+  const store = sessionStore();
+  store.removeItem(convexAuthKey(url, "JWT"));
+  store.removeItem(convexAuthKey(url, "RefreshToken"));
 }

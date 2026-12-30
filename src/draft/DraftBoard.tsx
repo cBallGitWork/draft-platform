@@ -20,6 +20,7 @@ import {
   roundsShownWords,
   roundWayGlyph,
   roundWayLabel,
+  stateWords,
   slotWords,
   theOrderRoundsWords,
   wholeBoardWords,
@@ -138,7 +139,8 @@ function tradedTo<Team>(owner: Team, team: Team, name: string, names: ReadonlyMa
   return { owner: ownerName, team: name };
 }
 
-/** One pick's cell: the player taken, the pick on the clock with its time left, or the slot to come.
+/** One pick's cell: the player taken, the pick on the clock with its time left (standing still and
+ *  muted under "Paused" while the commissioner has paused the draft; S04.42), or the slot to come.
  *  A traded pick to come shows the team holding it, "via" the team whose turn it is, as the approved
  *  picture draws it; made or on the clock, the same words take a last line. */
 function BoardCell({
@@ -159,7 +161,11 @@ function BoardCell({
   if (onTheClock !== null) {
     return (
       <td aria-current="true" className={`${className} outline-2 -outline-offset-2 outline-derived outline-solid`}>
-        <span className="block font-semibold text-derived">{onTheClockHead}</span>
+        {onTheClock.clock.pausedAt === undefined ? (
+          <span className="block font-semibold text-derived">{onTheClockHead}</span>
+        ) : (
+          <span className="block font-semibold text-muted">{stateWords.paused}</span>
+        )}
         <span className="block text-muted">
           {onTheClockSlotWords(slot)}
           <ClockLeft onTheClock={onTheClock} />

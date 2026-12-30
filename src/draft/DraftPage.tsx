@@ -80,7 +80,7 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
   );
   const facts =
     draft.status === "live" && onTheClock !== null ? (
-      <LiveFacts draft={draft} board={board} onTheClock={onTheClock} />
+      <LiveFacts draft={draft} board={board} onTheClock={onTheClock} paused={paused} />
     ) : draft.status === "waiting" ? (
       <WaitingFacts draft={draft} board={board} now={now} />
     ) : undefined;
@@ -115,9 +115,9 @@ function Facts({ children }: { children: ReactNode }) {
 /** The team names of the order, by id. */
 const namesOf = (order: DraftState["order"]) => new Map<Id<"teams">, string>(order.map(({ teamId, name }) => [teamId, name]));
 
-/** While it runs: the pick and round on the clock, whose turn it is, the clock, who is next, and
- *  the reader's next pick. */
-function LiveFacts({ draft, board, onTheClock }: { draft: Live; board: Board; onTheClock: OnTheClock }) {
+/** While it runs: the pick and round on the clock, whose turn it is, the clock (muted while paused,
+ *  S04.42), who is next, and the reader's next pick. */
+function LiveFacts({ draft, board, onTheClock, paused }: { draft: Live; board: Board; onTheClock: OnTheClock; paused: boolean }) {
   const { order, rounds } = draft;
   const teams = order.length;
   const { pick, teamId, name } = draft.onTheClock;
@@ -138,7 +138,7 @@ function LiveFacts({ draft, board, onTheClock }: { draft: Live; board: Board; on
         <span className="display-face">{yours ? yourTeamWords(name) : name}</span>
       </Fact>
       <Fact head={clockAPickHead(onTheClock.pickSeconds)}>
-        <span className="text-title text-derived">
+        <span className={`text-title ${paused ? "text-muted" : "text-derived"}`}>
           <ClockLeft onTheClock={onTheClock} />
         </span>
       </Fact>

@@ -17,6 +17,7 @@ import {
   lostTeamWords,
   notLegalWords,
   pauseWords,
+  pickForNobodyWords,
   pickForTeamWords,
   pickForWhyNotWords,
   pickForWords,
@@ -149,6 +150,7 @@ describe("while it runs", () => {
     expect(app.draft.changes.undo).toHaveBeenCalledWith(league.leagueId, oneTaken.picks[0].pick);
     expect(within(await commissionerPanel()).getByRole("button", { name: pauseWords })).toBeTruthy();
     expect(within(await commissionerPanel()).queryByRole("button", { name: /^Pick for/ })).toBeNull();
+    expect(within(await commissionerPanel()).queryByText(pickForNobodyWords)).toBeNull();
   });
 
   // #1572 item 5: a team the draft order no longer holds is named missing, never left blank.
@@ -187,6 +189,13 @@ describe("while it runs", () => {
     it("is greyed until a player is selected", async () => {
       openAs(commissioner, { draft: liveDraft(), board: oneTaken, players: [RICE] });
       expect((await pickFor()).hasAttribute("disabled")).toBe(true);
+    });
+
+    it("says to choose a player first while none is selected, and not once one is (#4526)", async () => {
+      openAs(commissioner, { draft: liveDraft(), board: oneTaken, players: [RICE] });
+      expect(within(await commissionerPanel()).getByText(pickForNobodyWords)).toBeTruthy();
+      await select("Rice");
+      expect(within(await commissionerPanel()).queryByText(pickForNobodyWords)).toBeNull();
     });
 
     it("picks the selected player for the team on the clock, and lets him go", async () => {

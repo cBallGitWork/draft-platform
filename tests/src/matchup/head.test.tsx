@@ -20,6 +20,14 @@ describe("the matchup's heads", () => {
     expect(head.textContent).toContain(`${standingWords.played(0)}, ${standingWords.live(0)}, ${standingWords.toPlay(0)}`);
   });
 
+  it("S05.49: leaves out of the played count a finished starter no sub could replace", async () => {
+    const finished = { kind: "finished" as const, fixtureCode: SLOT_MATCH };
+    const team = teamSide("Team 1", [slot("Raya", { area: "goalkeeper", status: finished }), slot("Jaouen", { status: finished, points: 0, autoSub: { kind: "unreplaced" } })], []);
+    openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent: teamSide("Team 2", [], []) }) } });
+    const head = await screen.findByRole("region", { name: SCORE_LABEL });
+    expect(head.textContent).toContain(`${standingWords.played(1)}, ${standingWords.live(0)}, ${standingWords.toPlay(0)}`);
+  });
+
   it("heads each side's lineup with its formation, \"Custom\" once edited off every preset, and a team nobody runs with the auto team's tag", async () => {
     const team = { ...teamSide("Team 1", [], []), formation: "4-4-2" };
     const opponent = { ...teamSide("Team 2", [], []), autoTeam: true };

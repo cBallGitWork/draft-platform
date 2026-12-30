@@ -17,6 +17,7 @@ import { DRAFT_PATH } from "../../../src/frame/menu";
 import type { RoomFigures } from "../../../src/draft/seam";
 import {
   addToQueueWords,
+  COMMISSIONER_TITLE,
   DO_NOT_DRAFT_TITLE,
   draftColumns,
   draftPlayerWords,
@@ -30,6 +31,7 @@ import {
   notLegalWords,
   onTheRankingWords,
   pausedPickWords,
+  pickForWords,
   PLAYERS_TITLE,
   positionTabsLabel,
   queueMarkWords,
@@ -45,7 +47,7 @@ import { flagWords, POSITION_NAMES, scoredGroupWords } from "../../../src/shared
 import { columnHeadName, sortByLabel } from "../../../src/shared/controls/words";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 import { draftOrder, emptyBoard, liveDraft, waitingDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
-import { manager, openApp } from "../../support/src/shell.harness";
+import { commissioner, manager, openApp, panel } from "../../support/src/shell.harness";
 const listed = (code: number, name: string, ownerTeamName: string | null = null, club = ARSENAL, positions: ListedPlayer["positions"] = ["W"]): ListedPlayer => ({
   code,
   name,
@@ -172,6 +174,40 @@ describe("the players list", () => {
     await userEvent.clear(find);
     await userEvent.type(find, "RICE");
     expect(await rowNames()).toEqual([RICE.name]);
+  });
+
+  describe("Find, once a pick is made (#4526)", () => {
+    const findBox = async () => within(await list()).getByLabelText(findLabel) as HTMLInputElement;
+    const wTab = async () => within(within(await list()).getByRole("group", { name: positionTabsLabel })).getByRole("button", { name: shownPosition("W") });
+    /** On the W tab, finds Saka, selects him and picks him with `pick`. */
+    const findAndPick = async (pick: () => Promise<void>) => {
+      await userEvent.click(await wTab());
+      await userEvent.type(await findBox(), SAKA.name);
+      await open(SAKA.name);
+      await pick();
+    };
+
+    it("empties after the reader's own pick, the position tab kept", async () => {
+      openDraft({ draft: draftAt(true), figures: FIGURES });
+      await findAndPick(() => userEvent.click(draftButton(SAKA.name)));
+      expect((await findBox()).value).toBe("");
+      expect((await wTab()).getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("stays when the server refuses the pick", async () => {
+      openDraft({ draft: draftAt(true), figures: FIGURES, pickAnswer: "Too late" });
+      await findAndPick(() => userEvent.click(draftButton(SAKA.name)));
+      expect((await findBox()).value).toBe(SAKA.name);
+    });
+
+    it("empties after the commissioner's Pick for, and stays when the server refuses it", async () => {
+      for (const refusal of [undefined, "Too late"]) {
+        openApp(DRAFT_PATH, commissioner, { draft: { players, draft: draftAt(true), figures: FIGURES, refusal } });
+        await findAndPick(async () => userEvent.click(within(await panel(COMMISSIONER_TITLE)).getByRole("button", { name: pickForWords(draftOrder[1].name) })));
+        expect((await findBox()).value).toBe(refusal === undefined ? "" : SAKA.name);
+        cleanup();
+      }
+    });
   });
 
   it("marks each player in the reader's queue with his place in it", async () => {

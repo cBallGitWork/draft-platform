@@ -1,5 +1,5 @@
 // A manager's weekly jobs on a phone, 390 wide, on the dev server's preview (#2879): set a lineup,
-// make a waiver claim, read a matchup, read Mail. After every step the page still fits the window
+// make a waiver claim, read a matchup (whose second pitch, and an empty breakdown), read Mail. After every step the page still fits the window
 // sideways and has no tap under the tap size, the checks builtScreens.spec.ts makes only as each
 // screen opens (S12.14: the whole of WCAG 2.1 AA, its reflow among it). And what a tap opens under
 // the list is scrolled to, its title on screen (#4519). Fails on any console or page error (errorsTest.ts).
@@ -14,7 +14,9 @@ import { SCORING_TAB_TITLE } from "../../src/scoring/words";
 import { COMPARE_YOURS_TITLE, compareWithYourWords, scoutingTabsLabel, scoutingTabWords, selectPlayerLabel, STAT_RACE_TITLE } from "../../src/scouting/words";
 import { tableTabLink } from "../../src/table/paths";
 import { SAKA } from "../support/smoke/previewSaka";
-import { closeBreakdownLabel, openBreakdownLabel } from "../../src/matchup/words";
+import { closeBreakdownLabel, LINEUP_TITLE, openBreakdownLabel } from "../../src/matchup/words";
+import { nothingEarnedWords } from "../../src/shared/match/words";
+import { previewOpponent } from "../../src/shared/previewDraw";
 import { LETTERS_TITLE } from "../../src/mail/words";
 import { previewLongSenderName, previewLongSenderSubject } from "../../src/mail/preview";
 import { savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
@@ -72,6 +74,31 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
     await page.getByRole("button", { name: openBreakdownLabel("Mateta") }).click();
     await expect(page.getByRole("region", { name: /Mateta/ }).getByRole("heading").first()).toBeInViewport();
     await expect(page.getByRole("button", { name: closeBreakdownLabel })).toBeVisible();
+    await expectFitsThePhone(page);
+  });
+
+  // S12.14: on a phone the second pitch is a screen below the teams' names, so its heading names
+  // its team in place of "Line-up" (#4530).
+  test("S12.14: heads the opponent's line-up with his team's name on the phone", async ({ page }) => {
+    await page.goto(previewUrl(MATCHUP_PATH, "manager"));
+    const heading = page.getByRole("heading", { name: previewOpponent, exact: true });
+    await expect(heading.getByText(previewOpponent, { exact: true })).toBeVisible();
+    expect((await heading.getByText(previewOpponent, { exact: true }).boundingBox())!.width).toBeGreaterThan(1);
+    await expect(heading.getByText(LINEUP_TITLE)).toBeHidden();
+    await expectFitsThePhone(page);
+  });
+
+  // S12.14: a man who scored nothing has "No category earned him points." across the panel on one
+  // line, never one word to a line down its left side (#4530); Henderson sits on the bench unused.
+  test("S12.14: puts the line for a man who earned nothing on one line on the phone", async ({ page }) => {
+    await page.goto(previewUrl(`${MATCHUP_PATH}?minute=final`, "manager"));
+    await page.getByRole("button", { name: openBreakdownLabel("Henderson"), exact: true }).first().click();
+    const lines = await page.getByText(nothingEarnedWords).evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+    });
+    expect(lines).toBe(1);
     await expectFitsThePhone(page);
   });
 
