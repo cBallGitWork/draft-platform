@@ -48,8 +48,9 @@ const ENTRY_ROW = `${ROW} aria-[current=page]:shadow-current-edge`;
 export function GuidePage({ seam, search, leagueId }: { seam: GuideSeam; search: GuideSearch; leagueId: string | null }) {
   const sections = seam.useSections();
   const [term, setTerm] = useState("");
-  // On a phone the open entry is under the section list, so one tapped there is scrolled to.
-  const [entryColumn, reveal] = useRevealOnPhone<HTMLDivElement>();
+  // On a phone the open entry is under the section list, so one tapped there is scrolled to, as is
+  // one the address names as the page opens, a term's hover link (#4837).
+  const [entryColumn, reveal] = useRevealOnPhone<HTMLDivElement>({ ready: sections !== undefined, atOpen: entryOf(search) !== null });
   if (sections === undefined) return <Loading className="p-2">{loadingGuideWords}</Loading>;
   const first = placesIn(sections)[0];
   const opened = entryOf(search) ?? (first === undefined ? null : keyOf(first.entry));
