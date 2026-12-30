@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import type { MutationCtx } from "../../../convex/_generated/server";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { displayNameOf } from "../../../convex/mail/letterWords";
 import { autoTeamLetters, autoTeamRefusals, autoTeamSwitchedWords } from "../../../convex/lineup/autoTeamWords";
 import { managersElevenOf, rowInForce } from "../../../convex/lineup/lineupRows";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
-import { lineupAfterSigning } from "../../../convex/shared/signedIn";
+import { lineupAfterSigning, lineupAfterTrade } from "../../../convex/shared/signedIn";
 import type { Availability } from "../../../convex/shared/playerAvailability";
 import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
@@ -173,7 +174,10 @@ describe("switched on by a person", () => {
     expect(starters).not.toContain(OUT_MIDFIELDER);
   });
 
-  test("S09.16 a man signed while away for the one swapped out starts in his slot from the next deadline", async () => {
+  test.each([
+    ["signed", (ctx: MutationCtx) => lineupAfterSigning(ctx, leagueId, annsTeam, [{ signed: FREE_AGENT, dropped: OUT_MIDFIELDER }])],
+    ["traded for", (ctx: MutationCtx) => lineupAfterTrade(ctx, leagueId, annsTeam, { arriving: [FREE_AGENT], departed: [OUT_MIDFIELDER] })],
+  ])("S09.16 a man %s while away, for the one swapped out, starts in his slot from the next deadline", async (_, moves) => {
     await switches(ANN, true);
     await setAvailability(OUT_MIDFIELDER, "out");
     await passDeadline();
@@ -182,7 +186,7 @@ describe("switched on by a person", () => {
       const his = (await ctx.db.query("squadPlayers").collect()).find(({ playerCode }) => playerCode === OUT_MIDFIELDER)!;
       await ctx.db.delete("squadPlayers", his._id);
       await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: FREE_AGENT });
-      await lineupAfterSigning(ctx, leagueId, annsTeam, [{ signed: FREE_AGENT, dropped: OUT_MIDFIELDER }]);
+      await moves(ctx);
     });
     await passWeekOn();
 
