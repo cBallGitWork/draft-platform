@@ -151,5 +151,6 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/table/standings",
   "convex/trades/tradeClose",
   "convex/waivers/waiverPlayers",
+  "convex/waivers/waiverTimes",
   "src/myTeam/claims/words",
 ];
