@@ -127,7 +127,7 @@ describe("the detail", () => {
     expect(screen.getByRole("button", { name: "Team 2" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("S15.3: a man who had left the Premier League when he was dropped says so, never Released or Back to the free agents", async () => {
+  it("S15.3: a man who had left the Premier League when he was dropped says so in place of where a dropped man goes", async () => {
     const goneClaim = { ...claim, gone: true };
     openNews({ news: () => ({ ...quietNews, moves: [goneClaim] }) });
     const detail = await screen.findByRole("region", { name: newsKindWords.playerClaimed });
