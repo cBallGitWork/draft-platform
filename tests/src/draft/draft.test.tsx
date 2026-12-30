@@ -116,6 +116,14 @@ describe("while it runs", () => {
     expect(fact(yourNextHead(true))).toBe("Round 2, pick 2 in 3 picks");
   });
 
+  it("S04.44: after an undo, heads the clock with the draft's pick time, not the time the undone pick kept (#4941)", async () => {
+    const live = liveDraft();
+    // An undone pick keeps the 114.377 seconds its clock had left, of a 2-minute pick time.
+    openDraft({ draft: { ...live, clock: { ...live.clock, endsAt: live.clock.startsAt + 114_377 } }, board: { ...emptyBoard, pickSeconds: 120 } });
+    await board();
+    expect(screen.getByText(clockAPickHead(120), { selector: "dt" }).textContent).toBe("Clock, 2m a pick");
+  });
+
   it("in a slow draft, says how long the reader's next pick could be, in days or under a day in hours", async () => {
     openDraft({ draft: liveDraft(), board: { ...emptyBoard, pickSeconds: 8 * 60 * 60 } });
     await board();
