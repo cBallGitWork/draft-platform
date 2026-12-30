@@ -66,6 +66,9 @@ export function useLineupEdits({
   // who dropped out (`S05.88`), then the instruction a preset switched (spec/05, Team instructions:
   // "Park the bus needs 5 at the back: switched to Keep it tight early"), or what Best XI says (`S05.77`).
   const [note, setNote] = useState<string | null>(null);
+  // Whether the line showing is Best XI's own, so a press straight after it that changes nothing
+  // leaves it there (`S05.96`); every other line forgets it.
+  const [bestXiSaid, setBestXiSaid] = useState(false);
   /** Another tab saved (spec/05 `S05.55`), or the site changed it (`S05.88`): the live lineup shows,
    *  with no move of this tab's left to undo back over it, and `words`, if any, say so where a
    *  save's line is. */
@@ -78,6 +81,7 @@ export function useLineupEdits({
     onShown();
     setSaved(null);
     setNote(null);
+    setBestXiSaid(false);
     clear();
     setRefused(words);
   };
@@ -126,6 +130,7 @@ export function useLineupEdits({
     setSaved(null);
     setRefused(null);
     setNote(inOut(shown));
+    setBestXiSaid(false);
     clear();
     void save(shown);
   };
@@ -158,7 +163,16 @@ export function useLineupEdits({
     edit(next);
     const lines = [inOut(next), switched].filter((line) => line !== null);
     setNote(lines.length === 0 ? null : lines.join(" "));
+    setBestXiSaid(false);
     setRefused(said);
   };
-  return { draft, edit, undo, reshape, remembered, remember, refuse, canUndo: undoable.length > 0, saved, note, say: setNote, problem: refused ?? problem, shape };
+  /** Best XI's lineup, as any move, and its `words` under the toolbar; pressed again straight after
+   *  with nothing to change, the line it left stays (`S05.96`). */
+  const bestXi = (next: EditedLineup, words: string) => {
+    if (bestXiSaid && sameLineup(next, draft)) return;
+    edit(next);
+    setNote(words);
+    setBestXiSaid(true);
+  };
+  return { draft, edit, undo, reshape, remembered, remember, refuse, canUndo: undoable.length > 0, saved, note, bestXi, problem: refused ?? problem, shape };
 }
