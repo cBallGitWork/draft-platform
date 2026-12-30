@@ -126,6 +126,8 @@ const SWEPT: Record<string, Sweep<World>> = {
   "joining/inviteLink:make": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.joining.inviteLink.make, { leagueId }) }),
   "joining/inviteLink:switchOff": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.joining.inviteLink.switchOff, { leagueId }) }),
   "joining/joinRequests:approve": sweep({ world: joiningLeague, change: ({ requestId }, by) => by.mutation(api.joining.joinRequests.approve, { requestId }) }),
+  // Only the commissioner makes his own team, filed as a request he approved (S13.23).
+  "joining/joinRequests:makeOwnTeam": sweep({ world: joiningLeague, onlyBy: COMMISSIONER, change: ({ leagueId }, by) => by.mutation(api.joining.joinRequests.makeOwnTeam, { leagueId }) }),
   "gameweeks/leagueGameweeks:setUsed": sweep({
     world: seasonLeague,
     change: ({ leagueId }, by) => by.mutation(api.gameweeks.leagueGameweeks.setUsed, { leagueId, gameweek: PL_GAMEWEEKS, used: false }),
