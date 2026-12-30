@@ -136,6 +136,9 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
   recs"). `S14.29`
 - A fix is told to every manager by a Mail letter and a line in the patch notes, with no banner, as
   it takes effect at once: "Mail + patch notes" (Craig, 30 Nov 2026). `S14.33`
+- A fix made while an announced patch waits counts at once, and is carried into that patch, which
+  keeps its date: the one change an announced patch takes (`S14.29`) (Craig, 30 Dec 2026: "Fix it at
+  once"). `S14.48`
 - A category is removed only by a patch, with its week's notice, never by a fix: "Patch only"
   (Craig, 30 Nov 2026). `S14.34`
 - A commissioner can override one player's points for one match, with a reason. It re-scores that
@@ -143,6 +146,8 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
 - Any player's or team's score can be overridden, in any match or gameweek, open ones included,
   back to the start of the season: "b any match any time" (Craig, 7 Nov 2026, on #903; "i can
   override any player score or any team score from any week", 1 Nov 2026). `S14.2`
+- The points typed are his whole score, his role's and team instructions' points included (Craig, 30
+  Dec 2026, on #4562). `S14.47`
 - A team's override sets its total for the gameweek. The head-to-head and the table follow it, and
   the league gets a Mail letter with the reason: "set the total a" (Craig, 7 Nov 2026, on #903). `S14.3`
 - An override stands over a later stat correction until it is changed, for players and teams

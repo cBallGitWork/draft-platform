@@ -84,6 +84,8 @@ comes to exist, fills, changes and ends.
   (`S13.10`), so the site opens there; joining any other way leaves the current league as it was
   (Craig, 29 Dec 2026, on #4388: "Yes, build them all", to "I'd open the league the invite is
   for"). `S13.20`
+- With invites to more than one league, signing in opens the league of the newest (Craig, 30 Dec
+  2026, on #4398: "The newest invite"). `S13.21`
 - Invites past the email service's daily limit (100 a day for now) wait for the next day, and the
   commissioner is told.
 
@@ -109,6 +111,8 @@ comes to exist, fills, changes and ends.
 - Unticking the last gameweek still to come is refused, so a league always has one left to play:
   "A league can't untick its last gameweek still to come; ending a season early is the admin's
   job" (Craig, 9 Dec 2026, on #3055). `S13.12`
+- So is unticking the gameweek scoring starts in when no ticked gameweek comes after it: the
+  commissioner is told to move the start first (Craig, 30 Dec 2026, on #4120). `S13.22`
 - An unticked gameweek is just skipped: it scores nothing and has no head-to-head. Line-ups,
   waivers, free agency and trades run on their normal schedule: "i think we just ditch this break
   concept youve over complicated it" (Craig, 19 Nov 2026, on
