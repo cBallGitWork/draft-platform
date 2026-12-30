@@ -86,10 +86,12 @@ export const move = mutation({
     await ctx.db.patch("fixtures", match._id, { gameweek: to });
     await keepGameweekKickoffs(ctx, [match.gameweek, to]);
     await repriceMatches(ctx, [match]);
-    // A waiting patch follows its gameweek's first kickoff (patchKickoffs.ts, #901).
-    await followKickoffs(ctx, now);
     // His move taken back takes back what only it made pass in the gameweek the match leaves (#4441).
-    if (held !== null && match.gameweek !== null) await takeBackPassed(ctx, match.gameweek, held.movedAt, now);
+    const reopened = held === null ? null : match.gameweek;
+    if (held !== null && reopened !== null) await takeBackPassed(ctx, reopened, held.movedAt, now);
+    // A waiting patch follows its gameweek's first kickoff (patchKickoffs.ts, #901), and one from
+    // the gameweek just reopened goes back to its deadline, so after the take-back (#4583).
+    await followKickoffs(ctx, now, reopened);
     // Before a deadline the move puts in the past is recorded, when it would no longer read as moved.
     const warnings = to === null ? [] : await deadlineWarnings(ctx, to, before, now);
     // Recorded again, so the deadline alarm is set for the deadline moved, or it is recorded now
