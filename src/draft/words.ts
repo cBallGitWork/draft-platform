@@ -208,6 +208,9 @@ export const queueMarkWords = (place: number) => `Queue ${place}`;
 
 /** The selected player's panel. */
 export const draftPlayerWords = (name: string) => `Draft ${name}`;
+/** A Draft or Pick for button while the last pick can still be undone and the next clock waits
+ *  (S04.60): "Draft Saka in 0:07", "Pick for Saka Potatoes in 0:07". */
+export const waitWords = (action: string, left: number) => `${action} ${inWords(left)}`;
 /** Under the Draft button while the reader is on the clock: "Pick 4.03, 0:48 left". */
 export const pickLeftWords = (slot: string) => `Pick ${slot}, `;
 export const leftSuffixWords = " left";

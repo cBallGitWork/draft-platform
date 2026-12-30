@@ -8,7 +8,7 @@ import type { ListedPlayer } from "../scouting/seam";
 import { useKeptView } from "../shared/keptView";
 import { AutoPickPanel } from "./AutoPickPanel";
 import { pickInRoundOf } from "./board";
-import { pausedAtOf, type OnTheClock } from "./ClockLeft";
+import { clockStartOf, pausedAtOf, type OnTheClock } from "./ClockLeft";
 import { DraftPlayers, type WhyNot } from "./DraftPlayers";
 import { PickPanel, type YourSquad, type YourTurn, type YourUndo } from "./PickPanel";
 import { QueuePanel } from "./QueuePanel";
@@ -41,7 +41,7 @@ const PINNED_PANEL = "lg:sticky lg:top-0 lg:z-1 lg:bg-panel-solid";
 function yourTurn(draft: DraftState, board: DraftBoard, onTheClock: OnTheClock | null): YourTurn | null {
   if (draft.status !== "live" || onTheClock === null) return null;
   if (board.yourTeamId === null || draft.onTheClock.teamId !== board.yourTeamId) return null;
-  if (pausedAtOf(draft) !== undefined) return { kind: "paused" };
+  if (pausedAtOf(draft) !== undefined) return { kind: "paused", onTheClock };
   return { kind: "yours", slot: slotWords(draft.onTheClock.round, pickInRoundOf(draft.onTheClock.pick, draft.order.length)), onTheClock };
 }
 
@@ -52,7 +52,7 @@ function yourUndo(draft: DraftState, board: DraftBoard): YourUndo | null {
   if (board.yourTeamId === null || (draft.status !== "live" && draft.status !== "ending") || draft.ownPickBy !== board.yourTeamId) return null;
   const name = board.picks.at(-1)?.player?.name ?? null;
   if (draft.status === "ending") return { until: draft.endsAt, pausedAt: draft.pausedAt, name };
-  return { until: draft.clock.startsAt, pausedAt: draft.clock.pausedAt, name };
+  return { ...clockStartOf(draft.clock), name };
 }
 
 /** How many players the reader's picks so far hold, of `player`'s main position and of his club too,
