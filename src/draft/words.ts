@@ -111,7 +111,8 @@ export const lostPlayerWords = "Player missing from the football data";
 export const lostTeamWords = "Team missing from the draft order";
 /** The queue and do-not-draft panels (spec/04, The queue and the ranking; #1100). */
 export const QUEUE_TITLE = "Your queue";
-export const queueAside = (count: number) => `${count}, only you see it`;
+/** How many of the queue's men are still to be had, of how many are in it, once any are drafted or gone (#4941). */
+export const queueAside = (left: number, listed: number) => `${left === listed ? left : `${left} of ${listed} left`}, only you see it`;
 export const loadingListsWords = "Loading your queue…";
 export const emptyQueueWords = "No one in your queue.";
 export const fromShortlistWords = "Add from your Scouting shortlist";
