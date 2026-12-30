@@ -129,12 +129,12 @@ test("S14.48: a fix opened before the patch landed is refused, naming it, as it 
 });
 
 test("S14.48: a fix the patch can't take is refused, naming the patch, and neither is saved", async () => {
-  await patch({ ...at({ assists: 4 }), wholePointsOnly: true }, siteDeadlineOf(PATCHED));
+  await patch({ ...worth({ assists: 4 }), wholePointsOnly: true }, siteDeadlineOf(PATCHED));
   const reason = "the Penalties saved rule is worth 5.5, but the set counts whole points only";
 
   await expectRefused(fixAs(ADMIN, worth({ penalties_saved: 5.5 })), siteScoringRefusals.waitingUnsound("26_27.1")(reason));
   expect(await versions()).toBe(1);
-  expect(await inGameweek(PATCHED)).toEqual({ ...at({ assists: 4 }), wholePointsOnly: true });
+  expect(await inGameweek(PATCHED)).toEqual({ ...worth({ assists: 4 }), wholePointsOnly: true });
 });
 
 test("S14.26 S14.48: a kickoff brought forward past the fix never puts the patch before it", async () => {
