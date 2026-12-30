@@ -70,6 +70,12 @@ export function inForceAt<Version extends Timed>(history: readonly Version[], at
   return history.findLast((version) => !isWaiting(version, at));
 }
 
+/** The version announced last, whichever takes effect last: a fix made while a patch waits takes
+ *  effect before it (spec/14 `S14.48`). A draft patch is made from it. */
+export function newestOf(history: readonly Doc<"siteScoring">[]): Doc<"siteScoring"> | undefined {
+  return history.reduce<Doc<"siteScoring"> | undefined>((newest, row) => (newest === undefined || row._creationTime > newest._creationTime ? row : newest), undefined);
+}
+
 /** The versions still to take effect after `now`, soonest first, read through the index (#1617):
  *  what the banner every signed-in page runs looks through, never the whole history. The index's
  *  `gt` is `isWaiting`'s rule, which a query range can't call. */

@@ -16,7 +16,7 @@ import {
   RUN_LEAGUE_TITLE,
   runLeagueJobsLabel,
   runLeagueLoadingWords,
-  tradesToVetoWords,
+  tradesToReviewWords,
 } from "./words";
 
 type Job = { label: string; figure: string; to?: string; hash?: string };
@@ -24,12 +24,12 @@ type Job = { label: string; figure: string; to?: string; hash?: string };
 /** What needs him now, in the approved picture's order, each with the page it is done on. Only
  *  a team's own manager sets its line-up, so that line opens nothing, as the picture draws it. */
 function jobsOf(jobs: RunLeagueJobs): Job[] {
-  const { joinRequests, noLineup, draftOrderNotSet, tradesToVeto, noManager } = jobs;
+  const { joinRequests, noLineup, draftOrderNotSet, tradesToReview, noManager } = jobs;
   return [
     ...(joinRequests > 0 ? [{ label: joinRequestsWords, figure: joinRequestsFigure(jobs), to: COMMISSIONER_INVITES_PATH }] : []),
     ...(noLineup > 0 ? [{ label: noLineupWords, figure: `${noLineup}` }] : []),
     ...(draftOrderNotSet ? [{ label: draftOrderWords, figure: lineupNotSetWords, to: COMMISSIONER_SETTINGS_PATH, hash: SETTINGS_DRAFT_HASH }] : []),
-    ...(tradesToVeto > 0 ? [{ label: tradesToVetoWords, figure: `${tradesToVeto}`, to: TRADES_PATH }] : []),
+    ...(tradesToReview > 0 ? [{ label: tradesToReviewWords, figure: `${tradesToReview}`, to: TRADES_PATH }] : []),
     ...(noManager.length > 0 ? [{ ...noManagerJob(noManager), to: COMMISSIONER_INVITES_PATH }] : []),
   ];
 }

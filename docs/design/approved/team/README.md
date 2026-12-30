@@ -92,6 +92,8 @@ opponent, last gameweek, form, the table). Its organisation, never its colours.
 
 ## Interaction notes
 
+- A match's points no longer end with "Scored under the site's scoring" while there is no version to name (Craig, 30 Dec
+  2026; spec/14 `S14.45`). The picture was drawn before that.
 - A player, on the pitch or in a row: opens his panel on top of the right column (his roles for
   the slot, the team tactic's line for him, Last GW and Player card) and picks him up at once:
   everyone he can swap with gets a dashed edge, on the pitch and in the table (`spec/05`, Moving

@@ -52,6 +52,8 @@ and are still to play. Their organisation, never their colours.
 
 ## Interaction notes
 
+- A match's points no longer end with "Scored under the site's scoring" while there is no version to name (Craig, 30 Dec
+  2026; spec/14 `S14.45`). The picture was drawn before that.
 - ◄ GW9 ►: the gameweek before or after. The game switch under the score picks the game, in a league
   with more than one a gameweek; opened without one, the first game drawn (`spec/10`, S10.2).
 - A team's name, at the top or in the Stats view: opens that team's page (`spec/12`, S12.68; Craig,

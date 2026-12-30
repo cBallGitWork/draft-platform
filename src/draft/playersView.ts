@@ -18,7 +18,7 @@ export type RoomPlayer = ListedPlayer & { figure: RoomFigure };
 export const OVERVIEW_COLUMNS = ["appearances", "goals", "assists", "cleanSheets"] as const satisfies readonly OverviewStat[];
 
 /** What the list can be sorted by: a figure's column, or the player's name. */
-export type RoomSortColumn = "name" | "rank" | "lastSeasonPoints" | OverviewStat | "stat";
+export type RoomSortColumn = "name" | "rank" | "seasonPoints" | "lastSeasonPoints" | OverviewStat | "stat";
 export type RoomSort = { by: RoomSortColumn; descending: boolean };
 
 /** The list opens on the site's ranking, best first (the approved picture's README). */
@@ -28,6 +28,7 @@ export const OPENING_SORT: RoomSort = { by: "rank", descending: false };
 export const FIRST_DESCENDING: Record<RoomSortColumn, boolean> = {
   name: false,
   rank: false,
+  seasonPoints: true,
   lastSeasonPoints: true,
   appearances: true,
   goals: true,
@@ -61,6 +62,8 @@ function figureOf(player: RoomPlayer, by: Exclude<RoomSortColumn, "name">): numb
   switch (by) {
     case "rank":
       return player.figure.rank;
+    case "seasonPoints":
+      return player.seasonPoints;
     case "lastSeasonPoints":
       return player.figure.lastSeasonPoints;
     case "stat":

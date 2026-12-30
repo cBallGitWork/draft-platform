@@ -16,6 +16,9 @@ Feature 2 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - Sign-in links come first when Resend's 100 a day runs short; other mail can wait. No Resend
   upgrade for now (Craig, 8 Dec 2026, #2881: "sign-in links first (free)"). `S02.5`
 - A used or expired link opens the sign-in page saying the link has expired, to send a new one. `S02.7`
+- A sign-in link the site can't check, because the connection dropped, leaves a manager who is
+  already signed in signed in. It says the link couldn't be checked, and to try again (Craig, 30 Dec
+  2026, on #4698: "You stay signed in"). `S02.8`
 - Signed in but in no league: a page saying so. The admin sees "Create a league" there instead;
   in the beta only the admin creates leagues (anyone can, later, when signups open). `S02.4`
 - One test account signs in with a secret instead of a link, so Claude can test the live site:

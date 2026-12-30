@@ -9,8 +9,8 @@ import type { Words } from "./letterShape";
 /** Where a dropped player goes, as his drop's event holds it (convex/schema/squads.ts). */
 export type DropWent = Pick<Extract<LeagueEvent, { kind: "playerDropped" }>, "toWaivers" | "gone">;
 
-/** A player who has left the Premier League, as a letter and the screens (src/shared/words.ts) say it. */
-export const leftLeagueWords = "He has left the Premier League.";
+/** A player who has left the Premier League, one line on every screen and letter (S12.70). */
+export const leftLeagueWords = "Left the Premier League.";
 
 /** Where a dropped player goes, as a letter says it: on waivers, bids on him settling in at least 24
  *  hours; a free agent again when he was signed after the last deadline (spec/08); or, once he has
@@ -20,8 +20,8 @@ export function afterDropWords({ toWaivers, gone }: DropWent, freeAgentWords = "
   return toWaivers ? `He's released, and bids on him settle in at least ${hoursWords(WAIVER_MS)}.` : freeAgentWords;
 }
 
-/** A won bid as a headline: "Lions won the bid for Saka". */
-export const wonBidWords = (teamName: string, playerName: string) => `${teamName} won the bid for ${playerName}`;
+/** A successful bid as a headline: "Lions signed Saka with a bid". */
+export const wonBidWords = (teamName: string, playerName: string) => `${teamName} signed ${playerName} with a bid`;
 
 /** A commissioner's letting a player go: "Ann took Saka off Lions. He's released, and bids on him
  *  settle in at least 24 hours." (S15.21); "He's a free agent." before the draft is over, when he
@@ -29,10 +29,10 @@ export const wonBidWords = (teamName: string, playerName: string) => `${teamName
 export const letGoBody = (who: string, playerName: string, teamName: string, { toWaivers = false, gone }: Partial<DropWent>) =>
   `${who} took ${playerName} off ${teamName}. ${afterDropWords({ toWaivers, gone }, "He's a free agent.")}`;
 
-/** "Ann won Saka for Lions with a bid and dropped Rice. He's released, and bids on
+/** "Ann signed Saka for Lions with a bid and dropped Rice. He's released, and bids on
  *  him settle in at least 24 hours." */
 export function claimedBody({ playerName, teamName, dropped }: Extract<LeagueEvent, { kind: "playerClaimed" }>, who: string): string {
-  return withDropped(`${who} won ${playerName} for ${teamName} with a bid`, dropped);
+  return withDropped(`${who} signed ${playerName} for ${teamName} with a bid`, dropped);
 }
 
 /** "Ann signed Saka for Lions as a free agent and dropped Rice. He's released, and
@@ -65,7 +65,7 @@ export type ClaimFailure = (typeof CLAIM_FAILURES)[number];
 export function claimWithdrawnLetter(playerName: string): Words {
   return {
     subject: `Your bid for ${playerName} is withdrawn`,
-    body: `${playerName} has left the Premier League, so your bid for him is withdrawn. Your squad hasn't changed.`,
+    body: `${playerName} left the Premier League, so your bid for him is withdrawn. Your squad hasn't changed.`,
   };
 }
 
@@ -76,7 +76,7 @@ type FailedClaim = { playerName: string; dropName: string | null; why: ClaimFail
 export function claimFailedWhy({ dropName, why }: Pick<FailedClaim, "dropName" | "why">): string {
   return {
     ahead: "Another team was ahead of you in the bid order.",
-    playerGone: "He has left the Premier League, so he couldn't join your squad.",
+    playerGone: "He left the Premier League, so he couldn't join your squad.",
     noPosition: "He has no position yet, so he couldn't join your squad.",
     dropGone: `${dropName ?? "The player you named to drop"} was no longer in your squad to drop.`,
     dropHeld: `${dropName ?? "The player you named to drop"} is in a trade under review, so he couldn't be dropped.`,

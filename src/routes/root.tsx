@@ -167,7 +167,8 @@ export const signInRoute = createRoute({
   head: titled(signInWords.title),
   validateSearch: signInSearchOf,
   beforeLoad: ({ context, search }) => {
-    if (!context.session.signedIn) return;
+    // A link that couldn't be checked says so to a manager still signed in, to try it again (S02.8).
+    if (!context.session.signedIn || search.link === "unchecked") return;
     if (search.join) throw redirect({ to: JOIN_ROUTE, params: { token: search.join } });
     if (search.next) throw redirect({ href: search.next });
     throw redirect({ to: LANDING_PATH });

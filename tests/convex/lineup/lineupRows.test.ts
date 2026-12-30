@@ -106,18 +106,29 @@ describe("the first lineup, picked again", () => {
 
 describe("the auto team's lineup", () => {
   const AUTO = { starters: ROW_STARTERS, bench: [...FOUR_FOUR_TWO.bench] };
+  /** The seeded row's lineup, as its manager left it, held beside the auto team's (`S09.16`). */
+  const AS_LEFT = { starters: ROW_STARTERS, bench: [...FOUR_FOUR_TWO.bench].toReversed(), classic: EXTRAS.classic };
   const store = () => t.run((ctx) => storeAutoTeamLineup(ctx, leagueId, annsTeam, NEXT, AUTO));
 
   // Who the row in force kept out of position and still stands where he was stays kept (#1789).
   test("adds a row carrying on the instructions and who stays kept out of position", async () => {
     await seedRow(BEFORE, { firstLineup: true });
     await store();
-    expect(await nextRow()).toEqual({ ...rowKeys(), ...AUTO, instructions: EXTRAS.instructions, keptOutOfPosition: EXTRAS.keptOutOfPosition, managersEleven: ROW_STARTERS.map(({ playerCode }) => playerCode) });
+    expect(await nextRow()).toEqual({ ...rowKeys(), ...AUTO, instructions: EXTRAS.instructions, keptOutOfPosition: EXTRAS.keptOutOfPosition, managersEleven: ROW_STARTERS.map(({ playerCode }) => playerCode), asLeft: AS_LEFT });
+  });
+
+  test("S09.16 back to the lineup its manager left, the row is his again: his classic formation too, and nothing held beside it", async () => {
+    await seedRow(NEXT, { firstLineup: false });
+    await store();
+    await t.run((ctx) => storeAutoTeamLineup(ctx, leagueId, annsTeam, NEXT, { starters: AS_LEFT.starters, bench: AS_LEFT.bench }));
+    const row = await nextRow();
+    expect(row).toMatchObject(AS_LEFT);
+    expect(row!.asLeft).toBeUndefined();
   });
 
   test("replaces the gameweek's row, keeping its instructions and out-of-position list", async () => {
     await seedRow(NEXT, { firstLineup: true });
     await store();
-    expect(await nextRow()).toEqual({ ...rowKeys(), ...AUTO, instructions: EXTRAS.instructions, keptOutOfPosition: EXTRAS.keptOutOfPosition, managersEleven: ROW_STARTERS.map(({ playerCode }) => playerCode) });
+    expect(await nextRow()).toEqual({ ...rowKeys(), ...AUTO, instructions: EXTRAS.instructions, keptOutOfPosition: EXTRAS.keptOutOfPosition, managersEleven: ROW_STARTERS.map(({ playerCode }) => playerCode), asLeft: AS_LEFT });
   });
 });

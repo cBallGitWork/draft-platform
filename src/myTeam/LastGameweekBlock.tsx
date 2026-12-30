@@ -61,6 +61,7 @@ const ROW = "border-b border-panel-rule px-3 py-1";
 function MatchRows({ match, version }: { match: MatchBreakdown; version: string | null }) {
   const { points, counted, override } = match;
   const lines = match.categories.filter(isShownLine);
+  const scoredUnder = scoredUnderWords(version);
   return (
     <section className={counted ? "" : "text-muted"}>
       <div className={`flex items-center justify-between gap-2 ${ROW}`}>
@@ -80,7 +81,7 @@ function MatchRows({ match, version }: { match: MatchBreakdown; version: string 
           ))}
           {override === null && match.role !== undefined && <AdjustmentRow line={match.role} name={roleLineLabel(match.role.name)} />}
           {override === null && match.instructions?.map((instruction) => <AdjustmentRow key={instruction.name} line={instruction} name={instruction.name} />)}
-          <li className={`text-small text-muted ${ROW}`}>{scoredUnderWords(version)}</li>
+          {scoredUnder !== null && <li className={`text-small text-muted ${ROW}`}>{scoredUnder}</li>}
         </ul>
       )}
       {override !== null && <p className={`text-event ${ROW}`}>{overriddenWords(override.points, override.reason)}</p>}

@@ -28,7 +28,7 @@ const draftList = v.union(v.literal("queue"), v.literal("doNotDraft"));
 export type DraftList = Infer<typeof draftList>;
 
 export const draftListRefusals = {
-  playerGone: (name: string) => `${name} has left the Premier League, so he can't be listed for the draft.`,
+  playerGone: (name: string) => `${name} left the Premier League, so he can't be listed for the draft.`,
   full: (list: DraftList) =>
     `${list === "queue" ? "A draft queue" : "A do-not-draft list"} holds at most ${DRAFT_LIST_MOST} players. Take one off first.`,
   notQueued: (name: string) => `${name} isn't in your queue.`,

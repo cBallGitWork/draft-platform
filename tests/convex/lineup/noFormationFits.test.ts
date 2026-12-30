@@ -56,6 +56,14 @@ describe("a squad no formation fits", () => {
 
   test("S05.49 S05.94 2 keepers, 4 centre-backs, 3 central midfielders and 3 strikers save", () => {
     const { positions, first } = drafted(["GK"], ["GK"], ["CB"], ["CB"], ["CB"], ["CB"], ["CM"], ["CM"], ["CM"], ["ST"], ["ST"], ["ST"]);
+    // The third striker plays behind the other two, so a 4-3-1-2 fits after all (`S06.18`).
+    expect(first.starters).toHaveLength(STARTER_COUNT);
+    expect(first.starters.filter(({ area }) => area === "attackingMidfield")).toEqual([expect.objectContaining({ lane: "centre" })]);
+    expect(judged(first, positions)).toEqual([]);
+  });
+
+  test("S05.49 S05.94 with the third striker gone it is ten, and saves", () => {
+    const { positions, first } = drafted(["GK"], ["GK"], ["CB"], ["CB"], ["CB"], ["CB"], ["CM"], ["CM"], ["CM"], ["ST"], ["ST"]);
     expect(first.starters).toHaveLength(STARTER_COUNT - 1);
     expect(judged(first, positions)).toEqual([]);
   });

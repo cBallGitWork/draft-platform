@@ -224,9 +224,9 @@ test("S13.20 #4628: a link sent to another email, opened while signed in, signs 
 });
 
 test.each([
-  ["is used or expired", async () => actionAnswer({ tokens: null }), "expired" as const],
-  ["can't be checked", async () => Promise.reject(new Error("network down")), "unchecked" as const],
-])("S02.7 #4682: with the real provider, an invite's link that %s, opened while signed in, shows the sign-in page saying so, to send a new one", async (_, redeem, problem) => {
+  ["S02.7 #4682", "is used or expired, ends the session held before it", async () => actionAnswer({ tokens: null }), "expired" as const, null],
+  ["S02.8 #4698", "can't be checked, leaves the manager signed in", async () => Promise.reject(new Error("network down")), "unchecked" as const, WORK_SESSION],
+])("%s: with the real provider, an invite's link that %s, and shows the sign-in page saying so", async (_, _what, redeem, problem, kept) => {
   convexWithBothSessions();
   // The work session is live and renews; only the link's code fails.
   vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => (signInArgsOf(init).params ? redeem() : actionAnswer({ tokens: WORK_SESSION }))));
@@ -244,7 +244,7 @@ test.each([
   expect((await screen.findByRole("alert")).textContent).toBe(linkProblemWords[problem]);
   expect(window.location.pathname).toBe(SIGN_IN_PATH);
   expect(screen.getByRole("button", { name: signInWords.send })).toBeTruthy();
-  expect(document.body.textContent).not.toContain(WORK_SESSION.email);
+  expect(window.localStorage.getItem(authKey("RefreshToken"))).toBe(kept?.refreshToken ?? null);
 });
 
 /** Another tab keeps `session` in the store all tabs share, as Convex Auth and liveApp.tsx's

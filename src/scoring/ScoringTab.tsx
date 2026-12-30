@@ -17,12 +17,12 @@ import {
   inForceWords,
   liveTabWords,
   loadingWords,
-  lockedWords,
   savedAtWords,
   savedWords,
   saveDraftWords,
   saveFixWords,
   saveLiveAsked,
+  saveLiveWhileWaitingAsked,
   wholePointsWords,
   yesNoWords,
   THIS_SET_TITLE,
@@ -59,17 +59,17 @@ function AdminsEditor({ seam, view }: { seam: ScoringSeam; view: ScoringView }) 
         chosen={tab}
         choose={setTab}
       />
-      {tab === "live" ? <LiveEditor key={coming?.id} seam={seam} view={view} inForce={inForce} coming={coming} /> : <DraftEditor seam={seam} view={view} coming={coming} />}
+      {tab === "live" ? <LiveEditor seam={seam} view={view} inForce={inForce} coming={coming} /> : <DraftEditor seam={seam} view={view} coming={coming} />}
     </>
   );
 }
 
 type Versions = { inForce: ScoringVersion | undefined; coming: ScoringVersion | undefined };
 
-/** The set in force, its values changed by a fix; read only while a patch waits, as no fix is taken
- *  until it lands (convex/scoring/siteScoring.ts, `fixWhileWaiting`). */
+/** The set in force, its values changed by a fix, which goes into a patch still waiting too
+ *  (spec/14 `S14.48`; convex/scoring/siteScoring.ts, `fix`). */
 function LiveEditor({ seam, view, inForce, coming }: { seam: ScoringSeam; view: ScoringView } & Versions) {
-  const live = coming === undefined ? view : { ...view, part: view.inForce };
+  const live = { part: view.inForce, revision: view.inForceRevision, changesFrom: view.changesFrom };
   const facts = [
     [inForceLabel, inForceWords(inForce?.name ?? firstSetWords, inForce?.fromGameweek ?? FIRST_SET_FROM)],
     [wholePointsWords, yesNoWords(live.part.wholePointsOnly)],
@@ -79,9 +79,8 @@ function LiveEditor({ seam, view, inForce, coming }: { seam: ScoringSeam; view: 
       view={live}
       save={seam.save}
       valuesOnly
-      readOnly={coming && <p className="px-3 py-2">{lockedWords(coming.name, coming.fromGameweek)}</p>}
-      compared={coming === undefined ? { set: live.part, head: columnWords.was, marked: false } : undefined}
-      bar={{ savedWords, saveLabel: saveFixWords, asked: saveLiveAsked }}
+      compared={{ set: live.part, head: columnWords.was, marked: false }}
+      bar={{ savedWords, saveLabel: saveFixWords, asked: coming === undefined ? saveLiveAsked : saveLiveWhileWaitingAsked(coming.name) }}
       aside={() => (
         <>
           <Panel title={THIS_SET_TITLE}>

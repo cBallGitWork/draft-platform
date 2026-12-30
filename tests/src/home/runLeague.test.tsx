@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { COMMISSIONER_INVITES_PATH, COMMISSIONER_SETTINGS_PATH, HOME_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import type { RunLeagueJobs } from "../../../src/home/seam";
-import { draftOrderWords, joinRequestsWords, lineupNotSetWords, noLineupWords, nothingNeedsYouWords, premierLeagueTitle, RUN_LEAGUE_TITLE, runLeagueJobsLabel, teamNoManagerWords, teamsNoManagerWords, tradesToVetoWords } from "../../../src/home/words";
+import { draftOrderWords, joinRequestsWords, lineupNotSetWords, noLineupWords, nothingNeedsYouWords, premierLeagueTitle, RUN_LEAGUE_TITLE, runLeagueJobsLabel, teamNoManagerWords, teamsNoManagerWords, tradesToReviewWords } from "../../../src/home/words";
 import { SETTINGS_DRAFT_HASH } from "../../../src/leagueSettings/paths";
 import { askedToRunWords, askToRunWords } from "../../../src/shared/words";
 import { quietJobs } from "../../support/src/home.harness";
@@ -23,12 +23,12 @@ const runs = async (change: Partial<RunLeagueJobs> = {}) => {
 
 describe(`${RUN_LEAGUE_TITLE}, for whoever runs the league`, () => {
   it("S12.17 lists what needs him, in the picture's order, each line but the line-ups' opening where it is done", async () => {
-    const { run } = await runs({ joinRequests: 2, noLineup: 3, draftOrderNotSet: true, tradesToVeto: 1, noManager: ["Team 10"] });
+    const { run } = await runs({ joinRequests: 2, noLineup: 3, draftOrderNotSet: true, tradesToReview: 1, noManager: ["Team 10"] });
     expect(within(run).getAllByRole("listitem").map((row) => [row.textContent, within(row).queryByRole("link")?.getAttribute("href") ?? null])).toEqual([
       [`${joinRequestsWords} 2`, COMMISSIONER_INVITES_PATH],
       [`${noLineupWords} 3`, null],
       [`${draftOrderWords} ${lineupNotSetWords}`, `${COMMISSIONER_SETTINGS_PATH}#${SETTINGS_DRAFT_HASH}`],
-      [`${tradesToVetoWords} 1`, TRADES_PATH],
+      [`${tradesToReviewWords} 1`, TRADES_PATH],
       [`${teamNoManagerWords} Team 10`, COMMISSIONER_INVITES_PATH],
     ]);
   });

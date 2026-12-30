@@ -7,11 +7,12 @@ import { playerCardPath } from "../playerCard/paths";
 import { ClubShort } from "../ui/ClubName";
 import type { ListedPlayer } from "../scouting/seam";
 import { figureWords } from "../scouting/words";
+import { placeWords } from "../shared/words";
 import { useChange } from "../shared/useChange";
 import { useJustChanged } from "../shared/useJustChanged";
 import { CloseButton, PANEL_BODY, Panel, Problem } from "../ui/Panel";
 import { PositionChips } from "../ui/PositionChip";
-import { ClockLeft, type OnTheClock, type UndoWindow, useUndoLeft } from "./ClockLeft";
+import { ClockLeft, clockStartOf, type Countdown, type OnTheClock, useCountdown } from "./ClockLeft";
 import { DESK_ACTION, DESK_ACTION_IDLE } from "./deskAction";
 import { whyNotWords } from "./DraftPlayers";
 import type { DraftChanges, DraftList, DraftListChanges, DraftLists, GreyedPlayer, RoomFigure } from "./seam";
@@ -27,7 +28,6 @@ import {
   lastSeasonPointsColumn,
   leftSuffixWords,
   newcomerWords,
-  onTheRankingWords,
   pausedPickWords,
   pickLeftWords,
   playerCardWords,
@@ -36,6 +36,7 @@ import {
   takenWords,
   timeLeftWords,
   undoMyPickWords,
+  waitWords,
   yourSquadHead,
   yourSquadWords,
 } from "./words";
@@ -50,14 +51,15 @@ import {
 // naming the man it takes back whichever man's panel is open (#4521), with the time left (the
 // picture's interaction notes; spec/04, The draft room; #1458), so the panel stays open once he
 // picks. As either button takes the other's place it can't be pressed for a moment, so a second
-// press on Draft never undoes the pick.
+// press on Draft never undoes the pick. While another's last pick can still be undone, the reader's
+// Draft is off and counts down to his clock's start (S04.60).
 
 /** The reader's 10 seconds to undo his own last pick, and the man it takes back (null when the
  *  football data has lost him). */
-export type YourUndo = UndoWindow & { name: string | null };
+export type YourUndo = Countdown & { name: string | null };
 
 /** The reader's turn, on the clock at `slot`, or with the draft paused on it. */
-export type YourTurn = { kind: "yours"; slot: string; onTheClock: OnTheClock } | { kind: "paused" };
+export type YourTurn = { kind: "yours"; slot: string; onTheClock: OnTheClock } | { kind: "paused"; onTheClock: OnTheClock };
 
 /** How many players the reader's squad holds, of the player's main position and of his club
  *  too, the most of one club it may (null for no limit), and the areas it is still short in that
@@ -109,10 +111,12 @@ export function PickPanel({
   const change = useChange();
   const lineId = useId();
   const blocked = whyNotWords(player, whyNot);
-  const undoLeft = useUndoLeft(undo);
+  const undoLeft = useCountdown(undo);
+  // Until the next clock starts, his Draft is off and counts down to it (S04.60).
+  const waitLeft = useCountdown(turn === null ? null : clockStartOf(turn.onTheClock.clock));
   const swapped = useJustChanged(undoLeft !== null);
   const held = change.busy || swapped;
-  const canPick = turn?.kind === "yours" && blocked === null && !held;
+  const canPick = turn?.kind === "yours" && blocked === null && waitLeft === null && !held;
   const main = cardOpensAt(player.positions);
   const title = (
     <>
@@ -153,7 +157,9 @@ export function PickPanel({
             onClick={() => turn.kind === "yours" && void change.run(() => changes.makePick(leagueId, turn.onTheClock.pick, player.code)).then((made) => made && picked())}
             className="action flex-col justify-center py-3"
           >
-            <span className="text-title font-bold">{draftPlayerWords(player.name)}</span>
+            <span className="text-title font-bold">
+              {waitLeft === null ? draftPlayerWords(player.name) : waitWords(draftPlayerWords(player.name), waitLeft)}
+            </span>
             <span id={lineId} className="font-normal">
               {blocked ??
                 (turn.kind === "yours" ? (
@@ -178,8 +184,7 @@ export function PickPanel({
             <>
               <dt className="text-soft">{rankHead}</dt>
               <dd>
-                <span className="font-bold text-figure">{figureWords(figure.rank)}</span>
-                <span className="text-muted">{onTheRankingWords}</span>
+                <span className="font-bold text-figure">{placeWords(figure.rank)}</span>
               </dd>
               <dt className="text-soft">{lastSeasonPointsColumn(lastSeason).short}</dt>
               <dd>

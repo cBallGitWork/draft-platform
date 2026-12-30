@@ -113,8 +113,6 @@ export const POSITION_WORDS = Object.fromEntries(
 /** Live changes a category's values only, so its kind is said, not offered: "Per action, by position." */
 export const howItScoresWords = (shape: Shape, pricing: Pricing) => `${[shapeWords[shape], ...(pricing === "all" ? [] : [pricingWords[pricing].toLowerCase()])].join(", ")}.`;
 export const valuesOnlyWords = `To change this, use the ${draftTabWords} tab.`;
-/** While announced changes wait to take effect, no fix can be saved (convex/scoring/siteScoring.ts, `fixWhileWaiting`). */
-export const lockedWords = (name: string, gameweek: number) => `No fixes until ${name} takes effect in ${gameweekWords(gameweek)}.`;
 
 /** The bottom bar. */
 export const wholePointsWords = "Whole points only";
@@ -123,6 +121,11 @@ export const saveLiveAsked = {
   question: "Save this for every league now? It re-scores the gameweek under way and sends every manager a letter.",
   yes: "Save it",
 };
+/** The same while the version `name` waits to take effect: the fix goes into it too (spec/14 `S14.48`). */
+export const saveLiveWhileWaitingAsked = (name: string) => ({
+  question: `${saveLiveAsked.question} The fix goes into ${name} too, except for any value ${name} changes itself.`,
+  yes: saveLiveAsked.yes,
+});
 export const savedWords = (gameweek: number) => savedFromWords("The new scoring applies to every league", gameweek);
 /** Worded as League settings words an empty box (#351). */
 export const blankBoxWords = (category: string) => noNumberWords(`A box in ${category}`);

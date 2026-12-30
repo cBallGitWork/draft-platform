@@ -206,8 +206,13 @@ export function totalPointsTable<Team>(mode: Winner, teams: readonly Team[], sco
   return rankedGroups(rows, (row) => (mode.higherWins ? row.points : -row.points)).flat();
 }
 
+/** The order the table and Manager of the Month take their teams in, so teams still level after
+ *  every tie-break stand in it: the reverse of the draft order, the team that drafted last higher
+ *  (S03.16). The bid order isn't this: there the team that drafted last bids first (S08.18). */
+export const levelOrder = <Team>(draftOrder: readonly Team[]): Team[] => draftOrder.toReversed();
+
 /** Teams level on points, ordered by the first tie-break, those still level by the next, and so
- *  on; any still level after the last stay in the order given, the draft order (S08.18). The
+ *  on; any still level after the last stay in the order given (the table's `levelOrder`). The
  *  tie-breaks' points for and against rank as they do whichever score wins: the modes' grill
  *  settles those. */
 function brokenTies<Team>(

@@ -8,7 +8,7 @@ import { nextDeadline } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
-import { isGameweekUsed } from "../gameweeks/usedGameweeks";
+import { isUnticked, lastPlayedGameweek } from "../gameweeks/usedGameweeks";
 import { timedJobsOn } from "../heartbeats/heartbeat";
 import { deadlineLetterIsFiled, markDeadlineLetterFiled } from "../leagues/leagueChecks";
 import { leagueOpens } from "../leagues/leagueOpens";
@@ -17,6 +17,7 @@ import { LINEUP_DUE_BEFORE_DEADLINE_MS } from "../lineup/lineupLimits";
 import { lineupInGameweek } from "../lineup/lineups";
 import { scheduleEveryLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { logFailure } from "../shared/errors";
+import { readOnce } from "../shared/readOnce";
 import { openLeagueOrNull, teamsOf } from "../shared/leagueAccess";
 import { eachTeam, emailFailures } from "../shared/leagueJobFailures";
 import { BrokenSquadHistory } from "../squads/squadPlace";
@@ -25,11 +26,12 @@ import type { LineupStanding } from "./letterShape";
 import { fileLetter } from "./letters";
 
 // The deadline letter (spec/16 S16.4, S16.5, S16.14, S16.15; Craig, 10 Dec 2026, on #2971): each manager with a
-// team gets one every gameweek the league plays, filed 24 hours before its deadline, as Continue
+// team gets one every gameweek up to the league's last, filed 24 hours before its deadline, as Continue
 // starts leading him to Tactics (spec/12). Its words are read as it is shown: the deadline, "locks"
 // until it passes and "locked" after, and how his lineup stands, now until it locks, then as it
 // stood (`stood`, kept once Away mode has set the lineups it locks). It waits on him only while the
-// deadline is to come and the lineup needs something (S16.8, S16.9).
+// deadline is to come and the lineup needs something (S16.8, S16.9). In a gameweek the league has
+// unticked it says so in place of the lineup, and never waits on him (S16.26).
 
 /** How often the cron looks for a deadline due its letter: Claude's choice, so a letter lands at
  *  most this late. */
@@ -63,7 +65,7 @@ export const fileDue = internalMutation({
 });
 
 /** Files the league's deadline letter to each manager with a squad, once, from 24 hours before its
- *  next deadline, in a gameweek it plays. While its draft is live they wait for it to end, and
+ *  next deadline, ticked or not, up to the last gameweek it plays. While its draft is live they wait for it to end, and
  *  with no squad to tell of they stay due, so a league drafted late still gets them (`S16.14`).
  *  `now` is the clock's, unless an e2e run files them as at a day before (../e2e/runJobNow.ts). */
 export const fileLeague = internalMutation({
@@ -74,7 +76,7 @@ export const fileLeague = internalMutation({
     if (league === null) return null;
     const next = nextDeadline(await leagueDeadlines(ctx, leagueId), now);
     if (next === null || now < next.at - LINEUP_DUE_BEFORE_DEADLINE_MS) return null;
-    if (!isGameweekUsed(league, next.gameweek, await seasonGameweekCount(ctx))) return null;
+    if (next.gameweek > lastPlayedGameweek(league, await seasonGameweekCount(ctx))) return null;
     const { gameweek, at } = next;
     if ((await deadlineLetterIsFiled(ctx, leagueId, gameweek)) || (await draftIsLive(ctx, leagueId))) return null;
     let filed = false;
@@ -83,7 +85,7 @@ export const fileLeague = internalMutation({
       const standing = to === undefined ? null : await lineupStandingOf(ctx, leagueId, team._id, gameweek);
       if (to === undefined || standing === null) continue;
       const deadline = { gameweek, at, teamId: team._id };
-      await fileLetter(ctx, league, "deadline", [to], (tell) => deadlineLetter(gameweek, at, false, standing, tell), { deadline });
+      await fileLetter(ctx, league, "deadline", [to], (tell) => deadlineLetter(gameweek, at, false, standing, tell, isUnticked(league, gameweek)), { deadline });
       filed = true;
     }
     if (filed) await markDeadlineLetterFiled(ctx, leagueId, gameweek);
@@ -113,7 +115,7 @@ export async function fileToNewManager(ctx: MutationCtx, league: Doc<"leagues">,
   const { gameweek, at } = next;
   const standing = await lineupStandingOf(ctx, league._id, teamId, gameweek);
   if (standing === null || (await deadlineLettersOf(ctx, teamId, gameweek)).some((letter) => letter.to === to)) return;
-  await fileLetter(ctx, league, "deadline", [to], (tell) => deadlineLetter(gameweek, at, false, standing, tell), { deadline: { gameweek, at, teamId } });
+  await fileLetter(ctx, league, "deadline", [to], (tell) => deadlineLetter(gameweek, at, false, standing, tell, isUnticked(league, gameweek)), { deadline: { gameweek, at, teamId } });
 }
 
 /** Keeps on each of the league's `gameweek` deadline letters its deadline as it passed and how the
@@ -154,8 +156,9 @@ export async function unlockDeadlineLetters(ctx: MutationCtx, leagueId: Id<"leag
 }
 
 /** A deadline letter as it reads now: its deadline, whether that has passed, and how the lineup
- *  stands, or stood as it locked, null where the team's broken squad history hides it. */
-export type DeadlineNow = { gameweek: number; at: number; locked: boolean; standing: LineupStanding | null };
+ *  stands, or stood as it locked, null where the team's broken squad history hides it, and in a gameweek the
+ *  league has `unticked`, whose letter asks for no lineup (S16.26). */
+export type DeadlineNow = { gameweek: number; at: number; locked: boolean; standing: LineupStanding | null; unticked: boolean };
 
 /** Each of `rows` that is a deadline letter, as it reads now (`DeadlineNow`): its gameweek's
  *  deadline as the league has it now, a kickoff moved since it was filed moving it too. One to a
@@ -165,12 +168,15 @@ export type DeadlineNow = { gameweek: number; at: number; locked: boolean; stand
 export async function deadlinesNow(ctx: QueryCtx, rows: readonly Doc<"letters">[]): Promise<Map<Id<"letters">, DeadlineNow>> {
   const read = new Map<Id<"letters">, DeadlineNow>();
   const leagues = new Map<Id<"leagues">, ReadonlyMap<number, number | null>>();
+  const leagueOf = readOnce((leagueId: Id<"leagues">) => ctx.db.get("leagues", leagueId));
   for (const row of rows) {
     const { deadline, leagueId } = row;
     if (deadline === undefined || leagueId === undefined) continue;
     const { gameweek, teamId, stood } = deadline;
+    const league = await leagueOf(leagueId);
+    const unticked = league !== null && isUnticked(league, gameweek);
     if (stood !== undefined) {
-      read.set(row._id, { gameweek, at: deadline.at, locked: true, standing: stood });
+      read.set(row._id, { gameweek, at: deadline.at, locked: true, standing: unticked ? null : stood, unticked });
       continue;
     }
     if ((await ctx.db.get("teams", teamId))?.managerEmail !== row.to) continue;
@@ -185,7 +191,7 @@ export async function deadlinesNow(ctx: QueryCtx, rows: readonly Doc<"letters">[
       if (!(error instanceof BrokenSquadHistory)) throw error;
       logFailure(`How team ${teamId}'s lineup locked in gameweek ${gameweek} can't be shown on its deadline letter`, error);
     }
-    read.set(row._id, { gameweek, at, locked: passed !== null, standing });
+    read.set(row._id, { gameweek, at, locked: passed !== null, standing: unticked ? null : standing, unticked });
   }
   return read;
 }

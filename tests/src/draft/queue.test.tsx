@@ -48,7 +48,7 @@ describe("the queue", () => {
   it("lists the manager's queue first choice first, with its count, his place and club for each", async () => {
     openDraft();
     const panel = await queuePanel();
-    expect(within(panel).getByText(queueAside(3))).toBeTruthy();
+    expect(within(panel).getByText("3, only you see it")).toBeTruthy();
     const rows = await queueRows();
     expect(rows.map((row) => row.textContent)).toEqual(["⠿1WB. FernandesARS✕", "⠿2WMitomaARS✕", "⠿3WKudusARS✕"]);
   });
@@ -70,13 +70,19 @@ describe("the queue", () => {
   it("S04.25: keeps a drafted player in his place, greyed out and naming his team, and counts only the men still free (#4448)", async () => {
     openDraft({ lists: { ...LISTS, queue: [{ ...FERNANDES, ownerTeamName: "Team 1" }, MITOMA, KUDUS] } });
     const panel = await queuePanel();
-    expect(within(panel).getByText(queueAside(2))).toBeTruthy();
+    expect(within(panel).getByText(queueAside(2, 3))).toBeTruthy();
     const rows = await queueRows();
     expect(rows[0].textContent).toBe(`⠿1WB. FernandesARS${takenWords("Team 1")}✕`);
     expect(rows[0].className).toContain("text-muted");
     expect(within(rows[0]).getByText("B. Fernandes").className).not.toContain("font-semibold");
     expect(rows[1].className).not.toContain("text-muted");
     expect(within(rows[1]).getByText("Mitoma").className).toContain("font-semibold");
+  });
+
+  it("S04.25: says the queue's men are all gone once every one of them is drafted, his rows kept (#4941)", async () => {
+    openDraft({ lists: { ...LISTS, queue: LISTS.queue.map((player) => ({ ...player, ownerTeamName: "Team 1" })) } });
+    expect(within(await queuePanel()).getByText("0 of 3 left, only you see it")).toBeTruthy();
+    expect(await queueRows()).toHaveLength(3);
   });
 
   it("S04.25: names the team that drafted a player on the do-not-draft list (#4448)", async () => {

@@ -118,6 +118,10 @@ commentary` (16 Oct 2026).
 - A movement first shown in a read from full time until the lock, a correction included, gets its
   line too, placed at the end of the match (Craig, 28 Dec 2026, on #4141: "Reads from full time
   until the lock store their steps too, placed at the end of the match"). `S10.24`
+- A match first read at full time gets its full-time line alone, never every line at once (Craig, 30
+  Dec 2026, on #4187). `S10.26`
+- A past matchup shows a man as he was that week: his club's shirt then, and his number then (Craig,
+  30 Dec 2026: "yes option a, so maybe we 'lock' data when in past for thigns like that"). `S10.27`
 - The first minutes band starts at 1 minute, as FPL's does (Craig, 7 Nov 2026, on #889: keep it). `S10.1`
 - A team instruction's move gets a live line like a role's, worded with the instruction's name
   ("~71' Rice: Get stuck in, +1") (Craig, 9 Nov 2026, on #990). `S10.3`

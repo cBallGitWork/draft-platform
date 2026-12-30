@@ -31,15 +31,16 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
     starting order. `S08.18`
 - Beside the player card's bid, one line says when bids on him settle, at the first run that can
   take him, and who bids first: "Bids settle Wed 6pm. Bottom of the table bids first." under reverse
-  table order; "Bids settle Wed 6pm. Bid order rotates: the last team to win a bid goes to the back."
-  under rotating. A team that has won one this gameweek under reverse table order also reads "A team
-  that wins a bid goes to the back until the gameweek ends." Once his bid is in: "Bid in. You'll hear
-  after Wed 6pm, in Mail.", with Withdraw beside it (Craig, 18 and 19 Nov 2026, #2648). `S08.32`
+  table order; "Bids settle Wed 6pm. Bid order rotates: a successful bid sends a team to the back."
+  under rotating. A team that has won one this gameweek under reverse table order also reads "A
+  successful bid sends a team to the back until the gameweek ends." Once his bid is in: "Bid in. You'll hear
+  after Wed 6pm, in Mail.", with Withdraw beside it (Craig, 18 and 19 Nov 2026, #2648;
+  reworded 30 Dec 2026: "wins a bid - very americansm we avoiding"). `S08.32`
 - On Scouting, with Show: Released, the line under the filters says when bids settle and who bids
   first in the league's own order: "The Status column shows when bids on a released player settle.
   Bottom of the table bids first." under reverse table order; "The Status column shows when bids on
-  a released player settle. Last winner goes to the back." under rotating (Craig, 9 Dec 2026, #2999;
-  confirmed 10 Dec 2026, #3125). `S08.35`
+  a released player settle. A successful bid sends a team to the back." under rotating (Craig, 9 Dec
+  2026, #2999; confirmed 10 Dec 2026, #3125; reworded 30 Dec 2026). `S08.35`
 - Waivers run Wednesday and Thursday at 18:00 UK time, every new league's default "for now"; the
   commissioner can change it (`spec/03`). `S08.22`
   - Changed run times count from the next deadline: a run time changed mid-gameweek never runs
@@ -159,10 +160,16 @@ From `/grill trades` (25 Oct 2026).
   the bots' playtest: "Yes, build and ship"). `S08.41`
 - Accept asks "are you sure?" before the trade goes through, naming who comes in and who goes, as
   Reject asks first (Craig, 24 Dec 2026, #3796: "Build both"). `S08.42`
+- A half-made offer is still there after a look at another page. A reload clears it (Craig, 30 Dec
+  2026, on #4249). `S08.52`
 - Trades lists the season's finished deals, the trades that went through, newest first, beside
   Closed offers, whose table it follows (Craig, 24 Dec 2026, #3796: "Build both"). `S08.43`
+- Closed offers say who turned a trade down: "You rejected it" when it was you, the team's name when
+  it was them (Craig, 30 Dec 2026, on #4603: "You, or the team's name"). `S08.50`
 - An offer whose deadline has passed no longer shows as open on Trades, though the timed job that
   closes it may not have run yet (#3796). `S08.44`
+- An offer closed because a match move passed its deadline stays closed when the admin undoes that
+  move (Craig, 30 Dec 2026, on #4481). `S08.51`
 - A man's panel on the Squad tab has Drop, which asks once more, and Replace him, which opens
   Scouting on his position's free agents with him already named as the man who goes; the manager can
   still name another (Craig, 28 Dec 2026, on the picture: "Yes, build and ship"). `S08.45`
@@ -187,6 +194,9 @@ From `/grill trades` (25 Oct 2026).
 - When the commissioner or co-commissioner changes during a review, whoever holds the role now
   reviews the trade: he gets the review letter with Block in it and sees it in To review, the one
   who left can't block it, and the 24 hours don't restart (Craig, 11 Nov 2026, #1472). `S08.12`
+- A league vote already under way stands when someone who isn't in the trade becomes commissioner or
+  co-commissioner: he votes like anyone else (Craig, 30 Dec 2026, on #4854: "The vote stands").
+  `S08.46`
 - Under a veto, the admin can block a trade in review in any league, as its reviewer can, and the
   blocked letter names the admin as who blocked it (spec/15, The admin; Craig, 15 Nov 2026,
   #2148). `S08.28`
@@ -196,6 +206,10 @@ From `/grill trades` (25 Oct 2026).
 - A pending trade holding a player who leaves the Premier League (sold abroad, say), open or in
   review, is cancelled as he goes, and both managers get a Mail letter saying so (Craig, 14 Nov
   2026, grill batch 2, #2200). `S08.25`
+- A new trade can still name a man who has left: his red cross (`S12.69`) tells the other manager
+  (Craig, 30 Dec 2026, on #4417: "Yes, the cross is enough"). `S08.48`
+- A man missing from one read of Sportmonks' squads hasn't left: bids and trades for him still go
+  through. Missing from two in a row, he has (Craig, 30 Dec 2026, on #4742). `S08.49`
 - A trade you review shows in a "To review" group at the top of Offers: its columns read as the two
   teams' sides, Waiting on shows "You", and Closes shows when the review ends. Selecting it opens
   its panel with both sides, the note, the review's end and Block behind a confirm. The Mail
@@ -204,6 +218,9 @@ From `/grill trades` (25 Oct 2026).
   to "Take back" (Craig, 10 Nov 2026, #383). `S08.3`
 - Nobody sees how a vote stands until the review ends: the blocked or made letter is the result,
   and each voter sees only his own vote (Craig, 10 Nov 2026, #383). `S08.4`
+- A trade a manager can still vote on is in his Needs you and on Home, as one waiting on a veto is,
+  until he votes or the 24 hours are up (Craig, 30 Dec 2026, on #4561: "Needs you and Home").
+  `S08.47`
 - League settings' Trades tab lists every trade in review in the league, those its commissioner
   can't review included, each with its end; with none, it says "None in review", with a Trades ›
   link (Craig, 17 Nov 2026, on #2504). `S08.30`

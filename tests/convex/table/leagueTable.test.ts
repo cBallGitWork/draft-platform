@@ -181,25 +181,26 @@ describe("each gameweek's deadline", () => {
   });
 });
 
-test("the table has every team on nothing, in the order they were made, until matchups are scored", async () => {
+test("S03.16: the table has every team on nothing until matchups are scored, the team that drafts last top", async () => {
   const [annTeam, bobTeam] = await addManagers(t, leagueId, [ANN, BOB]);
   const nothing = { played: 0, won: 0, drawn: 0, lost: 0, pointsFor: 0, pointsAgainst: 0, difference: 0, points: 0, onAutoTeam: false };
   expect((await read())?.table).toEqual([
-    { teamId: annTeam, teamName: teamNumbered(1), managerName: startingName(ANN), ...nothing },
     { teamId: bobTeam, teamName: teamNumbered(2), managerName: startingName(BOB), ...nothing },
+    { teamId: annTeam, teamName: teamNumbered(1), managerName: startingName(ANN), ...nothing },
   ]);
 });
 
-test("S08.18: teams level stand in the draft order, not the order they joined, so each team's place in the Table is its place in the bid order (#4145)", async () => {
+test("S03.16 S08.18: before the first gameweek, teams level stand in the reverse of the draft order, not the order they joined, the team that drafted last top and first to bid, each bid's table place its place in the Table (#4145)", async () => {
   await holdSeasonToCome();
   const joined = await addManagers(t, leagueId, [ANN, BOB, CAT, DAN]);
   const drafted = [joined[3], joined[1], joined[0], joined[2]];
   await t.run((ctx) => ctx.db.patch("leagues", leagueId, { draftOrder: drafted }));
 
   const table = (await read())!.table.map((row) => row.teamId);
-  expect(table).toEqual(drafted);
+  expect(table).toEqual(drafted.toReversed());
   const waivers = await (await actingAs(t, ANN)).query(api.waivers.waiverOrder.ofLeague, { leagueId, hour: Date.now() });
   const [bids] = waivers.orders;
+  expect(bids.teams.map(({ teamId }) => teamId)).toEqual(drafted.toReversed());
   for (const { teamId, tablePlace } of bids.teams) expect(tablePlace).toBe(table.indexOf(teamId) + 1);
 });
 

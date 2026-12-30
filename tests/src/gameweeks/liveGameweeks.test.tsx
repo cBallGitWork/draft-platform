@@ -65,7 +65,7 @@ const GAMEWEEK_12_WAIVERS: HeldWaivers = {
     { ended: 12, tableAfter: 12, teams: [] },
   ],
   drafted: true,
-  madeAt: null,
+  windowOpenedAt: null,
   clock: GAMEWEEK_12_CLOCK,
   delayed: false,
 };
@@ -93,7 +93,7 @@ test("S08.31 free agency is closed after a gameweek's last match until a run, an
   expect(view().waivers?.freeAgency).toBe("closed");
 
   // The first run after the gameweek opens it.
-  convex.waivers.mockReturnValue({ ...GAMEWEEK_12_WAIVERS, madeAt: GAMEWEEK_12_DEADLINE! + 2 * MINUTE_MS });
+  convex.waivers.mockReturnValue({ ...GAMEWEEK_12_WAIVERS, windowOpenedAt: GAMEWEEK_12_DEADLINE! + 2 * MINUTE_MS });
   vi.setSystemTime(GAMEWEEK_12_DEADLINE! + 3 * MINUTE_MS);
   expect(view().waivers?.freeAgency).toBe("open");
 

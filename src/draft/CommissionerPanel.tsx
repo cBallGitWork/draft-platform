@@ -9,9 +9,11 @@ import type { Change } from "../shared/refusal";
 import { useChange } from "../shared/useChange";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { Loading, PANEL_BODY, Panel, Problem } from "../ui/Panel";
+import { AutoPickBox } from "./AutoPickBox";
 import { isSlowDraft, pickInRoundOf, roundOf } from "./board";
+import { clockStartOf, useCountdown } from "./ClockLeft";
 import { DESK_ACTION, DESK_ACTION_IDLE } from "./deskAction";
-import { whyNotWords } from "./DraftPlayers";
+import { whyNotOf } from "./DraftPlayers";
 import type { CommissionerView, DraftBoard, DraftSeam, DraftState } from "./seam";
 import {
   badPickTimeWords,
@@ -19,6 +21,7 @@ import {
   COMMISSIONER_TITLE,
   lastPickWords,
   loadingWords,
+  onAutoPickTeamsWords,
   lostPlayerWords,
   lostTeamWords,
   onlyYouWords,
@@ -29,13 +32,13 @@ import {
   pickForWords,
   pickTimeLabel,
   pickTimeWords,
-  putOnAutoPickWords,
   resumeWords,
   slotWords,
   startNowWords,
   stopPickingForWords,
   undoLastWords,
   unmanagedWords,
+  waitWords,
   whilePausedWords,
   youPickForWords,
 } from "./words";
@@ -139,9 +142,10 @@ export function CommissionerPanel({
 
 /** While the draft runs: pause or resume it, undo the last pick, and pick for the team on the clock
  *  with the selected player, greyed by that team's squad rules, not his own (Craig, 5 Nov 2026, on
- *  #1101), saying why when that team can't take him; put any team on auto-pick, on the clock or
- *  not, when it has a manager, isn't on it already and isn't his own, which has its Auto-pick
- *  panel (S04.45; #4702); then the last pick. */
+ *  #1101), saying why when that team can't take him; then the last pick; then a team box and "Put
+ *  on auto-pick", for any team, on the clock or not, when it has a manager, isn't on it already
+ *  and isn't his own, which has its Auto-pick panel (S04.45; #4702), and under them the teams he
+ *  has on it (#4786). */
 function LiveActions({
   leagueId,
   seam,
@@ -173,15 +177,15 @@ function LiveActions({
   // No team is on the clock in the 10 seconds after the last pick, so there is no one to pick for.
   const onTheClock = draft.status === "live" ? draft.onTheClock : null;
   const team = onTheClock?.name ?? null;
+  // Pick for waits, counting down, while the last pick can still be undone (S04.60).
+  const waitLeft = useCountdown(draft.status === "live" ? clockStartOf(draft.clock) : null);
+  const managed = draft.order.filter(({ teamId }) => teamId !== board.yourTeamId && !view.unmanaged.some((each) => each.teamId === teamId));
   // None once the last pick is in, as the draft is over.
-  const forAutoPick =
-    onTheClock === null
-      ? []
-      : draft.order.filter(
-          ({ teamId }) => teamId !== board.yourTeamId && !view.onAutoPick.includes(teamId) && !view.unmanaged.some((each) => each.teamId === teamId),
-        );
+  const forAutoPick = onTheClock === null ? [] : managed.filter(({ teamId }) => !view.onAutoPick.includes(teamId));
+  const onAutoPick = managed.filter(({ teamId }) => view.onAutoPick.includes(teamId));
   const last = board.picks.at(-1);
-  const whyNot = selected === null ? null : whyNotWords(selected, greyed?.find(({ code }) => code === selected.code)?.reason);
+  // Why the team on the clock can't take him (whyNotOf).
+  const whyNot = selected === null ? null : whyNotOf(selected, greyed?.find(({ code }) => code === selected.code)?.reason);
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -192,19 +196,19 @@ function LiveActions({
           {undoLastWords}
         </Action>
         {team !== null && (
-          <Action disabled={busy || selected === null || greyed === undefined || whyNot !== null} onClick={() => selected !== null && pickFor(selected.code)}>
-            {pickForWords(team)}
+          <Action
+            disabled={busy || selected === null || greyed === undefined || whyNot !== null || waitLeft !== null}
+            onClick={() => selected !== null && pickFor(selected.code)}
+          >
+            {waitLeft === null ? pickForWords(team) : waitWords(pickForWords(team), waitLeft)}
           </Action>
         )}
-        {forAutoPick.map(({ teamId, name }) => (
-          <Action key={teamId} disabled={busy} onClick={() => putOnAutoPick(teamId)}>
-            {putOnAutoPickWords(name)}
-          </Action>
-        ))}
       </div>
       {team !== null && selected === null && <p className="text-soft">{pickForNobodyWords}</p>}
       {team !== null && selected !== null && whyNot !== null && <p className="text-soft">{pickForWhyNotWords(selected.name, team, whyNot)}</p>}
       <LastPick draft={draft} board={board} />
+      {forAutoPick.length > 0 && <AutoPickBox teams={forAutoPick} busy={busy} putOnAutoPick={putOnAutoPick} />}
+      {onAutoPick.length > 0 && <p className="text-soft">{onAutoPickTeamsWords(onAutoPick.map(({ name }) => name))}</p>}
     </>
   );
 }

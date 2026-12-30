@@ -5,7 +5,7 @@
 // the list is scrolled to, its title on screen (#4519); a sliding table's pinned cells are
 // phoneSlidingTables.spec.ts. Fails on any console or page error (errorsTest.ts).
 
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { BOARD_TITLE } from "../../src/draft/words";
 import { DRAFT_PATH, MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH, MY_TEAM_SQUAD_PATH, SCOUTING_PATH, TABLE_PATH } from "../../src/frame/menu";
 import { openPanelLabel } from "../../src/myTeam/squad/words";
@@ -32,14 +32,8 @@ import { previewSaid, proLeague } from "../../src/shared/preview";
 import { FIXED_NOW } from "../../scripts/fixedClock.mjs";
 import { DESK, PHONE } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
-import { expectPageSound, expectTapsBigEnough, expectTitleShown } from "../support/smoke/pageChecks";
+import { expectFitsThePhone, expectTitleShown } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
-
-/** The page fits the phone and every tap on it is big enough for a thumb. */
-async function expectFitsThePhone(page: Page) {
-  await expectPageSound(page);
-  await expectTapsBigEnough(page);
-}
 
 test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: "@dev" }, () => {
   test.use({ viewport: PHONE });
@@ -118,12 +112,12 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
 
   // S12.14: the draft board's ten teams keep a width that holds a chip and a name, the board sliding
   // sideways in its own box, never the page (#4522: "Haalaı", "Pickfo", chopped mid-letter). The
-  // preview names each man in full, as Sportmonks does, and the board shows his surname (#4684:
-  // "Erling Haala…", "Mohamed Sa…"); "Pedro Porro" is "Porro", "João Pedro" "Pedro".
-  test("S12.14: reads every name on the ten-team draft board on the phone", async ({ page }) => {
+  // preview names each man in full, as Sportmonks does, and the board shows his first initial and
+  // surname (#4684: "Erling Haala…", "Mohamed Sa…"; S04.57): "Pedro Porro" is "P.Porro", "João Pedro" "J.Pedro".
+  test("S04.57 S12.14: reads every name on the ten-team draft board on the phone", async ({ page }) => {
     await page.goto(previewUrl(DRAFT_PATH, "manager"));
     const board = page.getByRole("region", { name: BOARD_TITLE, exact: true });
-    for (const name of ["Haaland", "Salah", "Calvert-Lewin", "Porro", "Pedro"]) await expect(board.getByText(name, { exact: true })).toBeVisible();
+    for (const name of ["E.Haaland", "M.Salah", "D.Calvert-Lewin", "P.Porro", "J.Pedro"]) await expect(board.getByText(name, { exact: true })).toBeVisible();
     const names = board.locator("td > span.flex > span");
     expect(await names.count()).toBeGreaterThan(0);
     const cut = await names.evaluateAll((spans) => spans.filter((span) => span.scrollWidth > span.clientWidth).map((span) => span.textContent));

@@ -33,6 +33,7 @@ export function previewScoringFor(session: Session): ScoringSeam {
     part: PREVIEW_COMING,
     inForce: FIRST_SCORING,
     revision: null,
+    inForceRevision: null,
     changesFrom: PREVIEW_CHANGES_FROM,
     canEdit: session.signedIn && session.isAdmin,
     versions: PREVIEW_VERSIONS,

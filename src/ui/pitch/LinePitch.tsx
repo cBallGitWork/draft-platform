@@ -32,5 +32,6 @@ export function LinePitch({ label, className, style, row }: { label: string; cla
 /** The same row as a list, for a pitch that only shows its men; nothing where none stands. */
 export const LineList = ({ children }: { children: ReactNode[] }) => (children.length === 0 ? null : <ul className="contents">{children}</ul>);
 
-/** The rule under a man's name in his position's colour, in place of a role; grey with no position. */
-export const LineRule = ({ line }: { line: LeaguePosition | null }) => <span aria-hidden="true" className={`h-1 ${line === null ? "bg-muted" : chipFillOf(line)}`} />;
+/** The rule under a man's name in his position's colour, in place of a role, edged
+ *  dark so a midfielder's green stands off the grass; grey with no position. */
+export const LineRule = ({ line }: { line: LeaguePosition | null }) => <span aria-hidden="true" className={`h-1.5 border-y border-ground ${line === null ? "bg-muted" : chipFillOf(line)}`} />;
