@@ -1,9 +1,13 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import type { Lineup } from "../../../convex/lineup/lineup";
+import { lineupInGameweek } from "../../../convex/lineup/lineups";
+import { lineupAfterSigning } from "../../../convex/shared/signedIn";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { deadlineBefore } from "../../support/convex/deadlineRecorder.harness";
-import { addManager, adminCreatesLeague, LEAGUE_NAME, OUTSIDER } from "../../support/convex/leagues.harness";
+import { actingAs, addManager, adminCreatesLeague, LEAGUE_NAME, OUTSIDER } from "../../support/convex/leagues.harness";
+import { FOUR_FOUR_TWO, FREE_AGENT, holdPlayers, holdSquad, REVERSED_BENCH, sent } from "../../support/convex/lineupSquad.harness";
 import { begunGameweeks, LATER_14, matchMovesDeployment, moveMatch, MOVE_ROUNDS as SENT, roundStart as startOf, sendMoveRounds } from "../../support/convex/matchMoves.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { pendingJobs, type TestConvex } from "../../support/convex/test.harness";
@@ -125,4 +129,59 @@ test("S05.25 a deadline the moved match passed at its own time stays where it fe
 
   await move(LATER_14, null);
   expect(await begun(leagueId)).toMatchObject({ passed: [12, 13, 14, 15], savesTo: 16 });
+});
+
+/** The gameweek a played match is wrongly moved into and opened again, and the one after it: the
+ *  season's rounds end at 15. */
+const [REOPENED, AFTER] = [14, 15];
+
+/** The outsider's team holding the 4-4-2 squad an hour after 13 began, then its played match 131
+ *  moved into 14, so 14 is wrongly locked and every save goes to 15 (#4582). */
+async function savesGoingToAfter() {
+  const leagueId = await adminCreatesLeague(t);
+  vi.setSystemTime(startOf(13) + HOUR_MS);
+  const teamId = await addManager(t, leagueId, OUTSIDER);
+  await holdSquad(t, leagueId, teamId);
+  await move(131, REOPENED);
+  expect(await begun(leagueId)).toMatchObject({ savesTo: AFTER });
+  const manager = await actingAs(t, OUTSIDER);
+  return {
+    leagueId,
+    teamId,
+    save: (lineup: Lineup) => manager.mutation(api.lineup.lineups.save, { leagueId, lineup: sent(lineup) }),
+    inGameweek: (gameweek: number) => t.run((ctx) => lineupInGameweek(ctx, leagueId, teamId, gameweek)),
+  };
+}
+
+test("S07.9 a line-up saved while 14 was wrongly locked is in force in 14 once the move is undone, and a save in 14 then carries on into 15", async () => {
+  const team = await savesGoingToAfter();
+  expect(await team.save(REVERSED_BENCH)).toBe(AFTER);
+
+  await move(131, null);
+  expect(await team.inGameweek(REOPENED)).toMatchObject({ fromGameweek: REOPENED, bench: REVERSED_BENCH.bench });
+
+  expect(await team.save(FOUR_FOUR_TWO)).toBe(REOPENED);
+  expect(await team.inGameweek(AFTER)).toMatchObject({ fromGameweek: REOPENED, bench: FOUR_FOUR_TWO.bench });
+});
+
+test("S07.9 a man signed for a starter while 14 was wrongly locked starts in 14 once the move is undone, and a save in 14 then carries on into 15", async () => {
+  const team = await savesGoingToAfter();
+  await team.save(FOUR_FOUR_TWO);
+  const dropped = FOUR_FOUR_TWO.starters[5].playerCode;
+  await holdPlayers(t, [FREE_AGENT]);
+  await t.run(async (ctx) => {
+    const held = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", team.leagueId).eq("playerCode", dropped)).unique();
+    await ctx.db.delete("squadPlayers", held!._id);
+    await ctx.db.insert("squadPlayers", { leagueId: team.leagueId, teamId: team.teamId, playerCode: FREE_AGENT });
+    await lineupAfterSigning(ctx, team.leagueId, team.teamId, [{ signed: FREE_AGENT, dropped }]);
+  });
+  const { starters, bench } = await team.inGameweek(AFTER);
+  expect(starters.map(({ playerCode }) => playerCode)).toContain(FREE_AGENT);
+
+  await move(131, null);
+  expect(await team.inGameweek(REOPENED)).toMatchObject({ fromGameweek: REOPENED, starters });
+
+  const reordered = { starters: [...starters], bench: bench.toReversed() };
+  expect(await team.save(reordered)).toBe(REOPENED);
+  expect(await team.inGameweek(AFTER)).toMatchObject({ fromGameweek: REOPENED, bench: reordered.bench });
 });

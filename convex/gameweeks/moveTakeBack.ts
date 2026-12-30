@@ -6,10 +6,12 @@ import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { unlockDeadlineLetters } from "../mail/deadlineLetter";
 import { historyOf, inForce } from "../rules/rulesHistory";
 import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
+import { teamsOf } from "../shared/leagueAccess";
 import { seasonStartAt } from "../shared/time";
 import { isLocked, leagueDeadline, type ScheduledMatch } from "./deadline";
 import { firstKickoffs } from "./gameweekStarts";
 import { scheduledMatches } from "./leagueDeadlines";
+import { nextOpenGameweek } from "./saveGameweek";
 
 // The admin's move of a match taken back, by undoing it or moving the match on (matchMoves.ts,
 // #4441): a move into a gameweek can pass its deadline at once (#1417), and once recorded a passed
@@ -58,7 +60,7 @@ async function movesInto(ctx: MutationCtx, gameweek: number, made: Id<"matchMove
  *  kicked off; and in each league a deadline recorded while one was, where its own matches now put
  *  it still to come and the moved matches, as they are now scheduled, would still put it where it
  *  fell, with its benches' stars, its stored fixtures, "locked" on its deadline letters and a recap
- *  still being written, so it opens again until its own deadline and is recorded again as that passes.
+ *  still being written, and the line-ups saved since for the gameweek after made its own, so it opens again until its own deadline and is recorded again as that passes.
  *  `made` is the log row of the move taking it back. */
 export async function takeBackPassed(ctx: MutationCtx, gameweek: number, made: Id<"matchMoveLog">, now: number): Promise<void> {
   const matches = await scheduledMatches(ctx);
@@ -102,7 +104,9 @@ async function takeBackDeadline(
   if (isLocked(leagueDeadline(gameweek, matches, rules.deadline, null), now)) return;
   // A moved match called off or re-timed since no longer puts it where it fell: it fell at that match's own time.
   if (leagueDeadline(gameweek, [...matches, ...movedIn], rules.deadline, null) !== passed.deadline) return;
+  const savedTo = await nextOpenGameweek(ctx, leagueId, now, matches);
   await ctx.db.delete("passedDeadlines", passed._id);
+  await takeBackSaves(ctx, leagueId, savedTo, await nextOpenGameweek(ctx, leagueId, now, matches));
   const stars = await takeAllOrThrow(
     ctx.db.query("deadlineStars").withIndex("by_leagueId_and_gameweek_and_teamId", (q) => q.eq("leagueId", leagueId).eq("gameweek", gameweek)),
     MOST_TEAMS,
@@ -116,4 +120,26 @@ async function takeBackDeadline(
   if (stored !== null) await ctx.db.delete("playedFixtures", stored._id);
   await unlockDeadlineLetters(ctx, leagueId, gameweek);
   await dropUnwrittenRecap(ctx, leagueId, gameweek);
+}
+
+/** While the deadline wrongly stood, each save, the manager's or one a signing, drop or trade made,
+ *  went to `savedTo`, the next open gameweek then; every writer dates its row from the next open
+ *  one, so a row from `savedTo` was written since. It becomes the row of `opens`, where saves go
+ *  now, replacing the one there, so it is in force in the gameweek reopened and a later save there
+ *  carries on into the next (#4582). */
+async function takeBackSaves(ctx: MutationCtx, leagueId: Id<"leagues">, savedTo: number, opens: number): Promise<void> {
+  if (opens >= savedTo) return;
+  const rowFrom = (teamId: Id<"teams">, fromGameweek: number) =>
+    ctx.db
+      .query("lineups")
+      .withIndex("by_leagueId_and_teamId_and_fromGameweek", (q) => q.eq("leagueId", leagueId).eq("teamId", teamId).eq("fromGameweek", fromGameweek))
+      .unique();
+  for (const { _id: teamId } of await teamsOf(ctx, leagueId)) {
+    const saved = await rowFrom(teamId, savedTo);
+    if (saved === null) continue;
+    // Its marks are kept, so a Tactics tab that loaded it can still save over it.
+    const replaced = await rowFrom(teamId, opens);
+    if (replaced !== null) await ctx.db.delete("lineups", replaced._id);
+    await ctx.db.patch("lineups", saved._id, { fromGameweek: opens });
+  }
 }
