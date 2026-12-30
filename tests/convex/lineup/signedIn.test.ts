@@ -171,7 +171,7 @@ describe("the swap alone", () => {
     expect(lineup!.bench).toEqual([...FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub), SAKA]);
   });
 
-  describe("#4721: at most four in midfield, a striker in for the left back and only centre mids on the bench", () => {
+  describe("#4721: at most four in midfield, a striker in for the left back and only centre mids as subs", () => {
     const fourInMidfield = (positions: PlayerPositions, inSquad: readonly number[]): SigningPlayers => ({
       ...normal(positions, inSquad),
       rules: openLimits({ midfield: { minimum: 0, maximum: 4 } }),
@@ -186,7 +186,7 @@ describe("the swap alone", () => {
     test.each([
       ["S05.76", bySigning],
       ["S05.78", byTrade],
-    ])("%s nobody on the bench can come on, so the man who came in does, up front, and she has eleven", (_, moved) => {
+    ])("%s no sub can come on, so the man who came in does, up front, and she has eleven", (_, moved) => {
       const lineup = moved(strikerIn)!;
       expect(lineup.starters).toHaveLength(11);
       expect(inAttack(lineup)).toContain(SAKA);
