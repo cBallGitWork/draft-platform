@@ -176,7 +176,7 @@ describe("All, Needs you and Unread", () => {
     expect(screen.queryByRole("button", { name: /Letter 1/ })).toBeNull();
   });
 
-  it("S16.7: Needs you and its count list each doubtful or out starter first, as Home's Mail does, each opening Tactics", async () => {
+  it("S16.7, S16.13: Needs you and its count list each doubtful or out starter first, from the league, as Home's Mail does, each opening Tactics", async () => {
     const offer: LetterSummary = { ...mailLetter(2, false, null, "trade"), needsYou: true };
     const flagged = (playerCode: number, name: string, availability: FlaggedStarter["availability"]) => ({ playerCode, name, availability, kickoff: null });
     const lineup = { set: true, flagged: [flagged(1, "Saka", "doubtful"), flagged(2, "Watkins", "out")], lastKickoff: null };
@@ -187,8 +187,8 @@ describe("All, Needs you and Unread", () => {
     await userEvent.click(tab(mailTabWords(2, 3).needsYou));
     const rows = within(await lettersPanel()).getAllByRole("link").map((row) => row.textContent);
     expect(rows).toEqual([
-      expect.stringMatching(new RegExp(`^${doubtKindWords}.*${starterNeedsYouWords("Saka", "doubtful")}$`)),
-      expect.stringMatching(new RegExp(`^${doubtKindWords}.*${starterNeedsYouWords("Watkins", "out")}$`)),
+      `${doubtKindWords}: ${leagueSenderWords}${starterNeedsYouWords("Saka", "doubtful")}`,
+      `${doubtKindWords}: ${leagueSenderWords}${starterNeedsYouWords("Watkins", "out")}`,
     ]);
     expect(letterButton("Letter 2")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Letter 3/ })).toBeNull();
