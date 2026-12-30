@@ -150,9 +150,9 @@ const unsentAt = v.optional(v.number());
  *  squad has sent, and taken off one it sends later. */
 const lineupSeason = v.optional(v.number());
 
-/** When the football sync first held a man at his club now, once the season had begun: set when
- *  his club changes, or when he first comes to the league mid-season (#4503). Absent on a man held
- *  at his club from before then, there all along. */
+/** When the sync first held a man at his club now: set whenever his club changes, and mid-season when
+ *  he comes to the league or back to it (#4503, #4638). Absent on a man there since before the season,
+ *  and on one stored before #4638 who signed or came back mid-season: nothing says when he did. */
 const clubSince = v.optional(v.number());
 
 /** The competition a row is for, by Sportmonks' league id: the Premier League's, 8, on every

@@ -128,11 +128,20 @@ async function holdTheMove({ left }: { left: boolean }) {
   });
 }
 
+/** The mover's row held at Arsenal since `clubSince`. */
+const moverSince = (clubSince: number) =>
+  t.run(async (ctx) => {
+    const mover = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", MOVER.code)).unique())!;
+    await ctx.db.patch("players", mover._id, { clubSince });
+  });
+
 test("S14.20: a man who moves keeps his old club's postponed week, no row for his new club's weeks before the move, and its blank weeks after it (#4407)", async () => {
   await holdTheMove({ left: false });
   await t.run(async (ctx) => {
     await ctx.db.insert("playerMatchStats", { ...completeRecord(MOVER.code, ARS_COV_8.code, GOAL_AND_ASSIST), clubCode: ARSENAL.code });
   });
+  // The sync first held him at Arsenal the day before gameweek 8, mid-season (#4638).
+  await moverSince(kickoffIn(8) - DAY_MS);
   const { postponed, noMatch } = await moverCard();
   // Arsenal's postponed and blank weeks in gameweeks 1 to 5, before his first record, have no row.
   expect(postponed.map(({ fixtureCode, gameweek }) => ({ fixtureCode, gameweek }))).toEqual([{ fixtureCode: CHELSEA_WAITING.code, gameweek: 7 }]);
@@ -142,7 +151,8 @@ test("S14.20: a man who moves keeps his old club's postponed week, no row for hi
 test("S14.20: a man who has left the league has no row for his last club's weeks after his last match (#4407)", async () => {
   await holdTheMove({ left: true });
   const { postponed, noMatch } = await moverCard();
-  expect({ postponed, noMatch }).toEqual({ postponed: [], noMatch: [] });
+  // Chelsea's weeks before gameweek 6, his only match, are his (#4638); none after it.
+  expect({ postponed: postponed.map(({ gameweek }) => gameweek), noMatch }).toEqual({ postponed: [5, 2], noMatch: [1] });
 });
 
 /** The day before gameweek 7 began, when the sync first held him at Arsenal (#4503). */
@@ -150,23 +160,76 @@ const MOVED_TO_ARSENAL = kickoffIn(7) - DAY_MS;
 
 test("S12.3: a man with only Chelsea records who is now at Arsenal gets Arsenal's blank weeks after the move, not Chelsea's (#4503)", async () => {
   await holdTheMove({ left: false });
-  await t.run(async (ctx) => {
-    const mover = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", MOVER.code)).unique())!;
-    await ctx.db.patch("players", mover._id, { clubSince: MOVED_TO_ARSENAL });
-  });
+  await moverSince(MOVED_TO_ARSENAL);
   const { postponed, noMatch } = await moverCard();
   // Chelsea's match waiting for a date in round 7 is no longer his week; Arsenal sit out 7 and 9.
   // Arsenal's weeks before gameweek 6, his first record, have no row.
   expect({ postponed, noMatch }).toEqual({ postponed: [], noMatch: [9, 7] });
 });
 
+const HURT = { code: 2002, name: "Hurt", fullName: "Hurt Man", clubCode: ARSENAL.code };
+const hurtCard = async () => (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerCode: HURT.code, now: NOW }))!;
+
 test("S12.3: a man at Arsenal since August with no record yet keeps Arsenal's blank and postponed weeks (#4503)", async () => {
-  const HURT = { code: 2002, name: "Hurt", fullName: "Hurt Man", clubCode: ARSENAL.code };
   await t.run((ctx) => insertPlayers(ctx, [{ ...HURT, positions: ["CB"] }]));
-  const { postponed, noMatch } = (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerCode: HURT.code, now: NOW }))!;
+  const { postponed, noMatch } = await hurtCard();
   expect(postponed.map(({ fixtureCode, gameweek }) => ({ fixtureCode, gameweek }))).toEqual([
     { fixtureCode: WAITING.code, gameweek: 5 },
     { fixtureCode: MOVED.code, gameweek: 2 },
   ]);
   expect(noMatch).toEqual([3]);
+});
+
+test("S12.3: a man hurt since August keeps the same blank and postponed weeks once he has a record in a later gameweek (#4638)", async () => {
+  await t.run((ctx) => insertPlayers(ctx, [{ ...HURT, positions: ["CB"] }]));
+  const before = await hurtCard();
+  // An unused sub in gameweek 4's match.
+  await t.run(async (ctx) => {
+    await ctx.db.insert("playerMatchStats", { ...completeRecord(HURT.code, MOVED.code, GOAL_AND_ASSIST), clubCode: ARSENAL.code });
+  });
+  const after = await hurtCard();
+  expect({ postponed: after.postponed, noMatch: after.noMatch }).toEqual({ postponed: before.postponed, noMatch: before.noMatch });
+  expect(after.noMatch).toEqual([3]);
+});
+
+test("S12.3: a man the sync first held at Arsenal mid-season, with no record, has no row from before he came (#4638)", async () => {
+  await t.run((ctx) => insertPlayers(ctx, [{ ...HURT, positions: ["CB"], clubSince: kickoffIn(3) - DAY_MS }]));
+  const { postponed, noMatch } = await hurtCard();
+  // Round 2's postponed match is before he came; Arsenal's gameweek 3 and round 5 are after.
+  expect(postponed.map(({ fixtureCode, gameweek }) => ({ fixtureCode, gameweek }))).toEqual([{ fixtureCode: WAITING.code, gameweek: 5 }]);
+  expect(noMatch).toEqual([3]);
+});
+
+test("S12.3: a man the sync never saw arrive keeps his first record's club's blank and postponed weeks from the season's start (#4638)", async () => {
+  await holdTheMove({ left: false });
+  const { postponed, noMatch } = await moverCard();
+  // Chelsea's weeks before his first record in gameweek 6, and after it, as he is theirs until he plays for Arsenal.
+  expect(postponed.map(({ fixtureCode, gameweek }) => ({ fixtureCode, gameweek }))).toEqual([
+    { fixtureCode: CHELSEA_WAITING.code, gameweek: 7 },
+    { fixtureCode: WAITING.code, gameweek: 5 },
+    { fixtureCode: MOVED.code, gameweek: 2 },
+  ]);
+  expect(noMatch).toEqual([8, 1]);
+});
+
+test("S12.3: a summer move once next season's matches are in leaves a finished league's rows as his records give them (#4638)", async () => {
+  await holdTheMove({ left: false });
+  await t.run(async (ctx) => {
+    await ctx.db.insert("playerMatchStats", { ...completeRecord(MOVER.code, ARS_COV_8.code, GOAL_AND_ASSIST), clubCode: ARSENAL.code });
+    await ctx.db.insert("passedDeadlines", { leagueId, gameweek: 1, deadline: FIRST_KICKOFF - DAY_MS, recordedAt: FIRST_KICKOFF - DAY_MS });
+  });
+  await moverSince(kickoffIn(8) - DAY_MS);
+  const nextIn = (gameweek: number) => kickoffIn(gameweek) + 52 * WEEK_MS;
+  await t.run(async (ctx) => {
+    for (const fixture of await ctx.db.query("fixtures").collect()) await ctx.db.patch("fixtures", fixture._id, { droppedAt: nextIn(1) - 2 * WEEK_MS });
+    await ctx.db.insert("fixtures", match(101, 1, 1, COVENTRY.code, CHELSEA.code, nextIn(1)));
+  });
+  const before = await moverCard();
+  // He joins Coventry before next season's first match, and the sync dates it.
+  await t.run(async (ctx) => {
+    const mover = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", MOVER.code)).unique())!;
+    await ctx.db.patch("players", mover._id, { clubCode: COVENTRY.code, clubSince: nextIn(1) - WEEK_MS });
+  });
+  const after = await moverCard();
+  expect({ postponed: after.postponed, noMatch: after.noMatch }).toEqual({ postponed: before.postponed, noMatch: before.noMatch });
 });

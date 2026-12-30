@@ -89,7 +89,7 @@ export const upsertPlayers = internalMutation({
     const sidelined: number[] = [];
     const upserted = await upsertEach(ctx, "players", rows, competition, async (row) => {
       const held = heldRows.get(row.code) ?? null;
-      if (held === null || held.droppedAt !== undefined || !inPremierLeague(held)) newcomers.push(row.code);
+      if (arrivedOf(held)) newcomers.push(row.code);
       if (held === null) written.push(row.code);
       return held;
     }, (held, row) => {
@@ -102,12 +102,16 @@ export const upsertPlayers = internalMutation({
   },
 });
 
-/** A Premier League man's `clubSince` (#4503): `now` where the season has begun and the feed sends
- *  him at a club he wasn't held at, nothing else. */
+/** A Premier League man's `clubSince` (#4503): `now` where the feed sends a held man at another club,
+ *  begun or not, so it is always his club's (#4638), or, once the season has begun, a man who arrived. */
 async function clubSinceOf(ctx: MutationCtx, competition: number, now: number) {
   const begun = competition === PREMIER_LEAGUE && (await latestKickedOff(ctx)) !== null;
-  return (held: Doc<"players"> | null, clubCode: number) => (begun && held?.clubCode !== clubCode ? { clubSince: now } : {});
+  return (held: Doc<"players"> | null, clubCode: number) =>
+    competition === PREMIER_LEAGUE && ((held !== null && held.clubCode !== clubCode) || (begun && arrivedOf(held))) ? { clubSince: now } : {};
 }
+
+/** A man new to the Premier League's rows, or sent again after a gap (#1489). */
+const arrivedOf = (held: Doc<"players"> | null) => held === null || held.droppedAt !== undefined || !inPremierLeague(held);
 
 export const upsertFixtures = internalMutation({
   args: { competition, rows: v.array(fixtureRecord) },
