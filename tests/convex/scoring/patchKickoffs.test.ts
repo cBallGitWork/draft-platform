@@ -1,12 +1,12 @@
-import { beforeEach, describe, expect, test } from "vitest";
-import { internal } from "../../../convex/_generated/api";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { api, internal } from "../../../convex/_generated/api";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { pendingJobs } from "../../support/convex/test.harness";
 import { ADMIN } from "../../support/convex/leagues.harness";
-import { EDITED, EDITED_AGAIN, fixAs, inGameweek, kickoffOf, patch, siteDeadlineOf, t, useSiteScoringDeployment, viewAs } from "../../support/convex/siteScoring.harness";
+import { as, EDITED, EDITED_AGAIN, fixAs, inGameweek, kickoffOf, patch, siteDeadlineOf, t, useSiteScoringDeployment, viewAs } from "../../support/convex/siteScoring.harness";
 
 // What an announced patch does when its gameweek's schedule changes (Craig, 1 Nov 2026, on #901):
 // a first kickoff moving later takes the patch's start with it (earlier too, 9 Nov 2026, on #1304),
@@ -106,6 +106,26 @@ describe("a waiting patch whose gameweek's first kickoff moves", () => {
     });
 
     expect(await takesEffectAt()).toEqual([siteDeadlineOf(GAMEWEEK) + DAY_MS]);
+  });
+});
+
+describe("a played match the admin moves into a waiting patch's gameweek by mistake", () => {
+  const moveMatch = async (fixtureCode: number, gameweek: number | null) => (await as(ADMIN)).mutation(api.gameweeks.matchMoves.move, { fixtureCode, gameweek });
+
+  test("#4583 Done S14.1 S14.26: the gameweek being played keeps the old set, and undone, the patch waits again at its own deadline", async () => {
+    await patch(EDITED, siteDeadlineOf(GAMEWEEK));
+    vi.setSystemTime(kickoffOf(GAMEWEEK - 1) + HOUR_MS);
+
+    await moveMatch(GAMEWEEK - 1, GAMEWEEK);
+    expect(await takesEffectAt()).toEqual([siteDeadlineOf(GAMEWEEK - 1)]);
+    expect(await inGameweek(GAMEWEEK - 1)).toEqual(FIRST_SCORING);
+
+    await moveMatch(GAMEWEEK - 1, null);
+    expect(await takesEffectAt()).toEqual([siteDeadlineOf(GAMEWEEK)]);
+    expect(await inGameweek(GAMEWEEK - 1)).toEqual(FIRST_SCORING);
+    expect(await inGameweek(GAMEWEEK)).toEqual(EDITED);
+    // Stars rated under the patch while it was pulled back are rated again now, under the old set.
+    expect(await refreshTimes()).toContain(Date.now());
   });
 });
 

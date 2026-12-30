@@ -61,7 +61,7 @@ export interface MatchPoints {
    *  own line under his role's (spec/05: "Park the bus: clean sheet +1"). Absent when no
    *  instruction was given or the set scores none of them. */
   instructions?: InstructionPoints[];
-  neverPlayed?: true; // abandoned or awarded: never counted (spec/05 S05.6, S05.70; #4429)
+  neverPlayed?: true; // abandoned, awarded, or postponed with no new date: never counted (spec/05 S05.4, S05.6, S05.70)
 }
 
 /** A role's points in a match: its bonus less its cost, each at most ROLE_BARS_MOST. */

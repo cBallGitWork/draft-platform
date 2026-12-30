@@ -15,6 +15,8 @@ import { ANNS_FIRST_DROP, NEXT, SAKA, waiverLeague } from "../../support/convex/
 /** A free agent who keeps goal, whom Ann signs. */
 const NEW_KEEPER = 996;
 const keeperSlot = FOUR_FOUR_TWO.starters.find(({ area }) => area === "goalkeeper")!;
+const centreMid = FOUR_FOUR_TWO.starters.find(({ area, lane }) => area === "midfield" && lane.endsWith("entre"))!;
+const [firstSub] = FOUR_FOUR_TWO.bench;
 
 /** Ann's lineup saved, a free agent keeper held, and her keeper read in the next gameweek. */
 async function annSavesWithAKeeperFree(classic: boolean) {
@@ -53,4 +55,21 @@ describe.each([false, true])("classic %s", (classic) => {
     expect(await w.squadCodes(w.annsTeam)).toEqual(expect.arrayContaining([NEW_KEEPER, SAKA]));
     expect(await inGoal()).toEqual({ inGoal: NEW_KEEPER, vacated: [] });
   });
+
+  test.each([false, true])(
+    "S05.76 two bids won in one run, each for a starter: a midfielder for the keeper and a keeper for a centre mid, keeper's bid first %s, fill all eleven",
+    async (keepersFirst) => {
+      const { w, inGoal } = await annSavesWithAKeeperFree(classic);
+      await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null } }));
+      await w.onWaivers([NEW_KEEPER, SAKA]);
+      const bids = [() => w.claim(ANN, NEW_KEEPER, centreMid.playerCode), () => w.claim(ANN, SAKA, keeperSlot.playerCode)];
+      for (const bid of keepersFirst ? bids : bids.toReversed()) await bid();
+      await w.runWaivers();
+
+      const { starters } = await w.t.run((ctx) => lineupInGameweek(ctx, w.leagueId, w.annsTeam, NEXT));
+      expect(await inGoal()).toEqual({ inGoal: NEW_KEEPER, vacated: [] });
+      expect(starters).toHaveLength(11);
+      expect(starters.map(({ playerCode }) => playerCode)).toContain(firstSub);
+    },
+  );
 });

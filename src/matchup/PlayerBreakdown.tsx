@@ -94,7 +94,7 @@ function MatchTable({ match, clubCode }: { match: MatchBreakdown; clubCode: numb
           {points === null ? noFigureWords : figureWords(points)}
         </span>
       </p>
-      {!counted && <p className="border-b border-panel-rule px-3 py-1">{notCountedWords}</p>}
+      {!counted && !match.neverPlayed && <p className="border-b border-panel-rule px-3 py-1">{notCountedWords}</p>}
       {override !== null ? (
         <p className="border-b border-panel-rule px-3 py-1 text-event">{overriddenWords(override.points, override.reason)}</p>
       ) : (

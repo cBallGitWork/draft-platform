@@ -64,7 +64,8 @@ for splitting teams level on points. Their organisation, never their colours.
   a cup that gameweek, its games follow under their own head.
 - **A team's name,** in the table and in Fixtures: opens that team's page (spec/12 S12.68; Craig, 29
   Dec 2026). League average opens nothing. While the commissioner can swap a gameweek's fixtures,
-  its names are the swap's buttons instead.
+  its names are the swap's buttons instead (spec/09, Fixture edits; the
+  [`auto-team`](../auto-team/README.md) picture `1440-fixture-swap.png`, approved 9 Nov 2026).
 - **The Cup's bracket:** each round heads its column with its gameweek. In each tie the winner is
   white and the loser grey, and screen readers hear "won" or "lost". A played tie opens its matchup.
 

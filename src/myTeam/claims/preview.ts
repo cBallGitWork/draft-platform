@@ -60,6 +60,7 @@ const claims: PendingClaim[] = [
   claimOf(4, otherTeam, wissa, konsa, firstRun),
 ];
 
+const resetsAfter = previewLocked ? previewGameweek : PREVIEW_GAMEWEEK;
 const waivers: WaiversView = {
   type: "reverseStandings",
   // The table preview's places and points, bottom first, so the order agrees with the table (#1969).
@@ -72,7 +73,9 @@ const waivers: WaiversView = {
   locked: previewLocked,
   windowOpen: false,
   windowShuts: { gameweek: PREVIEW_GAMEWEEK, at: deadline },
-  resetsAfter: previewLocked ? previewGameweek : PREVIEW_GAMEWEEK,
+  resetsAfter,
+  // The preview's table is the one the gameweek before left.
+  tableAfter: resetsAfter - 1,
   delayed: false,
 };
 

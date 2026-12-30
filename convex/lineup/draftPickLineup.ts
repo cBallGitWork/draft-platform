@@ -10,7 +10,8 @@ import { droppedStarter } from "../shared/bestRole";
 import { STARTER_COUNT, stillKept, type ClassicLineup } from "./lineup";
 import { withLinesSet } from "./standing";
 import { ALL_CELLS, heldCell, LINE_CELL, sameCell, type Cell } from "./pitch";
-import { openSlotFor } from "./firstLineup";
+import { leavesRoomForMinimums, openSlotFor } from "./firstLineup";
+import type { Line } from "../shared/lineNames";
 import { pickFirstLineupAgain } from "./lineups";
 import { heldShapesOf, rowInForce, savedGapsIn, writeRowFor } from "./lineupRows";
 
@@ -48,14 +49,20 @@ export async function placeDraftPick(ctx: MutationCtx, leagueId: Id<"leagues">, 
 }
 
 /** Where a classic pick starts in a saved lineup, whatever places the others hold: classic has no
- *  formations (spec/22 `S22.8`), so while it has fewer than eleven and his line stays inside its
- *  maximum (`S22.9`), the slot `tidy` gives, else a free place in his line's area, else any free
- *  place; null for the bench, as for one with no line. */
-function classicPlaceFor(playerCode: number, starters: Starters, { lines, lineLimits }: ClassicLineup, tidy: () => Cell | null): Cell | null {
+ *  formations (spec/22 `S22.8`), so while it has fewer than eleven, his line stays inside its
+ *  maximum and the places left after him still cover every line short of its minimum (`S22.9`;
+ *  #4585), the slot `tidy` gives, else a free place in his line's area, else any free place; null
+ *  for the bench, as for one with no line, so a place stays open for the line still short. */
+export function classicPlaceFor(playerCode: number, starters: Starters, { lines, lineLimits }: ClassicLineup, tidy: () => Cell | null): Cell | null {
   const line = lines.get(playerCode) ?? null;
   if (line === null || starters.length >= STARTER_COUNT) return null;
-  const onLine = starters.filter((starter) => lines.get(starter.playerCode) === line).length;
-  if (onLine >= lineLimits[line].maximum) return null;
+  const counts = new Map<Line, number>([[line, 1]]);
+  for (const starter of starters) {
+    const held = lines.get(starter.playerCode) ?? null;
+    if (held !== null) counts.set(held, (counts.get(held) ?? 0) + 1);
+  }
+  if (counts.get(line)! > lineLimits[line].maximum) return null;
+  if (!leavesRoomForMinimums(counts, STARTER_COUNT - starters.length - 1, lineLimits)) return null;
   const free = ALL_CELLS.filter((cell) => !starters.some((starter) => sameCell(starter, cell)));
   return tidy() ?? free.find((cell) => cell.area === LINE_CELL[line].area) ?? free[0] ?? null;
 }

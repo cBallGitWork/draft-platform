@@ -4,7 +4,7 @@ import { query, type QueryCtx } from "../_generated/server";
 import { clubsByCode, playerByCode, playerNameOf } from "../football/clubs/players";
 import { scoringSides } from "../football/feed/sportmonksAssistReader";
 import { menToPick } from "../football/feed/sportmonksDubiousGoals";
-import { answeredScorer, goalsWithMoves, winnerOf, winningGoalOf } from "../football/feed/sportmonksWinningGoal";
+import { answeredScorer, winnerOf, winningGoalOf } from "../football/feed/sportmonksWinningGoal";
 import { eventMinute } from "../football/feed/sportmonksCommentary";
 import { GOAL_TYPES, sentGoal } from "../football/feed/sportmonksEventStats";
 import { fixtureByCode } from "../football/matches/fixtures";
@@ -15,7 +15,7 @@ import { DOUBLED_STATS, STAT_CATALOGUE } from "../scoring/statCatalogueList";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { inPremierLeague } from "../shared/competitions";
 import { adminOf } from "../shared/leagueAccess";
-import { movedGoalsOf, movedTo, winningGoalTickOf } from "../stats/handSetStats";
+import { answeredGoalsOf, movedGoalsOf, movedTo, winningGoalTickOf } from "../stats/handSetStats";
 import { ASSISTS, GOALS, MINUTES_STAT } from "../stats/matchRecords";
 import { handSetOf, isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { lockAtNow } from "../stats/matchStats";
@@ -221,7 +221,7 @@ async function goalsOf(ctx: QueryCtx, fixtureCode: number, fullTime: boolean, po
   if (match === null) return [];
   const sideOf = scoringSides(match.men);
   const answers = await movedGoalsOf(ctx, fixtureCode);
-  const answered = fullTime ? goalsWithMoves(match.events, fixtureCode, answers) : [];
+  const answered = fullTime ? await answeredGoalsOf(ctx, match) : { goals: [], short: false };
   const winning = fullTime ? winningGoalOf(answered, (await winningGoalTickOf(ctx, fixtureCode))?.eventId ?? null) : null;
   const winnerSide = winnerOf(answered);
   const scorerOf = async (playerCode: number | null) => (playerCode === null ? null : { playerCode, name: await playerNameOf(ctx, playerCode) });
@@ -235,7 +235,7 @@ async function goalsOf(ctx: QueryCtx, fixtureCode: number, fullTime: boolean, po
       // Sportmonks' scorer among the men he can give it to, in the team sheet's order, so he can be picked back.
       const onBy = new Set(menToPick(match, event, null).map(({ man }) => man.playerId));
       const men = match.men.filter(({ playerId }) => onBy.has(playerId) || playerId === event.playerId);
-      const side = answered.find(({ eventId }) => eventId === event.id)?.side;
+      const side = answered.goals.find(({ eventId }) => eventId === event.id)?.side;
       const canWin = fullTime && winnerSide !== null && side === winnerSide && !laid.ownGoal;
       answer = { men: await Promise.all(men.map(pickOf)), otherMen: await Promise.all(menToPick(match, event, null, true).map(({ man }) => pickOf(man))), canWin };
     }

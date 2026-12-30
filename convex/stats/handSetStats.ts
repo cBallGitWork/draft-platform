@@ -6,11 +6,11 @@ import { statsAssisterOf, type RuledAssist } from "../football/feed/sportmonksAs
 import { ASSIST_RULE } from "../football/feed/sportmonksAssistRule";
 import { isOwnGoal } from "../football/feed/sportmonksEventStats";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
-import { goalsWithMoves, WINNING_GOAL, winningScorer } from "../football/feed/sportmonksWinningGoal";
+import { goalsWithMoves, WINNING_GOAL, winningScorer, type AnsweredGoals } from "../football/feed/sportmonksWinningGoal";
 import { scoreOf } from "../football/matches/matchScores";
 import { FULL_TIME, storeThresholdSteps } from "../matchup/thresholdSteps";
 import { ASSISTS, GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
-import { dubiousGoalsOf, handSetOf, MATCH_GOALS_MOST, readMatchOf } from "./matchRecordReads";
+import { dubiousGoalsOf, handSetOf, MATCH_GOALS_MOST, readMatchOf, takenBackOf } from "./matchRecordReads";
 
 // The figures the admin sets by hand, the goals he moves and the winning goal he ticks (`S07.11`,
 // `S07.13`, `S07.17`, `S07.18`, `S07.21`;
@@ -121,8 +121,18 @@ export function winningGoalTickOf(ctx: QueryCtx, fixtureCode: number): Promise<D
 export async function winningScorerOf(ctx: QueryCtx, fixtureCode: number): Promise<number | null> {
   const match = await readMatchOf(ctx, fixtureCode);
   if (match === null) return null;
-  const goals = goalsWithMoves(match.events, fixtureCode, await movedGoalsOf(ctx, fixtureCode));
-  return winningScorer(goals, (await winningGoalTickOf(ctx, fixtureCode))?.eventId ?? null);
+  return winningScorer(await answeredGoalsOf(ctx, match), (await winningGoalTickOf(ctx, fixtureCode))?.eventId ?? null);
+}
+
+/** The match's goals with the admin's answers laid over them (`goalsWithMoves`), read against its held
+ *  score: past full time its final score, so a goal Sportmonks never sent leaves them short (#4579).
+ *  Before then, and where the admin took a mark of abandoned or awarded back, as one still being
+ *  played, as an awarded score needn't be what its goals come to (football/feed/sportmonksStoreMatch.ts). */
+export async function answeredGoalsOf(ctx: QueryCtx, { fixtureCode, events }: Pick<Doc<"sportmonksMatches">, "fixtureCode" | "events">): Promise<AnsweredGoals> {
+  const held = await scoreOf(ctx, fixtureCode);
+  const final = held?.state === "fullTime" && (await takenBackOf(ctx, fixtureCode)) === null;
+  const score = final ? held : ({ fixtureCode, state: "live", homeGoals: null, awayGoals: null, minutes: null } as const);
+  return goalsWithMoves(events, score, await movedGoalsOf(ctx, fixtureCode));
 }
 
 /** Each record with the goals the admin moved and the winning goal he ticked (`S07.11`, `S07.18`),

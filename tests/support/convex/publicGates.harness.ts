@@ -93,6 +93,7 @@ export const gates: Record<string, Gate> = {
   "draft/draftBoard:yourPickNow": "managerOrNothing",
   "draft/draftBoard:ofLeague": "member",
   "draft/draftCommissioner:markForCommissioner": "runner",
+  "draft/draftCommissioner:putOnAutoPick": "runner",
   "draft/draftCommissioner:panel": "runner",
   "draft/draftCommissioner:setPickTime": "runner",
   "draft/draftCommissioner:undoPick": "runner",

@@ -34,7 +34,7 @@ export function AutoPickPanel({ leagueId, board, teams, seam }: { leagueId: Id<"
       <Problem problem={change.problem} />
       <div className={PANEL_BODY}>
         {on ? (
-          <p>{onAutoPickWords(lastAutoSlot)}</p>
+          <p>{onAutoPickWords(lastAutoSlot, yourAutoPick.fullClock === true)}</p>
         ) : (
           <p>
             {missedPicksHead} <span className="font-bold text-figure">{timeouts}</span>

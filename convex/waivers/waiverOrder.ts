@@ -142,6 +142,9 @@ const heldWaivers = v.object({
   clock: heldWaiverClock,
   /** Whether a run is still failing after its retries, so managers see "Waivers delayed" (S08.23). */
   delayed: v.boolean(),
+  /** The gameweek the league's scoring starts in, or null while it scores every ticked one: a
+   *  gameweek ended before it leaves the table as it was before the first (#4527). */
+  scoringStart: v.union(v.number(), v.null()),
 });
 export type HeldWaivers = Infer<typeof heldWaivers>;
 
@@ -163,6 +166,9 @@ export type WaiversView = Pick<HeldWaivers, "type" | "drafted" | "delayed"> & {
   /** The gameweek whose end works the order out again: the one under way in the lock, else the next
    *  deadline's; null with neither. */
   resetsAfter: number | null;
+  /** The gameweek whose end left the table the places and points are from, or null when none of
+   *  the league's has ended, everyone on 0 (#4527). */
+  tableAfter: number | null;
 };
 
 /** The league's waivers for any minute of the hour starting at `hour`, for anyone in it (Craig,
@@ -207,6 +213,7 @@ export const ofLeague = query({
       madeAt: held?.madeAt ?? null,
       clock,
       delayed: held?.delayedRun !== undefined,
+      scoringStart: league.scoringStart ?? null,
     };
   },
 });

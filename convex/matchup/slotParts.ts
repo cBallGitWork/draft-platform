@@ -117,7 +117,7 @@ export async function breakdownOf(
   const { playerCode } = slotPoints;
   const scored = scoredByMatch(slotPoints, matches).toSorted((one, other) => byKickoffOrder(one.match.fixture, other.match.fixture));
   return Promise.all(
-    scored.map(async ({ match: { fixture, overrides, records }, points: { total, categories, role, instructions: instructed }, counted }) => {
+    scored.map(async ({ match: { fixture, overrides, records }, points: { total, categories, role, instructions: instructed, neverPlayed }, counted }) => {
       const overridden = overrides.has(playerCode) ? await overrideOf(ctx, leagueId, fixture.code, playerCode) : null;
       const record = records.get(playerCode);
       return {
@@ -127,6 +127,7 @@ export async function breakdownOf(
         points: total,
         minutes: record === undefined ? null : statValue(record, MINUTES_STAT),
         counted,
+        ...(neverPlayed && { neverPlayed }),
         categories: namedCategoriesOf(categories, ownStats),
         ...(role === undefined ? {} : { role: roleLineOf(role, ownStats) }),
         ...(instructed === undefined ? {} : { instructions: instructionLinesOf(instructed, instructions, ownStats) }),
