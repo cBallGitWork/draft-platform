@@ -8,7 +8,7 @@ import { tablesKeyedToLeague } from "../../../convex/leagues/leagueDeletion";
 import { draftSteps, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { aRowInEveryTable, leagueWithPeople, rowsKeyedTo } from "../../support/convex/leagueDeletion.harness";
-import { addManagers, ANN, BOB, teamsIn } from "../../support/convex/leagues.harness";
+import { addManagers, ANN, BOB, filledByHand, teamsIn } from "../../support/convex/leagues.harness";
 import { giveDeadlineRule } from "../../support/convex/leagueRules.harness";
 import { noKickoffRefusal, noSuchGameweek } from "../../../convex/gameweeks/usedGameweeks";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
@@ -98,6 +98,7 @@ test("S20.26: next deadline brings the next gameweek to its deadline now, so it 
 test("S20.26: next deadline begins the gameweek in a league just made whose own deadline is earlier than the default's", async () => {
   await giveDeadlineRule(t, leagueId, 90);
   await addManagers(t, leagueId, [ANN, BOB]);
+  await filledByHand(t, leagueId);
   vi.advanceTimersByTime(MINUTE_MS);
   const now = Date.now();
   expect(await nextDeadline()).toBe(14);

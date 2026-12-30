@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
+import { stillToDraft } from "../draft/draftRow";
 import { isLocked } from "../gameweeks/deadline";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { formatChangesFromAt, type ChangesFromTimes } from "../gameweeks/nextGameweek";
@@ -30,8 +31,10 @@ export const formatLocked = (format: LeagueRules["format"]) =>
  *  every deadline under the rules in force in its gameweek, not only the recorded passed ones
  *  scoring reads, so no format change slips through between a deadline passing and its record. It
  *  never asks which gameweek the change takes effect from: one saved with an earlier deadline counts
- *  from a later gameweek while the first one's deadline is still to come (#4434). */
+ *  from a later gameweek while the first one's deadline is still to come (#4434). A league still to
+ *  draft hasn't begun (S04.53). */
 async function seasonBegun(ctx: QueryCtx, league: Doc<"leagues">, now: number): Promise<boolean> {
+  if (await stillToDraft(ctx, league._id)) return false;
   const deadlineIn = await leagueDeadlineOf(ctx, league._id);
   const count = await seasonGameweekCount(ctx);
   return seasonGameweeks(count).some((gameweek) => {

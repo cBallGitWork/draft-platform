@@ -49,7 +49,7 @@ const ticked = upcomingSeason.filter(({ used }) => used).map(({ gameweek, deadli
 
 describe("the Gameweeks widget (#2503)", () => {
   it("S04.12: lists the gameweeks from the next not begun, the ones before the scoring start scoring nothing, the start marked and an unticked one not used", async () => {
-    await openedSettings({ gameweeks: upcomingSeason, scoringStart: { start: 11, ticked, seasonBegun: false } });
+    await openedSettings({ gameweeks: upcomingSeason, scoringStart: { start: 11, ticked, seasonBegun: false, stillToDraft: false } });
 
     expect(gameweekRows()).toHaveLength(GAMEWEEKS_SHOWN);
     expect(gameweekRows().map((row) => row.textContent)).toEqual([
@@ -75,7 +75,7 @@ describe("the Gameweeks widget (#2503)", () => {
   });
 
   it("S04.12: marks nothing when no scoring start is set", async () => {
-    await openedSettings({ gameweeks: upcomingSeason, scoringStart: { start: null, ticked, seasonBegun: false } });
+    await openedSettings({ gameweeks: upcomingSeason, scoringStart: { start: null, ticked, seasonBegun: false, stillToDraft: false } });
 
     expect(within(widget(gameweeksWidgetTitle)).queryByText(scoringStartsWords)).toBeNull();
     expect(within(widget(gameweeksWidgetTitle)).queryByText(noScoresWords)).toBeNull();

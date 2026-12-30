@@ -5,6 +5,7 @@ import { saveGameweekOf } from "../../../convex/gameweeks/saveGameweek";
 import { startAfterDraft } from "../../../convex/gameweeks/scoringStart";
 import { begunGameweeks } from "../../../convex/gameweekScorer/gameweekScores";
 import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
+import { draftStarted } from "../../support/convex/draft.harness";
 import { insertRound, PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { freshLeague, leagueRow, type TestConvex } from "../../support/convex/leagues.harness";
 
@@ -80,6 +81,7 @@ test("once next season is held, it drafts and scores from gameweek 1: a lineup s
     return to.kind === "open" ? to.gameweek : to.kind;
   });
   expect(save).toBe(1);
+  await draftStarted(t, leagueId, []);
   await t.run(async (ctx) => startAfterDraft(ctx, (await ctx.db.get("leagues", leagueId))!, Date.now()));
   expect((await leagueRow(t, leagueId))!.scoringStart).toBe(1);
 

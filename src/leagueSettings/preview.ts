@@ -45,6 +45,7 @@ const scoringStart = {
   start: previewScoringStart,
   ticked: previewSeason.filter(({ used }) => used).map(({ gameweek, deadline }) => ({ gameweek, deadline })),
   seasonBegun: true,
+  stillToDraft: false,
 };
 
 /** The draft waiting for the commissioner, with no date set, its rounds the first rules' squad. */

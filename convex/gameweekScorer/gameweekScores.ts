@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
+import { stillToDraft } from "../draft/draftRow";
 import { finishedSeasonOf, passedDeadlinesOf, seasonOfDeadlines } from "../gameweeks/passedDeadlines";
 import { seasonStartYear } from "../shared/time";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
@@ -72,11 +73,10 @@ interface LeagueScores {
   finalUnstored: FinalUnstored[];
 }
 
-/** Whether the league scores `gameweek` of its season of `count` and that gameweek's `deadline`
- *  fell on or after the league was made: the gameweek begins for the league once the deadline
- *  passes. The one test both scoring (`begunGameweeks`) and the format lock (../rules/formatLock.ts)
- *  ask, each reading deadlines its own way, so a league made after a gameweek's deadline neither
- *  scores it nor locks its format by it. */
+/** Whether the league scores `gameweek` of its season of `count` and that gameweek's `deadline` fell
+ *  on or after the league was made: it begins for the league once the deadline passes. The one test
+ *  scoring (`begunGameweeks`) and the format lock (../rules/formatLock.ts) both ask, each reading
+ *  deadlines its own way, so a league made after a deadline neither scores it nor locks by it. */
 export const scoredSinceMade = (
   league: Pick<Doc<"leagues">, "_creationTime"> & WithUnusedGameweeks,
   gameweek: number,
@@ -84,9 +84,10 @@ export const scoredSinceMade = (
   count: number,
 ) => deadline >= league._creationTime && isGameweekScored(league, gameweek, count);
 
-/** The gameweeks the league plays that have begun since it was made, by its recorded deadlines,
- *  from its scoring start on: the gameweeks it scores, all of its own season (`seasonOfDeadlines`). */
+/** The gameweeks the league plays that have begun since it was made and drafted (S04.53), by its recorded
+ *  deadlines, from its scoring start on: the gameweeks it scores, of its own season (`seasonOfDeadlines`). */
 export async function begunGameweeks(ctx: QueryCtx, league: Doc<"leagues">): Promise<number[]> {
+  if (await stillToDraft(ctx, league._id)) return [];
   const passed = await passedDeadlinesOf(ctx, league._id);
   const season = seasonOfDeadlines(passed);
   const count = await seasonGameweekCount(ctx);

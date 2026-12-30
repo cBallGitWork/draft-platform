@@ -2,6 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Position } from "../positions/positionTables";
 import type { DraftStage } from "../rules/leagueSettingsPart";
+import { anyoneHeld } from "../squads/squadPlace";
 import { pickOnTheClock, picksLeftFor } from "./snakeOrder";
 
 // A league's draft row (../schema/draft.ts's `drafts`; spec/04, Starting it; #1089), read: by the
@@ -138,4 +139,19 @@ export async function draftStageOf(ctx: QueryCtx, leagueId: Id<"leagues">): Prom
 /** Whether the league's draft is over (`isOver`). */
 export async function draftIsOver(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
   return isOver(ctx, await draftOf(ctx, leagueId));
+}
+
+/** Whether the league is still to draft (S04.53): its draft has started and isn't over, or hasn't
+ *  started with every squad empty. One whose squads were filled by hand, with no draft, isn't, as a
+ *  draft can't start while a squad holds a player (draftStart.ts); nor is one whose commissioner has
+ *  said "We're not drafting" (S04.54), whatever its squads hold. Until it drafts, a gameweek whose
+ *  deadline passes counts for nothing and locks nothing; once it has, the draft's end has set the
+ *  scoring start after them (../gameweeks/scoringStart.ts's `startAfterDraft`). Home's `draftToCome`
+ *  (../home/runLeague.ts) agrees on that one and differs on purpose in one case: squads filled by hand and a draft row not
+ *  yet started (a date set, an auto-pick switch, a traded pick). Home shows that draft as to come;
+ *  here the squads score, as that draft can't start until they are emptied. */
+export async function stillToDraft(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
+  const draft = await draftOf(ctx, leagueId);
+  if (draft?.started !== undefined || draft?.notDrafting !== undefined) return !(await isOver(ctx, draft));
+  return !(await anyoneHeld(ctx, leagueId));
 }

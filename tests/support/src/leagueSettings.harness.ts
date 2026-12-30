@@ -79,7 +79,7 @@ export function fakeLeagueSettings({
   waivers = NO_WAIVERS,
   claims = [],
   claimsLoading = false,
-  scoringStart = { start: null, ticked: [], seasonBegun: false },
+  scoringStart = { start: null, ticked: [], seasonBegun: false, stillToDraft: false },
   draftStart = {},
   notDrafting = { notDrafting: false, canPress: false },
   gameweeks = [],

@@ -10,12 +10,15 @@ import { SETTING_LINE, SettingRow } from "../ui/SettingRow";
 import {
   noScoringStartChoicesWords,
   noScoringStartHint,
+  noScoringStartToDraftHint,
   noScoringStartWords,
   scoringStartFixedAfter,
   scoringStartFixedWords,
   scoringStartHint,
   scoringStartLabel,
   scoringStartLoadingWords,
+  scoringStartToDraftFixedAfter,
+  scoringStartToDraftPassedWords,
   seasonBegunStartHint,
 } from "./words";
 
@@ -25,7 +28,7 @@ const NOT_SET = "";
 
 /** "Scoring starts in gameweek N" (spec/04, After the draft; Craig, 5 Nov 2026, on #1097; #1190):
  *  a picker offering only the ticked gameweeks not begun, saved at once, apart from the settings'
- *  Save. Once the start's deadline passes it's fixed, and shows as words; so is none set once the
+ *  Save. Once the start's deadline passes it's fixed, and shows as words, unless the league is still to draft (S04.53); so is none set once the
  *  league has scored a gameweek (Craig, 11 Nov 2026, on #1588). */
 export function ScoringStartRow({ leagueId, seam }: { leagueId: Id<"leagues">; seam: LeagueSettingsSeam }) {
   const view = seam.useScoringStart(leagueId);
@@ -40,10 +43,11 @@ export function ScoringStartRow({ leagueId, seam }: { leagueId: Id<"leagues">; s
     );
   const startDeadline = view.ticked.find(({ gameweek }) => gameweek === view.start)?.deadline ?? null;
   const fixedAtNone = view.start === null && view.seasonBegun;
-  const fixed = view.start !== null && isLocked(startDeadline, now);
+  const passed = view.start !== null && isLocked(startDeadline, now);
+  const fixed = passed && !view.stillToDraft;
   const choices = choicesOf(view, now);
   return (
-    <SettingRow label={scoringStartLabel} hint={<p id={HINT_ID}>{fixedAtNone ? seasonBegunStartHint : hintOf(view.start, startDeadline, fixed)}</p>}>
+    <SettingRow label={scoringStartLabel} hint={<p id={HINT_ID}>{fixedAtNone ? seasonBegunStartHint : hintOf(view, startDeadline, passed)}</p>}>
       <div className={SETTING_LINE}>
         {fixed ? (
           <span className="font-semibold">{gameweekShort(view.start!)}</span>
@@ -85,9 +89,12 @@ function choicesOf({ start, ticked }: ScoringStartView, now: number): number[] {
   return start === null || open.includes(start) ? open : [start, ...open].sort((a, b) => a - b);
 }
 
-/** What the start does, then until when it can change, or that it's fixed. */
-function hintOf(start: number | null, deadline: number | null, fixed: boolean): string {
-  if (fixed) return `${scoringStartHint} ${scoringStartFixedWords(whenWords(deadline!))}`;
-  const until = start === null ? noScoringStartHint : deadline === null ? null : scoringStartFixedAfter(whenWords(deadline));
-  return [scoringStartHint, until].filter((words) => words !== null).join(" ");
+/** What the start does, then until when it can change, or that its deadline has `passed`. */
+function hintOf({ start, stillToDraft }: ScoringStartView, deadline: number | null, passed: boolean): string {
+  if (start === null) return `${scoringStartHint} ${stillToDraft ? noScoringStartToDraftHint : noScoringStartHint}`;
+  if (deadline === null) return scoringStartHint;
+  const [fixedAfter, passedWords] = stillToDraft
+    ? [scoringStartToDraftFixedAfter, scoringStartToDraftPassedWords]
+    : [scoringStartFixedAfter, scoringStartFixedWords];
+  return `${scoringStartHint} ${(passed ? passedWords : fixedAfter)(whenWords(deadline))}`;
 }
