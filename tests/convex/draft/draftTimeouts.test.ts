@@ -5,7 +5,7 @@ import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { draftSteps, midfielder, SHORT_PICK_MS, SHORT_PICK_SECONDS } from "../../support/convex/draft.harness";
 import { ARSENAL, CHELSEA, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, HELD_FIRST_RULES } from "../../support/convex/leagueRules.harness";
-import { type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
+import { type TestConvex, ANN, BOB, COMMISSIONER, freshLeague } from "../../support/convex/leagues.harness";
 import { clockRunsTo } from "../../support/convex/test.harness";
 
 // The timeout count (spec/04, Auto-pick; #1136): each clock that runs out on a team with a manager
@@ -170,5 +170,17 @@ describe("the commissioner's undo", () => {
     await pass(SHORT_PICK_MS);
     expect(await picked()).toHaveLength(1);
     expect(await timeouts()).toEqual([{ teamId: teams[0], count: 0, autoPick: "chosen" }]);
+  });
+});
+
+describe("the commissioner putting him on auto-pick", () => {
+  test("S04.45: keeps his count as it was, his full clock to come", async () => {
+    await setRules(3);
+    await start();
+    await pass(SHORT_PICK_MS);
+    expect(await timeouts()).toEqual([{ teamId: teams[0], count: 1 }]);
+
+    await (await as(COMMISSIONER)).mutation(api.draft.draftCommissioner.putOnAutoPick, { leagueId, teamId: teams[0] });
+    expect(await timeouts()).toEqual([{ teamId: teams[0], count: 1, autoPick: "fullClock" }]);
   });
 });

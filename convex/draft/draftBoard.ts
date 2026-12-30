@@ -11,7 +11,7 @@ import { clubsByCode, playerByCode } from "../football/clubs/players";
 import { picksAtClockStart } from "./draftClock";
 import { pickSecondsOf } from "./draftPickTime";
 import { draftIsOver, draftOf, liveClockOf, turnNow } from "./draftRow";
-import { isOnAutoPick, timeoutCountOf } from "./draftTimeouts";
+import { fullClockToRun, isOnAutoPick, timeoutCountOf } from "./draftTimeouts";
 
 // The draft room's reads (spec/04, The draft room; #1098), beside the draft's own (draftStart.ts
 // `ofLeague`): the picks made, for the board, and whether the room is in the menu. The room is in
@@ -39,9 +39,13 @@ const draftBoard = v.object({
   /** The draft's pick time, in seconds: its own once it has started, else the league's latest. */
   pickSeconds: v.number(),
   /** The caller's own team's auto-pick (#1100): whether it is on it, its timeouts so far, and how
-   *  many put it on auto-pick (null: never, or a league with no rules); null for a caller who runs
-   *  no team. */
-  yourAutoPick: v.union(v.object({ on: v.boolean(), timeouts: v.number(), limit: v.union(v.number(), v.null()) }), v.null()),
+   *  many put it on auto-pick (null: never, or a league with no rules), and `fullClock` while on it
+   *  with its full clock still to run before its picks are made at once (S04.45); null for a caller
+   *  who runs no team. */
+  yourAutoPick: v.union(
+    v.object({ on: v.boolean(), timeouts: v.number(), limit: v.union(v.number(), v.null()), fullClock: v.optional(v.literal(true)) }),
+    v.null(),
+  ),
   /** Each pick traded before the draft (#1096): `teamId`'s pick in `round`, which `ownerId` holds
    *  and makes now, so the board shows it under its owner, marked "via" `teamId` (spec/04, The
    *  picks). Empty until a pick is traded. */
@@ -90,7 +94,12 @@ export const ofLeague = query({
     let yourAutoPick: DraftBoard["yourAutoPick"] = null;
     if (team) {
       const timeouts = draft?.timeouts;
-      yourAutoPick = { on: isOnAutoPick(timeouts, team._id), timeouts: timeoutCountOf(timeouts, team._id), limit: draftRules.timeoutsBeforeAutoPick };
+      yourAutoPick = {
+        on: isOnAutoPick(timeouts, team._id),
+        timeouts: timeoutCountOf(timeouts, team._id),
+        limit: draftRules.timeoutsBeforeAutoPick,
+        ...(fullClockToRun(timeouts, team._id) && { fullClock: true as const }),
+      };
     }
     return { picks, yourTeamId: team?._id ?? null, pickSeconds: pickSecondsOf(draft, draftRules), yourAutoPick, tradedPicks: draft?.tradedPicks ?? [], maxPerClub: squad?.maxPerClub ?? null, lastPickAt: rows.at(-1)?.at ?? null };
   },

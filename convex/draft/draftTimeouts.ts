@@ -74,6 +74,18 @@ export function afterChoosing(timeouts: Timeouts | undefined, teamId: Id<"teams"
   return withTeam(timeouts, { teamId, count: timeoutCountOf(timeouts, teamId), autoPick: "chosen" });
 }
 
+/** The draft's timeouts once the commissioner puts `teamId` on auto-pick (S04.45): its full clock
+ *  first, in case its manager is only late, then at once, as for missed picks (Craig, 4 Nov 2026),
+ *  its count as it was. */
+export function afterPuttingOn(timeouts: Timeouts | undefined, teamId: Id<"teams">): Timeouts {
+  return withTeam(timeouts, { teamId, count: timeoutCountOf(timeouts, teamId), autoPick: "fullClock" });
+}
+
+/** Whether `teamId` is on auto-pick with its full clock still to run, before its first pick there. */
+export function fullClockToRun(timeouts: Timeouts | undefined, teamId: Id<"teams">): boolean {
+  return rowOf(timeouts, teamId)?.autoPick === "fullClock";
+}
+
 /** Whether `teamId`'s manager turned auto-pick on himself, so its picks count no timeout. */
 export function choseAutoPick(timeouts: Timeouts | undefined, teamId: Id<"teams">): boolean {
   return timeouts?.some((team) => team.teamId === teamId && team.autoPick === "chosen") ?? false;

@@ -12,7 +12,7 @@ import { Loading, PANEL_BODY, Panel, Problem } from "../ui/Panel";
 import { isSlowDraft, pickInRoundOf, roundOf } from "./board";
 import { DESK_ACTION, DESK_ACTION_IDLE } from "./deskAction";
 import { whyNotWords } from "./DraftPlayers";
-import type { DraftBoard, DraftSeam, DraftState } from "./seam";
+import type { CommissionerView, DraftBoard, DraftSeam, DraftState } from "./seam";
 import {
   badPickTimeWords,
   changeStartWords,
@@ -29,6 +29,7 @@ import {
   pickForWords,
   pickTimeLabel,
   pickTimeWords,
+  putOnAutoPickWords,
   resumeWords,
   slotWords,
   startNowWords,
@@ -119,6 +120,8 @@ export function CommissionerPanel({
             paused={paused}
             pause={() => run(() => (paused ? changes.resume(leagueId) : changes.pause(leagueId)))}
             undo={(pick) => run(() => changes.undo(leagueId, pick))}
+            view={view}
+            putOnAutoPick={(teamId) => run(() => changes.putOnAutoPick(leagueId, teamId))}
             pickFor={(code) => draft.status === "live" && void changing.run(() => changes.pickFor(leagueId, draft.onTheClock.teamId, draft.onTheClock.pick, code)).then((made) => made && unselect())}
           />
         )}
@@ -136,33 +139,45 @@ export function CommissionerPanel({
 
 /** While the draft runs: pause or resume it, undo the last pick, and pick for the team on the clock
  *  with the selected player, greyed by that team's squad rules, not his own (Craig, 5 Nov 2026, on
- *  #1101), saying why when that team can't take him; then the last pick. */
+ *  #1101), saying why when that team can't take him; put that team on auto-pick, when it has a
+ *  manager, isn't on it already and isn't his own, which has its Auto-pick panel (S04.45); then
+ *  the last pick. */
 function LiveActions({
   leagueId,
   seam,
   draft,
   board,
+  view,
   selected,
   busy,
   paused,
   pause,
   undo,
+  putOnAutoPick,
   pickFor,
 }: {
   leagueId: Id<"leagues">;
   seam: DraftSeam;
   draft: Live;
   board: DraftBoard;
+  view: CommissionerView;
   selected: ListedPlayer | null;
   busy: boolean;
   paused: boolean;
   pause: () => void;
   undo: (pick: number) => void;
+  putOnAutoPick: (teamId: Id<"teams">) => void;
   pickFor: (playerCode: number) => void;
 }) {
   const greyed = seam.useGreyedOnTheClock(leagueId);
   // No team is on the clock in the 10 seconds after the last pick, so there is no one to pick for.
-  const team = draft.status === "live" ? draft.onTheClock.name : null;
+  const onTheClock = draft.status === "live" ? draft.onTheClock : null;
+  const team = onTheClock?.name ?? null;
+  const canPutOnAutoPick =
+    onTheClock !== null &&
+    onTheClock.teamId !== board.yourTeamId &&
+    !view.onAutoPick.includes(onTheClock.teamId) &&
+    !view.unmanaged.some(({ teamId }) => teamId === onTheClock.teamId);
   const last = board.picks.at(-1);
   const whyNot = selected === null ? null : whyNotWords(selected, greyed?.find(({ code }) => code === selected.code)?.reason);
   return (
@@ -177,6 +192,11 @@ function LiveActions({
         {team !== null && (
           <Action disabled={busy || selected === null || greyed === undefined || whyNot !== null} onClick={() => selected !== null && pickFor(selected.code)}>
             {pickForWords(team)}
+          </Action>
+        )}
+        {canPutOnAutoPick && (
+          <Action disabled={busy} onClick={() => putOnAutoPick(onTheClock.teamId)}>
+            {putOnAutoPickWords(onTheClock.name)}
           </Action>
         )}
       </div>

@@ -205,7 +205,7 @@ describe("auto-pick", () => {
     ];
     const app = openDraft({ draft: { ...live, picksMade: 2, onTheClock: { pick: 3, round: 1, teamId: draftOrder[2].teamId, name: "Team 3" } }, board: { ...emptyBoard, picks, yourAutoPick: { on: true, timeouts: 2, limit: 2 } } });
     const panel = await autoPickPanel();
-    expect(within(panel).getByText(onAutoPickWords("1.02"))).toBeTruthy();
+    expect(within(panel).getByText(onAutoPickWords("1.02", false))).toBeTruthy();
     await userEvent.click(within(panel).getByRole("button", { name: takeControlBackWords }));
     expect(app.draft.listChanges.takeControlBack).toHaveBeenCalledWith(league.leagueId);
 
@@ -217,7 +217,14 @@ describe("auto-pick", () => {
 
   it("on it with no pick made for him yet: says his picks are made at once", async () => {
     openDraft({ draft: live, board: { ...emptyBoard, yourAutoPick: { on: true, timeouts: 0, limit: 2 } } });
-    expect(within(await autoPickPanel()).getByText(onAutoPickWords(null))).toBeTruthy();
+    expect(within(await autoPickPanel()).getByText(onAutoPickWords(null, false))).toBeTruthy();
+  });
+
+  it("S04.45: put on it by the commissioner, his full clock still to run: says his next pick is still his", async () => {
+    openDraft({ draft: live, board: { ...emptyBoard, yourAutoPick: { on: true, timeouts: 0, limit: 2, fullClock: true } } });
+    const panel = await autoPickPanel();
+    expect(within(panel).getByText(onAutoPickWords(null, true))).toBeTruthy();
+    expect(within(panel).queryByText(onAutoPickWords(null, false))).toBeNull();
   });
 
   it("says the server's refusal", async () => {

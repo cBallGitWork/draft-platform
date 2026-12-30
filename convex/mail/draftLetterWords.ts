@@ -122,6 +122,15 @@ export function draftPickerLetter(who: string, teamName: string, marked: boolean
   return { subject: `The draft picks for ${teamName}`, body: `${who} no longer picks for ${teamName}. Auto-pick makes its picks now.` };
 }
 
+/** To the whole league when the commissioner, `who`, puts a team with a manager on auto-pick
+ *  (S04.45): its manager can take control back. */
+export function draftPutOnAutoPickLetter(who: string, teamName: string): Words {
+  return {
+    subject: `${teamName} is on auto-pick`,
+    body: `${who} put ${teamName} on auto-pick. Its manager can take control back in the draft room.`,
+  };
+}
+
 /** To the commissioner when the draft's start date, `startsAt`, comes and it can't start, for
  *  `refusal` (draftStart.ts `draftStartRefusals`). */
 export function draftNotStartedLetter(startsAt: number, refusal: string, tell: TellMoment): Words {

@@ -182,6 +182,11 @@ const SWEPT: Record<string, Sweep<World>> = {
     },
     change: ({ leagueId }, by) => by.mutation(api.draft.draftCommissioner.undoPick, { leagueId, pick: 1 }),
   }),
+  "draft/draftCommissioner:putOnAutoPick": sweep({
+    world: draftLeague,
+    first: ({ steps }) => steps.start(),
+    change: ({ leagueId, teams }, by) => by.mutation(api.draft.draftCommissioner.putOnAutoPick, { leagueId, teamId: teams[0] }),
+  }),
   // The commissioner's changes before the draft each tell the whole league too (S04.31; #2149).
   "draft/draftOrder:setTeamOrder": sweep({
     world: draftLeague,

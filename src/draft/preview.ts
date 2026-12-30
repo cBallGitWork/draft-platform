@@ -99,7 +99,7 @@ setPreviewPlayers(ROOM_PLAYERS);
 
 /** The preview changes nothing, and says nothing went wrong. */
 const done = previewDone;
-const COMMISSIONER_CHANGES: CommissionerChanges = { start: done, pause: done, resume: done, undo: done, setPickTime: done, markForCommissioner: done, pickFor: done };
+const COMMISSIONER_CHANGES: CommissionerChanges = { start: done, pause: done, resume: done, undo: done, setPickTime: done, markForCommissioner: done, putOnAutoPick: done, pickFor: done };
 
 const GREYED: readonly GreyedPlayer[] = [
   { code: 2, reason: "clubFull" },
@@ -160,7 +160,7 @@ export const previewDraft: DraftSeam = {
   useDraftChanges: () => PREVIEW_CHANGES,
   ...previewLists,
   // The commissioner panel, for the preview's commissioner session: Dirty Dozen has no manager.
-  useCommissioner: () => ({ pickSeconds: pickSeconds(), unmanaged: [{ teamId: order[9].teamId, name: NAMES[9], marked: false }] }),
+  useCommissioner: () => ({ pickSeconds: pickSeconds(), unmanaged: [{ teamId: order[9].teamId, name: NAMES[9], marked: false }], onAutoPick: [] }),
   // Saka Potatoes is on the clock, so Pick for is greyed by its Arsenal maximum too.
   useGreyedOnTheClock: () => (isBefore() ? [] : GREYED),
   useCommissionerChanges: () => COMMISSIONER_CHANGES,
