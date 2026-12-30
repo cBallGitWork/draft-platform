@@ -85,16 +85,17 @@ export async function flagOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" 
 }
 
 /** His flag as his status chips show it (S05.58, S05.59, S05.60): with whether he has no game, in
- *  the gameweek still to play, as `noGameOf` judges it, and his booking line while he is one booking
+ *  the gameweek still to play, or on Tactics and the Squad tab the one being picked (S05.97), as
+ *  `noGameOf` judges it, and his booking line while he is one booking
  *  from a ban (`oneBookingAwayOf`), null otherwise. */
 export const chipFlagShape = playerFlagShape.extend({ noGame: v.boolean(), oneBookingAway: v.union(bookingLine, v.null()) });
 export type ChipFlag = Infer<typeof chipFlagShape>;
 
 /** What a read's chips need besides each man's own flag, read once for all of them (bookings.ts
- *  `chipReadsNow`). */
+ *  `chipReadsNow`, or `chipReadsPicking`). */
 export type ChipReads = { clubsPlaying: ReadonlySet<number> | null; oneBookingAwayOf: OneBookingAwayOf };
 
-/** His chip's flag now, `reads` from `chipReadsNow`, read once by the caller. */
+/** His chip's flag now, `reads` as `ChipReads` says, read once by the caller. */
 export async function chipFlagOf(
   ctx: QueryCtx,
   player: Pick<Doc<"players">, "code" | "clubCode" | "availability" | "availabilityReason" | "sidelineKind">,
@@ -152,12 +153,12 @@ export function markFrom(
 
 /** Whether his mark is no game (S05.57): able to play, by the availability that counts, and his club
  *  with no match in the gameweek `clubsPlaying` is for. Never with no gameweek to judge (null). Pure. */
-function noGameOf({ availability }: Pick<PlayerAvailability, "availability">, clubCode: number, clubsPlaying: ReadonlySet<number> | null): boolean {
+export function noGameOf({ availability }: Pick<PlayerAvailability, "availability">, clubCode: number, clubsPlaying: ReadonlySet<number> | null): boolean {
   return clubsPlaying !== null && availability === UNFLAGGED && !clubsPlaying.has(clubCode);
 }
 
-/** The clubs with a match in the gameweek still to play (seasonGameweeks.ts), the one every no game
- *  mark is for (Craig, 24 Dec 2026, on #2669); null once none is left to play, or none is held. */
+/** The clubs with a match in the gameweek still to play (seasonGameweeks.ts), the one a no game
+ *  mark is for (Craig, 24 Dec 2026, on #2669) away from Tactics and the Squad tab (S05.97); null once none is left to play, or none is held. */
 export async function clubsPlayingNext(ctx: QueryCtx): Promise<ReadonlySet<number> | null> {
   const gameweek = await gameweekStillToPlay(ctx);
   return gameweek === null ? null : clubsPlayingIn(ctx, gameweek);
