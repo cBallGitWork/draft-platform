@@ -1,4 +1,7 @@
+import type { Infer } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
 import { nextDeadline, type LeagueDeadlines } from "../gameweeks/deadline";
+import type { shownLetter } from "../schema";
 
 // What league home picks out of the league's table (spec/12, League home: "the glance"); which is
 // this gameweek is nextGameweek.ts's `thisGameweekOf`. Pure, so the preview and the tests pick the
@@ -27,3 +30,11 @@ export const moveGameweekOf =
   (deadlines: LeagueDeadlines) =>
   (at: number): number | null =>
     nextDeadline(deadlines, at)?.gameweek ?? null;
+
+/** The league's pinned letter as Overview and the News tab send it, without its writer's email, so
+ *  no manager sees another's address (S16.11, #4729); null before the first. */
+export function shownPinnedLetter({ pinnedLetter }: Doc<"leagues">): Infer<typeof shownLetter> | null {
+  if (!pinnedLetter) return null;
+  const { at, subject, body } = pinnedLetter;
+  return { at, subject, body };
+}

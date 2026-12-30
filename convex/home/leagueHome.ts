@@ -6,7 +6,7 @@ import { seasonRules } from "../rules/rulesHistory";
 import { heldHomeCommentary, homeCommentary } from "../matchup/matchupShape";
 import { gameModeOf } from "../rules/gameMode";
 import { leagueRulesShape } from "../rules/leagueRulesShape";
-import { pinnedLetter, tradedSide } from "../schema";
+import { shownLetter, tradedSide } from "../schema";
 import { isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squads/squadPlace";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { scoredFixture, standingsOf } from "../table/leagueTable";
@@ -20,7 +20,7 @@ import { deadlineOf, leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { FIRST_GAMEWEEK, lastPlayedGameweek, scoredGameweeksOf } from "../gameweeks/usedGameweeks";
-import { moveGameweekOf, shownRows, TICKER_MOST } from "./glance";
+import { moveGameweekOf, shownPinnedLetter, shownRows, TICKER_MOST } from "./glance";
 import { heldRecap, homeRecap, shownRecap } from "./recaps";
 import { draftToCome } from "./runLeague";
 import { flaggedStarter, heldYourGameweek, lineupOf, yourGameweek, yourGameweekOf } from "./yourGameweek";
@@ -119,7 +119,7 @@ export const leagueHome = v.object({
   teams: v.number(),
   /** The latest TICKER_MOST squad moves, newest first. */
   squadMoves: v.array(squadMove),
-  pinnedLetter: v.union(v.null(), pinnedLetter),
+  pinnedLetter: v.union(v.null(), shownLetter),
   /** The latest weekly recap, until the next gameweek's first matchday mode begins (recaps.ts);
    *  null with none. */
   recap: v.union(v.null(), shownRecap),
@@ -208,7 +208,7 @@ export const ofLeague = query({
       })),
       teams: teamIds.length,
       squadMoves: await latestSquadMoves(ctx, leagueId, moveGameweekOf(deadlines)),
-      pinnedLetter: league.pinnedLetter ?? null,
+      pinnedLetter: shownPinnedLetter(league),
       recap: await homeRecap(ctx, leagueId, results, gameModeOf(rules).hasMatchups),
       // Total points draws no head-to-heads, so his team meets no one in its gameweek (S12.39).
       yours: team ? await yourGameweekOf(ctx, leagueId, team, gameweek === null ? undefined : { gameweek, opponents: current ? opponentsIn(current, team._id) : [] }, following, season, deadlines) : null,

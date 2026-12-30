@@ -34,7 +34,7 @@ export { availability, sidelineKind, clubRecord, clubRow, clubColoursRecord, shi
 export { matchStatsState, playerMatchRecord, lateStatChange, matchSyncOutcome, matchStatsSyncFields } from "./schema/matchStats";
 export { position, line, leaguePosition, startRecord, approveMode, changeThresholds } from "./schema/positions";
 export { sideMatchOutcome, sideRunFields, commentaryLine, ruledLine, sideTeamStats, teamSheetMan, formationPlace, liveTickFeed, sportmonksTickFields } from "./schema/live";
-export { leagueDeletion, pinnedLetter, leagueEvent } from "./schema/leagues";
+export { leagueDeletion, shownLetter, leagueEvent } from "./schema/leagues";
 export type { LeagueEvent } from "./schema/leagues";
 export { feedCalled, statEdit } from "./schema/matchStats";
 export type { FeedCalled, StatEdit } from "./schema/matchStats";
