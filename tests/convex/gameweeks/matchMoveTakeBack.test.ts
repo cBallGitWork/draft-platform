@@ -4,7 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { deadlineBefore } from "../../support/convex/deadlineRecorder.harness";
 import { addManager, adminCreatesLeague, LEAGUE_NAME, OUTSIDER } from "../../support/convex/leagues.harness";
-import { begun as begunIn, LATER_14, matchMovesDeployment, moveMatch, SENT, startOf, upsertSent as upsert } from "../../support/convex/matchMoves.harness";
+import { begunGameweeks, LATER_14, matchMovesDeployment, moveMatch, MOVE_ROUNDS as SENT, roundStart as startOf, sendMoveRounds } from "../../support/convex/matchMoves.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { pendingJobs, type TestConvex } from "../../support/convex/test.harness";
 
@@ -17,9 +17,9 @@ beforeEach(async () => {
   t = await matchMovesDeployment();
 });
 
-const upsertSent = () => upsert(t);
+const upsertSent = () => sendMoveRounds(t);
 const move = (fixtureCode: number, gameweek: number | null) => moveMatch(t, fixtureCode, gameweek);
-const begun = (leagueId: Id<"leagues">) => begunIn(t, leagueId);
+const begun = (leagueId: Id<"leagues">) => begunGameweeks(t, leagueId);
 
 test("S07.9 a played match moved from 14 to 15 and the move undone opens 15 again: no deadline or start held for it, its letter unlocked, a save lands in 15", async () => {
   const leagueId = await adminCreatesLeague(t);
@@ -107,7 +107,7 @@ async function movedFirstOf15CalledOff(leagueId: Id<"leagues">) {
   await move(LATER_14, 15);
   vi.setSystemTime(startOf(14) + 2 * HOUR_MS - 10 * MINUTE_MS);
   await upsertSent();
-  await upsert(t, SENT.map((match) => (match.code === LATER_14 ? { ...match, gameweek: null, kickoff: null } : match)));
+  await sendMoveRounds(t, SENT.map((match) => (match.code === LATER_14 ? { ...match, gameweek: null, kickoff: null } : match)));
   expect(await begun(leagueId)).toMatchObject({ passed: [12, 13, 14, 15], savesTo: 16 });
 }
 

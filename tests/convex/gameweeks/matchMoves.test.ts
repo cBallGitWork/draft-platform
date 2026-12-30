@@ -8,7 +8,7 @@ import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { deadlineBefore } from "../../support/convex/deadlineRecorder.harness";
 import { actingAs, adminCreatesLeague, LEAGUE_NAME, OUTSIDER } from "../../support/convex/leagues.harness";
-import { LATER_14, matchMovesDeployment, moveMatch, SENT, startOf, upsertSent as upsert } from "../../support/convex/matchMoves.harness";
+import { LATER_14, matchMovesDeployment, moveMatch, MOVE_ROUNDS as SENT, roundStart as startOf, sendMoveRounds } from "../../support/convex/matchMoves.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { expectRefused, pendingJobs, type TestConvex } from "../../support/convex/test.harness";
 
@@ -21,7 +21,7 @@ beforeEach(async () => {
   t = await matchMovesDeployment();
 });
 
-const upsertSent = () => upsert(t);
+const upsertSent = () => sendMoveRounds(t);
 const move = (fixtureCode: number, gameweek: number | null) => moveMatch(t, fixtureCode, gameweek);
 const gameweekOf = async (code: number) =>
   t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", code)).unique())!.gameweek);
