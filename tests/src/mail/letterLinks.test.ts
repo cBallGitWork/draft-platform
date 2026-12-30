@@ -76,6 +76,10 @@ describe("letterLinkTarget", () => {
     });
   });
 
+  it("S03.12, S16.10: names the page it opens, the league's read-only Rules (#4534)", () => {
+    expect(letterLinkTarget({ to: "settings", leagueId, tab: "trades" }, inIt)?.words).toBe("Open the league's rules"); // one-home-ok: pins the exact words a manager reads
+  });
+
   it("S16.10: opens a league's Rules on the tab a rule change's letter names (#3798)", () => {
     expect(letterLinkTarget({ to: "settings", leagueId, tab: "trades" }, inIt)?.target).toEqual({ to: rulesPath(leagueId), hash: "trades" });
   });

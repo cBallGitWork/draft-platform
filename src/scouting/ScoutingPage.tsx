@@ -7,6 +7,7 @@ import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useKeptView } from "../shared/keptView";
+import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { useListSort, type SortAndStat } from "../shared/useListSort";
 import { useMinute } from "../shared/useMinute";
 import { usePages } from "../shared/usePages";
@@ -157,7 +158,12 @@ function PlayersTab({
   const [compare, setCompare] = useState(NO_COMPARE);
   const comparing = compare.kind === "pickingSecond";
   const comparison = seam.useComparison(league.leagueId, compare.kind === "two" ? compare.codes : null, stat?.stat ?? null, period);
-  const compareTwo = (first: number, second: number, yours: boolean) => setCompare({ kind: "two", codes: [first, second], yours });
+  // On a phone what a tap opens tops the column under the list, so it is scrolled to.
+  const [column, reveal] = useRevealOnPhone<HTMLDivElement>();
+  const compareTwo = (first: number, second: number, yours: boolean) => {
+    setCompare({ kind: "two", codes: [first, second], yours });
+    reveal();
+  };
   const shownSelected = liveSelected(selected, list);
   seam.useKeepPer90(league.leagueId, stat?.stat ?? null, period, shownSelected !== null);
   const players = list === undefined ? undefined : namedPlayers(list.players, name);
@@ -181,11 +187,13 @@ function PlayersTab({
     }
     setSelected(player);
     setCompare(NO_COMPARE);
+    reveal();
   };
   const openReport = (report: TeamReport) => {
     // One waiting for a second row to compare stops waiting: the report has taken its panel's place.
     if (comparing) setCompare(NO_COMPARE);
     read(report);
+    reveal();
   };
   // A league that plays no roles shows no role fits (spec/22 `S22.8`).
   const showsStars = list?.mode.showsStars ?? true;
@@ -234,7 +242,7 @@ function PlayersTab({
           </div>
         )}
       </section>
-      <div className="flex min-w-0 flex-col gap-2">
+      <div ref={column} className="flex min-w-0 flex-col gap-2">
         {/* Compare takes his panel's place at the top of the column (the approved picture); closing it brings the panel back. */}
         {reading !== null && (
           <OpenReport key={`${reading.playerCode}-${reading.writtenAt}`} leagueId={league.leagueId} showsStars={showsStars} report={reading} player={reported ?? null} shortlisted={shortlisted.has(reading.playerCode)} seam={seam} close={() => read(null)} />

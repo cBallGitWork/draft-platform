@@ -8,6 +8,7 @@ import { TeamOverrides } from "../ui/TeamOverride";
 import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
+import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { Fixture, GameSwitch, ScoredHead, Stepper, type HeadToHead } from "./MatchupHead";
 import { SidePanel } from "./SidePanel";
 import { Vidiprinter } from "./Vidiprinter";
@@ -136,7 +137,13 @@ function ScoredMatchup({
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   // Tapping the man whose breakdown is open closes it.
-  const picking = { picked, pick: (playerCode: number) => setPicked((current) => (current === playerCode ? null : playerCode)) };
+  // On a phone his breakdown tops the column between the pitches, so opening it scrolls there.
+  const [column, reveal] = useRevealOnPhone<HTMLDivElement>();
+  const pick = (playerCode: number) => {
+    if (playerCode !== picked) reveal();
+    setPicked(playerCode === picked ? null : playerCode);
+  };
+  const picking = { picked, pick };
   const open = pickedMan([team, opponent], picked);
   // The view opening first follows the gameweek until the manager picks one (S10.15).
   const [view, setView] = useState<CentreView | null>(null);
@@ -157,7 +164,7 @@ function ScoredMatchup({
         {/* On the desk it runs to the foot of the pitches beside it, whatever it holds, its lines
             scrolling within it (the approved picture). */}
         <div className="relative min-w-0">
-          <div className="flex flex-col gap-2 lg:absolute lg:inset-0 lg:overflow-y-auto">
+          <div ref={column} className="flex flex-col gap-2 lg:absolute lg:inset-0 lg:overflow-y-auto">
             {open !== undefined && <PlayerBreakdown leagueId={leagueId} slot={open.slot} teamName={open.teamName} version={version} close={() => setPicked(null)} />}
             {shown === "stats" ? (
               <StatsView sides={[team, opponent]} stats={stats} scoresRoles={mode.scoresRoles} picking={picking} heading={tabs} />

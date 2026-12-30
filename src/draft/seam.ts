@@ -90,6 +90,8 @@ export type CommissionerChanges = {
   setPickTime(leagueId: Id<"leagues">, pickSeconds: number): Change;
   /** "I'll pick for" a team with no manager, or, with `marked` false, stop. */
   markForCommissioner(leagueId: Id<"leagues">, teamId: Id<"teams">, marked: boolean): Change;
+  /** Puts `teamId`, a team with a manager, on auto-pick while the draft runs (S04.45). */
+  putOnAutoPick(leagueId: Id<"leagues">, teamId: Id<"teams">): Change;
   /** The team on the clock, managed or not, takes the player with this code, filed as his; refused
    *  once `teamId` or `pick` is no longer on the clock, so it never lands on another turn (#1477). */
   pickFor(leagueId: Id<"leagues">, teamId: Id<"teams">, pick: number, playerCode: number): Change;

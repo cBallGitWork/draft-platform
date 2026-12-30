@@ -4,12 +4,12 @@ import { draftRulesOf } from "../rules/firstRules";
 import { changeLatest } from "../rules/leagueRules";
 import { historyOf, newestRow } from "../rules/rulesHistory";
 import { refuse, runnerOf, teamIn, teamsOf } from "../shared/leagueAccess";
-import { tellPicker, tellUndone, tellUpNext } from "./draftLetters";
+import { tellPicker, tellPutOnAutoPick, tellUndone, tellUpNext } from "./draftLetters";
 import { liveClock } from "./draftPause";
 import { pickSecondsOf, pickTimeRefusals } from "./draftPickTime";
 import { pickRefusals } from "./draftPicks";
 import { draftHasStarted, draftOf, isLive, isOver, lastPickIn } from "./draftRow";
-import { afterUndoneTimeout } from "./draftTimeouts";
+import { afterPuttingOn, afterUndoneTimeout, isOnAutoPick } from "./draftTimeouts";
 import { putBackOnClock, takeBackPick } from "./pickWindow";
 
 // The commissioner running the draft (spec/04, The commissioner and Auto-pick; #1095), besides
@@ -26,6 +26,8 @@ import { putBackOnClock, takeBackPick } from "./pickWindow";
 // - Before the draft starts he says "I'll pick for this one" for a team with no manager, and takes
 //   it back as often as he likes: its clock then runs, and when it runs out the draft picks for it,
 //   with no timeout counted. A manager joining the team takes it off (../leagues/teams.ts).
+// - While the draft runs, paused or not, he puts one absent manager's team on auto-pick (S04.45):
+//   its full clock first, then at once, its manager taking control back as from any auto-pick.
 
 /** Why the commissioner's undo or "I'll pick for this one" is refused, in the words he is shown. */
 export const commissionerRefusals = {
@@ -35,6 +37,8 @@ export const commissionerRefusals = {
   notLastPick: "The draft has moved on, so nothing was undone. Check the last pick and try again.",
   draftStarted: "The draft has started, so who picks for a team can no longer be changed.",
   hasManager: (teamName: string) => `${teamName} has a manager, who picks for it.`,
+  noManager: (teamName: string) => `${teamName} has no manager, so auto-pick already picks for it.`,
+  onAutoPick: (teamName: string) => `${teamName} is already on auto-pick.`,
 };
 
 /** The commissioner undoes `pick`, the last one as he saw it: its player leaves the squad, free to
@@ -99,17 +103,41 @@ export const markForCommissioner = mutation({
   },
 });
 
+/** The commissioner puts `teamId`, a team with a manager, on auto-pick while the draft runs, paused
+ *  or not (S04.45): its first pick there runs its full clock, the one running now included, and
+ *  each after is made at once; its missed picks stay as they were. It names the team, so a press
+ *  as the turn passes still lands on the one he meant. Refused to anyone who doesn't run the
+ *  league, before the start, once the draft is over, for a team with no manager and for one on
+ *  auto-pick already. The whole league is told. */
+export const putOnAutoPick = mutation({
+  args: { leagueId: v.id("leagues"), teamId: v.id("teams") },
+  returns: v.null(),
+  handler: async (ctx, { leagueId, teamId }) => {
+    const { email, league } = await runnerOf(ctx, leagueId);
+    const { draft } = await liveClock(ctx, leagueId);
+    const team = await teamIn(ctx, leagueId, teamId);
+    if (team.managerEmail === undefined) refuse(commissionerRefusals.noManager(team.name));
+    if (isOnAutoPick(draft.timeouts, teamId)) refuse(commissionerRefusals.onAutoPick(team.name));
+    // A full clock first, so the clock already running keeps its job.
+    await ctx.db.patch("drafts", draft._id, { timeouts: afterPuttingOn(draft.timeouts, teamId) });
+    await tellPutOnAutoPick(ctx, league, email, team.name);
+    return null;
+  },
+});
+
 const commissionerView = v.object({
   /** The pick time the room's box shows, in seconds: once the draft has started, the draft's own;
    *  before the start, League settings' latest, a change waiting for a gameweek among it. */
   pickSeconds: v.number(),
   /** The teams with no manager, by name, each with whether the commissioner picks for it. */
   unmanaged: v.array(v.object({ teamId: v.id("teams"), name: v.string(), marked: v.boolean() })),
+  /** The teams on auto-pick, so "Put <team> on auto-pick" shows only for one that isn't (S04.45). */
+  onAutoPick: v.array(v.id("teams")),
 });
 export type CommissionerView = Infer<typeof commissionerView>;
 
 /** What the draft room's commissioner panel reads (#1101), for whoever runs the league: the pick
- *  time its box shows and the teams with no manager. It takes no minute, as the box shows the
+ *  time its box shows, the teams with no manager and those on auto-pick. It takes no minute, as the box shows the
  *  draft's own pick time (#1572), so the panel doesn't reload as the minute turns (#1531). */
 export const panel = query({
   args: { leagueId: v.id("leagues") },
@@ -124,6 +152,7 @@ export const panel = query({
       .filter((team) => team.managerEmail === undefined)
       .map((team) => ({ teamId: team._id, name: team.name, marked: team.commissionerPicks === true }))
       .sort((a, b) => a.name.localeCompare(b.name));
-    return { pickSeconds, unmanaged };
+    const onAutoPick = teams.filter((team) => isOnAutoPick(draft?.timeouts, team._id)).map((team) => team._id);
+    return { pickSeconds, unmanaged, onAutoPick };
   },
 });

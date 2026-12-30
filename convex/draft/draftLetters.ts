@@ -9,6 +9,7 @@ import {
   draftPausedLetter,
   draftPickedForLetter,
   draftPickerLetter,
+  draftPutOnAutoPickLetter,
   draftStartDateLetter,
   draftUndoneLetter,
   scoringStartMovedLetter,
@@ -122,6 +123,11 @@ export async function tellStartDate(ctx: MutationCtx, league: Doc<"leagues">, by
  *  unmarked it (S04.31). */
 export async function tellPicker(ctx: MutationCtx, league: Doc<"leagues">, by: string, teamName: string, marked: boolean): Promise<void> {
   await tellFrom(ctx, league, by, draftPickerLetter(bylineOf(by), teamName, marked));
+}
+
+/** Tells the whole league `by`, the commissioner, put `teamName` on auto-pick (S04.45). */
+export async function tellPutOnAutoPick(ctx: MutationCtx, league: Doc<"leagues">, by: string, teamName: string): Promise<void> {
+  await tellFrom(ctx, league, by, draftPutOnAutoPickLetter(bylineOf(by), teamName));
 }
 
 /** Tells the commissioner (with none, everyone) the draft didn't start at its date, `startsAt`, for `refusal`. */
