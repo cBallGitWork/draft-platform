@@ -1,6 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
+import { heldKickoffs } from "./gameweekKickoffs";
 import { startRowsOf } from "./gameweekStarts";
 
 // A league's gameweeks are the Premier League's rounds, the competition every league plays for now
@@ -56,8 +57,9 @@ export async function mayBeOnIn(ctx: QueryCtx, season: number): Promise<(match: 
 
 /** The first gameweek of the newest season held that hasn't gone final (S14.41): the one under way,
  *  or the next to start. A man's no game mark is for it (Craig, 24 Dec 2026, on #2669: always for the
- *  next gameweek still to play). One never begun behind a begun one, its every match called off, is
- *  passed over, as nextGameweek.ts's `nextByDeadlines` passes it (#413, #4425). Null once every
+ *  next gameweek still to play). One behind a begun one with its every match called off, begun as
+ *  recorded or not, is passed over, as nextGameweek.ts's `nextByDeadlines` passes it (#413, #4425,
+ *  #4587). Null once every
  *  gameweek has gone final, or while none is held. */
 export async function gameweekStillToPlay(ctx: QueryCtx): Promise<number | null> {
   const season = await heldGameweeksSeason(ctx);
@@ -65,7 +67,11 @@ export async function gameweekStillToPlay(ctx: QueryCtx): Promise<number | null>
   // Each begun gameweek's final moment, absent while it is under way.
   const begun = new Map((await startRowsOf(ctx, season)).map(({ gameweek, finalAt }) => [gameweek, finalAt]));
   const lastBegun = Math.max(0, ...begun.keys());
-  const stillToPlay = (gameweek: number) => (begun.has(gameweek) ? begun.get(gameweek) === undefined : gameweek > lastBegun);
+  // A gameweek called off whole after a read recorded it as begun never goes final, having no dated
+  // match left: behind a later begun one it is passed over too (#4587).
+  const dated = new Set((await heldKickoffs(ctx)).filter(({ kickoff }) => kickoff !== null).map(({ gameweek }) => gameweek));
+  const stillToPlay = (gameweek: number) =>
+    begun.has(gameweek) ? begun.get(gameweek) === undefined && (dated.has(gameweek) || gameweek > lastBegun) : gameweek > lastBegun;
   const count = await seasonGameweekCount(ctx);
   for (let gameweek = 1; gameweek <= count; gameweek++) if (stillToPlay(gameweek)) return gameweek;
   return null;
