@@ -208,3 +208,8 @@ export const seasonOverWords = lineupRefusals.seasonOver;
  *  (spec/05 `S05.83`), and its hover. */
 export const notPlayingWords = `No minutes in ${NOT_PLAYING_GAMEWEEKS}`;
 export const notPlayingLabel = `No minutes in his club's last ${NOT_PLAYING_GAMEWEEKS} gameweeks`;
+
+// A commissioner running no team in his league (S13.23).
+
+/** The button that makes his team in one press. */
+export const makeYourTeamWords = "Make your team";
