@@ -8,9 +8,12 @@ import { cardLinesIn } from "../positions/playerLines";
 import { leaguePosition, tradedPick } from "../schema";
 import { memberOf, ownTeamOrNone } from "../shared/leagueAccess";
 import { clubsByCode, playerByCode } from "../football/clubs/players";
+import { areaShape } from "../lineup/pitchShape";
+import { squadAsPlayed } from "../rules/gameMode";
+import { areasShort, minimumAreas } from "../squads/areaMinimums";
 import { picksAtClockStart } from "./draftClock";
 import { pickSecondsOf } from "./draftPickTime";
-import { draftIsOver, draftOf, liveClockOf, turnNow } from "./draftRow";
+import { draftIsOver, draftOf, liveClockOf, turnAfter, turnNow } from "./draftRow";
 import { fullClockToRun, isOnAutoPick, timeoutCountOf } from "./draftTimeouts";
 
 // The draft room's reads (spec/04, The draft room; #1098), beside the draft's own (draftStart.ts
@@ -58,6 +61,12 @@ const draftBoard = v.object({
   maxPerClub: v.union(v.number(), v.null()),
   /** When the last pick was made, for a slow draft's "Last pick" line; null before the first. */
   lastPickAt: v.union(v.number(), v.null()),
+  /** While the draft is live, each area the caller's own team is still short of its minimum in,
+   *  back to front, and by how many (S04.48): under the squad rules the draft started under, each
+   *  pick at the positions he had when drafted (S04.27), one who plays two areas in whichever
+   *  helps. Empty once every minimum is met, before the start, once it is over, for a caller who
+   *  runs no team and in a league with no minimums. */
+  stillNeed: v.array(v.object({ area: areaShape, count: v.number() })),
 });
 export type DraftBoard = Infer<typeof draftBoard>;
 
@@ -101,7 +110,19 @@ export const ofLeague = query({
         ...(fullClockToRun(timeouts, team._id) && { fullClock: true as const }),
       };
     }
-    return { picks, yourTeamId: team?._id ?? null, pickSeconds: pickSecondsOf(draft, draftRules), yourAutoPick, tradedPicks: draft?.tradedPicks ?? [], maxPerClub: squad?.maxPerClub ?? null, lastPickAt: rows.at(-1)?.at ?? null };
+    // What he still needs, from his picks' own saved positions: a drafted man always has one
+    // (S04.34), so today's positions aren't read, as every pick reruns this for everyone.
+    // None before the start or once every pick is made.
+    const live = started !== undefined && draft !== null && turnAfter(draft, rows.length) !== null;
+    const minimums = live ? squadAsPlayed(latest, started.squad).minimumByArea : null;
+    const stillNeed =
+      !team || minimums === null
+        ? []
+        : areasShort(
+            rows.filter(({ teamId }) => teamId === team._id).map(({ positions }) => minimumAreas(positions, null)),
+            minimums,
+          ).map(({ area, players, minimum }) => ({ area, count: minimum - players }));
+    return { picks, yourTeamId: team?._id ?? null, pickSeconds: pickSecondsOf(draft, draftRules), yourAutoPick, tradedPicks: draft?.tradedPicks ?? [], maxPerClub: squad?.maxPerClub ?? null, lastPickAt: rows.at(-1)?.at ?? null, stillNeed };
   },
 });
 

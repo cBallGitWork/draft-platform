@@ -61,14 +61,13 @@ test("any other failure is logged and said plainly", async () => {
 const GAMEWEEK_12_WAIVERS: HeldWaivers = {
   type: "rotating",
   orders: [
-    { ended: null, teams: [] },
-    { ended: 12, teams: [] },
+    { ended: null, tableAfter: null, teams: [] },
+    { ended: 12, tableAfter: 12, teams: [] },
   ],
   drafted: true,
   madeAt: null,
   clock: GAMEWEEK_12_CLOCK,
   delayed: false,
-  scoringStart: null,
 };
 const [{ deadline: GAMEWEEK_12_DEADLINE }] = GAMEWEEK_12_CLOCK.gameweeks;
 

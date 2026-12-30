@@ -132,18 +132,28 @@ test("every minute of the hours around a deadline shows the waiver order, its ru
   expect(firstTeams).toEqual(new Set([w.teams.at(-1), w.catsTeam]));
 });
 
-test("S08.18 while a gameweek is on, the waiver order hands the screen the last finished gameweek its table is from; in a league whose scoring starts with it, none (#4527)", async () => {
+test("S08.18 while a gameweek is on, the waiver order hands the screen the last finished gameweek the league scored its table is from; none for one made after its deadline or whose scoring starts later (#4527, #4715)", async () => {
   const w = await waiverLeague();
   const caller = await actingAs(w.t, ANN);
-  const deadline = await w.t.run(async (ctx) => (await leagueDeadlines(ctx, w.leagueId)).get(NEXT) ?? null);
-  if (deadline === null) throw new Error("The waiver league holds no deadline for its next gameweek");
-  const now = deadline + MINUTE_MS;
-  const shown = async () => waiversAt(await caller.query(api.waivers.waiverOrder.ofLeague, { leagueId: w.leagueId, hour: clockHourOf(now) }), now);
+  const shownDuring = async (gameweek: number) => {
+    const deadline = await w.t.run(async (ctx) => (await leagueDeadlines(ctx, w.leagueId)).get(gameweek) ?? null);
+    if (deadline === null) throw new Error(`The waiver league holds no deadline for gameweek ${gameweek}`);
+    const now = deadline + MINUTE_MS;
+    return waiversAt(await caller.query(api.waivers.waiverOrder.ofLeague, { leagueId: w.leagueId, hour: clockHourOf(now) }), now);
+  };
 
-  expect(await shown()).toMatchObject({ locked: true, tableAfter: NEXT - 1 });
-  // The season's gameweek NEXT - 1 is over, but the league's scoring starts at NEXT: everyone on 0.
-  await w.t.run((ctx) => ctx.db.patch("leagues", w.leagueId, { scoringStart: NEXT }));
-  expect(await shown()).toMatchObject({ locked: true, tableAfter: null });
+  // Made a day after gameweek NEXT - 1's deadline, with no scoring start: it never scored it.
+  expect(await shownDuring(NEXT)).toMatchObject({ locked: true, tableAfter: null });
+  // Made before gameweek NEXT's deadline, so it scored NEXT.
+  await w.gameweekEnds(NEXT);
+  expect(await shownDuring(NEXT + 1)).toMatchObject({ locked: true, tableAfter: NEXT });
+  // Gameweek NEXT + 1 over but unticked: the table is still the one after NEXT.
+  await w.gameweekEnds(NEXT + 1);
+  await w.t.run((ctx) => ctx.db.patch("leagues", w.leagueId, { unusedGameweeks: [NEXT + 1] }));
+  expect(await shownDuring(NEXT + 2)).toMatchObject({ locked: true, tableAfter: NEXT });
+  // Its scoring starts at NEXT + 1: gameweek NEXT is over but scored nothing, everyone on 0.
+  await w.t.run((ctx) => ctx.db.patch("leagues", w.leagueId, { scoringStart: NEXT + 1 }));
+  expect(await shownDuring(NEXT + 2)).toMatchObject({ locked: true, tableAfter: null });
 });
 
 test("the waiver order sends one order for each latest gameweek ended its hour can see: two in the hour a gameweek already over begins, one otherwise (S08.18)", () => {

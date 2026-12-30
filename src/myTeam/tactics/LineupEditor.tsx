@@ -138,8 +138,8 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         canUndo={edits.canUndo}
         onUndo={edits.undo}
         onQuickPick={bestXi}
-        problem={refusalBesides(edits.problem, draft, squad, tactics.areaLimits)}
-        standing={standingIssue(draft, squad, tactics.areaLimits)}
+        problem={refusalBesides(edits.problem, draft, squad, tactics)}
+        standing={standingIssue(draft, squad, tactics)}
         cells={shape}
         instructions={tactics.instructions}
         picked={instructions}

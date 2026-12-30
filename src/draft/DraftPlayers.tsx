@@ -74,6 +74,12 @@ const DESK_WIDTHS: Record<Column, string> = {
 };
 const cellClasses = (column: Column) => `${cellClassOf(column === "positions" || column === "name")} ${DESK_WIDTHS[column]}`;
 
+/** On the desk, under the pinned title bar (S04.47; pinnedHead.ts), the list's own bar, kept to its
+ *  36px by `level`, then its column heads under it; for those to stick to the window, the table's
+ *  box scrolls sideways only on a phone. */
+const PINNED_BAR_AND_HEADS =
+  "lg:[&>div:first-child]:sticky lg:[&>div:first-child]:top-(--pinned-head) lg:[&>div:first-child]:z-10 lg:[&_thead]:sticky lg:[&_thead]:top-[calc(var(--pinned-head)+var(--spacing-subtab))] lg:[&_thead]:z-2";
+
 const FIND_ID = "draft-players-find";
 const STATS_ID = "draft-players-stats";
 
@@ -141,13 +147,13 @@ export function DraftPlayers({
     </span>
   );
   return (
-    <Panel title={PLAYERS_TITLE} aside={titleBar} className="min-w-0 grow basis-squad-table">
+    <Panel title={PLAYERS_TITLE} aside={titleBar} level className={`min-w-0 grow basis-squad-table ${PINNED_BAR_AND_HEADS}`}>
       {players === undefined ? (
         <Loading className="px-3 py-2">{loadingPlayersWords}</Loading>
       ) : players.length === 0 ? (
         <PanelNote>{noneMatchWords}</PanelNote>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto lg:overflow-visible">
           <table className="w-full border-collapse">
             <ColumnHeads<Column, RoomSortColumn>
               columns={headsOf(stat, figures?.lastSeason ?? null)}

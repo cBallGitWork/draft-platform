@@ -24,8 +24,8 @@ type OffersSearch= { offer?: Id<"tradeOffers"> };
 /** A link's `to` and `search` for the Offers tab with `offerId` selected. */
 export const offerLink = (offerId: Id<"tradeOffers">) => ({ to: TRADES_PATH, search: { offer: offerId } satisfies OffersSearch });
 
-/** The offers sent from this tab, so Offers never calls one closed before the server's list has it
- *  (#4515, #4465). */
+/** The offers sent from this tab that the server's list hasn't held yet, so Offers never calls one
+ *  closed while the list catches up (#4515, #4465); once held it can close like any other (#4713). */
 const sentHere = new Set<Id<"tradeOffers">>();
 
 /** `offerLink` for the offer just sent, remembered as sent here. */
@@ -34,8 +34,13 @@ export const sentOfferLink = (offerId: Id<"tradeOffers">) => {
   return offerLink(offerId);
 };
 
-/** Whether the offer was sent from this tab. */
+/** Whether the offer was sent from this tab and the list hasn't held it yet. */
 export const wasSentHere = (offerId: Id<"tradeOffers">) => sentHere.has(offerId);
+
+/** The list now holds the offer, so it is no longer spared the closed line (#4713). */
+export const heldInList = (offerId: Id<"tradeOffers">) => {
+  sentHere.delete(offerId);
+};
 
 /** The Offers tab's search as the address holds it; any other is dropped. */
 export const offersSearchOf = ({ offer }: Record<string, unknown>): OffersSearch => ({ offer: idOf<"tradeOffers">(offer) });

@@ -12,6 +12,10 @@ const PALMER = 4;
 const SALAH = 6;
 const WOOD = 67;
 const now = Date.now();
+/** How long before the preview opened its scout was sent to Wood, back with his report a day later. */
+const WOOD_SENT_AGO = 4 * DAY_MS;
+/** When the preview's report on Wood was written, the preview opened at `opened`, as a letter's link names it. */
+export const previewWoodReportAt = (opened: number) => opened - WOOD_SENT_AGO + DAY_MS;
 const reportOn = (playerCode: number, sentAt: number, text: string): ScoutTrip => ({
   playerCode,
   sentAt,
@@ -24,7 +28,7 @@ const TRIPS: readonly ScoutTrip[] = [
   { playerCode: SALAH, sentAt: now - 6 * HOUR_MS, dueAt: now + 18 * HOUR_MS, state: "out", report: null },
   reportOn(
     WOOD,
-    now - 4 * DAY_MS,
+    now - WOOD_SENT_AGO,
     [
       previewGameMode.classic
         ? "Fit: He lives in the box, and your attacking midfielders would feed him."

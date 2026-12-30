@@ -31,7 +31,7 @@ import { previewSaid, proLeague } from "../../src/shared/preview";
 import { FIXED_NOW } from "../../scripts/fixedClock.mjs";
 import { DESK, PHONE } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
-import { expectPageSound, expectTapsBigEnough } from "../support/smoke/pageChecks";
+import { expectPageSound, expectTapsBigEnough, expectTitleShown } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
 
 /** The page fits the phone and every tap on it is big enough for a thumb. */
@@ -217,9 +217,6 @@ test.describe("on a phone, a sliding table keeps its points, or whose row it is,
     await expectFitsThePhone(page);
   });
 });
-
-/** The opened panel's title is on the phone's screen straight after the tap (#4519). */
-const expectTitleShown = (panel: Locator) => expect(panel.getByRole("heading").first()).toBeInViewport();
 
 test.describe("on a phone, what a tap opens is scrolled to (#4519)", { tag: "@dev" }, () => {
   test.use({ viewport: PHONE });

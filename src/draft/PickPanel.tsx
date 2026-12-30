@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
+import type { Area } from "../../convex/lineup/pitch";
 import { cardOpensAt } from "../../convex/playerCard/cardPoints";
 import { playerCardPath } from "../playerCard/paths";
 import { ClubShort } from "../ui/ClubName";
@@ -17,6 +18,7 @@ import type { DraftChanges, DraftList, DraftListChanges, DraftLists, GreyedPlaye
 import {
   addToQueueWords,
   closePanelLabel,
+  countsAsWords,
   DO_NOT_DRAFT_TITLE,
   draftPlayerWords,
   emptySquadWords,
@@ -58,8 +60,9 @@ export type YourUndo = UndoWindow & { name: string | null };
 export type YourTurn = { kind: "yours"; slot: string; onTheClock: OnTheClock } | { kind: "paused" };
 
 /** How many players the reader's squad holds, of the player's main position and of his club
- *  too, and the most of one club it may (null for no limit); null for a reader who runs no team. */
-export type YourSquad = { size: number; atPosition: number; atClub: number; maxPerClub: number | null } | null;
+ *  too, the most of one club it may (null for no limit), and the areas it is still short in that
+ *  he'd fill (S04.48); null for a reader who runs no team. */
+export type YourSquad = { size: number; atPosition: number; atClub: number; maxPerClub: number | null; countsAs: readonly Area[] } | null;
 
 const LIST_BUTTONS: readonly { list: DraftList; words: string }[] = [
   { list: "queue", words: addToQueueWords },
@@ -195,7 +198,10 @@ export function PickPanel({
           {squad !== null && main !== null && (
             <>
               <dt className="text-soft">{yourSquadHead}</dt>
-              <dd>{squad.size === 0 ? emptySquadWords : yourSquadWords(main, squad.atPosition, player.club.shortName, squad.atClub, squad.maxPerClub)}</dd>
+              <dd>
+                {squad.size === 0 ? emptySquadWords : yourSquadWords(main, squad.atPosition, player.club.shortName, squad.atClub, squad.maxPerClub)}
+                {squad.countsAs.length > 0 && countsAsWords(squad.countsAs)}
+              </dd>
             </>
           )}
         </dl>

@@ -98,7 +98,9 @@ function withHandoversIn(lineup: Eleven, handovers: readonly Handover[], players
     // line today when the row is written, as all do if the new eleven misses a limit on the lines
     // set (`withLinesStoodOn`, spec/22 `S22.6`).
     starters = after.starters.map(({ playerCode, role, line, ...cell }) => ({ playerCode, ...heldCell(cell), ...(role !== undefined && { role }), ...(line !== undefined && { line }) }));
-    bench = after.bench.filter((playerCode) => playerCode !== dropped);
+    // A man the saved bench didn't name stays unnamed, so every one who joined, this run's signings
+    // among them, ends the bench in the order he joined (spec/05).
+    bench = after.bench.filter((playerCode) => playerCode !== dropped && bench.includes(playerCode));
     anyIn = true;
   }
   return anyIn ? { starters, bench: benchAsShown(starters, bench, inSquad) } : null;
@@ -131,24 +133,41 @@ export async function lineupAfterTrade(ctx: MutationCtx, leagueId: Id<"leagues">
 }
 
 /** After a drop with nobody signed for him, as after signings: a starter dropped hands his slot to
- *  the first sub (`withDropIn`), from the next gameweek not yet begun. */
-export async function lineupAfterDrop(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, dropped: PlayerCode): Promise<void> {
-  await lineupAfterArrivals(ctx, leagueId, teamId, { arriving: [], inLineup: (row, players) => withDropIn(row, dropped, players) });
+ *  the first sub (`withDropIn`), from the next gameweek not yet begun. Returns what that did to the
+ *  eleven, null if it didn't change: the man was on the bench, the season is over or the team is
+ *  still on its first lineup. */
+export async function lineupAfterDrop(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, dropped: PlayerCode): Promise<DropOutcome | null> {
+  const changed = await lineupAfterArrivals(ctx, leagueId, teamId, { arriving: [], inLineup: (row, players) => withDropIn(row, dropped, players) });
+  if (changed === null) return null;
+  const { fromGameweek, before, after } = changed;
+  // withDropIn changes nothing both for a bench man and for a starter nobody can replace.
+  const wasStarter = before.starters.some(({ playerCode }) => playerCode === dropped);
+  if (after === null) return wasStarter ? { fromGameweek, cameIn: null } : null;
+  const cameIn = after.starters.find(({ playerCode }) => !before.starters.some((starter) => starter.playerCode === playerCode));
+  if (cameIn === undefined) throw new Error(`Team ${teamId}'s eleven changed when ${dropped} was dropped, but nobody new is in it`);
+  return { fromGameweek, cameIn: cameIn.playerCode };
 }
+
+/** What a drop did to the eleven from `fromGameweek`: the sub who came in for the starter, or null
+ *  when his slot is left empty (spec/16 `S16.22`, `S16.23`). */
+type DropOutcome = { fromGameweek: number; cameIn: PlayerCode | null };
+
+/** The eleven in force from `fromGameweek` before the arrivals and, if they changed it, after. */
+type ElevenChanged = { fromGameweek: number; before: Eleven; after: Eleven | null };
 
 async function lineupAfterArrivals(
   ctx: MutationCtx,
   leagueId: Id<"leagues">,
   teamId: Id<"teams">,
   arrivals: { arriving: readonly PlayerCode[]; inLineup: (row: Eleven, players: SigningPlayers) => Eleven | null } | null,
-): Promise<void> {
+): Promise<ElevenChanged | null> {
   await pickFirstLineupAgain(ctx, leagueId, teamId);
-  if (arrivals === null) return;
+  if (arrivals === null) return null;
   const next = await saveGameweekOf(ctx, leagueId, Date.now());
-  if (next.kind !== "open") return;
+  if (next.kind !== "open") return null;
   const { season, gameweek: fromGameweek } = next;
   const row = await rowInForce(ctx, leagueId, teamId, fromGameweek);
-  if (row === null || row.firstLineup === true) return;
+  if (row === null || row.firstLineup === true) return null;
   const rules = season.inGameweek(fromGameweek);
   const squad = await squadCodes(ctx, teamId);
   const codes = [...new Set([...namedCodes(row), ...arrivals.arriving, ...squad])];
@@ -160,7 +179,7 @@ async function lineupAfterArrivals(
     inSquad: new Set(squad),
     injured: await injuredIn(ctx, codes),
   });
-  if (lineup === null) return;
+  if (lineup === null) return { fromGameweek, before: row, after: null };
   const kept = stillKept(row, lineup.starters);
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, row, () => ({
     ...lineup,
@@ -173,6 +192,7 @@ async function lineupAfterArrivals(
     savedGaps: savedGapsIn(row, lineup.starters),
     subsShape: row.subsShape,
   }));
+  return { fromGameweek, before: row, after: lineup };
 }
 
 /** Which of `codes` have the red cross now (spec/05 `S05.59`), the admin's say over the feed's

@@ -5,6 +5,7 @@ import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { NoTeam } from "../ui/NoTeam";
 import { Loading, Problem } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
+import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { byRun, clashOf, movedBy } from "./claims/claimGroups";
 import { ClaimPanel } from "./claims/ClaimPanel";
 import { canRank, ClaimsPanel, closedWords } from "./claims/ClaimsPanel";
@@ -43,10 +44,13 @@ function TransactionsBody({ league, teamName, seam, claimsView }: { league: Leag
   const index = group?.claims.findIndex(({ claimId }) => claimId === selectedId) ?? -1;
   const selected = group === undefined ? null : group.claims[index];
   const open = closedWords(waivers) === null;
+  // On a phone the bid's panel tops the column under every bid and the history, so it is scrolled to.
+  const [column, reveal] = useRevealOnPhone<HTMLDivElement>();
 
   function select(claimId: Id<"waiverClaims">) {
     change.clear();
     setSelectedId(claimId);
+    reveal();
   }
 
   return (
@@ -70,7 +74,7 @@ function TransactionsBody({ league, teamName, seam, claimsView }: { league: Leag
         )}
         <HistoryPanel leagueId={leagueId} teamName={teamName} found={found} />
       </div>
-      <div className="flex min-w-0 grow basis-signing-widgets flex-col gap-2 lg:grow-0">
+      <div ref={column} className="flex min-w-0 grow basis-signing-widgets flex-col gap-2 lg:grow-0">
         {selected !== null && group !== undefined && (
           <ClaimPanel
             key={selected.claimId}

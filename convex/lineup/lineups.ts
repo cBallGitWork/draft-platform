@@ -175,7 +175,7 @@ async function checkedPositions(
   const codes = [...new Set([...namedCodes(lineup), ...(existing?.starters ?? []).map(({ playerCode }) => playerCode)])];
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, codes);
   // A slot nobody on the bench can fill stays empty and saves (spec/05 `S05.49`; #4114).
-  const unmoved = withUnmovedSetAside(saveProblems(lineup, positions, { ...rules, mode }), lineup.starters, existing, fromGameweek);
+  const unmoved = withUnmovedSetAside(saveProblems(lineup, positions, { ...rules, mode }, rules.presets), lineup.starters, existing, fromGameweek);
   const { problems, kept } = withMovedLinesSetAside(unmoved.problems, lineup.starters, mode, existing, fromGameweek);
   if (problems.length > 0) refuse(problems.map((problem) => problemWords(problem, nameOf)).join(" "));
   return { kept: [...new Set([...unmoved.kept, ...kept])], positions, mode };

@@ -222,11 +222,11 @@ export function waiversAt(held: HeldWaivers, now: number): WaiversView {
 /** `waiversAt` from an answer sent for an earlier hour, held while `now`'s loads (#4731): the order
  *  as the latest gameweek ended at `now` left it, the next runs and the free agent window, or
  *  undefined once a deadline past that hour ends a gameweek it sent no order for. */
-export function heldWaiversAt({ orders, madeAt, clock, scoringStart, ...held }: HeldWaivers, now: number): WaiversView | undefined {
+export function heldWaiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: number): WaiversView | undefined {
   const deadlines = deadlineMapOf(clock.gameweeks);
   const ended = endedAt(deadlines, clock.underWay, now);
-  const teams = orders.find((order) => order.ended === ended)?.teams;
-  if (teams === undefined) return undefined;
+  const order = orders.find((each) => each.ended === ended);
+  if (order === undefined) return undefined;
   const underWay = underWayAt(deadlines, clock.underWay, now);
   const locked = underWay !== null;
   // The run due stays the next until it is made, as `firstRunsAt` tells the bids in it.
@@ -239,15 +239,13 @@ export function heldWaiversAt({ orders, madeAt, clock, scoringStart, ...held }: 
   const waitedDeadline = waitsOn === null ? null : (deadlines.get(waitsOn) ?? null);
   return {
     ...held,
-    teams,
+    teams: order.teams,
     runs,
     locked,
     windowOpen: open,
     windowShuts: waitedDeadline === null ? next : nextDeadline(deadlines, waitedDeadline),
     resetsAfter: underWay ?? next?.gameweek ?? null,
-    // The latest of the season's gameweeks ended, never the league's own: one before its scoring
-    // start left everyone on 0.
-    tableAfter: ended === null || (scoringStart !== null && ended < scoringStart) ? null : ended,
+    tableAfter: order.tableAfter,
   };
 }
 

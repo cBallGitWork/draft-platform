@@ -1,0 +1,20 @@
+/* The draft room's title bar, its auto-pick notice with it, at the top of the window on the desk
+   (S04.47), imported by src/styles.css, whose tokens it uses: over the page's 8px above it and the
+   gap below, on the ground, so nothing shows in the gaps. ./pinnedHead.ts keeps `--pinned-head` at
+   its height, which the players list's bar, its column heads and the right-hand column stick under,
+   and the window keeps a row reached with Tab clear of all three. Below the desk nothing is pinned. */
+@layer components {
+  @media (width >= 64rem) {
+    .pinned-head {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      margin-block: calc(var(--spacing) * -2);
+      padding-block: calc(var(--spacing) * 2);
+      background: var(--color-ground);
+    }
+    :root:has(.pinned-head) {
+      scroll-padding-top: calc(var(--pinned-head, 0px) + var(--spacing-subtab) + var(--spacing-head));
+    }
+  }
+}

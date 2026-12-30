@@ -30,6 +30,16 @@ export const AREA_PLAYER_WORDS: Record<Area, string> = {
   attack: "forwards",
 };
 
+/** One player of each area: "1 midfielder", "counts as a forward". */
+export const AREA_ONE_PLAYER_WORDS: Record<Area, string> = {
+  goalkeeper: "goalkeeper",
+  defence: "defender",
+  defensiveMidfield: "defensive midfielder",
+  midfield: "midfielder",
+  attackingMidfield: "attacking midfielder",
+  attack: "forward",
+};
+
 /** Each area's starters counted in a sentence: "at least 3 in defence", but "at most 3 forwards",
  *  as the attack's players are forwards (Craig, 18 Nov 2026). */
 export const AREA_COUNT_WORDS: Record<Area, string> = { ...AREA_IN_WORDS, attack: AREA_PLAYER_WORDS.attack };
