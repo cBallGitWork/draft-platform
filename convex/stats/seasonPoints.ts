@@ -138,12 +138,13 @@ async function pricePast(ctx: MutationCtx, season: number, playerCode: number, s
 }
 
 /** Last season, by the year it starts: the newest with Premier League points before the season of the
- *  matches held, whose own rows are this season's; null while none is. */
-export async function lastPricedSeason(ctx: QueryCtx): Promise<number | null> {
-  const held = await heldFixturesSeason(ctx);
+ *  matches held, whose own rows are this season's, or before `before` where given (a finished
+ *  league's card, #4636); null while none is. */
+export async function lastPricedSeason(ctx: QueryCtx, before?: number): Promise<number | null> {
+  const until = before ?? (await heldFixturesSeason(ctx));
   const newest = await ctx.db
     .query("playerSeasonPoints")
-    .withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).lt("season", held ?? Infinity))
+    .withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).lt("season", until ?? Infinity))
     .order("desc")
     .first();
   return newest?.season ?? null;
@@ -162,7 +163,8 @@ export type SeasonPointsOf = (playerCode: number, positions: readonly Position[]
  *  line, which gives the sum of his card's matches this season at `pricedAtOf`, overrides in, to
  *  tenths as the table keeps them, or null ("—") while none of his matches is priced or
  *  overridden. `only` reads just those players' rows; without it, every player's, as the list
- *  needs. The league's overrides are read whole either way: a handful a season. */
+ *  needs. The league's overrides are read whole either way: a handful a season. A squad's reads
+ *  go through squadSeasonPoints.ts, which keeps a finished league on its own season. */
 export async function seasonPointsIn(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
@@ -206,19 +208,25 @@ type HeldOverride = { points: number; pricedAt: (at: PricedAt) => number | null 
 /** The league's overrides of matches his card lists this season (seasonRecords.ts's rules: a match
  *  the feed still sends, with a gameweek, that he played in), by player. */
 async function overridesIn(ctx: QueryCtx, leagueId: Id<"leagues">, season: number, only: readonly number[] | undefined): Promise<Map<number, HeldOverride[]>> {
-  const held = await takeAllOrThrow(
-    ctx.db.query("pointsOverrides").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId)),
-    LEAGUE_OVERRIDES_MOST,
-    `League ${leagueId} holds more than ${LEAGUE_OVERRIDES_MOST} overrides, so season points would be cut short`,
-  );
-  const wanted = only === undefined ? null : new Set(only);
-  const rows = wanted === null ? held : held.filter((row) => wanted.has(row.playerCode));
+  const rows = await leagueOverrides(ctx, leagueId, only);
   if (rows.length === 0) return new Map();
   const setIn = await siteScoringByGameweek(ctx);
   const fixtureOf = readOnce((code: number) => fixtureByCode(ctx, code));
   const live = liveReader(ctx);
   const counted = (await Promise.all(rows.map((row) => heldOverride(ctx, row, season, setIn, fixtureOf, live)))).filter((each) => each !== null);
   return groupedBy(counted, ({ playerCode }) => playerCode);
+}
+
+/** The league's overrides of every season, read whole: every player's, or only these. */
+export async function leagueOverrides(ctx: QueryCtx, leagueId: Id<"leagues">, only: readonly number[] | undefined): Promise<Doc<"pointsOverrides">[]> {
+  const held = await takeAllOrThrow(
+    ctx.db.query("pointsOverrides").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId)),
+    LEAGUE_OVERRIDES_MOST,
+    `League ${leagueId} holds more than ${LEAGUE_OVERRIDES_MOST} overrides, so season points would be cut short`,
+  );
+  if (only === undefined) return held;
+  const wanted = new Set(only);
+  return held.filter((row) => wanted.has(row.playerCode));
 }
 
 /** The override as it counts this season, or null for a match his card doesn't list this season or

@@ -8,7 +8,8 @@ import { clubRecord, leaguePosition } from "../schema";
 import { memberOf, teamIn } from "../shared/leagueAccess";
 import { clubsByCode, hasLeft } from "../football/clubs/players";
 import { heldOrNot, squadOf } from "./squadPlace";
-import { pointsPositionsOf, seasonPointsIn } from "../stats/seasonPoints";
+import { pointsPositionsOf } from "../stats/seasonPoints";
+import { squadSeasonPointsIn } from "../stats/squadSeasonPoints";
 import { awardsOfTeam } from "../table/awards";
 import { bySquadOrder, nextFixture, nextFixturesOf } from "./teamSquad";
 
@@ -52,7 +53,7 @@ export const ofTeam = query({
     const positionsOfNow = await positionsNow(ctx, leagueId);
     const clubs = clubsByCode(ctx);
     const { held } = await heldOrNot(ctx, await squadOf(ctx, team._id));
-    const seasonPointsOf = await seasonPointsIn(ctx, leagueId, held.map(({ player }) => player.code));
+    const seasonPointsOf = await squadSeasonPointsIn(ctx, leagueId, held.map(({ player }) => player.code));
     const lineOf = await cardLinesIn(ctx, leagueId);
     const clubCodes = new Set(held.filter(({ player }) => !hasLeft(player)).map(({ player }) => player.clubCode));
     const next = hour === undefined ? null : await nextFixturesOf(ctx, clubCodes, hour, clubs, NEXT_SHOWN);
