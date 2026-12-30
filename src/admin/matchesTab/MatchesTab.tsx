@@ -55,6 +55,8 @@ export function MatchesTab({ seam }: { seam: AdminSeam }) {
       {season === undefined ? (
         <Loading>{loadingWords}</Loading>
       ) : (
+        // No league here, so it opens on the gameweek whose default deadline, 15 minutes before its
+        // first kickoff, has passed, not on the one whose first match has kicked off (S07.9).
         <Matches seam={seam} last={season.seasonGameweeks} opening={openingGameweek(season.firstKickoffs, Date.now())} />
       )}
     </div>
