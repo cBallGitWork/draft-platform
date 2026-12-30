@@ -92,3 +92,25 @@ describe.each([false, true])("classic %s", (classic) => {
     },
   );
 });
+
+test.each([false, true])(
+  "S05.76 two bids won in one run in a normal league: a centre mid for the striker, then a man who plays up front and centre mid for a centre mid, and he goes into his own slot, striker's bid first %s",
+  async (strikersFirst) => {
+    // #4760: SAKA, at the end of the bench while the striker's slot was filled, was put up front.
+    const { w } = await annSavesWithAKeeperFree(false);
+    const striker = FOUR_FOUR_TWO.starters.find(({ area }) => area === "attack")!;
+    await w.t.run(async (ctx) => {
+      const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", SAKA)).unique();
+      await ctx.db.patch("playerPositions", row!._id, { set: ["ST", "CM"] });
+    });
+    await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null } }));
+    await w.onWaivers([RICE, SAKA]);
+    const bids = [() => w.claim(ANN, RICE, striker.playerCode), () => w.claim(ANN, SAKA, centreMid.playerCode)];
+    for (const bid of strikersFirst ? bids : bids.toReversed()) await bid();
+    await w.runWaivers();
+
+    const { starters, bench } = await w.t.run((ctx) => lineupInGameweek(ctx, w.leagueId, w.annsTeam, NEXT));
+    expect(starters.find(({ playerCode }) => playerCode === SAKA)).toMatchObject({ area: centreMid.area, lane: centreMid.lane });
+    expect(bench).toContain(RICE);
+  },
+);
