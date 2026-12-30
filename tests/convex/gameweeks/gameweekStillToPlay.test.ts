@@ -1,5 +1,7 @@
-import { expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { keepGameweekKickoffs } from "../../../convex/gameweeks/gameweekKickoffs";
 import { gameweekStillToPlay, heldGameweeksSeason } from "../../../convex/gameweeks/seasonGameweeks";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { clubsPlayingNext } from "../../../convex/shared/playerAvailability";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
@@ -12,6 +14,11 @@ import { freshConvex, type TestConvex } from "../../support/convex/test.harness"
 const POSTPONED = 9;
 const STILL_TO_PLAY = 11;
 const PLAYING_CLUBS = [1, 2];
+
+// Early October, so holdGameweeks' 38 weekly gameweeks, gameweek 11 a week on, all fall in one
+// season by their kickoffs, as a real season's do.
+beforeEach(() => vi.setSystemTime(Date.UTC(2026, 9, 8, 12)));
+afterEach(() => vi.useRealTimers());
 
 /** Gameweeks 1 to 10 played and final, then `gameweek`'s one match called off before it began, or,
  *  with `startKept`, after a read had recorded it as begun: its start row stays, with no final moment. */
@@ -71,4 +78,29 @@ test("S05.57: a begun gameweek with a match still to finish is still the one to 
   });
 
   expect(await t.run((ctx) => gameweekStillToPlay(ctx))).toBe(POSTPONED);
+});
+
+test("S05.57: the latest begun gameweek, called off whole after its start was recorded, is still the one to play", async () => {
+  const lastBegun = STILL_TO_PLAY - 1;
+  const t = await calledOff(lastBegun, { startKept: true });
+
+  expect(await t.run((ctx) => gameweekStillToPlay(ctx))).toBe(lastBegun);
+});
+
+test("S05.57: last season's match of the same gameweek number doesn't keep a called-off gameweek to play", async () => {
+  const t = await calledOff(POSTPONED, { startKept: true });
+  await t.run(async (ctx) => {
+    await keepGameweekKickoffs(ctx, []);
+    const season = (await heldGameweeksSeason(ctx))!;
+    const lastSeasonKickoff = Date.UTC(season - 1, 9, 1);
+    await ctx.db.insert("gameweekKickoffs", {
+      competition: PREMIER_LEAGUE,
+      gameweek: POSTPONED,
+      season: season - 1,
+      firstKickoff: lastSeasonKickoff,
+      lastKickoff: lastSeasonKickoff,
+    });
+  });
+
+  expect(await t.run((ctx) => gameweekStillToPlay(ctx))).toBe(STILL_TO_PLAY);
 });

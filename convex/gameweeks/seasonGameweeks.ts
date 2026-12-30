@@ -3,6 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import { PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
 import { heldKickoffs } from "./gameweekKickoffs";
 import { startRowsOf } from "./gameweekStarts";
+import { seasonStartYear } from "../shared/time";
 
 // A league's gameweeks are the Premier League's rounds, the competition every league plays for now
 // (S20.39): each season's their own rows of `rounds`, keyed on competition, season and number, so
@@ -57,10 +58,10 @@ export async function mayBeOnIn(ctx: QueryCtx, season: number): Promise<(match: 
 
 /** The first gameweek of the newest season held that hasn't gone final (S14.41): the one under way,
  *  or the next to start. A man's no game mark is for it (Craig, 24 Dec 2026, on #2669: always for the
- *  next gameweek still to play). One behind a begun one with its every match called off, begun as
- *  recorded or not, is passed over, as nextGameweek.ts's `nextByDeadlines` passes it (#413, #4425,
- *  #4587). Null once every
- *  gameweek has gone final, or while none is held. */
+ *  next gameweek still to play). One with its every match called off is passed over once a later one
+ *  has begun, whether its own start was recorded or not, as nextGameweek.ts's `nextByDeadlines`
+ *  passes it (#413, #4425, #4587); the latest begun stays the one to play. Null once every gameweek
+ *  has gone final, or while none is held. */
 export async function gameweekStillToPlay(ctx: QueryCtx): Promise<number | null> {
   const season = await heldGameweeksSeason(ctx);
   if (season === undefined) return null;
@@ -68,10 +69,13 @@ export async function gameweekStillToPlay(ctx: QueryCtx): Promise<number | null>
   const begun = new Map((await startRowsOf(ctx, season)).map(({ gameweek, finalAt }) => [gameweek, finalAt]));
   const lastBegun = Math.max(0, ...begun.keys());
   // A gameweek called off whole after a read recorded it as begun never goes final, having no dated
-  // match left: behind a later begun one it is passed over too (#4587).
-  const dated = new Set((await heldKickoffs(ctx)).filter(({ kickoff }) => kickoff !== null).map(({ gameweek }) => gameweek));
+  // match left: behind a later begun one it is passed over too (#4587). Only this season's kickoffs
+  // count: last season's, held beside them for a while, reuse its gameweek numbers.
+  const dated = new Set(
+    (await heldKickoffs(ctx)).filter(({ kickoff }) => kickoff !== null && seasonStartYear(kickoff) === season).map(({ gameweek }) => gameweek),
+  );
   const stillToPlay = (gameweek: number) =>
-    begun.has(gameweek) ? begun.get(gameweek) === undefined && (dated.has(gameweek) || gameweek > lastBegun) : gameweek > lastBegun;
+    begun.has(gameweek) ? begun.get(gameweek) === undefined && (dated.has(gameweek) || gameweek === lastBegun) : gameweek > lastBegun;
   const count = await seasonGameweekCount(ctx);
   for (let gameweek = 1; gameweek <= count; gameweek++) if (stillToPlay(gameweek)) return gameweek;
   return null;
