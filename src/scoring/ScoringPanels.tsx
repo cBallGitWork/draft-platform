@@ -42,8 +42,10 @@ import {
 export type ScoringReads = { scoring: Pick<ScoringSeam, "useScoring">; patches: Pick<PatchesSeam, "useNotes"> };
 
 const cellClasses = (column: string) => cellClassOf(column === "stat");
-/** The stat's name, pinned at the left while its areas slide under it on a phone (#4520). */
-const headClasses = (column: string) => `${cellClasses(column)}${column === "stat" ? ` ${PINNED.head} left-0` : ""}`;
+/** The stat's name, pinned at the left while its areas slide under it on a phone (#4520), at the
+ *  box's own edge, over the table's `p-2`, so nothing slides past it there. */
+const PINNED_AT = "-left-2";
+const headClasses = (column: string) => `${cellClasses(column)}${column === "stat" ? ` ${PINNED.head} ${PINNED_AT}` : ""}`;
 /** A column's name in the picked stat's panel, as its head shows it. */
 const columnShort = (column: ScoringColumn) => ({ ...scoringColumns, ...classicScoringColumns })[column].short;
 /** One label and its figure in a side panel, ruled off from the next. */
@@ -106,7 +108,7 @@ function StatRow({ row, isPicked, onPick }: { row: ScoringRow; isPicked: boolean
     >
       {/* Pinned, it covers the row's edge, so it draws the picked row's itself; a long name runs on
           to a second line on a phone, so the areas keep most of the width. */}
-      <th scope="row" className={`${cellClasses("stat")} ${PINNED.cell} left-0 min-w-28 lg:whitespace-nowrap${isPicked ? " shadow-current-edge" : ""}`}>
+      <th scope="row" className={`${cellClasses("stat")} ${PINNED.cell} ${PINNED_AT} max-lg:min-w-28 lg:whitespace-nowrap${isPicked ? " shadow-current-edge" : ""}`}>
         <button
           type="button"
           aria-pressed={isPicked}
@@ -115,7 +117,7 @@ function StatRow({ row, isPicked, onPick }: { row: ScoringRow; isPicked: boolean
             event.stopPropagation();
             onPick();
           }}
-          className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0"
+          className="inline-flex min-h-tap min-w-tap items-center text-left font-semibold lg:min-h-0 lg:min-w-0"
         >
           {scoringRowWords(row.name, row.count)}
         </button>

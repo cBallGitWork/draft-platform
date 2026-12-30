@@ -137,8 +137,8 @@ const cellClasses = (column: string) =>
   cellClassOf(column === "rank" || column === "team");
 
 /** The rank and the team, pinned at the left while the figures slide under them on a phone (#4520),
- *  the team just right of the rank's set width. */
-const PINNED_AT = { rank: "left-0 w-10", team: "left-10" } as const;
+ *  the team just right of the rank's width, set on a phone only, so the desk's columns stay as drawn. */
+const PINNED_AT = { rank: "left-0 max-lg:min-w-10", team: "left-0 max-lg:left-10" } as const;
 const pinnedAt = (column: string) => (column === "rank" || column === "team" ? PINNED_AT[column] : null);
 
 /** The race: a row per team in rank order, a column per category, its head ranking by it. */
