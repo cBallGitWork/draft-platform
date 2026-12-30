@@ -6,7 +6,7 @@ import { ColumnHeads } from "../ui/ColumnHeads";
 import { FindPlayerPanel } from "../ui/FindPlayerPanel";
 import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote, Problem } from "../ui/Panel";
 import { PositionChips } from "../ui/PositionChip";
-import { PositionCodes } from "../ui/PositionCodes";
+import { PositionChipRow } from "../ui/PositionChip";
 import { useChange } from "../shared/useChange";
 import type { AdminSeam, AvailabilityRow } from "./seam";
 import {
@@ -123,8 +123,8 @@ function PlayerAvailability({ code, seam, pick }: { code: number; seam: AdminSea
     <Panel
       title={row.name}
       aside={
-        <span className="text-soft">
-          <PositionCodes positions={row.positions} /> {row.clubShortName}
+        <span className="flex items-center gap-2 text-soft">
+          <PositionChipRow positions={row.positions} /> {row.clubShortName}
         </span>
       }
     >
