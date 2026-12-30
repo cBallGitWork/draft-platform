@@ -137,8 +137,9 @@ function StandingsPanel({ leagueId, leagueTable, mine }: { leagueId: string; lea
   );
 }
 
-/** One cell of a team's row: its name heads the row, opening its team (S12.68), its points are the table's figure, and its
- *  form is the approved chips, each outlined while live (My team's header's own). */
+/** One cell of a team's row: its name heads the row, opening its team (S12.68), its points are
+ *  the table's figure, and its form is the approved chips, each outlined while live (My team's
+ *  header's own). */
 function TableCell({ column, row, position, mine, leagueId, leagueTable }: { column: Column; row: Row; position: number; mine: boolean; leagueId: string; leagueTable: LeagueTable }) {
   const className = cellClasses(column);
   switch (column) {

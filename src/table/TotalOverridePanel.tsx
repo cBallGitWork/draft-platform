@@ -11,8 +11,8 @@ import { overrideTeamsLabel } from "./words";
 
 /** A total points league has no matchups, so whoever runs it overrides a team's gameweek total
  *  here, beside the table (spec/14 S14.46): ◄ GW ► over the gameweeks scored, opening on the
- *  latest, then each team, its name opening it (S12.68), with its points in it and the matchup's own control. None until a
- *  gameweek is scored. */
+ *  latest, then each team, its name opening it (S12.68), with its points in it and the
+ *  matchup's own control. None until a gameweek is scored. */
 export function TotalOverridePanel({ league, seam, leagueTable }: { league: LeagueSummary; seam: TableScreenSeam; leagueTable: LeagueTable }) {
   const { results, overridden = [] } = leagueTable;
   const [chosen, choose] = useState<number | null>(null);
