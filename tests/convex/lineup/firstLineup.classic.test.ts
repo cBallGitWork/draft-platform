@@ -95,7 +95,7 @@ describe("a classic league's first eleven", () => {
 // allow start, no line over its maximum, and only empty slots stand against it (`S05.49`).
 
 /** Players coded from 1 in pick order, `count` of each position in turn. */
-const squadOf = (...groups: [Position, number][]) =>
+const draftedInTurn = (...groups: [Position, number][]) =>
   pickedInOrder(...groups.flatMap(([position, count]) => Array.from({ length: count }, () => position)).map((position, index) => [index + 1, [position]] as [number, Position[]]));
 
 /** The most of these lines that can start with no line over its maximum and no more men short of
@@ -122,7 +122,7 @@ const startersByLine = (first: ReturnType<typeof firstLineup>, mode: LineupMode)
 
 describe("a classic squad that can't field eleven", () => {
   test("S22.8, S22.9, S05.49 a squad with no FWD, its attacking midfielders able to play up front, starts ten with only the FWD short, and saves as it is", () => {
-    const { order, positions } = squadOf(["GK", 1], ["CB", 5], ["CM", 3], ["CAM", 3], ["GK", 1], ["CM", 1]);
+    const { order, positions } = draftedInTurn(["GK", 1], ["CB", 5], ["CM", 3], ["CAM", 3], ["GK", 1], ["CM", 1]);
     const rules = { ...NO_FALLBACK, mode: linesOf(positions) };
     const first = firstLineup(order, positions, rules);
     expect(first.starters).toHaveLength(10);
@@ -133,8 +133,8 @@ describe("a classic squad that can't field eleven", () => {
     expect(saveProblems(first, positions, rules, [])).toEqual([]);
   });
 
-  test("S22.8, S22.9, S05.49 a squad with no CM starts ten, leaving nobody on the bench who could start", () => {
-    const { order, positions } = squadOf(["GK", 2], ["CB", 5], ["CAM", 5], ["ST", 3]);
+  test("S22.8, S22.9, S05.49 a squad with no CM starts ten, every man who could start among them", () => {
+    const { order, positions } = draftedInTurn(["GK", 2], ["CB", 5], ["CAM", 5], ["ST", 3]);
     const rules = { ...NO_FALLBACK, mode: linesOf(positions) };
     const first = firstLineup(order, positions, rules);
     expect(first.starters).toHaveLength(10);
@@ -142,7 +142,7 @@ describe("a classic squad that can't field eleven", () => {
   });
 
   test("S22.8, S22.9, S05.49 a squad with two defenders starts ten, and so does one with no keeper", () => {
-    for (const { order, positions } of [squadOf(["GK", 2], ["CB", 2], ["CM", 1], ["CAM", 4], ["ST", 5]), squadOf(["CB", 5], ["CM", 5], ["CAM", 4], ["ST", 3])]) {
+    for (const { order, positions } of [draftedInTurn(["GK", 2], ["CB", 2], ["CM", 1], ["CAM", 4], ["ST", 5]), draftedInTurn(["CB", 5], ["CM", 5], ["CAM", 4], ["ST", 3])]) {
       const rules = { ...NO_FALLBACK, mode: linesOf(positions) };
       const first = firstLineup(order, positions, rules);
       expect(first.starters).toHaveLength(10);
@@ -151,7 +151,7 @@ describe("a classic squad that can't field eleven", () => {
   });
 
   test("S22.9, S05.49 a squad with seven defenders and no FWD starts ten, five of them defenders, and saves unchanged", () => {
-    const { order, positions } = squadOf(["GK", 2], ["CB", 4], ["WB", 3], ["CM", 3], ["CAM", 2]);
+    const { order, positions } = draftedInTurn(["GK", 2], ["CB", 4], ["WB", 3], ["CM", 3], ["CAM", 2]);
     const rules = { ...RULES, mode: linesOf(positions) };
     const first = firstLineup(order, positions, rules);
     expect(first.starters).toHaveLength(10);

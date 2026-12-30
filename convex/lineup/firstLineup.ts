@@ -164,8 +164,9 @@ function filledInLines(
     for (const line of LINE_NAMES) {
       const mostMore = Math.min(lineLimits[line].maximum - (counts.get(line) ?? 0), laterPicks.filter((playerCode) => lineOfPick(playerCode) === line).length);
       if (mostMore < 0) return false;
-      short += shortOfMinimum(line, counts, lineLimits);
-      shortFilled += Math.min(shortOfMinimum(line, counts, lineLimits), mostMore);
+      const lineShort = shortOfMinimum(line, counts, lineLimits);
+      short += lineShort;
+      shortFilled += Math.min(lineShort, mostMore);
       most += mostMore;
     }
     return left >= 0 && left <= most && short - Math.min(left, shortFilled) <= STARTER_COUNT - fielded;
