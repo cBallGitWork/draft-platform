@@ -9,6 +9,7 @@ import { tenthsFigure } from "../shared/figures";
 import { AutoTeamChip } from "../ui/AutoTeamChip";
 import { NotFinal } from "../ui/match/NotFinal";
 import { ManagerName } from "../ui/ManagerName";
+import { TeamLink } from "../myTeam/TeamLink";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, PAGE_STACK, PageSection, Panel, PANEL_COLUMNS, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
@@ -81,7 +82,7 @@ export function TablePage({ league, seam, scoring, asked = FIRST_TAB }: { league
           {onScoring && scoring(leagueTable.classic === true)}
           {/* Hidden, not gone, under Scoring, so the fixtures stay on their gameweek. */}
           <div hidden={onScoring} className={totalPoints ? PANEL_COLUMNS : "grid items-start gap-2 lg:grid-cols-table"}>
-            <StandingsPanel leagueTable={leagueTable} mine={league.teamName} />
+            <StandingsPanel leagueId={league.leagueId} leagueTable={leagueTable} mine={league.teamName} />
             {!totalPoints && <FixturesPanel league={league} seam={seam} leagueTable={leagueTable} />}
             {/* With no matchups to override a team on, whoever runs the league does it here (S14.46). */}
             {totalPoints && league.powers.runs &&<TotalOverridePanel league={league} seam={seam} leagueTable={leagueTable} />}
@@ -109,7 +110,7 @@ function TableState({ results }: { results: LeagueTable["results"] }) {
   );
 }
 
-function StandingsPanel({ leagueTable, mine }: { leagueTable: LeagueTable; mine: string | null }) {
+function StandingsPanel({ leagueId, leagueTable, mine }: { leagueId: string; leagueTable: LeagueTable; mine: string | null }) {
   const { format, table, results, unscored } = leagueTable;
   const shown = COLUMNS_OF[format];
   return (
@@ -126,7 +127,7 @@ function StandingsPanel({ leagueTable, mine }: { leagueTable: LeagueTable; mine:
           {table.map((row, index) => (
             <tr key={row.teamId} aria-current={row.teamName === mine || undefined} className="h-row border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge">
               {shown.map((column) => (
-                <TableCell key={column} column={column} row={row} position={index + 1} mine={row.teamName === mine} leagueTable={leagueTable} />
+                <TableCell key={column} column={column} row={row} position={index + 1} mine={row.teamName === mine} leagueId={leagueId} leagueTable={leagueTable} />
               ))}
             </tr>
           ))}
@@ -136,9 +137,10 @@ function StandingsPanel({ leagueTable, mine }: { leagueTable: LeagueTable; mine:
   );
 }
 
-/** One cell of a team's row: its name heads the row, its points are the table's figure, and its
- *  form is the approved chips, each outlined while live (My team's header's own). */
-function TableCell({ column, row, position, mine, leagueTable }: { column: Column; row: Row; position: number; mine: boolean; leagueTable: LeagueTable }) {
+/** One cell of a team's row: its name heads the row, opening its team (S12.68), its points are
+ *  the table's figure, and its form is the approved chips, each outlined while live (My team's
+ *  header's own). */
+function TableCell({ column, row, position, mine, leagueId, leagueTable }: { column: Column; row: Row; position: number; mine: boolean; leagueId: string; leagueTable: LeagueTable }) {
   const className = cellClasses(column);
   switch (column) {
     case "position":
@@ -148,7 +150,9 @@ function TableCell({ column, row, position, mine, leagueTable }: { column: Colum
         <th scope="row" className={`${className} text-lead font-semibold`}>
           {mine && <span className="sr-only">{yourTeamWords}: </span>}
           <span className="flex items-center gap-2">
-            {row.teamName}
+            <TeamLink leagueId={leagueId} teamId={row.teamId}>
+              {row.teamName}
+            </TeamLink>
             {row.onAutoTeam && <AutoTeamChip />}
           </span>
           <ManagerName name={row.managerName} />

@@ -9,6 +9,7 @@ import { cellClassOf, ColumnHeads, type ColumnWords, PINNED } from "../ui/Column
 import { Panel } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
 import { TickBox } from "../ui/TickBox";
+import { TeamLink } from "../myTeam/TeamLink";
 import { FILLS_COLUMN, FILLS_PANEL } from "./Vidiprinter";
 import { chipPositionOf, figureInk, type Picking, type TileMan } from "./PlayerTile";
 import { offPitch, onPitch } from "./SidePitch";
@@ -83,7 +84,7 @@ const byPitch = (men: readonly TileMan[]) => [...men].sort((one, other) => AREAS
 const byPoints = (men: readonly TileMan[]) => [...men].sort((one, other) => (other.points ?? -Infinity) - (one.points ?? -Infinity));
 
 /** `scoresRoles`: whether the league plays roles (gameMode.ts), and so has a Role column. */
-export function StatsView({ sides, stats, scoresRoles, picking, heading }: { sides: readonly MatchupSide[]; stats: readonly StatColumn[]; scoresRoles: boolean; picking: Picking; heading: ReactNode }) {
+export function StatsView({ leagueId, sides, stats, scoresRoles, picking, heading }: { leagueId: string; sides: readonly MatchupSide[]; stats: readonly StatColumn[]; scoresRoles: boolean; picking: Picking; heading: ReactNode }) {
   const [everyStat, setEveryStat] = useState(false);
   const men = sides.flatMap((side) => (side.kind === "team" ? [...side.lineup.starters, ...side.lineup.bench] : []));
   // Only a stat someone in the matchup scored this gameweek gets a column (S10.18).
@@ -118,7 +119,10 @@ export function StatsView({ sides, stats, scoresRoles, picking, heading }: { sid
               {/* Each team's name and total stay in view while its table scrolls sideways, where a
                   league scores more stats than the column holds; its Pts stays pinned at the right. */}
               <p className="flex h-filter items-center justify-between px-3 text-lead font-bold">
-                {side.teamName} <span className="text-figure">{figureWords(side.points)}</span>
+                <TeamLink leagueId={leagueId} teamId={side.teamId}>
+                  {side.teamName}
+                </TeamLink>
+                <span className="text-figure">{figureWords(side.points)}</span>
               </p>
               <div tabIndex={0} className="overflow-x-auto">
                 <table aria-label={statsTableLabel(side.teamName)} className="w-full border-collapse whitespace-nowrap">

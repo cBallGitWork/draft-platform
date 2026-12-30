@@ -12,8 +12,10 @@ import { describe, expect, it } from "vitest";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { closeBreakdownLabel, everyStatWords, figureWords, overriddenLabel, statsBenchWords, statsColumnWords, statsTableLabel, STATS_TITLE, VIDIPRINTER_TITLE } from "../../../src/matchup/words";
-import { finished, headToHead, slot, teamSide } from "../../support/src/matchup.harness";
+import { otherTeamPath } from "../../../src/myTeam/paths";
+import { finished, harnessTeamId, headToHead, slot, teamSide } from "../../support/src/matchup.harness";
 import { openMatchup } from "../../support/src/matchupScreen.harness";
+import { league } from "../../support/src/shell.harness";
 
 const PRICED_FOR_ALL = { by: "all" } as const;
 const GOALS = { stat: "goals_scored", shortCode: "G", name: "Goals scored" };
@@ -73,6 +75,16 @@ describe("the matchup's Stats view", () => {
       ["CB", "Sanchez", "90", "", "2"],
     ]);
     expect(rowsOf("Kroos Control").slice(1)).toEqual([["ST", "Wood", "67", "Assist", "3"]]);
+  });
+
+  it("S12.68: each team's name over its men opens its team", async () => {
+    const app = openMatchup({ matchup: scored() });
+    for (const name of ["Saka Potatoes", "Kroos Control"]) {
+      const section = (await screen.findByRole("table", { name: statsTableLabel(name) })).closest("section")!;
+      await userEvent.click(within(section).getByRole("link", { name }));
+      expect(decodeURIComponent(app.path())).toBe(otherTeamPath(league.leagueId, harnessTeamId(name)));
+      app.back();
+    }
   });
 
   it("S10.14: greys a starter yet to play with no points, his points among it, and no one who has played", async () => {

@@ -8,6 +8,7 @@ import { onPitch } from "./SidePitch";
 import { matchupColours, sidePaintOf, type TeamColour } from "../../convex/shared/teamColours";
 import { Status, TEXT_INKS } from "../ui/Panel";
 import { ManagerName } from "../ui/ManagerName";
+import { TeamLink } from "../myTeam/TeamLink";
 import { NotFinal } from "../ui/match/NotFinal";
 import {
   figureWords,
@@ -92,8 +93,9 @@ export function Stepper({ matchup: { teamId, gameweeks }, gameweek }: { matchup:
 }
 
 /** A team's name on its half's colour (S12.27), as a club's name sits on its own on the match
- *  page's scoreboard; plain on the plate with none. */
-function NameOnColour({ colour, className = "", children }: { colour: TeamColour | null; className?: string; children: ReactNode }) {
+ *  page's scoreboard; plain on the plate with none. A team's name opens its team (S12.68), on its
+ *  colour in the ink set here; the league's average, `teamId` null, is no team, so never a link. */
+function NameOnColour({ colour, className = "", leagueId, teamId, children }: { colour: TeamColour | null; className?: string; leagueId: string; teamId: string | null; children: ReactNode }) {
   const paint = sidePaintOf(colour);
   return (
     <span
@@ -101,26 +103,39 @@ function NameOnColour({ colour, className = "", children }: { colour: TeamColour
       className={`display-face ${className} ${paint === undefined ? "" : `px-2 ${TEXT_INKS[paint.ink]}`}`}
       style={paint === undefined ? undefined : { backgroundColor: paint.colour }}
     >
-      {children}
+      {teamId === null ? (
+        children
+      ) : (
+        <TeamLink leagueId={leagueId} teamId={teamId} className={paint === undefined ? undefined : "text-inherit"}>
+          {children}
+        </TeamLink>
+      )}
     </span>
   );
 }
 
 /** Two sides, before there is a score, each name on its colour as a scored game's are (S12.27). */
-export function Fixture({ team, opponent }: { team: { teamName: string; colours: readonly TeamColour[] }; opponent: FixtureOpponent }) {
+export function Fixture({ leagueId, team, opponent }: { leagueId: string; team: { teamId: string; teamName: string; colours: readonly TeamColour[] }; opponent: FixtureOpponent }) {
   const [teamColour, opponentColour] = matchupColours(team.colours, opponent.kind === "team" ? opponent.colours : undefined);
   return (
     <p className="grid grid-cols-sides items-baseline gap-3 px-3 py-2 text-lead font-bold sm:text-title">
       <span className="text-right">
-        <NameOnColour colour={teamColour}>{team.teamName}</NameOnColour>
+        <NameOnColour colour={teamColour} leagueId={leagueId} teamId={team.teamId}>
+          {team.teamName}
+        </NameOnColour>
       </span>
       <span className="text-muted">{versusWords}</span>
       <span>
-        <NameOnColour colour={opponentColour}>{sideName(opponent)}</NameOnColour>
+        <NameOnColour colour={opponentColour} leagueId={leagueId} teamId={teamIdOf(opponent)}>
+          {sideName(opponent)}
+        </NameOnColour>
       </span>
     </p>
   );
 }
+
+/** A side's team, for its name's link: none for the league's average. */
+const teamIdOf = (side: MatchupSide | FixtureOpponent) => (side.kind === "team" ? side.teamId : null);
 
 /** How many of the men standing for a team have played, are on and are still to play; none for the
  *  league's average. A starter whose matches are over with nobody to come on for him didn't play,
@@ -146,10 +161,10 @@ const TOWARDS_SCORE = { first: "lg:items-end lg:pr-4 lg:pl-35 lg:text-right", se
 /** A team's name, on its half's colour (S12.27) as a club's name sits on its own on the match
  *  page's scoreboard, over its standing and its override control, if any: in towards the score on
  *  the desk, centred in its half on a phone. */
-function TeamHead({ side, colour, control, stands }: { side: MatchupSide; colour: TeamColour | null; control: ReactNode; stands: keyof typeof TOWARDS_SCORE }) {
+function TeamHead({ leagueId, side, colour, control, stands }: { leagueId: string; side: MatchupSide; colour: TeamColour | null; control: ReactNode; stands: keyof typeof TOWARDS_SCORE }) {
   return (
     <div className={`flex min-w-0 flex-col items-center gap-1 text-center lg:gap-0 ${TOWARDS_SCORE[stands]}`}>
-      <NameOnColour colour={colour} className="text-lead wrap-break-word lg:text-title">
+      <NameOnColour colour={colour} className="text-lead wrap-break-word lg:text-title" leagueId={leagueId} teamId={teamIdOf(side)}>
         {sideName(side)}
       </NameOnColour>
       {side.kind === "team" && <ManagerName name={side.managerName} />}
@@ -170,6 +185,7 @@ const ScorePlate = ({ points }: { points: number }) => (
 /** The head of a scored matchup. `overrides` wraps the head's middle in the team override's
  *  controls, for whoever runs the league; null for anyone else. */
 export function ScoredHead({
+  leagueId,
   stepper,
   team,
   opponent,
@@ -177,6 +193,7 @@ export function ScoredHead({
   overrides,
   pointsDelayed,
 }: {
+  leagueId: string;
   stepper: ReactNode;
   team: MatchupSide;
   opponent: MatchupSide;
@@ -189,7 +206,7 @@ export function ScoredHead({
   const [teamColour, opponentColour] = matchupColours(coloursOf(team), coloursOf(opponent));
   const middle = (controlOf: (side: MatchupSide) => ReactNode) => (
     <div className="grid grid-cols-sides items-start gap-x-2 px-2 py-2 lg:grid-cols-matchup lg:px-0">
-      <TeamHead stands="first" side={team} colour={teamColour} control={controlOf(team)} />
+      <TeamHead stands="first" leagueId={leagueId} side={team} colour={teamColour} control={controlOf(team)} />
       <div className="flex flex-col items-center gap-1">
         <p className="flex gap-2">
           <span className="sr-only">{scoreWords(team.points, opponent.points)}</span>
@@ -207,7 +224,7 @@ export function ScoredHead({
         </div>
         {gameSwitch}
       </div>
-      <TeamHead stands="second" side={opponent} colour={opponentColour} control={controlOf(opponent)} />
+      <TeamHead stands="second" leagueId={leagueId} side={opponent} colour={opponentColour} control={controlOf(opponent)} />
     </div>
   );
   return (

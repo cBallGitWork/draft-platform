@@ -151,11 +151,12 @@ const nameIn = (teams: readonly Doc<"teams">[], gameweek: number) => (teamId: Te
 const opponentOf = (against: Opponent, nameOf: (teamId: TeamId) => string) =>
   against.kind === "team" ? { kind: "team" as const, teamName: nameOf(against.team) } : { kind: LEAGUE_AVERAGE as typeof LEAGUE_AVERAGE };
 
-/** Who a game not yet scored is against: a team with its colours (S12.27), or the league's average. */
+/** Who a game not yet scored is against: a team with its colours (S12.27) and its id, which
+ *  its name opens (S12.68); or the league's average. */
 const fixtureOpponentOf = (against: Opponent, teamOf: (teamId: TeamId) => Doc<"teams">) => {
   if (against.kind !== "team") return { kind: LEAGUE_AVERAGE as typeof LEAGUE_AVERAGE };
-  const { name, colours } = teamOf(against.team);
-  return { kind: "team" as const, teamName: name, colours: colours ?? [] };
+  const { _id, name, colours } = teamOf(against.team);
+  return { kind: "team" as const, teamId: _id, teamName: name, colours: colours ?? [] };
 };
 
 /** Each side of the matchup, from the table's scorer: each slot worked out, and each total the

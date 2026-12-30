@@ -27,8 +27,9 @@ test.describe("the table and fixtures, on the dev server's preview", { tag: "@de
     await expect(page.getByRole("group", { name: tableTabsLabel }).getByRole("button", { name: "Cup", exact: true })).toHaveCount(0);
 
     const fixtures = region(FIXTURES_TITLE);
-    // The preview's matchups open on the gameweek being played, which has scores.
-    const score = fixtures.getByRole("listitem").first().getByRole("link");
+    // The preview's matchups open on the gameweek being played, which has scores. Each team's
+    // name in the row opens its team too (S12.68), so the score is the link named for its score.
+    const score = fixtures.getByRole("listitem").first().getByRole("link", { name: /^\d+–\d+, / });
     await expect(score).toHaveText(/\d–/);
     await score.click();
     await expect(page).toHaveURL((url) => url.pathname === MATCHUP_PATH && url.searchParams.has("gameweek"));

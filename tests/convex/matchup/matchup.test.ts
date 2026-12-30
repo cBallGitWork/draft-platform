@@ -179,6 +179,12 @@ test("S12.27: before a gameweek's deadline the matchup still carries both teams'
   expect(read).toMatchObject({ colours: ["red", "white"], game: { kind: "notBegun", opponent: { teamName: BOBS_TEAM, colours: ["claret", "skyBlue"] } } });
 });
 
+test("S12.68: before a gameweek's deadline the opponent carries his team's id, which his name opens", async () => {
+  const league = await scoresLeague();
+  const read = await matchupAs(league, ANN, { gameweek: GAMEWEEK + 1 });
+  expect(read).toMatchObject({ kind: "headToHead", game: { kind: "notBegun", opponent: { kind: "team", teamId: league.bobsTeam, teamName: BOBS_TEAM } } });
+});
+
 test("anyone in the league sees another team's matchup once the gameweek has begun", async () => {
   const league = await scoresLeague({ catToo: true });
   const read = await matchupAs(league, CAT, { teamId: league.annsTeam, gameweek: GAMEWEEK });

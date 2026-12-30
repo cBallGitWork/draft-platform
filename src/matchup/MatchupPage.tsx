@@ -99,7 +99,7 @@ function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; s
           </>
         ) : (
           <>
-            <Fixture team={matchup} opponent={game.opponent} />
+            <Fixture leagueId={league.leagueId} team={matchup} opponent={game.opponent} />
             {gameSwitch}
             <PanelNote>{game.kind === "notBegun" ? notBegunWords(deadline) : unscoredWords(game.reason)}</PanelNote>
           </>
@@ -158,7 +158,7 @@ function ScoredMatchup({
   );
   return (
     <>
-      <ScoredHead stepper={stepper} team={team} opponent={opponent} gameSwitch={gameSwitch} overrides={overrides} pointsDelayed={pointsDelayed} />
+      <ScoredHead leagueId={leagueId} stepper={stepper} team={team} opponent={opponent} gameSwitch={gameSwitch} overrides={overrides} pointsDelayed={pointsDelayed} />
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-matchup">
         <SidePanel side={team} classic={mode.classic} picking={picking} />
         {/* On the desk it runs to the foot of the pitches beside it, whatever it holds, its lines
@@ -167,7 +167,7 @@ function ScoredMatchup({
           <div ref={column} className="flex flex-col gap-2 lg:absolute lg:inset-0 lg:overflow-y-auto">
             {open !== undefined && <PlayerBreakdown leagueId={leagueId} slot={open.slot} teamName={open.teamName} version={version} close={() => setPicked(null)} />}
             {shown === "stats" ? (
-              <StatsView sides={[team, opponent]} stats={stats} scoresRoles={mode.scoresRoles} picking={picking} heading={tabs} />
+              <StatsView leagueId={leagueId} sides={[team, opponent]} stats={stats} scoresRoles={mode.scoresRoles} picking={picking} heading={tabs} />
             ) : (
               <Vidiprinter
                 commentary={commentary}
