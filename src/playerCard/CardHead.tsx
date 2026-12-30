@@ -2,7 +2,7 @@ import { isLine } from "../../convex/shared/lineNames";
 import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
 import { useId, useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { bidsClosedAt } from "../../convex/waivers/runsAhead";
+import { bidsClosedAt } from "../../convex/shared/runsAhead";
 import { SCOUTING_PATH } from "../frame/menu";
 import { otherTeamPath } from "../myTeam/paths";
 import { offerForLink } from "../trades/paths";

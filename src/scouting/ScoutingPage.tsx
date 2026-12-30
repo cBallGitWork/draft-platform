@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { DEFAULT_PERIOD } from "../../convex/scouting/periods";
-import { bidsClosedAt } from "../../convex/waivers/runsAhead";
+import { bidsClosedAt } from "../../convex/shared/runsAhead";
 import { namedPlayers } from "./findPlayers";
 import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";

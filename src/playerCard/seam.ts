@@ -7,7 +7,7 @@ import type { SlotPosition } from "../../convex/lineup/pitch";
 import type { PlayedMatch, PlayerCard } from "../../convex/playerCard/playerCard";
 import type { PositionRank } from "../../convex/playerCard/positionRank";
 import type { RuledGoal } from "../../convex/stats/dubiousGoals";
-import type { RunAhead } from "../../convex/waivers/runsAhead";
+import type { RunAhead } from "../../convex/shared/runsAhead";
 import type { CardAction } from "../../convex/waivers/waivers";
 import type { Change } from "../shared/refusal";
 import type { ScoutsSeam } from "../scouting/scouts/seam";

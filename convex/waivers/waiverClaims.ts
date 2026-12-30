@@ -19,7 +19,7 @@ import { rulesInForceNow, seasonRules } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { bidsClosedWords } from "./bidsClosedWords";
 import { waiverRowOf } from "../shared/onWaivers";
-import { bidsClosedAt, firstRunsAt, type RunAhead } from "./runsAhead";
+import { bidsClosedAt, firstRunsAt, type RunAhead } from "../shared/runsAhead";
 import { claimedName, claimsOf, leagueClaims, unheldClaimWords } from "./claimRows";
 import { undraftedHeldWords } from "./undraftedWords";
 import { outOfLockFor, waiversOpenFor } from "./waiverLock";

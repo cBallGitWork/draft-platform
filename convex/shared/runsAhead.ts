@@ -3,11 +3,10 @@ import { begunBy, deadlinePassedSince, earliestOf, isLocked, latestBegun, latest
 import { turnsInHour } from "../gameweeks/hourAnswers";
 import { deadlineMapOf, gameweekDeadline } from "../gameweeks/nextGameweek";
 import { WAIVER_ORDERS, waiverRulesShape, type LeagueRules, type WaiverOrderType } from "../rules/leagueRulesShape";
-import { HOUR_MS, startOfMinute } from "../shared/time";
-import type { HeldPendingClaim, PendingClaim } from "./waiverClaims";
-import type { HeldWaivers, WaiversView } from "./waiverOrder";
-import type { CardAction, DropGoes, HeldCardAction } from "./waivers";
-import { FIRST_RUN_WITHIN_MS, firstRunFrom, latestRunAt } from "./waiverTimes";
+import { HOUR_MS, startOfMinute } from "./time";
+import type { HeldWaivers, WaiversView } from "../waivers/waiverOrder";
+import type { CardAction, DropGoes, HeldCardAction } from "../waivers/waivers";
+import { FIRST_RUN_WITHIN_MS, firstRunFrom, latestRunAt } from "../waivers/waiverTimes";
 
 // The waiver runs still to come, and whether each may fall in a gameweek's lock (#1467, #1488).
 // A query taking the minute runs again, uncached, every minute for every open screen (#2008), so
@@ -240,16 +239,20 @@ export function waiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: 
   };
 }
 
-/** The pending claims as the screens show them, each with the run that settles it: the first that can
+/** A pending claim as waiverClaims.ts holds it (`HeldPendingClaim`): from when a run may take its
+ *  player, or null once he is no longer on waivers. */
+type HeldClaimable = { claimableFrom: number | null };
+
+/** The pending claims as the screens show them (waiverClaims.ts's `PendingClaim`), each with the run that settles it: the first that can
  *  take its player, or once he is no longer on waivers the next, which fails it. */
-export function pendingClaimsAt(held: readonly HeldPendingClaim[], firstRunOf: FirstRunOf): PendingClaim[] {
+export function pendingClaimsAt<Claim extends HeldClaimable>(held: readonly Claim[], firstRunOf: FirstRunOf): (Omit<Claim, "claimableFrom"> & { run: RunAhead | null })[] {
   return held.map(({ claimableFrom, ...claim }) => ({ ...claim, run: firstRunOf(claimableFrom ?? -Infinity) }));
 }
 
 /** How many pending claims a run at `now` would decide (`S08.31`): every claim but those for a
  *  player whose 24 hours aren't up, as waiverRun.ts tries them. One for a player no longer on
  *  waivers (`claimableFrom` null) is decided too: it fails. Pure. */
-export function claimsDueAt(held: readonly Pick<HeldPendingClaim, "claimableFrom">[], now: number): number {
+export function claimsDueAt(held: readonly HeldClaimable[], now: number): number {
   return held.filter(({ claimableFrom }) => claimableFrom === null || claimableFrom <= now).length;
 }
 

@@ -132,6 +132,8 @@ convex/shared/matching.ts: TieBreak
 convex/shared/playerAvailability.ts: PlayerMark
 convex/shared/playerAvailability.ts: markFrom
 convex/shared/playerAvailability.ts: playerMarkShape
+convex/shared/runsAhead.ts: orderAt
+convex/shared/runsAhead.ts: runAhead
 convex/shared/signedIn.ts: TradedSides
 convex/shared/starsShape.ts: starsShape
 convex/shared/teamColours.ts: teamColour
@@ -154,8 +156,6 @@ convex/table/teamGames.ts: SideScore
 convex/table/teamGames.ts: TeamGame
 convex/trades/reviewScreen.ts: YourReview
 convex/waivers/orderSwitch.ts: OrderStart
-convex/waivers/runsAhead.ts: orderAt
-convex/waivers/runsAhead.ts: runAhead
 convex/waivers/waiverLock.ts: WaiversShutWords
 convex/waivers/waiverRunRetries.ts: runFailedWords
 convex/waivers/waiverRunRetries.ts: startFailedWords

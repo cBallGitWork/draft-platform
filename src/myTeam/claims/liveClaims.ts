@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
 import { api } from "../../../convex/_generated/api";
 import { clockHourOf } from "../../../convex/home/homeAt";
-import { pendingClaimsAt, waiversAt } from "../../../convex/waivers/runsAhead";
+import { pendingClaimsAt, waiversAt } from "../../../convex/shared/runsAhead";
 import { refusalOf } from "../../shared/refusal";
 import { useFirstRuns } from "../../shared/useFirstRuns";
 import { useLastLoaded } from "../../shared/useLastLoaded";

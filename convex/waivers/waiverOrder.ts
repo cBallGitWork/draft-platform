@@ -14,7 +14,7 @@ import { standingsOf } from "../table/leagueTable";
 import { tableOf } from "../table/sentTables";
 import type { TableRow } from "../table/standings";
 import { keepStart, startingFrom, typeSwitches, waiverOrderRow, waiverStartRow, type OrderState, type OrderType } from "./orderSwitch";
-import { endedInHour, heldWaiverClock, windowOpenAt, type RunAhead } from "./runsAhead";
+import { endedInHour, heldWaiverClock, windowOpenAt, type RunAhead } from "../shared/runsAhead";
 import { waiverClockOf } from "./waiverClock";
 
 // The waiver order (#1198, spec/08 Waivers and free agency): who a run tries first. Its starting

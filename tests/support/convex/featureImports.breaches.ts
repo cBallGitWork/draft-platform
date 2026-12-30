@@ -150,8 +150,6 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/table/playedFixtures",
   "convex/table/standings",
   "convex/trades/tradeClose",
-  // shared/onWaivers.ts became its third user when it moved there in #4656; its move is #4773.
-  "convex/waivers/runsAhead",
   "convex/waivers/waiverPlayers",
   "src/myTeam/claims/words",
 ];
