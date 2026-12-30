@@ -8,11 +8,11 @@ import {
   appliesToWords,
   discardWords,
   gameweekWords,
+  laterFromWords,
   loadLatestWords,
   notSavedWords,
   overtakenWords,
   partsApplyToWords,
-  restFromWords,
   saveWords,
   thisDraftWords,
   unchangedWords,
@@ -31,17 +31,16 @@ function AppliesWhen({ gameweek, forDraft }: { gameweek: number; forDraft: Draft
       </span>
     );
   }
-  if (forDraft.which === "all") {
-    return (
-      <span>
-        <span className="text-soft">{appliesToWords}</span> {when(thisDraftWords)}
-      </span>
-    );
-  }
+  // Where signings wait for a squad change, they are named with the gameweek too (#4646).
+  const later = (forDraft.which === "some" || forDraft.signingsWait) && (
+    <>
+      <span className="text-soft">{laterFromWords(forDraft)}</span> {when(gameweekWords(gameweek))}
+    </>
+  );
   return (
     <span>
-      <span className="text-soft">{partsApplyToWords(forDraft.parts)}</span> {when(thisDraftWords)}
-      <span className="text-soft">{restFromWords}</span> {when(gameweekWords(gameweek))}
+      <span className="text-soft">{forDraft.which === "all" ? appliesToWords : partsApplyToWords(forDraft.parts)}</span> {when(thisDraftWords)}
+      {later}
     </span>
   );
 }

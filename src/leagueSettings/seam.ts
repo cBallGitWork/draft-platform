@@ -14,8 +14,9 @@ import type { TradeInReview } from "../../convex/trades/reviewScreen";
 
 /** The settings, how many gameweeks the season has, the latest a trade deadline can be, the
  *  league's formation presets by name, which the screen shows but doesn't edit, and the parts of
- *  the rules a change counts for the league's draft at once (`draftPartsAt`; #4450). */
-export type SettingsView = RulesView<LeagueSettings> & { seasonGameweeks: number; presetNames: string[]; draftParts: string[] };
+ *  the rules a change counts for the league's draft at once (`draftPartsAt`; #4450), and the
+ *  gameweek its first rules are from (`signingsWaitFor`; #4646). */
+export type SettingsView = RulesView<LeagueSettings> & { seasonGameweeks: number; presetNames: string[]; draftParts: string[]; firstRulesFrom: number };
 
 export type LeagueSettingsSeam = {
   /** Live (a hook): undefined while it loads. */

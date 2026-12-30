@@ -25,7 +25,7 @@ import { scheduledMatches } from "../gameweeks/leagueDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { pickTimeChanging } from "../draft/draftPickTime";
 import { savedWithoutCommissioner } from "../trades/tradeReviewers";
-import { draftPartsAt, settingsChanged } from "./leagueSettingsPart";
+import { draftPartsAt, forDraftOf, settingsChanged } from "./leagueSettingsPart";
 import { draftStageOf } from "../draft/draftRow";
 
 // A league's rules, held as data (spec/03; #25): a new league copies the admin's default rules, and
@@ -220,9 +220,8 @@ async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: str
   // An earlier deadline brings forward the alarm that runs the auto team at it (#4143).
   if (changed.includes("deadline")) await deadlineAlarmBy(ctx, leagueId);
   const told = latestRow === undefined ? {} : settingsChanged(latestRow.rules, rules);
-  const draftParts: readonly string[] = draftPartsAt(await draftStageOf(ctx, leagueId));
-  const forDraft = changed.filter((part) => draftParts.includes(part));
-  await recordEvent(ctx, leagueId, email, { kind: "rulesChanged", fromGameweek, changed, ...(forDraft.length > 0 && { forDraft }), ...told });
+  const forDraft = forDraftOf(changed, draftPartsAt(await draftStageOf(ctx, leagueId)), fromGameweek, history[0]?.fromGameweek ?? fromGameweek);
+  await recordEvent(ctx, leagueId, email, { kind: "rulesChanged", fromGameweek, changed, ...forDraft, ...told });
   return fromGameweek;
 }
 
