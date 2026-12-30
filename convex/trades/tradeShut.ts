@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { draftOf, isLive, isOver } from "../draft/draftRow";
 import { latestBegun, nextDeadline, type LeagueDeadlines } from "../gameweeks/deadline";
-import { gameweekUnderWay } from "../gameweeks/gameweekEnd";
+import { endFixtures, gameweekUnderWay } from "../gameweeks/gameweekEnd";
 import { tradeRulesOf } from "../rules/firstRules";
 import type { TradeRules } from "../rules/leagueRulesShape";
 import { rulesSinceBegun } from "../rules/rulesHistory";
@@ -33,7 +33,7 @@ export async function tradesShutOnceBegun(ctx: QueryCtx, league: Doc<"leagues">,
   if (!(await isOver(ctx, draft))) return "beforeDraft";
   if (begun === null) return null;
   if (tradeDeadline !== null && begun >= tradeDeadline) {
-    if (begun > tradeDeadline || !(await gameweekUnderWay(ctx, begun))) return "tradeDeadline";
+    if (begun > tradeDeadline || !(await gameweekUnderWay(ctx, await endFixtures(ctx, league._id), begun))) return "tradeDeadline";
   }
   return null;
 }
