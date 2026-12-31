@@ -5,7 +5,7 @@ import { SLOT_POSITIONS } from "../../convex/lineup/pitch";
 import { DEFAULT_ROLES, needsBackThree } from "../../convex/lineup/roles";
 import { LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
 import { foldedGlyph, openGlyph } from "../shared/controls/words";
-import { useDesk, useRevealOnPhone } from "../shared/useRevealOnPhone";
+import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { emptyGuideWords, loadingGuideWords } from "../shared/guideWords";
 import { POSITION_NAMES, roleStatsWords } from "../shared/words";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
@@ -27,6 +27,10 @@ import {
 
 // The Guide (spec/23; docs/design/approved/guide): sections down the left under a search box, the
 // open entry on the right, each entry at an address of its own (S23.10).
+
+/** On a laptop the entry column stays in view beside the list as the reader scrolls it, scrolling
+ *  by itself when the entry is taller than the window (S23.22). */
+const PINNED_ENTRY = "lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto";
 
 type Entry = GuideSection["entries"][number];
 /** An entry and the section it is in. */
@@ -74,7 +78,7 @@ export function GuidePage({ seam, search, leagueId }: { seam: GuideSeam; search:
             <SearchHits seam={seam} sections={sections} term={term.trim()} opened={opened} reveal={reveal} />
           )}
         </Panel>
-        <div ref={entryColumn} className={`min-w-0 ${LEAGUE_DESK_MAIN}`}>
+        <div ref={entryColumn} className={`min-w-0 ${LEAGUE_DESK_MAIN} ${PINNED_ENTRY}`}>
           {opened === null ? (
             <Panel title={GUIDE_TITLE}>
               <PanelNote>{emptyGuideWords}</PanelNote>
@@ -89,13 +93,12 @@ export function GuidePage({ seam, search, leagueId }: { seam: GuideSeam; search:
 }
 
 /** A link opening `entry`, marked while it is open; `reveal` scrolls to the entry on a phone, and
- *  beside the list the page goes back to the top, where the entry column starts, so the entry is on
- *  screen however far down the list it was clicked (#4841). */
+ *  beside the list the page stays where it is, keeping the reader's place in the list, the pinned
+ *  entry column in view beside it (S23.22). */
 function EntryLink({ entry, opened, indent, reveal, children }: { entry: EntryKey; opened: EntryKey | null; indent: string; reveal: () => void; children: ReactNode }) {
   const current = opened !== null && sameEntry(entry, opened);
-  const desk = useDesk();
   return (
-    <Link to={GUIDE_PATH} search={guideSearchFor(entry)} resetScroll={desk} onClick={reveal} aria-current={current ? "page" : undefined} className={`${ENTRY_ROW} ${indent} ${current ? "font-semibold" : ""}`}>
+    <Link to={GUIDE_PATH} search={guideSearchFor(entry)} resetScroll={false} onClick={reveal} aria-current={current ? "page" : undefined} className={`${ENTRY_ROW} ${indent} ${current ? "font-semibold" : ""}`}>
       {children}
     </Link>
   );

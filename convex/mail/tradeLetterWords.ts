@@ -76,6 +76,10 @@ export type OfferClosed =
  *  refused (S04.63). */
 export const notDraftingWords = "The league isn't drafting, so there are no picks to trade.";
 
+/** A player named as the one who left, as an offer's closing line and My team's By cell say it
+ *  ("Kudus left the Premier League.", S12.75). */
+export const playerLeftLeagueWords = (playerName: string) => `${playerName} left the Premier League.`;
+
 /** To both managers when an offer closes unaccepted, its headline saying so first, then naming its
  *  players ("Offer closed: Rice for Mbeumo"); its text says whose it was and why. */
 export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words {
@@ -94,7 +98,7 @@ export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words
       case "playerLeft":
         return `${closed.playerName} left ${closed.teamName}'s squad.`;
       case "leftPremierLeague":
-        return `${closed.playerName} left the Premier League.`;
+        return playerLeftLeagueWords(closed.playerName);
       case "draftStarted":
         return "The draft started, and picks can't be traded once it has.";
       case "notDrafting":

@@ -17,18 +17,15 @@ import { squadMovesFrom } from "../squads/squadPlace";
 import { starsLookupIn } from "../stars/playerStars";
 import { closeOffersOfTeam } from "../trades/tradeClose";
 import { draftIsLive } from "../draft/draftRow";
-import type { RoleStars } from "../shared/starsShape";
-import { autoSubs, type GameweekPlay } from "./autoSubs";
 import { standingProblems, withLinesStoodOn } from "./standing";
-import { firstLineup, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "./firstLineup";
-import { namedCodes, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
+import { autoTeamLineup, sameLineup, type AutoTeamLineup } from "./autoTeamLineup";
+import { namedCodes } from "./lineup";
 import { gapFillable, onlyEmptySlots } from "./emptySlots";
 import { lineupsInGameweek, type HeldLineup } from "./lineups";
 import { asManagerLeftIt, storeAutoTeamLineup } from "./lineupRows";
 import { lineupPlayersIn } from "../shared/lineupPlayers";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
-import { heldCell } from "./pitch";
 import { autoTeamLetters, autoTeamRefusals } from "./autoTeamWords";
 import { onAutoTeam } from "./autoTeamSwitch";
 import { askLateVoters } from "../leagues/askVoters";
@@ -53,60 +50,7 @@ import { askLateVoters } from "../leagues/askVoters";
 // anyone out kept on the bench. While the league's draft is live its lineups are still filling, so
 // the auto team leaves them alone, as it does in a gameweek the league doesn't play (spec/13,
 // Gameweeks); a switch set to end then still goes off after it (`S09.15`). Switching on or off files a Mail letter to the whole league (spec/16).
-
-/** The auto team's lineup, with the slots still empty for who left the squad. */
-type AutoTeamLineup = FirstLineup & Pick<HeldLineup, "vacated">;
-
-/** The auto team's lineup for the gameweek: `held` with each starter who is out, and each slot
- *  `vacated` by one who left the squad, filled as auto-subs fill them, a slot no one fits left
- *  empty; only when the lineup as saved couldn't stand either, and the subs don't make it, the
- *  squad's first lineup with anyone out kept on the bench. Pure. */
-function autoTeamLineup(
-  held: Pick<HeldLineup, "starters" | "bench" | "vacated">,
-  positions: PlayerPositions,
-  isOut: (playerCode: number) => boolean,
-  rules: FirstLineupRules,
-  ratingsOf: (playerCode: number) => readonly RoleStars[],
-): AutoTeamLineup {
-  const squad = namedCodes(held);
-  const plays = new Map<number, GameweekPlay>(squad.map((playerCode) => [playerCode, isOut(playerCode) ? "didNotPlay" : "played"]));
-  const { lineup: subbed, unfilled } = autoSubs(held, positions, plays, rules, held.vacated, ratingsOf);
-  const kept = {
-    starters: subbed.starters.map(onThePitch),
-    bench: [...subbed.bench],
-    vacated: held.vacated.filter(({ playerCode }) => unfilled.includes(playerCode)),
-  };
-  const saved = problemsAsSaved(held, positions, rules);
-  // A slot no bench player can fill is left empty, as auto-subs leave it, and the rest of the
-  // lineup stays (spec/05, Auto-subs; Craig, 12 Nov 2026, on #1437: "Leave the slot empty").
-  if (saved.length === 0 || standingProblems(subbed, positions, rules).length === 0) return kept;
-  const outs = new Set(squad.filter(isOut));
-  const picked = firstLineup(squad, positions, rules, outs);
-  // With only a slot already empty against it, it stood: picked again only to field more men.
-  if (onlyEmptySlots(saved) && picked.starters.length <= kept.starters.length) return kept;
-  return { ...withDroppedRoles(picked, ratingsOf, positions, held.starters), vacated: [] };
-}
-
-/** What keeps the lineup as saved from standing, each who left the squad back in the slot he left,
- *  as auto-subs weigh it: with nothing, only a gap no bench player fits keeps it from standing now. */
-function problemsAsSaved(held: Pick<HeldLineup, "starters" | "bench" | "vacated">, positions: PlayerPositions, rules: RulesInMode): LineupProblem[] {
-  const asSaved = { starters: [...held.starters, ...held.vacated], bench: held.bench };
-  const weighed: PlayerPositions = new Map([...positions, ...held.vacated.map(({ playerCode }) => [playerCode, []] as const)]);
-  return standingProblems(asSaved, weighed, rules);
-}
-
-/** A starter auto-subs placed: every cell they hand back is on the pitch (lineupProblems refused
- *  any other before a sub). One left in place keeps the line he was set on (`S22.6`). */
-const onThePitch = ({ playerCode, area, lane, role, line }: Placement) => ({
-  playerCode,
-  ...heldCell({ area, lane }),
-  ...(role === undefined ? {} : { role }),
-  ...(line === undefined ? {} : { line }),
-});
-
-/** Whether two lineups field the same starters in the same cells and roles, and the same bench. */
-const sameLineup = (one: FirstLineup, other: Pick<HeldLineup, "starters" | "bench">) =>
-  JSON.stringify([one.starters.map(onThePitch), one.bench]) === JSON.stringify([other.starters.map(onThePitch), other.bench]);
+// The lineup it sets is worked out, pure, in autoTeamLineup.ts.
 
 /** What the log says when one team's step at the deadline throws. A throw while working it out
  *  leaves the team as it was; one from a write (a letter's insert, say) can leave its new lineup
