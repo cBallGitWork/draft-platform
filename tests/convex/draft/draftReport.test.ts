@@ -176,6 +176,23 @@ describe("the report as a league reads it (S04.70, S04.71)", () => {
     expect(await read("last")).toMatchObject({ opensOn: "this", season: "last" });
   });
 
+  test("S04.71: the board's points follow the season switch, a dash for a pick with none held", async () => {
+    await makePicks(4);
+    await t.run((ctx) => insertSeasonPoints(ctx, TESTS_SEASON, 3, { GK: 6 }));
+    expect((await read("last"))!.board).toEqual([
+      { pick: 1, points: 40 },
+      { pick: 2, points: 90 },
+      { pick: 3, points: null },
+      { pick: 4, points: 70 },
+    ]);
+    expect((await read("this"))!.board).toEqual([
+      { pick: 1, points: null },
+      { pick: 2, points: null },
+      { pick: 3, points: 6 },
+      { pick: 4, points: null },
+    ]);
+  });
+
   test("S04.70: a player signed or sold since keeps counting for the team that drafted him", async () => {
     await makePicks(4);
     const before = await read();

@@ -287,6 +287,8 @@ export const MAIL_TITLE = menuWords.mail;
 /** The way to a gameweek's recap, from League home's recap and a recap letter in Mail (S16.2). */
 export const readRecapLink = "Read the recap";
 export const DRAFT_TITLE = menuWords.draft;
+/** While the draft loads, in the draft room and on the Table page's Draft tab. */
+export const draftLoadingWords = "Loading the draft…";
 /** How the draft stands, beside the draft room's title, and in Home's first box once it has started (S12.22). */
 export const stateWords = { waiting: "Not started", live: "Live", paused: "Paused", ending: "Ending", over: "Over" } as const;
 

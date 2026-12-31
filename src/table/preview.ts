@@ -7,6 +7,7 @@ import { previewGameMode, previewGameweek, previewManagerNames, previewSays, pre
 import { previewSeason, type Drawn } from "../shared/previewDraw";
 import type { LeagueTable, TableScreenSeam } from "./seam";
 import { leagueTableOf } from "./drawnTable";
+import { previewDraftTab } from "./previewDraft";
 import { swapUnsavedOutcome } from "./words";
 
 /** The gameweeks begun, scored: up to the preview's own, the last still live. */
@@ -44,6 +45,7 @@ const totalPointsTable = (): LeagueTable => {
 const shownTable = new URLSearchParams(globalThis.location?.search ?? "").has(PREVIEW_TOTAL_POINTS_KEY) ? totalPointsTable() : classicOrNot;
 
 export const previewTable: TableScreenSeam = {
+  ...previewDraftTab,
   useLeagueTable: () => shownTable,
   useFixtureSwap: () => previewSwap,
   useOverrideTeam: previewMatchup.useOverrideTeam,

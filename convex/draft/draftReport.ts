@@ -78,6 +78,9 @@ const draftReport = v.object({
   squads: v.array(reportSquad),
   steals: v.array(listedPick),
   tooEarly: v.array(listedPick),
+  /** Every pick's points that season, at the position he was drafted at, for the board; null ("–")
+   *  for none held (S04.71). */
+  board: v.array(v.object({ pick: v.number(), points: v.union(v.number(), v.null()) })),
 });
 
 /** A pick as the report weighs it: his points that season at the positions he was drafted at, null
@@ -130,7 +133,8 @@ export function draftReportOf(teamIds: readonly Id<"teams">[], picks: readonly W
       .filter((each) => gap(each) > 0)
       .toSorted((one, other) => gap(other) - gap(one) || one.pick - other.pick)
       .slice(0, LISTED);
-  return { squads, steals: widest(({ pick, rank }) => pick - rank), tooEarly: widest(({ pick, rank }) => rank - pick) };
+  const board = picks.map(({ pick, points }) => ({ pick, points: points === null ? null : inTenths(points) }));
+  return { squads, steals: widest(({ pick, rank }) => pick - rank), tooEarly: widest(({ pick, rank }) => rank - pick), board };
 }
 
 /** Each pick of the league's draft with its points in `season` (null: no season held). */

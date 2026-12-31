@@ -57,6 +57,7 @@ const NEEDLES = {
   "src/shared/previewDraw.ts": "preview-league",
   "src/squads/preview.ts": "preview-team-1",
   "src/table/preview.ts": null,
+  "src/table/previewDraft.ts": "K.Lewis-Potter",
   "src/trades/preview.ts": "Rogers is a better fit",
 };
 

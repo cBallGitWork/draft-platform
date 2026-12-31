@@ -3,7 +3,9 @@ import { createRoute, redirect } from "@tanstack/react-router";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { commissionerChildren } from "./commissionerPages";
 import { CurrentLeague } from "./CurrentLeague";
+import { DraftBoard } from "../draft/DraftBoard";
 import { DraftPage } from "../draft/DraftPage";
+import type { DrawFinishedBoard } from "../draft/seam";
 import {
   DRAFT_PATH,
   HOME_CALENDAR_PATH, HOME_NEWS_PATH, HOME_PATH, MATCHUP_PATH, MY_TEAM_FIXTURES_PATH, MY_TEAM_PATH, MY_TEAM_SETTINGS_PATH, MY_TEAM_SQUAD_PATH, MY_TEAM_TRANSACTIONS_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH, TABLE_PATH, TRADES_NEW_PATH, TRADES_PATH } from "../frame/menu";
@@ -76,7 +78,12 @@ function leaguePage<Seam extends keyof LeaguePageSeams, Path extends string>(
   return route;
 }
 
-// The league's table and fixtures (#33), and the Scoring tab its address can open (S12.19).
+/** The finished draft's board on the Table page's Draft tab: the draft room's own (S04.55). */
+const drawFinishedBoard: DrawFinishedBoard = (draft, board, finished) => (
+  <DraftBoard draft={draft} picks={board.picks} tradedPicks={board.tradedPicks} yourTeamId={board.yourTeamId} onTheClock={null} finished={finished} />
+);
+
+// The league's table and fixtures (#33), and the Scoring and Draft tabs its address can open (S12.19, S04.55).
 const tableRoute = createRoute({
   getParentRoute: () => frameRoute,
   path: TABLE_PATH,
@@ -85,7 +92,12 @@ const tableRoute = createRoute({
   component: function Table() {
     const { session, table, scoring, patches } = tableRoute.useRouteContext();
     const { tab } = tableRoute.useSearch();
-    return <CurrentLeague session={session} page={(league) => <TablePage league={league} seam={table} scoring={(classic) => <ScoringPanels reads={{ scoring, patches }} classic={classic} />} asked={tab} />} />;
+    return (
+      <CurrentLeague
+        session={session}
+        page={(league) => <TablePage league={league} seam={table} scoring={(classic) => <ScoringPanels reads={{ scoring, patches }} classic={classic} />} drawBoard={drawFinishedBoard} asked={tab} />}
+      />
+    );
   },
 });
 const homeRoute = leaguePage(HOME_PATH, menuWords.home, "home", HomePage); // League home (#387)
