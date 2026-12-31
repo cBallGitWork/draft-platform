@@ -11,9 +11,10 @@ import { heldPlayerByCode } from "../football/clubs/players";
 import { placeOf } from "../squads/squadPlace";
 import { cancelClockJob, type Clocked, type ClockStart, clockedOf, orPause, ranOutInBreak, restartAfterBreak, scheduleAutoPick, startClock } from "./draftClock";
 import { tellDraftOver, tellScoringStartMoved, tellUpNext } from "./draftLetters";
-import { draftRulesNow, pickSecondsNow } from "./draftPickTime";
+import { pickSecondsNow } from "./draftPickTime";
 import { pickRefusals } from "./draftPicks";
 import { draftOf, lastPickIn, undoWindowOpen } from "./draftRow";
+import { sendUndrafted } from "./undrafted";
 
 // The 10 seconds after each pick (spec/04, The draft room; #1458). Every pick's next clock waits 10
 // seconds (draftClock.ts, which has the one exception, on staging), and in them the manager who
@@ -155,10 +156,8 @@ export const makeDraftEnd = internalMutation({
     const clock = draft?.clock;
     const now = Date.now();
     if (league === null || draft === null || clock?.closing !== true || clock.paused !== undefined || now < clock.startsAt) return null;
-    const toWaivers = (await draftRulesNow(ctx, leagueId)).undrafted === "waivers";
-    await ctx.db.patch("drafts", draft._id, { clock: undefined, ...(toWaivers ? { undraftedDue: now } : { freeAgentsFrom: now }) });
+    await ctx.db.patch("drafts", draft._id, { clock: undefined, ...(await sendUndrafted(ctx, leagueId, now)) });
     for (const drafted of await teamsOf(ctx, leagueId)) await saveFirstLineup(ctx, leagueId, drafted._id);
-    if (toWaivers) await ctx.scheduler.runAfter(0, internal.draft.undrafted.putUndraftedOnWaivers, { leagueId, claimableFrom: now });
     const moved = await startAfterDraft(ctx, league, now);
     await tellDraftOver(ctx, league, clock.pick - 1);
     if (moved !== null) await tellScoringStartMoved(ctx, league, moved);

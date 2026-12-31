@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, type QueryCtx } from "../_generated/server";
+import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import type { PositionedNow } from "../positions/playerLines";
 import { orTell } from "../shared/errors";
 import { LEAGUE_JOB_FAILED } from "../football/feed/feedSchedule";
@@ -9,6 +9,7 @@ import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { everyPlayerNow } from "../football/clubs/players";
 import { heldCodesIn } from "../squads/squadPlace";
 import { waiverRowsIn } from "../waivers/waiverPlayers";
+import { draftRulesNow } from "./draftPickTime";
 import { undraftedDone } from "./draftRow";
 
 // The players a league's draft leaves: what each pick chooses from (draftPicks.ts), those with a
@@ -32,6 +33,16 @@ export async function pickableIn(ctx: QueryCtx, leagueId: Id<"leagues">, positio
 export async function withAPosition<Player extends { code: number }>(players: readonly Player[], positioned: PositionedNow): Promise<Player[]> {
   const kept = await Promise.all(players.map(({ code }) => positioned(code)));
   return players.filter((_, index) => kept[index]);
+}
+
+/** Where the players in no squad go at `now`, as the league's "Undrafted players go to" setting
+ *  says: on waivers, by `putUndraftedOnWaivers` in a job of its own, or straight to free agents.
+ *  The draft's end sends them (pickWindow.ts `makeDraftEnd`; #1197), and so does "We're not
+ *  drafting" (notDrafting.ts; S04.66). Returns the draft row's fields to save with it. */
+export async function sendUndrafted(ctx: MutationCtx, leagueId: Id<"leagues">, now: number): Promise<{ undraftedDue: number } | { freeAgentsFrom: number }> {
+  if ((await draftRulesNow(ctx, leagueId)).undrafted !== "waivers") return { freeAgentsFrom: now };
+  await ctx.scheduler.runAfter(0, internal.draft.undrafted.putUndraftedOnWaivers, { leagueId, claimableFrom: now });
+  return { undraftedDue: now };
 }
 
 /** The players nobody drafted go on the league's waivers, a run taking them from `claimableFrom`:

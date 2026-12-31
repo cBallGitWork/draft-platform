@@ -29,7 +29,7 @@ import {
  *  likes until the draft starts, and an "I'll pick" tick on each team with no manager, the mark the
  *  draft room's commissioner panel saves (spec/04). A move, a draw or a tick saves at once, apart
  *  from the settings' Save, and says "Saved". Once the draft has started, the order and the ticks
- *  are fixed. */
+ *  are fixed; after "We're not drafting" none has, so the order stays open (S04.67). */
 export function TeamOrderPanel({ leagueId, seam }: { leagueId: Id<"leagues">; seam: LeagueSettingsSeam }) {
   const order = seam.useTeamOrder(leagueId);
   const saving = useChange();

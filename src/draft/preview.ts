@@ -10,7 +10,7 @@ import { snakeOrder } from "../../convex/draft/snakeOrder";
 import type { Position } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import { ARSENAL, CHELSEA, LIVERPOOL, previewListedPlayer, previewPlayersListOf } from "../scouting/preview";
-import { previewDone, previewPositions } from "../shared/preview";
+import { previewByHand, previewDone, previewPositions } from "../shared/preview";
 import { askedAutoPick, previewLists, previewListsPlayers, setPreviewPlayers, usePreviewAutoPick } from "./previewLists";
 import type { HisFlag } from "../shared/words";
 import type { BoardPick, CommissionerChanges, DraftBoard, DraftChanges, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "./seam";
@@ -90,7 +90,9 @@ const TRADED = [{ round: 5, teamId: order[2].teamId, ownerId: order[1].teamId }]
 /** The state `?draft=` asks for: before the start, a slow draft, or one with its emails off for the
  *  day (`emailsOff`), else live. */
 const asked = () => new URLSearchParams(window.location.search).get("draft");
-const isBefore = () => asked() === "before";
+/** A league that said "We're not drafting" (`?byhand=done`) never started its draft, so its room is out of the menu (S04.68). */
+const notDrafting = () => previewByHand?.notDrafting === true;
+const isBefore = () => asked() === "before" || notDrafting();
 const isEmailsOff = () => asked() === "emailsOff";
 const isSlow = () => asked() === "slow" || isEmailsOff();
 const LIVE_PICK_SECONDS = 90;
@@ -204,7 +206,7 @@ export const previewDraft: DraftSeam = {
     lastPickAt: isBefore() ? null : isSlow() ? slowStartsAt : live.clock.startsAt,
     stillNeed: isBefore() ? [] : STILL_NEED,
   }),
-  useInMenu: () => true,
+  useInMenu: () => !notDrafting(),
   // The room's players; Saka Potatoes is at its Arsenal maximum, so Rice and Raya are greyed.
   usePlayersList: (...list) => (isMidSeason() ? midSeasonListOf : listOf)(...list),
   useGreyedOut: () => (isBefore() ? [] : GREYED),

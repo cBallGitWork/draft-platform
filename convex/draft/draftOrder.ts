@@ -55,8 +55,10 @@ export const teamOrder = query({
       name,
       commissionerPicks: managerEmail === undefined ? commissionerPicks === true : null,
     }));
-    const stage = await draftStageOf(ctx, leagueId);
-    return { teams, started: stage !== "toCome", over: stage === "over" };
+    // After "We're not drafting" no draft started, so the order stays open, as rotating waivers and
+    // level teams go by it, and isn't said to be over (S04.67; Craig, 31 Dec 2026: "Keep it open").
+    const started = await draftHasStarted(ctx, leagueId);
+    return { teams, started, over: started && (await draftStageOf(ctx, leagueId)) === "over" };
   },
 });
 

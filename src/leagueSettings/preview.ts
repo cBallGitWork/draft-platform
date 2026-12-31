@@ -5,7 +5,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { HOUR_MS } from "../../convex/shared/time";
 import { leagueSettingsOf } from "../../convex/rules/leagueSettingsPart";
-import { previewManagerNames, previewRules, previewSays, previewScoringStart, previewSeasonGameweeks, previewTeamNames } from "../shared/preview";
+import { previewByHand, previewManagerNames, previewRules, previewSays, previewScoringStart, previewSeasonGameweeks, previewTeamNames } from "../shared/preview";
 import { previewSeason } from "../gameweeks/preview";
 import { PREVIEW_CHANGES_FROM, PREVIEW_REVISION } from "../rules/preview";
 import { previewIdOf } from "../shared/previewDraw";
@@ -50,8 +50,9 @@ const scoringStart = {
 
 /** The draft waiting for the commissioner, with no date set, its rounds the first rules' squad. */
 const draftStart = { startsAt: null, started: false, over: false, rounds: view.part.squadMaximum, teams: teamOrder.teams.length };
-/** The preview's squads are empty, so "We're not drafting" doesn't show, as the picture draws it. */
-const notDrafting = { notDrafting: false, canPress: false };
+/** The preview's squads are empty, so "We're not drafting" doesn't show, as 1440-draft.png draws it;
+ *  with `?byhand` they were filled by hand, and the button shows, or with `byhand=done` was pressed. */
+const notDrafting = previewByHand === null ? { notDrafting: false, canPress: false } : { notDrafting: previewByHand.notDrafting, canPress: !previewByHand.notDrafting };
 
 /** One trade in review between two other teams, ending tomorrow: the commissioner's to review. */
 const tradesInReview = [

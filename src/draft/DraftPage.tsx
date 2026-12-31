@@ -25,6 +25,7 @@ import {
   inWords,
   loadingWords,
   nextHead,
+  noDraftWords,
   nextWords,
   noStartWords,
   onTheClockHead,
@@ -62,10 +63,13 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
   const pinnedHead = usePinnedHead();
   const draft = seam.useDraft(league.leagueId);
   const board = seam.useBoard(league.leagueId);
-  if (draft === undefined || board === undefined) {
+  const inMenu = seam.useInMenu(league.leagueId);
+  // A draft not started that is out of the menu is one the league said it isn't having (S04.68).
+  const noDraft = draft?.status === "waiting" && inMenu === false;
+  if (draft === undefined || board === undefined || noDraft) {
     return (
       <PageSection title={DRAFT_TITLE}>
-        <Loading>{loadingWords}</Loading>
+        {noDraft ? <p className="bg-panel px-3 py-2 text-muted">{noDraftWords}</p> : <Loading>{loadingWords}</Loading>}
       </PageSection>
     );
   }

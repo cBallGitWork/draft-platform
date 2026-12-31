@@ -5,22 +5,24 @@ import { Problem } from "../ui/Panel";
 import { SettingRow } from "../ui/SettingRow";
 import { DraftStartRow, type DraftStartEdit } from "./DraftStartRow";
 import { notDraftingWords } from "./notDrafting/words";
-import type { LeagueSettingsSeam } from "./seam";
-import { draftStartLabel } from "./words";
+import type { LeagueSettingsSeam, NotDrafting } from "./seam";
 
 /** The Draft tab's Starts row, and "We're not drafting" under it (S04.54; Craig, 30 Dec 2026, on
- *  #4122): the button shows once every squad holds at least the minimum squad size, its draft not started, and asks once more
- *  before it opens trades, free agents and waivers. Once pressed, Starts says there's no draft. */
-export function NotDraftingRows({ leagueId, seam, start }: { leagueId: Id<"leagues">; seam: LeagueSettingsSeam; start: DraftStartEdit }) {
-  const state = seam.useNotDrafting(leagueId);
+ *  #4122): the button shows once every squad holds at least the minimum squad size, its draft not
+ *  started (`state`), and asks once more before it opens trades, free agents and waivers. Once
+ *  pressed, the tab is `NoDraftRow` alone (DraftPanel.tsx). */
+export function NotDraftingRows({
+  leagueId,
+  seam,
+  state,
+  start,
+}: {
+  leagueId: Id<"leagues">;
+  seam: LeagueSettingsSeam;
+  state: NotDrafting | undefined;
+  start: DraftStartEdit;
+}) {
   const pressing = useChange();
-  if (state?.notDrafting) {
-    return (
-      <SettingRow label={draftStartLabel}>
-        <span>{notDraftingWords.fixed}</span>
-      </SettingRow>
-    );
-  }
   return (
     <>
       <DraftStartRow start={start} />
@@ -36,5 +38,15 @@ export function NotDraftingRows({ leagueId, seam, start }: { leagueId: Id<"leagu
         </SettingRow>
       )}
     </>
+  );
+}
+
+/** The one row the Draft tab keeps after "We're not drafting" (docs/design/approved/settings/
+ *  1440-draft-by-hand-done.png), nothing being left to set. */
+export function NoDraftRow() {
+  return (
+    <SettingRow label={notDraftingWords.label}>
+      <span>{notDraftingWords.fixed}</span>
+    </SettingRow>
   );
 }
