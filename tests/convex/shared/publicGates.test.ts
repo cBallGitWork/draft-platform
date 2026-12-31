@@ -95,6 +95,7 @@ beforeEach(async () => {
       "draft/draftBoard:inMenu": () => caller.query(api.draft.draftBoard.inMenu, { leagueId }),
       "draft/draftBoard:ofLeague": () => caller.query(api.draft.draftBoard.ofLeague, { leagueId }),
       "draft/draftBoard:yourPickNow": () => caller.query(api.draft.draftBoard.yourPickNow, { leagueId }),
+      "draft/draftReport:report": () => caller.query(api.draft.draftReport.report, { leagueId }),
       "draft/draftLists:mine": () => caller.query(api.draft.draftLists.mine, { leagueId }),
       "draft/draftCommissioner:panel": () => caller.query(api.draft.draftCommissioner.panel, { leagueId }),
       "draft/draftOrder:teamOrder": () => caller.query(api.draft.draftOrder.teamOrder, { leagueId }),
