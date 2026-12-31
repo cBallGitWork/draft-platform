@@ -193,6 +193,26 @@ describe("the report as a league reads it (S04.70, S04.71)", () => {
     ]);
   });
 
+  test("S04.55: the report says when the draft started and the first gameweek whose deadline fell after it", async () => {
+    await makePicks(4);
+    const startAt = (at: number) =>
+      t.run(async (ctx) => {
+        const draft = (await ctx.db.query("drafts").withIndex("by_leagueId", (q) => q.eq("leagueId", leagueId)).unique())!;
+        await ctx.db.patch("drafts", draft._id, { started: { ...draft.started!, at } });
+      });
+    await t.run((ctx) =>
+      ctx.db.insert("fixtures", { code: 2, gameweek: 2, homeClubCode: 1, awayClubCode: 2, kickoff: Date.UTC(TESTS_SEASON, 7, 27), competition: PREMIER_LEAGUE }),
+    );
+    const beforeTheSeason = Date.UTC(TESTS_SEASON, 7, 1);
+    await startAt(beforeTheSeason);
+    expect((await read())!.drafted).toEqual({ at: beforeTheSeason, beforeGameweek: 1 });
+    const afterGameweekOne = Date.UTC(TESTS_SEASON, 7, 21);
+    await startAt(afterGameweekOne);
+    expect((await read())!.drafted).toEqual({ at: afterGameweekOne, beforeGameweek: 2 });
+    await startAt(Date.UTC(TESTS_SEASON, 8, 1));
+    expect((await read())!.drafted.beforeGameweek).toBeNull();
+  });
+
   test("S04.70: a player signed or sold since keeps counting for the team that drafted him", async () => {
     await makePicks(4);
     const before = await read();

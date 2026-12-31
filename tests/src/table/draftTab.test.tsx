@@ -45,6 +45,8 @@ const board: DraftBoard = {
   lastPickAt: 0,
   stillNeed: [],
 };
+/** Thursday 31 December, midday in the UK. */
+const DRAFTED_AT = Date.UTC(THIS_SEASON, 11, 31, 12);
 /** Each pick's points, this season and last: Raya has none held last season. */
 const POINTS: Record<ReportSeason, (number | null)[]> = { this: [12, 3, 7, 1], last: [210, 150, 98, null] };
 const reportOn =
@@ -55,6 +57,7 @@ const reportOn =
       opensOn,
       season: shown,
       seasons: { this: THIS_SEASON, last: THIS_SEASON - 1 },
+      drafted: { at: DRAFTED_AT, beforeGameweek: 18 },
       squads: [],
       steals: [],
       tooEarly: [],
@@ -82,6 +85,11 @@ describe("S04.55 the Draft tab", () => {
     expect(boardPanel().getAllByRole("row")).toHaveLength(3);
     expect(boardPanel().getByRole("link", { name: THEIR_TEAM_NAME }).getAttribute("href")).toBe(encodeURI(otherTeamPath(A_LEAGUE_ID, THEIRS)));
     expect(screen.getByRole("link", { name: "Saka" }).getAttribute("href")).toBe(playerCardPath(A_LEAGUE_ID, 102));
+  });
+
+  it("S04.55: the title plate says when the draft was held and the gameweek it came before", async () => {
+    openFinished();
+    expect(await screen.findByText("Drafted Thu 31 Dec, before GW18")).toBeTruthy();
   });
 });
 

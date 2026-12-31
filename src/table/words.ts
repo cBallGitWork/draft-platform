@@ -4,7 +4,7 @@ import { andListWords, capitalised } from "../../convex/shared/moments";
 import { FORM_RESULTS } from "../../convex/table/standings";
 import { signedTenths } from "../shared/figures";
 import { autoWords, failedWords, fewestTeamsWords, menuWords, pointsAgainstWords, pointsForWords, TABLE_TITLE } from "../shared/words";
-import { gameweekShort, gameweekWords } from "../shared/when/words";
+import { dateWords, gameweekShort, gameweekWords } from "../shared/when/words";
 
 export { figureWords } from "../shared/words";
 export { liveWords } from "../shared/match/words";
@@ -47,7 +47,10 @@ export const tableTabWords: Record<TableTab, string> = { league: "League", scori
 export const tableTabsLabel = "Table tabs";
 
 /** The Draft tab (spec/04 S04.55, S04.71; the approved `1440-draft.png`): the plate's season
- *  switch, the board's aside, and what shows while it loads. */
+ *  switch, the board's aside, and what shows while it loads. Before the switch, when the draft was
+ *  held and the gameweek it came before: "Drafted Thu 31 Dec, before GW18". */
+export const draftedWords = (at: number, beforeGameweek: number | null) =>
+  `Drafted ${dateWords(at)}${beforeGameweek === null ? "" : `, before ${gameweekShort(beforeGameweek)}`}`;
 export const pointsSeasonHead = "Points";
 export const pointsSeasonLabel = "Points from";
 export const draftBoardSizeWords = (picks: number, rounds: number) => `${picks} picks, ${rounds} rounds`;

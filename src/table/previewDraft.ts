@@ -101,6 +101,8 @@ const reportOf = (season: ReportSeason): DraftReport => ({
   opensOn: "this",
   season,
   seasons: { this: previewSeason.season, last: previewSeason.season - 1 },
+  // The preview league drafted four days before the season's first kickoff.
+  drafted: { at: previewLeagueDraftAt, beforeGameweek: 1 },
   squads: (season === "this" ? SQUADS : LAST_SQUADS).map(([column, bestEleven, keeper, defence, midfield, attack, wholeSquad, shortOf]) => ({
     teamId: order[column]!.teamId,
     bestEleven,
