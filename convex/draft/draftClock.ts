@@ -66,7 +66,7 @@ export async function startClock(
   const turn = turnAfter(draft, picksMade);
   if (turn === null) {
     const closing = { pick: picksMade + 1, startsAt, endsAt: startsAt, closing: true as const };
-    const job = paused === undefined ? await ctx.scheduler.runAt(startsAt, internal.draft.pickWindow.endDraft, { leagueId }) : undefined;
+    const job = paused === undefined ? await runClockJob(ctx, "draftEnd", startsAt, leagueId, closing.pick) : undefined;
     await ctx.db.patch("drafts", draft._id, { clock: { ...closing, job, paused } });
     return null;
   }
@@ -92,8 +92,26 @@ const jobFailed = {
   draftEnd: internal.draft.draftPause.draftEndFailed,
 };
 
+/** How long after a clock's job is due its check looks whether it died (draftPause.ts `checkClockJob`;
+ *  S04.36, #4982): a few seconds, so the draft pauses soon after. The check reads the job's own state,
+ *  so a healthy job running late is never taken for a dead one. */
+export const CLOCK_CHECK_MS = 5 * SECOND_MS;
+
+/** Schedules the league's draft `job` at `pick` for `at`, and its check `CLOCK_CHECK_MS` after:
+ *  a job Convex stops whole, on its time, reads or writes, takes its own catch (`orPause`) with it,
+ *  so only a check outside it can pause the draft then (#4982). Returns the job. */
+async function runClockJob(ctx: MutationCtx, job: DraftJob, at: number, leagueId: Id<"leagues">, pick: number): Promise<Id<"_scheduled_functions">> {
+  const jobId =
+    job === "draftEnd"
+      ? await ctx.scheduler.runAt(at, internal.draft.pickWindow.endDraft, { leagueId })
+      : await ctx.scheduler.runAt(at, job === "autoPick" ? internal.draft.draftPicks.autoPick : internal.draft.pickWindow.clockStarts, { leagueId, pick });
+  await ctx.scheduler.runAt(at + CLOCK_CHECK_MS, internal.draft.draftPause.checkClockJob, { leagueId, job, jobId });
+  return jobId;
+}
+
 /** Runs `work`, the league's draft `job` at `pick`: one that fails on an error pauses the draft
- *  (draftPause.ts `pauseOnFailure`; S04.36), in another job (errors.ts `orTell`). */
+ *  (draftPause.ts `pauseOnFailure`; S04.36), in another job (errors.ts `orTell`). One Convex stops
+ *  whole skips this, and its check pauses the draft instead (`runClockJob`). */
 export async function orPause(ctx: MutationCtx, job: DraftJob, leagueId: Id<"leagues">, pick: number, work: () => Promise<null>): Promise<void> {
   await orTell(`League ${leagueId}'s draft, pick ${pick}: ${LEAGUE_JOB_FAILED[job]}`, work, (error) =>
     ctx.scheduler.runAfter(0, jobFailed[job], { leagueId, pick, error }),
@@ -138,10 +156,9 @@ export function picksAtClockStart(draft: Doc<"drafts">, clock: Clock, team: Doc<
 export async function scheduleAutoPick(ctx: MutationCtx, draft: Doc<"drafts">, clock: Clock, team: Doc<"teams">): Promise<void> {
   if (clock.paused !== undefined) return;
   await cancelClockJob(ctx, clock);
-  const args = { leagueId: draft.leagueId, pick: clock.pick };
   const job = clock.upNext
-    ? await ctx.scheduler.runAt(clock.startsAt, internal.draft.pickWindow.clockStarts, args)
-    : await ctx.scheduler.runAt(autoPickAt(draft, clock, team), internal.draft.draftPicks.autoPick, args);
+    ? await runClockJob(ctx, "pickClock", clock.startsAt, draft.leagueId, clock.pick)
+    : await runClockJob(ctx, "autoPick", autoPickAt(draft, clock, team), draft.leagueId, clock.pick);
   await ctx.db.patch("drafts", draft._id, { clock: { ...clock, job } });
 }
 
