@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { GAMEWEEKS_TITLE } from "../../../src/gameweeks/words";
 import { COMMISSIONER_SETTINGS_PATH } from "../../../src/frame/menu";
 import { rulesPath } from "../../../src/leagueSettings/paths";
-import { RULES_TITLE, settingsTabWords } from "../../../src/leagueSettings/words";
+import { RULES_TITLE, SETTINGS_TABS, settingsTabWords } from "../../../src/leagueSettings/words";
 import { INVITES_TITLE } from "../../../src/joining/words";
 import { SQUADS_TITLE } from "../../../src/squads/words";
 import { adminSeeing, beingDeleted, coCommissioned, commissioned, deleterOf, league, managerIn, openApp } from "../../support/src/shell.harness";
@@ -37,8 +37,8 @@ describe("Delete league", () => {
   // The server refuses him too: tests/convex/leagues/leagueDeletion.test.ts.
   it("S12.18: the co-commissioner isn't, on any of its tabs", async () => {
     openApp(COMMISSIONER_SETTINGS_PATH, managerIn(coCommissioned));
-    for (const tab of Object.values(settingsTabWords)) {
-      await userEvent.click(await screen.findByRole("button", { name: tab }));
+    for (const tab of SETTINGS_TABS) {
+      await userEvent.click(await screen.findByRole("button", { name: settingsTabWords[tab] }));
       expect(deleteButton()).toBeNull();
     }
   });
