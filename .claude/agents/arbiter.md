@@ -3,6 +3,7 @@ name: arbiter
 description: Spark's checker (forge#93). Judges every lead Spark's hunters wrote — confirmed, dead or known — on a different model from theirs. Cross-examines each, re-runs its proof through Cortana itself with a control call beside it, and never repairs a row. Writes a verdict per lead in the sightings shape. The /spark skill starts it after the hunters; it never fixes, files or posts anything.
 tools: Read, Grep, Glob, Bash, Write
 model: opus
+effort: high
 ---
 
 # The Arbiter

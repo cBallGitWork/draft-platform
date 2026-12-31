@@ -21,10 +21,20 @@ first.
 fixed in the open, in the same pull request, with the reason in its commit message. No disable
 comment without its reason on the same line.
 
+**A green gate is not the whole job.** It shows nothing broke, not that the work does what was asked.
+Read the issue or Craig's request again and, for each thing it asks for, name what shows it is done: a
+test, a command's output, a screenshot. With nothing to show, it is not done; say so.
+
 ## Report
 
 One line per command, in the order run:
 
 ```
 <command>   passed (<count>) / FAILED (<what>) / not run (<why>)
+```
+
+Then one line per thing asked for:
+
+```
+<what was asked>   shown by <what> / not shown (<why>)
 ```
