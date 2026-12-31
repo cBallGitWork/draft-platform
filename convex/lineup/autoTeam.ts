@@ -18,9 +18,9 @@ import { starsLookupIn } from "../stars/playerStars";
 import { closeOffersOfTeam } from "../trades/tradeClose";
 import { draftIsLive } from "../draft/draftRow";
 import { standingProblems, withLinesStoodOn } from "./standing";
-import { autoTeamLineup, sameLineup, type AutoTeamLineup } from "./autoTeamLineup";
+import { autoTeamLineup, sameLineup, withGaps, type AutoTeamLineup } from "./autoTeamLineup";
 import { namedCodes } from "./lineup";
-import { gapFillable, onlyEmptySlots } from "./emptySlots";
+import { classicGapsFilled, gapFillable, onlyEmptySlots } from "./emptySlots";
 import { lineupsInGameweek, type HeldLineup } from "./lineups";
 import { asManagerLeftIt, storeAutoTeamLineup } from "./lineupRows";
 import { lineupPlayersIn } from "../shared/lineupPlayers";
@@ -133,7 +133,10 @@ async function runTeam(
   // nobody fitted it, is until a man on the bench can fill it (#4203). One left since it was saved is.
   const gapsSaved = from.vacated.every(({ playerCode }) => from.savedGaps?.includes(playerCode) === true);
   const gapsIllegal = from.vacated.length > 0 && (!gapsSaved || gapFillable(from, positions, rulesInMode, rules.presets));
-  const illegal = gapsIllegal ? problems.length > 0 : !onlyEmptySlots(problems);
+  // A classic lineup short of eleven takes a man signed since who fits, at the deadline (`S22.30`).
+  // A team with no lineup row at all has no lineup to start short, so it is left as it was.
+  const classicGap = from.fromGameweek !== null && classicGapsFilled(withGaps(from), positions, rulesInMode).length > 0;
+  const illegal = classicGap || (gapsIllegal ? problems.length > 0 : !onlyEmptySlots(problems));
 
   let lineup: AutoTeamLineup | null = null;
   if (played && (byPerson || noManager || illegal)) {

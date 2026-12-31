@@ -2,8 +2,8 @@ import type { RoleStars } from "../shared/starsShape";
 import { autoSubs, type GameweekPlay } from "./autoSubs";
 import { standingProblems } from "./standing";
 import { firstLineup, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "./firstLineup";
-import { namedCodes, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
-import { onlyEmptySlots } from "./emptySlots";
+import { namedCodes, type Lineup, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
+import { classicGapsFilled, onlyEmptySlots } from "./emptySlots";
 import type { HeldLineup } from "./lineups";
 import { heldCell } from "./pitch";
 
@@ -27,12 +27,12 @@ export function autoTeamLineup(
 ): AutoTeamLineup {
   const squad = namedCodes(held);
   const plays = new Map<number, GameweekPlay>(squad.map((playerCode) => [playerCode, isOut(playerCode) ? "didNotPlay" : "played"]));
-  const { lineup: subbed, unfilled } = autoSubs(held, positions, plays, rules, held.vacated, ratingsOf);
-  const kept = {
-    starters: subbed.starters.map(onThePitch),
-    bench: [...subbed.bench],
-    vacated: held.vacated.filter(({ playerCode }) => unfilled.includes(playerCode)),
-  };
+  const { lineup: afterSubs, unfilled } = autoSubs(held, positions, plays, rules, held.vacated, ratingsOf);
+  const vacated = held.vacated.filter(({ playerCode }) => unfilled.includes(playerCode));
+  // In a classic league, a man who isn't out and fits goes into a slot the subs left empty (`S22.30`).
+  const filling = classicGapsFilled(withGaps({ ...afterSubs, vacated, bench: afterSubs.bench.filter((code) => !isOut(code)) }), positions, rules);
+  const subbed = { starters: [...afterSubs.starters, ...filling], bench: afterSubs.bench.filter((code) => !filling.some((each) => each.playerCode === code)) };
+  const kept = { starters: subbed.starters.map(onThePitch), bench: [...subbed.bench], vacated };
   const saved = problemsAsSaved(held, positions, rules);
   // A slot no bench player can fill is left empty, as auto-subs leave it, and the rest of the
   // lineup stays (spec/05, Auto-subs; Craig, 12 Nov 2026, on #1437: "Leave the slot empty").
@@ -43,6 +43,9 @@ export function autoTeamLineup(
   if (onlyEmptySlots(saved) && picked.starters.length <= kept.starters.length) return kept;
   return { ...withDroppedRoles(picked, ratingsOf, positions, held.starters), vacated: [] };
 }
+
+/** `held` with each slot `vacated` by one who left among its starters, as still held. */
+export const withGaps = ({ starters, bench, vacated }: Lineup & Pick<HeldLineup, "vacated">): Lineup => ({ starters: [...starters, ...vacated], bench });
 
 /** What keeps the lineup as saved from standing, each who left the squad back in the slot he left,
  *  as auto-subs weigh it: with nothing, only a gap no bench player fits keeps it from standing now. */
