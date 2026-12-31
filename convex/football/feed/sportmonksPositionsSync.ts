@@ -9,7 +9,9 @@ import { DAY_MS } from "../../shared/time";
 import { inBatches, latestRuns } from "../../shared/syncRuns";
 import { DAILY_RUN_UK_HOUR } from "./feedSchedule";
 import { heldRow, patchRow } from "../../positions/playerPositions";
-import { positionsFromStarts, withStart } from "../../positions/positions";
+import { positionsFromStarts } from "../../positions/positions";
+import { keptWithStart } from "../../positions/lines";
+import { thresholdsNow } from "../../positions/positionSettings";
 import { labelPositions } from "../../positions/positionTables";
 import { warnEveryLeague } from "../../positions/positionWarnings";
 import { position, sportmonksPositionsSyncFields, startRecord, syncTrigger } from "../../schema";
@@ -156,12 +158,13 @@ export const recordStarts = internalMutation({
   returns: v.number(),
   handler: async (ctx, { matches }): Promise<number> => {
     let added = 0;
+    const thresholds = await thresholdsNow(ctx);
     for (const { fixtureCode, season, starts } of matches) {
       const read = await ctx.db.query("sportmonksLineupsRead").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode)).unique();
       if (read !== null) continue;
       for (const { playerCode, start } of starts) {
         const row = await heldRow(ctx, playerCode);
-        await patchRow(ctx, row, { starts: withStart(row.starts, start), startsBySeason: withSeasonStart(row.startsBySeason, season) });
+        await patchRow(ctx, row, { ...keptWithStart(row, start, thresholds), startsBySeason: withSeasonStart(row.startsBySeason, season) });
       }
       await ctx.db.insert("sportmonksLineupsRead", { fixtureCode });
       added += starts.length;
