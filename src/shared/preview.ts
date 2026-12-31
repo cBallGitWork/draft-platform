@@ -44,7 +44,7 @@ export const PREVIEW_LONG_NAMES_KEY = "longnames";
 export const previewLongNames = new URLSearchParams(globalThis.location?.search ?? "").has(PREVIEW_LONG_NAMES_KEY);
 
 /** The address's search key that gives the preview's league squads filled by hand (S04.54), so the
- *  Draft tab's "We're not drafting" pictures can be checked: `?preview=manager&byhand` shows the
+ *  Draft tab's "We're not drafting" pictures can be checked: `?preview=commish&byhand` shows the
  *  button, and `&byhand=done` the league after yes (docs/design/approved/settings/1440-draft-by-hand*.png). */
 export const PREVIEW_BY_HAND_KEY = "byhand";
 /** The `byhand` value for the league after yes. */

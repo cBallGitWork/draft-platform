@@ -72,7 +72,7 @@ describe("reaching it", () => {
     expect((await screen.findByRole("status")).textContent).toBe(loadingWords);
   });
 
-  it("S04.68: an old link to it, after We're not drafting, says there's no draft, with no board", async () => {
+  it("S04.68: an old link to it, once the league has said it isn't drafting, says there's no draft, with no board", async () => {
     openDraft({ draft: { ...waitingDraft, notDrafting: true } });
     expect(await screen.findByText(noDraftWords)).toBeTruthy();
     expect(screen.queryByRole("region", { name: BOARD_TITLE })).toBeNull();
