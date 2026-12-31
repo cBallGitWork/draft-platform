@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation } from "../../_generated/server";
 import { nameByHand } from "../../schema";
+import { keepScoutingPlayer } from "../../scouting/scoutingPlayers";
 import { adminOf, refuse } from "../../shared/leagueAccess";
 import { playerByCode } from "./players";
 
@@ -21,6 +22,7 @@ export const setNameByHand = mutation({
     const player = await playerByCode(ctx, code);
     if (player === null) refuse(unheldWords);
     await ctx.db.patch("players", player._id, { nameByHand: byHand ?? undefined });
+    await keepScoutingPlayer(ctx, code);
     return null;
   },
 });

@@ -23,13 +23,13 @@ import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import type { api } from "../../convex/_generated/api";
 import type { PlayerToRank } from "../../convex/draft/rankingFile";
 import type { DubiousGoalsSeam } from "./dubiousGoalsTab/seam";
-
-/** The admin's hand setting on a player's name, whole or cut (wholeNames.ts). */
-export type NameByHand = NonNullable<PlayerForAdmin["wholeName"]["byHand"]>;
 import type { TestLeagueSeam } from "./testLeague/seam";
 import type { TestGameweekSeam } from "./testGameweek/seam";
 
 export type { AvailabilityRow, BookingLimit, ClubPoints, CompetitionBookingLimits, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PlayerForAdmin, PositionsQueue };
+
+/** The admin's hand setting on a player's name, whole or cut (wholeNames.ts). */
+export type NameByHand = NonNullable<PlayerForAdmin["wholeName"]["byHand"]>;
 
 export type AdminSeam = {
   /** The queue, the clubs and the approve mode, live (a hook): undefined while they load. */
