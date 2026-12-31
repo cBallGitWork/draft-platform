@@ -51,14 +51,22 @@ export const lettersTo = (t: TestConvex, email: string) =>
   t.run(async (ctx) => (await ctx.db.query("letters").withIndex("by_to_and_at", (q) => q.eq("to", email)).collect()).map(({ subject, body }) => ({ subject, body })));
 /** Every letter filed, oldest first, its times told with no zone and each person it names by the
  *  display name they have now, as Mail shows it (S25.13). */
-export const lettersAsRead = (t: TestConvex) =>
+export const lettersAsRead = (t: TestConvex, after: LettersMark = 0) =>
   t.run(async (ctx) => {
-    const rows = await ctx.db.query("letters").collect();
+    const rows = (await ctx.db.query("letters").collect()).filter(({ _creationTime }) => _creationTime > after);
     const names = await namesOf(ctx, rows.flatMap(peopleIn));
     return rows.map((row) => ({ to: row.to, ...letterAsRead(row, undefined, names), read: row.readAt !== undefined }));
   });
 /** How many letters the deployment holds. */
 export const lettersCount = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("letters").collect()).length);
+
+/** Where the letters stand now, the newest one's creation time, so `lettersAsRead` and
+ *  `lettersAfter` can give those filed since: unlike a count, a "you're up next" letter taken from
+ *  Mail meanwhile (S04.77) doesn't move it. */
+export type LettersMark = number;
+export const lettersMark = (t: TestConvex): Promise<LettersMark> => t.run(async (ctx) => (await ctx.db.query("letters").order("desc").first())?._creationTime ?? 0);
+/** The letters filed since `mark`, oldest first, as stored. */
+export const lettersAfter = (t: TestConvex, mark: LettersMark) => t.run(async (ctx) => (await ctx.db.query("letters").collect()).filter(({ _creationTime }) => _creationTime > mark));
 
 /** How many teams a league `adminCreatesLeague` makes may hold, unless a test says. */
 export const TEST_LEAGUE_TEAMS = 4;
