@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, test } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { UP_NEXT_EMAIL_OVER_MS } from "../../../convex/draft/draftLetters";
-import { DRAFT_OVER_SUBJECT, DRAFT_PAUSED_SUBJECT, UP_NEXT_SUBJECT as UP_NEXT, upNextEmailSubject } from "../../../convex/mail/draftLetterWords";
+import { DRAFT_OVER_SUBJECT, DRAFT_PAUSED_SUBJECT, draftPickedForLetter, draftUndoneLetter, UP_NEXT_SUBJECT as UP_NEXT, upNextEmailSubject } from "../../../convex/mail/draftLetterWords";
 import { SECOND_MS } from "../../../convex/shared/time";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
-import { ANN, BOB, COMMISSIONER, LEAGUE_NAME, TEST_LEAGUE_TEAMS, addManagers, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { ANN, BOB, COMMISSIONER, LEAGUE_NAME, TEAM_2, TEST_LEAGUE_TEAMS, addManagers, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import type { SentEmail } from "../../support/convex/signIn.harness";
 
 // A "you're up next" letter goes from Mail once its pick is made, by its manager, the commissioner
@@ -94,7 +94,8 @@ describe("S04.77: after a whole draft", () => {
     await pass(PICK_GAP_MS);
 
     // The pause, the pick-for, the undo and the end, each to the whole league, as filed.
-    const filed = [DRAFT_PAUSED_SUBJECT, "Player 102 was picked for Team 2", "Pick 2 was undone", DRAFT_OVER_SUBJECT];
+    const news = { pick: 2, playerName: "Player 102", teamName: TEAM_2 };
+    const filed = [DRAFT_PAUSED_SUBJECT, draftPickedForLetter("", news).subject, draftUndoneLetter("", news).subject, DRAFT_OVER_SUBJECT];
     expect(await draftMail(leagueId)).toEqual(filed.flatMap((subject) => [COMMISSIONER, ANN, BOB].map((to) => ({ to, subject }))));
   });
 });
