@@ -23,7 +23,7 @@ import {
   transactionsTableLabel,
   TRANSACTIONS_TITLE,
 } from "../../../src/myTeam/words";
-import { leftLeagueWords, noTeamWords, withTeamWords } from "../../../src/shared/words";
+import { noTeamWords, withTeamWords } from "../../../src/shared/words";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { claimsLoadingWords, waiverOrderLoadingWords } from "../../../src/myTeam/claims/words";
 import { ARSENAL } from "../../support/convex/footballRows.harness";
@@ -156,11 +156,12 @@ describe("the transactions", () => {
     expect(rows().map((row) => row.cells[4].textContent)).toEqual(["commish@example.com, out for bids", "commish@example.com, to free agency"]);
   });
 
-  it("S15.3: says a released player has left the Premier League, not that he is out for bids", async () => {
-    const releases = [{ ...transaction("released"), toWaivers: true, gone: true }, { ...transaction("released"), toWaivers: true }];
+  it("S15.3, S12.75: says a released player has left the Premier League, naming him beside the manager, not that he is out for bids", async () => {
+    const releases = [{ ...transaction("released"), playerName: "Kudus", toWaivers: true, gone: true }, { ...transaction("released"), toWaivers: true }];
     openTransactions({ transactions: { transactions: releases, players: [], cut: false } });
     await screen.findByRole("table");
-    expect(rows().map((row) => row.cells[4].textContent)).toEqual([`commish@example.com. ${leftLeagueWords}`, "commish@example.com, out for bids"]);
+    // one-home-ok: pins the exact words a manager reads
+    expect(rows().map((row) => row.cells[4].textContent)).toEqual(["commish@example.com. Kudus left the Premier League.", "commish@example.com, out for bids"]);
   });
 
   it("lists a draft pick as drafted, by whoever made it, and not under By commissioner", async () => {
