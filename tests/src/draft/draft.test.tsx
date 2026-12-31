@@ -18,6 +18,7 @@ import {
   draftOrderHead,
   loadingWords,
   nextHead,
+  noDraftWords,
   noStartWords,
   onTheClockHead,
   roundsShownWords,
@@ -69,6 +70,12 @@ describe("reaching it", () => {
   it("says so while it loads", async () => {
     openDraft({ loading: true });
     expect((await screen.findByRole("status")).textContent).toBe(loadingWords);
+  });
+
+  it("S04.68: an old link to it, once the league has said it isn't drafting, says there's no draft, with no board", async () => {
+    openDraft({ draft: { status: "waiting", startsAt: null, rounds: 2, order: draftOrder, notDrafting: true } });
+    expect(await screen.findByText(noDraftWords)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: BOARD_TITLE })).toBeNull();
   });
 });
 

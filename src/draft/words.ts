@@ -12,6 +12,8 @@ import type { DraftList } from "./seam";
 /** The page's title, its menu tab's too, and the state beside it. */
 export { DRAFT_TITLE, stateWords } from "../shared/words";
 export const loadingWords = "Loading the draft…";
+/** An old link to the draft room in a league that said "We're not drafting" (S04.68). */
+export const noDraftWords = "There's no draft in this league. The squads were filled by hand.";
 /** Beside the state while the pick on the clock is back on its full clock after the site was down
  *  (Craig, 14 Nov 2026, on #2204; S04.22). */
 export const afterBreakWords = "Draft resumed after a break";

@@ -43,6 +43,20 @@ export const PREVIEW_LONG_NAMES_KEY = "longnames";
 /** Whether the preview's back line is the long-named five. Read once, as the preview loads, as its limits are. */
 export const previewLongNames = new URLSearchParams(globalThis.location?.search ?? "").has(PREVIEW_LONG_NAMES_KEY);
 
+/** The address's search key that gives the preview's league squads filled by hand (S04.54), so the
+ *  Draft tab's "We're not drafting" pictures can be checked: `?preview=commish&byhand` shows the
+ *  button, and `&byhand=done` the league after yes (docs/design/approved/settings/1440-draft-by-hand*.png). */
+export const PREVIEW_BY_HAND_KEY = "byhand";
+/** The `byhand` value for the league after yes. */
+export const PREVIEW_BY_HAND_DONE = "done";
+
+/** Whether the preview's squads were filled by hand, and whether it then said it isn't drafting:
+ *  null without the key. Read once, as the preview loads, as its limits are. */
+export const previewByHand: { notDrafting: boolean } | null = (() => {
+  const value = new URLSearchParams(globalThis.location?.search ?? "").get(PREVIEW_BY_HAND_KEY);
+  return value === null ? null : { notDrafting: value === PREVIEW_BY_HAND_DONE };
+})();
+
 /** The Pro League's name at the limits: as long as a league's name may be. */
 export const limitsLeagueName = "Tim Hortons Premier Pro League";
 /** Its teams at the limits: as many as a league may hold, each name as long as a team's may be. */

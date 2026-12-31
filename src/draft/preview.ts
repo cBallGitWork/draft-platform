@@ -10,7 +10,7 @@ import { snakeOrder } from "../../convex/draft/snakeOrder";
 import type { Position } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import { ARSENAL, CHELSEA, LIVERPOOL, previewListedPlayer, previewPlayersListOf } from "../scouting/preview";
-import { previewDone, previewPositions } from "../shared/preview";
+import { previewByHand, previewDone, previewPositions } from "../shared/preview";
 import { askedAutoPick, previewLists, previewListsPlayers, setPreviewPlayers, usePreviewAutoPick } from "./previewLists";
 import type { HisFlag } from "../shared/words";
 import type { BoardPick, CommissionerChanges, DraftBoard, DraftChanges, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "./seam";
@@ -75,6 +75,9 @@ const slowEmailsOff: DraftState = { ...slow, emailsBackAt: (Math.floor(startedAt
 
 /** Before the start: the order drawn and no picks yet, starting in four days and six hours. */
 const before: DraftState = { status: "waiting", startsAt: startedAt + 4 * DAY_MS + 6 * HOUR_MS, rounds: ROUNDS, order };
+/** A league that said "We're not drafting" (`?byhand=done`): its draft never starts, and its room is out of the menu (S04.68). */
+const notDrafting = () => previewByHand?.notDrafting === true;
+const noDraft: DraftState = { status: "waiting", startsAt: null, rounds: ROUNDS, order, notDrafting: true };
 
 /** What Saka Potatoes still needs, as the pictures have it (S04.48). */
 const STILL_NEED: DraftBoard["stillNeed"] = [
@@ -90,7 +93,7 @@ const TRADED = [{ round: 5, teamId: order[2].teamId, ownerId: order[1].teamId }]
 /** The state `?draft=` asks for: before the start, a slow draft, or one with its emails off for the
  *  day (`emailsOff`), else live. */
 const asked = () => new URLSearchParams(window.location.search).get("draft");
-const isBefore = () => asked() === "before";
+const isBefore = () => asked() === "before" || notDrafting();
 const isEmailsOff = () => asked() === "emailsOff";
 const isSlow = () => asked() === "slow" || isEmailsOff();
 const LIVE_PICK_SECONDS = 90;
@@ -193,7 +196,7 @@ const listOf = previewPlayersListOf(ROOM_PLAYERS);
 const midSeasonListOf = previewPlayersListOf(ROOM_PLAYERS, (code) => THIS_SEASON.get(code)?.[0] ?? null);
 
 export const previewDraft: DraftSeam = {
-  useDraft: () => (isBefore() ? before : isEmailsOff() ? slowEmailsOff : isSlow() ? slow : live),
+  useDraft: () => (notDrafting() ? noDraft : isBefore() ? before : isEmailsOff() ? slowEmailsOff : isSlow() ? slow : live),
   useBoard: () => ({
     picks: isBefore() ? [] : boardPicks(),
     yourTeamId: YOURS,
@@ -204,7 +207,7 @@ export const previewDraft: DraftSeam = {
     lastPickAt: isBefore() ? null : isSlow() ? slowStartsAt : live.clock.startsAt,
     stillNeed: isBefore() ? [] : STILL_NEED,
   }),
-  useInMenu: () => true,
+  useInMenu: () => !notDrafting(),
   // The room's players; Saka Potatoes is at its Arsenal maximum, so Rice and Raya are greyed.
   usePlayersList: (...list) => (isMidSeason() ? midSeasonListOf : listOf)(...list),
   useGreyedOut: () => (isBefore() ? [] : GREYED),

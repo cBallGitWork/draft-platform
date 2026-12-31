@@ -96,7 +96,7 @@ function shownOf(gameweeks: readonly LeagueGameweek[], now: number): readonly Le
 
 /** The draft's start, rounds, picks and teams, with ways to the draft room until the draft is over
  *  (spec/01 `S01.15`), for the league the app is in (the draft room is that league's:
- *  `inCurrentLeague`), and to the Draft order tab. */
+ *  `inCurrentLeague`), and to the Draft order tab; none in a league that said it isn't drafting. */
 export function DraftWidget({
   leagueId,
   seam,
@@ -109,6 +109,9 @@ export function DraftWidget({
   openDraftOrder: () => void;
 }) {
   const draft = seam.useDraftStart(leagueId);
+  const notDrafting = seam.useNotDrafting(leagueId);
+  // After "We're not drafting" there's no draft to show (1440-draft-by-hand-done.png).
+  if (notDrafting?.notDrafting) return null;
   if (draft === undefined) return <Loading>{draftStartLoadingWords}</Loading>;
   const starts = draft.over ? draftOverWords : draft.started ? draftBegunWords : draft.startsAt === null ? notSetWords : whenWords(draft.startsAt);
   const facts = [

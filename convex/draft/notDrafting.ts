@@ -9,6 +9,7 @@ import { closePickTrades } from "../trades/tradePicks";
 import { tellNotDrafting } from "./draftLetters";
 import { draftStartRefusals } from "./draftStart";
 import { draftOf } from "./draftRow";
+import { sendUndrafted } from "./undrafted";
 
 // "We're not drafting" (S04.54; Craig, 30 Dec 2026, on #4122: "A button for it"): in a league whose
 // squads the commissioner filled by hand, once every squad holds the league's fewest players or
@@ -36,8 +37,8 @@ async function firstShort(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<{ tea
 }
 
 /** The commissioner presses "We're not drafting": any start date set is cancelled, every open pick
- *  trade is called off, both managers told why (S04.63), and the league plays from now as if its
- *  draft were over. Refused to anyone who doesn't run the league, once the
+ *  trade is called off, both managers told why (S04.63), players in no squad go where the league
+ *  sends undrafted players (S04.66), and the league plays from now as if its draft were over. Refused to anyone who doesn't run the league, once the
  *  draft has started, a second time, and while any squad is short of the league's fewest players.
  *  The whole league is told (spec/16 S16.5). */
 export const markNotDrafting = mutation({
@@ -51,7 +52,9 @@ export const markNotDrafting = mutation({
     const short = await firstShort(ctx, leagueId);
     if (short !== null) refuse(notDraftingRefusals.squadShort(short.teamName, short.fewest));
     if (draft?.startJob !== undefined) await ctx.scheduler.cancel(draft.startJob);
-    const fields = { notDrafting: Date.now(), startsAt: undefined, startJob: undefined };
+    // Players in no squad go where the league's setting sends them, as after a finished draft (S04.66).
+    const now = Date.now();
+    const fields = { notDrafting: now, startsAt: undefined, startJob: undefined, ...(await sendUndrafted(ctx, leagueId, now)) };
     if (draft === null) await ctx.db.insert("drafts", { leagueId, ...fields });
     else await ctx.db.patch("drafts", draft._id, fields);
     // Free agents waiting on the draft go back on waivers now it is as good as over, as begin's do (#1998).

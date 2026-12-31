@@ -225,8 +225,8 @@ const pickClock = v.object({ startsAt: v.number(), endsAt: v.number(), pausedAt:
 const ownPickBy = v.union(v.id("teams"), v.null());
 
 /** The league's draft as everyone in the league reads it: waiting, with its date (null: until the
- *  commissioner presses start), its rounds (null: the league has no squad size limit) and the
- *  draft order now; live, with when it started, its rounds, its order, fixed at the start, how many
+ *  commissioner presses start), its rounds (null: the league has no squad size limit), the
+ *  draft order now, and `notDrafting` once it said "We're not drafting" (S04.68); live, with when it started, its rounds, its order, fixed at the start, how many
  *  picks are made, the pick on the clock and its clock; ending, for the 10 seconds after its last
  *  pick, with when it ends and, while the commissioner has it paused, when he paused it (pickWindow.ts; #1458); or over, once those are up.
  *  Live or ending, `ownPickBy` is the team whose manager made the last pick himself, which he can
@@ -237,7 +237,7 @@ const ownPickBy = v.union(v.id("teams"), v.null());
 export const ofLeague = query({
   args: { leagueId: v.id("leagues") },
   returns: v.union(
-    v.object({ status: v.literal("waiting"), startsAt: v.union(v.number(), v.null()), rounds: v.union(v.number(), v.null()), order: v.array(teamInOrder) }),
+    v.object({ status: v.literal("waiting"), startsAt: v.union(v.number(), v.null()), rounds: v.union(v.number(), v.null()), order: v.array(teamInOrder), notDrafting: v.optional(v.literal(true)) }),
     v.object({
       status: v.literal("live"),
       startedAt: v.number(),
@@ -267,7 +267,8 @@ export const ofLeague = query({
     const managers = await managerNamesOf(ctx, teams);
     if (draft?.started === undefined) {
       const rounds = roundsOf(await latestRules(ctx, leagueId));
-      return { status: "waiting" as const, startsAt: draft?.startsAt ?? null, rounds, order: teamOrderOf(teams, league, managers) };
+      const notDrafting = draft?.notDrafting !== undefined && { notDrafting: true as const };
+      return { status: "waiting" as const, startsAt: draft?.startsAt ?? null, rounds, order: teamOrderOf(teams, league, managers), ...notDrafting };
     }
     const { at, teamIds, rounds } = draft.started;
     const names = new Map(teams.map((team) => [team._id, team.name]));
