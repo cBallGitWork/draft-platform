@@ -405,7 +405,25 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - After "We're not drafting", the main menu has no Draft, and an old link to the draft room says
   there's no draft (Craig, 31 Dec 2026, on #4904: "Take it off the menu"). `S04.68`
 - The finished draft's record is a Draft tab on the Table page: the board, with every round and
-  pick. It waits for its picture (Craig, 30 Dec 2026: "A tab on the Table page"). `S04.55`
+  pick (Craig, 30 Dec 2026: "A tab on the Table page"). Its picture is `1440-draft.png` in
+  `docs/design/approved/table/`. `S04.55`
+- Above the board that tab is the draft report: every squad side by side with the points of its best
+  eleven, split into keeper, defence, midfield and attack, and of its whole squad, best eleven
+  first; the three steals, and the three picks that went too early. A steal went later than his
+  points rank him among the drafted players, a pick too early went sooner, widest first. No grades
+  (Craig, 31 Dec 2026: "Yes, save and build"). `S04.69`
+- The report measures the squad each team drafted, whoever a team has signed or sold since, and its points
+  keep counting through the season, so by March it shows who drafted best (Craig, 31 Dec 2026: "Yes,
+  save and build"). `S04.70`
+- The report opens on this season's points, or last season's while no match has been played this
+  season, with a switch between the two. A player with no points held for a season shows a dash and
+  is neither a steal nor too early (Craig, 31 Dec 2026: "Yes, save and build"). `S04.71`
+- The report says what a drafted squad is short of: a centre-back, a full-back or a striker when it
+  has none, and midfielders when it has only one (Craig, 31 Dec 2026: "Yes, save and build").
+  `S04.72`
+- Once a draft starts, the league's squads are measured by the squad size it drafts under, even
+  before the next deadline, so a 16-round draft never reads "16 of 15" (Craig, 31 Dec 2026: "Yes,
+  save and build"). `S04.73`
 
 - In keeper and dynasty leagues, next season's draft is every player who was not kept, in the
   league's draft order.
