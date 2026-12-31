@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { UP_NEXT_EMAIL_OVER_MS } from "../../../convex/draft/draftLetters";
-import { UP_NEXT_SUBJECT as UP_NEXT, upNextEmailSubject } from "../../../convex/mail/draftLetterWords";
+import { DRAFT_OVER_SUBJECT, DRAFT_PAUSED_SUBJECT, UP_NEXT_SUBJECT as UP_NEXT, upNextEmailSubject } from "../../../convex/mail/draftLetterWords";
 import { SECOND_MS } from "../../../convex/shared/time";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
@@ -94,7 +94,7 @@ describe("S04.77: after a whole draft", () => {
     await pass(PICK_GAP_MS);
 
     // The pause, the pick-for, the undo and the end, each to the whole league, as filed.
-    const filed = ["The draft is paused", "Player 102 was picked for Team 2", "Pick 2 was undone", "The draft is over"];
+    const filed = [DRAFT_PAUSED_SUBJECT, "Player 102 was picked for Team 2", "Pick 2 was undone", DRAFT_OVER_SUBJECT];
     expect(await draftMail(leagueId)).toEqual(filed.flatMap((subject) => [COMMISSIONER, ANN, BOB].map((to) => ({ to, subject }))));
   });
 });
