@@ -63,25 +63,25 @@ const reportOf = (season: ReportSeason | undefined): DraftReport => {
 };
 
 const openReport = () => openApp(`${TABLE_PATH}?tab=draft`, manager, { table: { reportOf, draft, board } });
-const panel = (title: string) => within(screen.getByRole("region", { name: title }));
-const squadRows = () => panel(SQUADS_TITLE).getAllByRole("row").slice(1);
+const reportPanel = (title: string) => within(screen.getByRole("region", { name: title }));
+const squadsShown = () => reportPanel(SQUADS_TITLE).getAllByRole("row").slice(1);
 /** Each listed pick's player names, top to bottom. */
-const playersIn = (title: string) => panel(title).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("link")[0]!.textContent);
+const playersIn = (title: string) => reportPanel(title).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("link")[0]!.textContent);
 
 describe("S04.69 the squads on the night", () => {
   it("S04.69: every squad in the read's order, best XI first, each team's name opening its page", async () => {
     openReport();
     await screen.findByRole("region", { name: SQUADS_TITLE });
-    expect(squadRows().map((row) => within(row).getAllByRole("link")[0]!.textContent)).toEqual(["Team 3", "Team 1", "Team 5", "Team 2", "Team 4", "Team 6", "Team 7", "Team 8", "Team 9"]);
-    expect(within(squadRows()[0]!).getByText("90")).toBeTruthy();
-    expect(within(squadRows()[0]!).getByText("120")).toBeTruthy();
-    expect(panel(SQUADS_TITLE).getByRole("link", { name: "Team 5" }).getAttribute("href")).toBe(encodeURI(otherTeamPath(A_LEAGUE_ID, idOf("Team 5"))));
+    expect(squadsShown().map((row) => within(row).getAllByRole("link")[0]!.textContent)).toEqual(["Team 3", "Team 1", "Team 5", "Team 2", "Team 4", "Team 6", "Team 7", "Team 8", "Team 9"]);
+    expect(within(squadsShown()[0]!).getByText("90")).toBeTruthy();
+    expect(within(squadsShown()[0]!).getByText("120")).toBeTruthy();
+    expect(reportPanel(SQUADS_TITLE).getByRole("link", { name: "Team 5" }).getAttribute("href")).toBe(encodeURI(otherTeamPath(A_LEAGUE_ID, idOf("Team 5"))));
   });
 
   it("S04.69: only the reader's own squad's row is lit", async () => {
     openReport();
     await screen.findByRole("region", { name: SQUADS_TITLE });
-    expect(squadRows().map((row) => row.getAttribute("aria-current"))).toEqual([null, "true", null, null, null, null, null, null, null]);
+    expect(squadsShown().map((row) => row.getAttribute("aria-current"))).toEqual([null, "true", null, null, null, null, null, null, null]);
   });
 
   it("S04.69: the best figure in each of keeper, defence, midfield and attack is said as best, a shared best in both rows", async () => {
@@ -92,7 +92,7 @@ describe("S04.69 the squads on the night", () => {
         .getAllByRole("cell")
         .filter((cell) => cell.textContent?.endsWith(`, ${bestFigureWords}`))
         .map((cell) => cell.textContent);
-    expect(squadRows().map(bestIn)).toEqual([[`12, ${bestFigureWords}`, `40, ${bestFigureWords}`], [`31, ${bestFigureWords}`], [`19, ${bestFigureWords}`], [`19, ${bestFigureWords}`], [], [], [], [], []]);
+    expect(squadsShown().map(bestIn)).toEqual([[`12, ${bestFigureWords}`, `40, ${bestFigureWords}`], [`31, ${bestFigureWords}`], [`19, ${bestFigureWords}`], [`19, ${bestFigureWords}`], [], [], [], [], []]);
   });
 });
 
@@ -100,7 +100,7 @@ describe("S04.72 what a squad is short of", () => {
   it("S04.72: says a centre-back, a full-back, a striker or midfielders, as the read names them", async () => {
     openReport();
     await screen.findByRole("region", { name: SQUADS_TITLE });
-    const shortOf = squadRows().map((row) => within(row).getAllByRole("cell").at(-1)!.textContent);
+    const shortOf = squadsShown().map((row) => within(row).getAllByRole("cell").at(-1)!.textContent);
     expect(shortOf).toEqual(["Midfielders", "A centre-back, midfielders", "A striker", "A full-back", "", "", "", "", ""]);
   });
 });
@@ -111,12 +111,12 @@ describe("S04.69 steals and picks too early", () => {
     await screen.findByRole("region", { name: listedPicks.steals.title });
     expect(playersIn(listedPicks.steals.title)).toEqual(["Player 17", "Player 16", "Player 14"]);
     expect(playersIn(listedPicks.tooEarly.title)).toEqual(["Player 1", "Player 3", "Player 2"]);
-    const [steal] = panel(listedPicks.steals.title).getAllByRole("row").slice(1);
+    const [steal] = reportPanel(listedPicks.steals.title).getAllByRole("row").slice(1);
     expect(within(steal!).getByText("2.08")).toBeTruthy();
     expect(within(steal!).getByText("2nd")).toBeTruthy();
-    const early = panel(listedPicks.tooEarly.title).getAllByRole("row")[2]!;
+    const early = reportPanel(listedPicks.tooEarly.title).getAllByRole("row")[2]!;
     expect(early.textContent).toContain("1.03, auto");
-    expect(panel(listedPicks.steals.title).getByRole("link", { name: "Player 17" }).getAttribute("href")).toBe(playerCardPath(A_LEAGUE_ID, 517));
+    expect(reportPanel(listedPicks.steals.title).getByRole("link", { name: "Player 17" }).getAttribute("href")).toBe(playerCardPath(A_LEAGUE_ID, 517));
   });
 
   it("S04.71: both lists follow the plate's season switch", async () => {

@@ -9,7 +9,8 @@ import { expect, test, type Browser } from "@playwright/test";
 import { PICK_SECONDS_FEWEST } from "../../convex/draft/draftLimits";
 import { pickRefusals } from "../../convex/draft/draftPicks";
 import { convex } from "../../scripts/e2e.mjs";
-import { autoWords, draftPlayerWords, selectLabel, startNowWords, undoMyPickWords } from "../../src/draft/words";
+import { draftPlayerWords, selectLabel, startNowWords, undoMyPickWords } from "../../src/draft/words";
+import { autoWords } from "../../src/shared/words";
 import { boardOn, inDraftRoom, setPickClock } from "../support/e2eDraft";
 import { WAIT_MS } from "../support/e2eSignIn";
 

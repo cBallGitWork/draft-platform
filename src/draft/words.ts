@@ -93,9 +93,9 @@ export const roundWayLabel = (leftToRight: boolean) => (leftToRight ? "runs left
 /** Which way a round runs, as the board draws it beside the round, decoration, as roundWayLabel
  *  says it; the text-presentation selector keeps the arrows from drawing as bright emoji. */
 export const roundWayGlyph = (leftToRight: boolean) => (leftToRight ? "▶︎" : "◀︎");
-/** A pick's slot, "4.03", and an auto-pick's mark: src/shared/words.ts, as the Table's Draft tab
- *  says them too. */
-export { autoWords, slotWords } from "../shared/words";
+/** A pick's slot, "4.03": src/shared/words.ts, as the Table's Draft tab says it too, with the
+ *  auto-pick's mark, `autoWords`. */
+export { slotWords } from "../shared/words";
 /** Before the time it has left: "4.03, 0:48". */
 export const onTheClockSlotWords = (slot: string) => `${slot}, `;
 /** A pick made: "MCI, 1.01", and "MCI, 1.01, auto" for one auto-pick made, which the whole league

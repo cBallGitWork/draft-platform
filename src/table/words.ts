@@ -1,10 +1,11 @@
 // What the table and matchups screen says, in one place for Craig to change in the pull request.
 
-import { andListWords } from "../../convex/shared/moments";
+import { andListWords, capitalised } from "../../convex/shared/moments";
 import { FORM_RESULTS } from "../../convex/table/standings";
 import { signedTenths } from "../shared/figures";
 import { autoWords, failedWords, fewestTeamsWords, menuWords, pointsAgainstWords, pointsForWords, TABLE_TITLE } from "../shared/words";
 import { gameweekShort, gameweekWords } from "../shared/when/words";
+
 export { figureWords } from "../shared/words";
 export { liveWords } from "../shared/match/words";
 /** The table's title, said while every team has played nothing, a gameweek begun that couldn't be
@@ -60,7 +61,7 @@ export const squadColumns = (rounds: number) =>
   ({
     position: { short: "Pos", long: "Position by best XI points" },
     team: { short: "Team", long: "Team" },
-    bestEleven: { short: "Best XI", long: "Best XI points" },
+    bestEleven: { short: "Best XI", long: "Best XI points" }, // one-home-ok: the best eleven's points here, Tactics' is its button
     keeper: { short: "Keeper", long: "Points from the best XI's keeper" },
     defence: { short: "Defence", long: "Points from the best XI's defence" },
     midfield: { short: "Midfield", long: "Points from the best XI's midfield" },
@@ -71,10 +72,7 @@ export const squadColumns = (rounds: number) =>
 export const bestFigureWords = "best";
 const NEED_WORDS = { centreBack: "a centre-back", fullBack: "a full-back", midfielders: "midfielders", striker: "a striker" } as const;
 /** "A centre-back, midfielders"; nothing for a squad short of nothing. */
-export const shortOfWords = (needs: readonly (keyof typeof NEED_WORDS)[]) => {
-  const said = needs.map((need) => NEED_WORDS[need]).join(", ");
-  return said.charAt(0).toUpperCase() + said.slice(1);
-};
+export const shortOfWords = (needs: readonly (keyof typeof NEED_WORDS)[]) => capitalised(needs.map((need) => NEED_WORDS[need]).join(", "));
 
 /** The two lists beside the squads (S04.69): their titles, what each holds, and their columns. */
 export const listedPicks = {

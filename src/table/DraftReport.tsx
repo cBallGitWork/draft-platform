@@ -28,7 +28,7 @@ import {
 const AREAS = ["keeper", "defence", "midfield", "attack"] as const;
 type SquadColumn = keyof ReturnType<typeof squadColumns>;
 type PickColumn = keyof typeof pickColumns;
-const squadCell = (column: SquadColumn) => cellClassOf(column === "team" || column === "shortOf" || column === "position");
+const squadCell = (column: SquadColumn) => `${cellClassOf(column === "team" || column === "shortOf" || column === "position")}${column === "position" ? " w-9" : ""}`;
 /** Both lists' columns, the picture's fixed widths, so Steals and Too early line up; the player
  *  takes the rest. */
 const PICK_WIDTHS: Record<PickColumn, string> = { position: "w-11", player: "", team: "w-34", pick: "w-18", points: "w-10", rank: "w-13" };

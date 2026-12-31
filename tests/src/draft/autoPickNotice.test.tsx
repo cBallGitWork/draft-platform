@@ -10,7 +10,6 @@ import { describe, expect, it } from "vitest";
 import type { DraftBoard } from "../../../src/draft/seam";
 import {
   AUTO_PICK_TITLE,
-  autoWords,
   BOARD_TITLE,
   countsAsWords,
   onAutoPickWords,
@@ -21,6 +20,7 @@ import {
   yourSquadHead,
   type OnAutoPick,
 } from "../../../src/draft/words";
+import { autoWords } from "../../../src/shared/words";
 import { draftOrder, emptyBoard, liveDraft, YOUR_TEAM } from "../../support/src/draft.harness";
 import { draftAt, FIGURES, openPickingRoom, PALMER, SAKA, selectPlayer } from "../../support/src/draftScreen.harness";
 import { league } from "../../support/src/shell.harness";
