@@ -38,6 +38,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
 
 <main style="max-width: 1440px; margin: 0 auto; padding: 8px 16px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px">
 
+  <sc-if value="{{ midSeason }}" hint-placeholder-val="{{ false }}"><div role="status" style="min-height: 44px; box-sizing: border-box; background: #2a1d10; box-shadow: inset 3px 0 0 #ff9b3d; display: flex; align-items: center; gap: 12px; padding: 0 4px 0 12px"><strong style="font-weight: 700; color: #ff9b3d">Scoring changes from Tuesday 17 November at noon GMT.</strong><a href="#" style="text-decoration: underline">Scoring changes</a><button aria-label="Dismiss" style="margin-left: auto; width: 32px; height: 32px; background: none; border: 0; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1 L13 13 M13 1 L1 13" stroke="#ffffff" stroke-width="2"></path></svg></button></div></sc-if>
+
   <div data-pinned="top" style="position: sticky; top: 0; z-index: 2">
   <div style="background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: stretch; padding: 0 0 0 16px; min-height: 60px">
     <h1 class="disp" style="margin: 0; font-size: 26px; line-height: 32px; align-self: center">Draft</h1>
@@ -61,9 +63,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
       <span style="display: flex; align-items: center; gap: 12px; color: #caced4">{{boardNote}}<button class="sec" style="height: 28px">All rounds</button></span>
     </div>
     <div role="grid" aria-label="Draft board: one column a team, one row a round" style="display: grid; grid-template-columns: 52px repeat(10, minmax(0, 1fr))">
-      <div class="cell" style="height: 28px; background: #b9bcc4; color: #111214; font-weight: 600">Rd</div>
+      <div class="cell" style="height: 44px; justify-content: flex-start; background: #b9bcc4; color: #111214; font-weight: 600">Rd</div>
       <sc-for list="{{ teams }}" as="t" hint-placeholder-count="10">
-        <div class="cell" style="height: 28px; background: {{t.headBg}}; color: #111214; font-weight: 600; white-space: nowrap; text-overflow: ellipsis">{{t.name}}</div>
+        <div class="cell" style="height: 44px; background: {{t.headBg}}; color: #111214; white-space: nowrap"><span style="line-height: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis">{{t.name}}</span><span style="line-height: 18px; overflow: hidden; text-overflow: ellipsis">{{t.manager}}</span></div>
       </sc-for>
       <sc-for list="{{ board }}" as="c" hint-placeholder-count="66">
         <div class="cell" title="{{c.title}}" style="background: {{c.bg}}; box-shadow: {{c.edge}}">
@@ -86,16 +88,16 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
         <span style="display: flex; align-items: center; gap: 12px; color: #caced4">{{left}}<button class="sec" style="height: 28px" aria-haspopup="dialog">Stats: Overview<svg width="9" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0 L10 0 L5 6 Z" fill="#ffffff"></path></svg></button></span>
       </div>
       <table class="sq" aria-label="Players left to draft" style="width: 100%; border-collapse: collapse; table-layout: fixed">
-        <colgroup><col style="width: 60px"><col><col style="width: 56px"><col style="width: 76px"><col style="width: 52px"><col style="width: 52px"><col style="width: 52px"><col style="width: 52px"></colgroup>
+        <colgroup><col style="width: 60px"><col><col style="width: 56px"><col style="width: 76px"><sc-if value="{{ midSeason }}" hint-placeholder-val="{{ false }}"><col style="width: 76px"></sc-if><col style="width: 52px"><col style="width: 52px"><col style="width: 52px"><col style="width: 52px"></colgroup>
         <thead><tr>
-          <th>Pos</th><th>Player</th><th style="text-align: right" title="The site's ranking, sorted by" aria-sort="ascending">Rank <svg width="8" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 6 L10 6 L5 0 Z" fill="#111214"></path></svg></th><th style="text-align: right" title="Last season's points under the site's scoring">Pts 25/26</th><th style="text-align: right">MP</th><th style="text-align: right">G</th><th style="text-align: right">A</th><th style="text-align: right">CS</th>
+          <th>Pos</th><th>Player</th><th style="text-align: right" title="The site's ranking, sorted by" aria-sort="ascending">Rank <svg width="8" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 6 L10 6 L5 0 Z" fill="#111214"></path></svg></th><th style="text-align: right" title="Last season's points under the site's scoring">Pts 25/26</th><sc-if value="{{ midSeason }}" hint-placeholder-val="{{ false }}"><th style="text-align: right" title="Points in 26/27">Pts 26/27</th></sc-if><th style="text-align: right">MP</th><th style="text-align: right">G</th><th style="text-align: right">A</th><th style="text-align: right">CS</th>
         </tr></thead>
         <tbody>
           <sc-for list="{{ players }}" as="p" hint-placeholder-count="20">
             <tr aria-selected="{{p.selected}}" aria-disabled="{{p.blocked}}" aria-label="{{p.aria}}" title="{{p.why}}" style="border-bottom: 1px solid #111214; background: {{p.rowBg}}">
               <td style="opacity: {{p.fade}}; box-shadow: {{p.rowEdge}}"><span style="display: flex; gap: 2px"><sc-for list="{{ p.chips }}" as="c" hint-placeholder-count="1"><span class="chip" style="background: {{c.bg}}; color: {{c.ink}}">{{c.pos}}</span></sc-for></span></td>
               <td><a href="#" style="font-size: 15px; font-weight: 600; color: {{p.ink}}">{{p.name}}</a> <span style="color: #a1a5ab">{{p.club}}</span><sc-if value="{{ p.isDoubt }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Doubt" title="Doubt" style="display: inline-flex; vertical-align: -1px; margin-left: 6px; width: 11px; height: 11px; background: #ff9b3d; align-items: center; justify-content: center"><span style="width: 2px; height: 7px; background: #111214"></span></span></sc-if><sc-if value="{{ p.isInjured }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="Injured, out" width="12" height="12" viewBox="0 0 12 12" style="vertical-align: -1px; margin-left: 6px"><rect x="0" y="0" width="12" height="12" fill="#ffffff"></rect><path d="M4.5 1.5 H7.5 V4.5 H10.5 V7.5 H7.5 V10.5 H4.5 V7.5 H1.5 V4.5 H4.5 Z" fill="#d4203a"></path></svg></sc-if><sc-if value="{{ p.isBlocked }}" hint-placeholder-val="{{ false }}"><span style="margin-left: 8px; color: #a1a5ab">Club full</span></sc-if><sc-if value="{{ p.isQueued }}" hint-placeholder-val="{{ false }}"><span style="margin-left: 8px; color: #caced4">Queue {{p.q}}</span></sc-if></td>
-              <td style="text-align: right; color: {{p.ink}}">{{p.rank}}</td><td style="text-align: right; color: {{p.figInk}}; font-weight: 700">{{p.pts}}</td><td style="text-align: right; color: {{p.ink}}">{{p.mp}}</td><td style="text-align: right; color: {{p.ink}}">{{p.g}}</td><td style="text-align: right; color: {{p.ink}}">{{p.a}}</td><td style="text-align: right; color: {{p.ink}}">{{p.cs}}</td>
+              <td style="text-align: right; color: {{p.ink}}">{{p.rank}}</td><td style="text-align: right; color: {{p.figInk}}; font-weight: 700">{{p.pts}}</td><sc-if value="{{ midSeason }}" hint-placeholder-val="{{ false }}"><td style="text-align: right; color: {{p.figInk}}; font-weight: 700">{{p.now}}</td></sc-if><td style="text-align: right; color: {{p.ink}}">{{p.mp}}</td><td style="text-align: right; color: {{p.ink}}">{{p.g}}</td><td style="text-align: right; color: {{p.ink}}">{{p.a}}</td><td style="text-align: right; color: {{p.ink}}">{{p.cs}}</td>
             </tr>
           </sc-for>
         </tbody>
@@ -117,6 +119,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
           <dt style="color: #a1a5ab">Plays</dt><dd style="margin: 0"><span class="chip" style="background: #f0938a; color: #111214">AM</span></dd>
           <dt style="color: #a1a5ab">Rank</dt><dd style="margin: 0"><span style="color: #ffe600; font-weight: 700">31st</span></dd>
           <dt style="color: #a1a5ab">Pts 25/26</dt><dd style="margin: 0"><span style="color: #ffe600; font-weight: 700; font-size: 15px">164</span> <span style="color: #a1a5ab">in 36 games</span></dd>
+          <sc-if value="{{ midSeason }}" hint-placeholder-val="{{ false }}"><dt style="color: #a1a5ab">Pts 26/27</dt><dd style="margin: 0"><span style="color: #ffe600; font-weight: 700; font-size: 15px">52</span> <span style="color: #a1a5ab">in 11 games</span></dd></sc-if>
           <dt style="color: #a1a5ab">Your squad</dt><dd style="margin: 0">{{squadLine}}</dd>
         </dl>
         <div style="display: flex; gap: 8px; align-items: center; padding: 8px 12px 12px; border-top: 1px solid #111214">
@@ -173,23 +176,26 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["live","scrolled","auto","slow","emails"],"default":"auto"},"$preview":{"width":1440,"height":1240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["live","scrolled","auto","slow","emails","midseason"],"default":"auto"},"$preview":{"width":1440,"height":1240}}'>
 class Component extends DCLogic {
   renderVals() {
     const LINE = { GK: ['#e3cf98', '#111214'], CB: ['#2f6bd8', '#ffffff'], FB: ['#2f6bd8', '#ffffff'], CDM: ['#1d6b43', '#ffffff'], CM: ['#36a066', '#111214'], CAM: ['#f0938a', '#111214'], W: ['#f0938a', '#111214'], ST: ['#d13a33', '#ffffff'] };
     const SHOWN = { CAM: 'AM', CDM: 'DM' }; const chip = (pos) => ({ pos: SHOWN[pos] ?? pos, bg: LINE[pos][0], ink: LINE[pos][1] });
     const TEAMS = ['Kroos Control', 'Rovers XI', 'Bale Out', 'Pep Talk', 'Klopp Shop', 'Havertz Rent', 'Expected Toulouse', 'Saka Potatoes', 'Show Me Your Moyes', 'Dirty Dozen'];
+    const MANAGERS = ['kroosy', 'rovers', 'baleout', 'pep', 'klopper', 'kai', 'lautrec', 'craig', 'moyesy', 'dozen'];
     const ME = 7;
-    const teams = TEAMS.map((name, i) => ({ name: i === ME ? name + ' (you)' : name, headBg: i === ME ? '#e6e8ec' : '#b9bcc4' }));
+    const teams = TEAMS.map((name, i) => ({ manager: MANAGERS[i], name: i === ME ? name + ' (you)' : name, headBg: i === ME ? '#e6e8ec' : '#b9bcc4' }));
     // picks 1 to 32, in pick order
-    const PICKS = [['Haaland','MCI','ST'],['Salah','LIV','W'],['Palmer','CHE','CAM'],['Isak','LIV','ST'],['Saka','ARS','W'],['Watkins','AVL','ST'],['Wood','NFO','ST'],['Mbeumo','MUN','W'],['Semenyo','BOU','W'],['Gabriel','ARS','CB'],
-      ['Wirtz','LIV','CAM'],['Eze','ARS','CAM'],['Rice','ARS','CDM'],['Sánchez','CHE','GK'],['Raya','ARS','GK'],['Gvardiol','MCI','CB'],['Van Dijk','LIV','CB'],['Kluivert','BOU','CAM'],['Cunha','MUN','W'],['Pedro Porro','TOT','FB'],
-      ['Caicedo','CHE','CDM'],['Ekitiké','LIV','ST'],['Foden','MCI','CAM'],['Muñoz','CRY','FB'],['João Pedro','CHE','ST'],['Pickford','EVE','GK'],['Mateta','CRY','ST'],['Saliba','ARS','CB'],['Rogers','AVL','W'],['Bowen','WHU','W'],
-      ['Sarr','CRY','W'],['Gordon','NEW','W']];
+    const PICKS = [['Erling Haaland','MCI','ST'],['Mohamed Salah','LIV','W'],['Cole Palmer','CHE','CAM'],['Alexander Isak','LIV','ST'],['Bukayo Saka','ARS','W'],['Ollie Watkins','AVL','ST'],['Chris Wood','NFO','ST'],['Bryan Mbeumo','MUN','W'],['Antoine Semenyo','BOU','W'],['Gabriel','ARS','CB'],
+      ['Florian Wirtz','LIV','CAM'],['Eberechi Eze','ARS','CAM'],['Declan Rice','ARS','CDM'],['Robert Sánchez','CHE','GK'],['David Raya','ARS','GK'],['Joško Gvardiol','MCI','CB'],['Virgil van Dijk','LIV','CB'],['Justin Kluivert','BOU','CAM'],['Matheus Cunha','MUN','W'],['Pedro Porro','TOT','FB'],
+      ['Moisés Caicedo','CHE','CDM'],['Hugo Ekitiké','LIV','ST'],['Phil Foden','MCI','CAM'],['Daniel Muñoz','CRY','FB'],['João Pedro','CHE','ST'],['Jordan Pickford','EVE','GK'],['Jean-Philippe Mateta','CRY','ST'],['William Saliba','ARS','CB'],['Morgan Rogers','AVL','W'],['Jarrod Bowen','WHU','W'],
+      ['Ismaïla Sarr','CRY','W'],['Anthony Gordon','NEW','W']];
+    const OPENERS = ['van']; const WHOLE = ['João Pedro']; // known by both names (S04.64)
+    const plate = (name) => { const w = name.split(' '); if (w.length === 1 || WHOLE.includes(name)) return name; const at = OPENERS.includes(w[w.length - 2]) ? w.length - 2 : w.length - 1; const last = w.slice(at).join(' '); return name[0] + '.' + last[0].toUpperCase() + last.slice(1); };
     const owner = (pick) => { const r = Math.floor((pick - 1) / 10), k = (pick - 1) % 10; return r % 2 === 0 ? k : 9 - k; };
     const VIEW = this.props.state ?? 'live'; const STATE = VIEW === 'slow' || VIEW === 'emails' ? 'slow' : 'live'; const ON = VIEW === 'auto' || VIEW === 'emails';
     const BEFORE = STATE === 'before';
-    const AUTO = ON ? ['Rice', 'Saliba'] : ['Saliba']; const CURRENT = BEFORE ? 0 : 33;
+    const AUTO = ON ? ['Declan Rice', 'William Saliba'] : ['William Saliba']; const CURRENT = BEFORE ? 0 : 33;
     const CLOCK = STATE === 'slow' ? '5h 12m' : '0:48';
     const VIA = { 47: ['Rovers XI', 'Expected Toulouse'] }; // a traded pick: owner now, team it came from
     const board = [];
@@ -200,7 +206,7 @@ class Component extends DCLogic {
         const pick = r * 10 + k + 1; const t = owner(pick); const label = (r + 1) + '.' + String(k + 1).padStart(2, '0');
         const mine = t === ME;
         let c;
-        if (pick < CURRENT) { const [n, club, pos] = PICKS[pick - 1]; c = { hasChip: true, pos: SHOWN[pos] ?? pos, chipBg: LINE[pos][0], chipInk: LINE[pos][1], name: n, sub: club + ', ' + label + (AUTO.includes(n) ? ', auto' : ''), ink: '#ffffff', weight: 600, title: label + ': ' + TEAMS[t] + ' took ' + n }; }
+        if (pick < CURRENT) { const [n, club, pos] = PICKS[pick - 1]; c = { hasChip: true, pos: SHOWN[pos] ?? pos, chipBg: LINE[pos][0], chipInk: LINE[pos][1], name: plate(n), sub: club + ', ' + label + (AUTO.includes(n) ? ', auto' : ''), ink: '#ffffff', weight: 600, title: label + ': ' + TEAMS[t] + ' took ' + n }; }
         else if (pick === CURRENT) c = { hasChip: false, name: 'On the clock', sub: label + ', ' + CLOCK, ink: '#6bfdfa', weight: 700, title: label + ': on the clock' };
         else c = VIA[pick] ? { hasChip: false, name: VIA[pick][0], sub: 'via ' + VIA[pick][1], ink: '#ffffff', weight: 600, title: label + ': Rovers XI own it, traded from ' + VIA[pick][1] } : { hasChip: false, name: '', sub: label, ink: '#caced4', weight: 400, title: label };
         c.bg = pick === CURRENT ? '#050608' : mine ? 'rgba(255,255,255,0.06)' : 'transparent';
@@ -220,6 +226,10 @@ class Component extends DCLogic {
       const blocked = !BEFORE && club === 'ARS'; const sel = name === 'B. Fernandes'; const q = QUEUE.indexOf(name);
       return { rank, name, club, chips: [chip(pos)], pts, mp, g, a, cs, next3: next3(club), isBlocked: blocked, short: blocked ? '2 from ARS, the most allowed' : '', why: blocked ? "Can't pick: you have 2 from ARS, the league's maximum" : '', blocked: blocked ? 'true' : 'false', aria: name + (blocked ? ', unavailable: your club limit for ' + club : ''), fade: blocked ? 0.5 : 1, ink: blocked ? '#a1a5ab' : '#ffffff', figInk: blocked ? '#a1a5ab' : '#ffe600', isDoubt: name === 'Senesi' || name === 'Pope', isInjured: name === 'Neto', isQueued: q >= 0, q: q + 1, selected: sel ? 'true' : 'false', rowBg: sel ? '#050608' : 'transparent', rowEdge: sel ? 'inset 3px 0 0 #6bfdfa' : 'none' };
     });
+    // Mid-season, 11 gameweeks in: this season's points, and games, goals, assists and clean sheets with them.
+    const MID = VIEW === 'midseason';
+    const NOW = [[41,9,2,2,0],[38,10,2,1,0],[52,11,3,4,0],[44,11,1,1,5],[47,11,4,1,0],[39,11,1,2,0],[36,10,0,1,4],[42,11,1,0,4],[45,11,2,3,0],[29,8,1,1,0],[58,11,7,0,0],[40,11,0,0,5],[37,10,1,2,0],[24,7,1,1,0],[31,9,1,2,0],[33,10,0,1,3],[46,11,4,1,0],[35,11,0,1,3],[28,8,0,1,3],[34,11,0,0,4],[43,11,1,0,5],[30,10,0,1,2],[27,9,0,1,2],[25,9,0,0,2],[32,11,1,2,0],[21,7,1,0,0]];
+    if (MID) players.forEach((p, i) => { const [now, mp, g, a, cs] = NOW[i]; Object.assign(p, { now, mp, g, a, cs }); });
     const FILTERS = ['All', 'GK', 'CB', 'FB', 'WB', 'DM', 'CM', 'WM', 'AM', 'W', 'SS', 'ST'];
     const filters = FILTERS.map((name, i) => ({ name, on: i === 0 ? 'true' : 'false', bg: 'transparent', ink: i === 0 ? '#ffffff' : '#caced4', weight: i === 0 ? 600 : 400, bevel: i === 0 ? 'inset 0 -3px 0 #6bfdfa' : 'none' }));
     const queue = [['B. Fernandes','MUN','CAM'],['Mitoma','BHA','W'],['Kudus','TOT','W'],['Tonali','NEW','CDM'],['Pope','NEW','GK'],['Senesi','BOU','CB']].map(([name, club, pos], i) => Object.assign({ n: i + 1, name, club }, chip(pos)));
@@ -233,7 +243,7 @@ class Component extends DCLogic {
       slow: { status: 'Live', tiles: [T('Pick 33 of 200', 'Round 4, pick 3', { weight: 600 }), T('On the clock', 'Saka Potatoes (you)', { cls: 'disp', edge: 'inset 0 -3px 0 #ff9b3d' }), T('Clock, 8h a pick', '5h 12m', big), T('Next', NEXT, { shrink: 1 }), T('Your next pick after this', 'Round 5, pick 8 ', { extra: 'in about 5 days' }), NEED], draftLine: 'Pick 4.03, 5h 12m left', comActions: ['Pause the draft', 'Undo last pick', 'Pick for Saka Potatoes'], comLines: ['Last pick: Show Me Your Moyes took Gordon NEW, 4.02, at 09:14'], pickTime: '8h', timeNote: 'change it while paused' },
       before: { status: 'Not started', tiles: [T('Draft order', 'Set by the commissioner', { weight: 600 }), T('You pick', '8th, then 13th'), T('Clock', '90s a pick'), T('Starts Sat 15 Aug 19:00', 'in 4d 6h', big)], draftLine: '', comActions: ['Start the draft now', 'Change the start', "I'll pick for Dirty Dozen"], comLines: ['Dirty Dozen has no manager, so it is on auto-pick unless you pick for it'], pickTime: '90s', timeNote: '' }
     }[STATE];
-    return Object.assign({ atTop: VIEW !== 'scrolled', onAuto: ON, offAuto: !ON, emailsOff: VIEW === 'emails', putOn: !BEFORE, someOn: VIEW === 'emails', putOnTeam: VIEW === 'emails' ? 'Klopp Shop' : 'Choose a team', putOnCls: VIEW === 'emails' ? 'sec' : 'sec idle', sidePin: VIEW === 'scrolled' ? 'height: 824px' : '', restPin: VIEW === 'scrolled' ? 'flex: 1 1 0; min-height: 0; overflow-y: auto' : '', teams, board, players, filters, queue, dnd, statusInk: BEFORE ? '#caced4' : '#ffffff', boardNote: BEFORE ? 'The order, rounds 1 to 6 of 20' : 'Rounds 1 to 6 of 20', left: BEFORE ? '440 players' : '412 left', canDraft: !BEFORE, squadLine: BEFORE ? 'No players yet' : 'AM 0, MUN 1 of 2, counts as a forward', timeouts: BEFORE ? 0 : 1, timeRim: BEFORE ? '#caced4' : '#a1a5ab', timeInk: BEFORE ? '#ffffff' : '#a1a5ab' }, S);
+    return Object.assign({ midSeason: MID, atTop: VIEW !== 'scrolled', onAuto: ON, offAuto: !ON, emailsOff: VIEW === 'emails', putOn: !BEFORE, someOn: VIEW === 'emails', putOnTeam: VIEW === 'emails' ? 'Klopp Shop' : 'Choose a team', putOnCls: VIEW === 'emails' ? 'sec' : 'sec idle', sidePin: VIEW === 'scrolled' ? 'height: 824px' : '', restPin: VIEW === 'scrolled' ? 'flex: 1 1 0; min-height: 0; overflow-y: auto' : '', teams, board, players, filters, queue, dnd, statusInk: BEFORE ? '#caced4' : '#ffffff', boardNote: BEFORE ? 'The order, rounds 1 to 6 of 20' : 'Rounds 1 to 6 of 20', left: BEFORE ? '440 players' : '412 left', canDraft: !BEFORE, squadLine: BEFORE ? 'No players yet' : 'AM 0, MUN 1 of 2, counts as a forward', timeouts: BEFORE ? 0 : 1, timeRim: BEFORE ? '#caced4' : '#a1a5ab', timeInk: BEFORE ? '#ffffff' : '#a1a5ab' }, S);
   }
 }
 </script>

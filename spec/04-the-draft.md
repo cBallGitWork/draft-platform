@@ -99,8 +99,14 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   "An hour or more a pick"). `S04.39`
 - The board shows a pick by his first initial and surname, "E.Haaland", with his full name when he
   is pointed at (Craig, 30 Dec 2026, on #4831: "E.Haaland ?"). `S04.57`
+- A player who goes by a whole name keeps it, on the board and on the pitch: "Gabriel Jesus", never
+  "G.Jesus" or "Jesus". Sportmonks marks who does, and the admin can change any player's by hand (Craig,
+  31 Dec 2026: "Whole, admin can fix"). `S04.64`
+- Two on the board who would read the same both show their full names: "Jacob Murphy" and "Josh Murphy"
+  (Craig, 31 Dec 2026: "Full names"). `S04.65`
 - In a draft held mid-season, the draft list shows each man's points this season and last season's
-  side by side, each labelled (Craig, 30 Dec 2026: "Both seasons"). `S04.58`
+  side by side, each labelled (Craig, 30 Dec 2026: "Both seasons"), last season's first. The selected
+  player's panel shows both too, each with its games (Craig, 31 Dec 2026: "Yes, save and build"). `S04.58`
 - A pick put into the lineup as the draft goes stays where it was put, even where moving it would
   start one more man (Craig, 30 Dec 2026, on #4557). `S04.59`
 - The pick clock runs from "shortest 15 seconds longest 24 hours", and a new league's is 90 seconds
