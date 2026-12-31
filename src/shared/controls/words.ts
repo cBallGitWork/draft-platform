@@ -2,6 +2,9 @@
 
 /** The note once a change is saved: League settings' draft date, the admin's site settings. */
 export const savedNoteWords = "Saved.";
+/** Beside the control once its change has saved, until the next change: Draft order's Draw at
+ *  random, the League tab's bar and a team's Settings Save (S12.78). */
+export const savedBesideWords = "Saved";
 /** Closes what was opened to change something, changing nothing. */
 export const cancelWords = "Cancel";
 /** The two answers to "Delete this?": deleting a league and the admin's feedback both ask it. */

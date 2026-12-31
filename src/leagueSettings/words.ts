@@ -17,6 +17,7 @@ import type { TieBreak } from "../../convex/table/standings";
 import { REVIEW_MS } from "../../convex/trades/tradeLimits";
 import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import { noNumberWords, savedFromWords } from "../rules/words";
+import { savedBesideWords } from "../shared/controls/words";
 import { afterLastMatchWords } from "../shared/when/words";
 import { AREA_WORDS, atMostWords, BID_ORDER_TITLE, commissionerVetoWords, failedWords, inReviewWords, leagueVoteWords, menuWords, notSetWords, pointsAgainstWords, pointsForWords, stateWords } from "../shared/words";
 import { inUnit, type PickClockUnit } from "./pickClock";
@@ -195,7 +196,7 @@ export const teamOrderColumns = {
 /** Each "I'll pick" tick, for screen readers. */
 export const iPickLabel = (team: string) => `I'll pick for ${team}`; // one-home-ok: the draft room's own words are another feature's, which featureImports keeps out
 /** Beside Draw at random once the last move, draw or tick has saved: there is no Save bar. */
-export const orderSavedWords = "Saved";
+export const orderSavedWords = savedBesideWords;
 export const drawOrderWords = "Draw at random";
 export const draftStartedWords = "The draft has started, so this order is fixed.";
 export const draftOverOrderWords = `${DRAFT_OVER_SUBJECT}, so this order is fixed.`;

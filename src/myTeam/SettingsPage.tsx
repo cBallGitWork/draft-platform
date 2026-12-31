@@ -8,7 +8,7 @@ import { firstCharacters, nameKey, unmarked } from "../../convex/shared/typedTex
 import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
 import { useChange } from "../shared/useChange";
 import { NoTeamYet } from "./NoTeamYet";
-import { Loading, PAGE_STACK, PageSection, Panel, Problem, TEXT_INKS } from "../ui/Panel";
+import { Loading, PAGE_STACK, PageSection, Panel, Problem, Status, TEXT_INKS } from "../ui/Panel";
 import { TickMark } from "../ui/TickBox";
 import type { LeagueTable } from "../table/seam";
 import { TeamPage } from "./header/TeamHeader";
@@ -28,6 +28,7 @@ import {
   teamNameLimitWords,
   TEAM_SETTINGS_TITLE,
   teamSettingsLoadingWords,
+  teamSettingsSavedWords,
 } from "./words";
 
 /** The three colour slots, first to third: the first required, the other two None (null) or a colour. */
@@ -86,6 +87,8 @@ function SettingsForm({ settings, changes, table, asAdmin = false }: { settings:
   const [typed, setTyped] = useState<string | null>(null);
   const [picked, setPicked] = useState<Slots | null>(null);
   const [taken, setTaken] = useState(false);
+  // "Saved" beside Save from a save that went through until the next change (S12.78).
+  const [saved, setSaved] = useState(false);
   const change = useChange();
   const nameId = useId();
   const takenId = useId();
@@ -103,6 +106,7 @@ function SettingsForm({ settings, changes, table, asAdmin = false }: { settings:
 
   function pick(slot: number, colour: TeamColour | null) {
     const [first, second, third] = slots;
+    setSaved(false);
     // A third already set clears when the second goes back to None.
     setPicked(slot === 0 ? [colour, second, third] : slot === 1 ? [first, colour, colour === null ? null : third] : [first, second, colour]);
   }
@@ -114,17 +118,21 @@ function SettingsForm({ settings, changes, table, asAdmin = false }: { settings:
   }
 
   async function save() {
+    setSaved(false);
     // The name is checked on Save; a taken one is said on its edge, and Save waits (spec/13, Teams).
     if (renamed && settings.others.some((other) => nameKey(other.name) === nameKey(newName))) {
       setTaken(true);
       return;
     }
-    const saved = await change.run(async () => {
+    const made = await change.run(async () => {
       const refused = renamed ? await changes.rename(settings.teamId, newName) : null;
       if (refused !== null || (!recoloured && chosen)) return refused;
       return changes.setColours(settings.teamId, colours);
     });
-    if (saved) forgetEdits();
+    if (made) {
+      forgetEdits();
+      setSaved(true);
+    }
   }
 
   function discard() {
@@ -148,6 +156,7 @@ function SettingsForm({ settings, changes, table, asAdmin = false }: { settings:
                 onChange={(event) => {
                   setTyped(firstCharacters(event.target.value, TEAM_NAME_MAX));
                   setTaken(false);
+                  setSaved(false);
                 }}
                 size={TEAM_NAME_MAX}
                 className="text-box max-w-full aria-invalid:border-event lg:min-h-8.5 lg:w-95"
@@ -181,6 +190,7 @@ function SettingsForm({ settings, changes, table, asAdmin = false }: { settings:
               </button>
             )}
             {!chosen && <span className="text-soft">{randomColoursWords}</span>}
+            <Status words={saved ? teamSettingsSavedWords : null} className="text-soft" />
           </div>
           <Problem problem={change.problem} />
         </div>
