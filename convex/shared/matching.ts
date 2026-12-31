@@ -85,6 +85,16 @@ export function matched<Left, Right, Key>(
  *  `valueOf` is a pair's worth, over 0, or null where the two can't pair. Each round adds the
  *  pair, moving those already made where it must, that gains the most, until none gains. */
 export function mostValue<Left, Right>(lefts: readonly Left[], rights: readonly Right[], valueOf: (left: Left, right: Right) => number | null): number {
+  return mostValuePairs(lefts, rights, valueOf).total;
+}
+
+/** `mostValue`'s matching itself: its worth, and each left with the right it took (the draft
+ *  report's best eleven, draft/draftReport.ts, needs who stands where). */
+export function mostValuePairs<Left, Right>(
+  lefts: readonly Left[],
+  rights: readonly Right[],
+  valueOf: (left: Left, right: Right) => number | null,
+): { total: number; pairs: [Left, Right][] } {
   const values = lefts.map((left) => rights.map((right) => valueOf(left, right)));
   const rightOf: (number | undefined)[] = lefts.map(() => undefined);
   const leftOf: (number | undefined)[] = rights.map(() => undefined);
@@ -109,7 +119,10 @@ export function mostValue<Left, Right>(lefts: readonly Left[], rights: readonly 
     }
     const gains = rightGain.map((gain, right) => (leftOf[right] === undefined ? gain : -Infinity));
     const most = Math.max(0, ...gains);
-    if (most === 0) return total;
+    if (most === 0) {
+      const pairs = lefts.flatMap((left, index): [Left, Right][] => (rightOf[index] === undefined ? [] : [[left, rights[rightOf[index]]]]));
+      return { total, pairs };
+    }
     total += most;
     for (let right: number | undefined = gains.indexOf(most); right !== undefined; ) {
       const left: number = cameFrom[right];
