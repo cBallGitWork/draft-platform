@@ -1,5 +1,6 @@
-import type { Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { stillToDraft } from "../draft/draftRow";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { heldFixturesSeason } from "../football/matches/fixtures";
 import { seasonStartYear } from "../shared/time";
@@ -8,14 +9,24 @@ import { GAMEWEEKS_MOST } from "./usedGameweeks";
 // A league's passed deadlines as recorded (#150; deadline.ts says why, deadlineRecorder.ts writes
 // them): one a gameweek at most.
 
-/** The league's passed deadlines, by gameweek. */
-export async function passedDeadlinesOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Map<number, number>> {
-  const rows = await takeAllOrThrow(
+/** The league's passed deadlines, as recorded. */
+export function passedDeadlineRowsOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Doc<"passedDeadlines">[]> {
+  return takeAllOrThrow(
     ctx.db.query("passedDeadlines").withIndex("by_leagueId_and_gameweek", (q) => q.eq("leagueId", leagueId)),
     GAMEWEEKS_MOST,
     `More than ${GAMEWEEKS_MOST} passed deadlines are held for one league, so its latest gameweeks would read as not begun`,
   );
-  return new Map(rows.map((row) => [row.gameweek, row.deadline]));
+}
+
+/** The league's passed deadlines, by gameweek. */
+export async function passedDeadlinesOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Map<number, number>> {
+  return new Map((await passedDeadlineRowsOf(ctx, leagueId)).map((row) => [row.gameweek, row.deadline]));
+}
+
+/** Records the league's `deadline` for the gameweek as passed at `now`, with whether the league was
+ *  still to draft then, which the gameweek keeps whatever its squads hold later (S04.53, S04.62). */
+export async function recordPassedDeadline(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number, deadline: number, now: number): Promise<void> {
+  await ctx.db.insert("passedDeadlines", { leagueId, gameweek, deadline, recordedAt: now, stillToDraft: await stillToDraft(ctx, leagueId) });
 }
 
 /** The season a league plays, by the year it starts: the one its first passed deadline fell in. Null

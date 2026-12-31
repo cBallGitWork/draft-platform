@@ -1,10 +1,11 @@
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { stillToDraft } from "../draft/draftRow";
+import { toDraftAsPassed } from "../draft/draftRow";
 import { isLocked } from "../gameweeks/deadline";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { formatChangesFromAt, type ChangesFromTimes } from "../gameweeks/nextGameweek";
+import { passedDeadlineRowsOf } from "../gameweeks/passedDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { seasonGameweeks } from "../gameweeks/usedGameweeks";
 import { scoredSinceMade } from "../gameweekScorer/gameweekScores";
@@ -31,15 +32,16 @@ export const formatLocked = (format: LeagueRules["format"]) =>
  *  every deadline under the rules in force in its gameweek, not only the recorded passed ones
  *  scoring reads, so no format change slips through between a deadline passing and its record. It
  *  never asks which gameweek the change takes effect from: one saved with an earlier deadline counts
- *  from a later gameweek while the first one's deadline is still to come (#4434). A league still to
- *  draft hasn't begun (S04.53). */
+ *  from a later gameweek while the first one's deadline is still to come (#4434). A gameweek that
+ *  passed before the league drafted doesn't begin it (S04.53); one scored with squads filled by hand
+ *  still has once they are emptied for a draft (S04.62). */
 async function seasonBegun(ctx: QueryCtx, league: Doc<"leagues">, now: number): Promise<boolean> {
-  if (await stillToDraft(ctx, league._id)) return false;
+  const toDraft = await toDraftAsPassed(ctx, league._id, await passedDeadlineRowsOf(ctx, league._id));
   const deadlineIn = await leagueDeadlineOf(ctx, league._id);
   const count = await seasonGameweekCount(ctx);
   return seasonGameweeks(count).some((gameweek) => {
     const deadline = deadlineIn(gameweek);
-    return deadline !== null && isLocked(deadline, now) && scoredSinceMade(league, gameweek, deadline, count);
+    return deadline !== null && isLocked(deadline, now) && !toDraft(gameweek) && scoredSinceMade(league, gameweek, deadline, count);
   });
 }
 

@@ -1,7 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { stillToDraft } from "../draft/draftRow";
-import { finishedSeasonOf, passedDeadlinesOf, seasonOfDeadlines } from "../gameweeks/passedDeadlines";
+import { toDraftAsPassed } from "../draft/draftRow";
+import { finishedSeasonOf, passedDeadlineRowsOf, seasonOfDeadlines } from "../gameweeks/passedDeadlines";
 import { seasonStartYear } from "../shared/time";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { isGameweekScored, type WithUnusedGameweeks } from "../gameweeks/usedGameweeks";
@@ -84,16 +84,16 @@ export const scoredSinceMade = (
   count: number,
 ) => deadline >= league._creationTime && isGameweekScored(league, gameweek, count);
 
-/** The gameweeks the league plays that have begun since it was made and drafted (S04.53), by its recorded
- *  deadlines, from its scoring start on: the gameweeks it scores, of its own season (`seasonOfDeadlines`). */
+/** The gameweeks the league plays begun since it was made, by its recorded deadlines, from its scoring start on, less
+ *  each that passed before it drafted (S04.53, S04.62; `toDraftAsPassed`): those it scores, of its own season. */
 export async function begunGameweeks(ctx: QueryCtx, league: Doc<"leagues">): Promise<number[]> {
-  if (await stillToDraft(ctx, league._id)) return [];
-  const passed = await passedDeadlinesOf(ctx, league._id);
-  const season = seasonOfDeadlines(passed);
+  const rows = await passedDeadlineRowsOf(ctx, league._id);
+  const toDraft = await toDraftAsPassed(ctx, league._id, rows);
+  const season = seasonOfDeadlines(new Map(rows.map((row) => [row.gameweek, row.deadline])));
   const count = await seasonGameweekCount(ctx);
-  return [...passed]
-    .filter(([gameweek, deadline]) => seasonStartYear(deadline) === season && scoredSinceMade(league, gameweek, deadline, count))
-    .map(([gameweek]) => gameweek)
+  return rows
+    .filter(({ gameweek, deadline }) => seasonStartYear(deadline) === season && !toDraft(gameweek) && scoredSinceMade(league, gameweek, deadline, count))
+    .map(({ gameweek }) => gameweek)
     .sort((one, other) => one - other);
 }
 

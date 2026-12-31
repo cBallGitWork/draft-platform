@@ -8,7 +8,7 @@ import { leagueLabel, logFailure } from "../shared/errors";
 import { everyLeague } from "../shared/cappedRead";
 import { isLocked, nextDeadline, type ScheduledMatch } from "./deadline";
 import { recordGameweekStarts } from "./gameweekStarts";
-import { fixedDeadlinesOf, passedDeadlinesOf, seasonOfDeadlines, seasonsOverBefore } from "./passedDeadlines";
+import { fixedDeadlinesOf, passedDeadlinesOf, recordPassedDeadline, seasonOfDeadlines, seasonsOverBefore } from "./passedDeadlines";
 import { seasonStartYear } from "../shared/time";
 import { seasonRules } from "../rules/rulesHistory";
 import { leagueDeadlinesIn, scheduledMatches } from "./leagueDeadlines";
@@ -156,7 +156,7 @@ async function recordLeague(
   let recorded = 0;
   for (const [gameweek, deadline] of deadlines) {
     if (deadline === null || !isLocked(deadline, now) || passed.has(gameweek)) continue;
-    await ctx.db.insert("passedDeadlines", { leagueId: league._id, gameweek, deadline, recordedAt: now });
+    await recordPassedDeadline(ctx, league._id, gameweek, deadline, now);
     // Its teams on the auto team have their lineups set (spec/09; #1207), then its teams' benches
     // kept with their stars, which pick an auto-sub's role (#11), and its deadline letters with how
     // each lineup locked (mail/deadlineLetter.ts): one job that, done, asks for the others, so both
