@@ -25,6 +25,16 @@ export const startRecord = v.object({
   detailedPosition: v.optional(v.union(v.string(), v.null())),
 });
 
+/** Where a classic league's line for him stood after some of his starts, oldest first (spec/22,
+ *  `S22.28`): `LineSoFar` in lines.ts. */
+export const lineSoFar = v.object({
+  settling: v.array(line),
+  line: v.union(line, v.null()),
+  movedFrom: v.union(line, v.null()),
+  runLine: v.union(line, v.null()),
+  run: v.number(),
+});
+
 /** What a player's positions are worked out from (`positionsOf` in positions.ts): his row without
  *  the code it is keyed on. Scouting keeps a copy on his list row (schema/scouting.ts, #1559). */
 export const positionInputs = v.object({
@@ -33,6 +43,9 @@ export const positionInputs = v.object({
   plLabel: v.optional(v.string()),
   /** His newest starts, at most `START_WINDOW`, newest first. */
   starts: v.array(startRecord),
+  /** Where his line stood after the starts that have dropped out of `starts`, so the three that
+   *  settled it still do (`S22.28`; lines.ts `keptWithStart`). Absent until one has dropped out. */
+  lineBefore: v.optional(lineSoFar),
   // The admin's say (`AdminPositions` in positions.ts): only his actions write these.
   approved: v.array(position),
   confirmedLabel: v.optional(v.string()),

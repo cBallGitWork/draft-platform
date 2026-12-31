@@ -3,7 +3,7 @@
 // admin's line winning over all of it.
 
 import { describe, expect, test } from "vitest";
-import { lineFrom as lineFromRow, lineOf, lineOfPosition, type LineInputs } from "../../../convex/positions/lines";
+import { keptWithStart, lineFrom as lineFromRow, lineOf, lineOfPosition, type LineInputs } from "../../../convex/positions/lines";
 import { LINE_NAMES } from "../../../convex/shared/lineNames";
 import { FIRST_THRESHOLDS } from "../../../convex/positions/positionChanges";
 import { labelPositions, POSITIONS } from "../../../convex/positions/positionTables";
@@ -89,6 +89,31 @@ describe("S22.28 his first three starts settle his line", () => {
     const label = { labelPositions: labelPositions("Attacker") ?? [] };
     expect(lineFrom(played(CENTRE_BACK, CENTRE_BACK), label)).toMatchObject({ line: "FWD", source: "label" });
     expect(lineFrom(played(...times(CENTRE_BACK, 3)), label)).toMatchObject({ line: "DEF", source: "starts" });
+  });
+});
+
+describe("S22.28 his line once his first three starts have left the 38 his row holds", () => {
+  const how = { thresholds: FIRST_THRESHOLDS, judgedBefore: null };
+  /** His row after filing `starts` one by one, oldest first, as the positions read does, and his line after each. */
+  const filed = (starts: Start[]) => {
+    let row: Parameters<typeof keptWithStart>[0] = { starts: [] };
+    const lines = starts.map((start) => {
+      row = keptWithStart(row, start, how.thresholds);
+      return lineFromRow(row, how).line;
+    });
+    return { row, lines };
+  };
+
+  test("S22.28 a regular swapping between defence and midfield every match stays where his first three put him, however many he starts", () => {
+    const { row, lines } = filed(played(...Array.from({ length: 40 }, () => [CENTRE_BACK, HOLDING]).flat()));
+    expect(row.starts).toHaveLength(38);
+    expect(lines.slice(2)).toEqual(Array(78).fill("DEF"));
+  });
+
+  test("S22.28 six in a row in another line still move him after the starts that settled him have gone", () => {
+    const { lines } = filed(played(...times(CENTRE_BACK, 3), ...times(HOLDING, 38)));
+    expect(lines.slice(2, 8)).toEqual(Array(6).fill("DEF"));
+    expect(lines.slice(8)).toEqual(Array(33).fill("CM"));
   });
 });
 
