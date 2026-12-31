@@ -1,8 +1,9 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { stillToDraft } from "../draft/draftRow";
+import { toDraftAsPassed } from "../draft/draftRow";
 import { isLocked, type LeagueDeadlines } from "../gameweeks/deadline";
 import { deadlineOf } from "../gameweeks/leagueDeadlines";
+import { passedDeadlineRowsOf } from "../gameweeks/passedDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { GAMEWEEKS_MOST, isGameweekScored, scoredGameweeksOf } from "../gameweeks/usedGameweeks";
 import { drawRulesOf } from "../rules/firstRules";
@@ -162,9 +163,9 @@ export async function storeBegunFixtures(
   // The football sync calls this for every league on each batch: most find nothing to store, and
   // skip the draw.
   if (toStore.length === 0) return;
-  const undrafted = await stillToDraft(ctx, league._id);
+  const undrafted = await toDraftAsPassed(ctx, league._id, await passedDeadlineRowsOf(ctx, league._id));
   const noHeadToHeadIn = toStore.flatMap(({ gameweek, deadline }) =>
-    undrafted || deadline < league._creationTime || !gameModeOf(rules.inGameweek(gameweek)).hasMatchups ? [gameweek] : [],
+    undrafted(gameweek) || deadline < league._creationTime || !gameModeOf(rules.inGameweek(gameweek)).hasMatchups ? [gameweek] : [],
   );
   // Left out of the draw, as every read will leave them out once they are stored.
   const without = new Set([...withoutHeadToHead(stored), ...noHeadToHeadIn]);

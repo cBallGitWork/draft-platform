@@ -16,6 +16,10 @@ export const gameweekTables = {
     gameweek: v.number(),
     deadline: v.number(),
     recordedAt: v.number(),
+    /** Whether the league was still to draft as it passed (draft/draftRow.ts's `stillToDraft`), so
+     *  the gameweek counts for nothing (S04.53) or stands (S04.62) whatever its squads hold later.
+     *  Absent on a row recorded before it was kept: the league as it stands now is read instead. */
+    stillToDraft: v.optional(v.boolean()),
   }).index("by_leagueId_and_gameweek", ["leagueId", "gameweek"]),
   /** A league's deadline for a gameweek FPL stopped sending, as it stood when FPL stopped (#202):
    *  "Keeps its last deadline" (Craig, 1 Nov 2026; spec/05). One row a league and gameweek, written

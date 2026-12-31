@@ -14,6 +14,7 @@ import { firstKickoffs } from "./gameweekStarts";
 import { leagueDeadlinesIn, scheduledMatches } from "./leagueDeadlines";
 import { nextByDeadlines } from "./nextGameweek";
 import { passedDeadlineOf } from "./passedDeadlines";
+import { recordPassedDeadline } from "./recordPassedDeadline";
 import { seasonGameweekCount } from "./seasonGameweeks";
 import { isGameweek, noKickoffRefusal, noSuchGameweek } from "./usedGameweeks";
 
@@ -77,7 +78,7 @@ async function beginInNewLeagues(ctx: MutationCtx, gameweek: number): Promise<vo
   for (const { _id: leagueId, _creationTime } of await everyLeague(ctx, "so some would sit the gameweek out")) {
     const own = (await leagueDeadlinesIn(ctx, leagueId, matches)).get(gameweek) ?? null;
     if (own === null || own >= _creationTime || (await passedDeadlineOf(ctx, leagueId, gameweek)) !== null) continue;
-    await ctx.db.insert("passedDeadlines", { leagueId, gameweek, deadline: now, recordedAt: now });
+    await recordPassedDeadline(ctx, leagueId, gameweek, now, now);
     // The recorder passes over a deadline already recorded, so its lineups are asked for here.
     await ctx.scheduler.runAfter(0, internal.lineup.autoTeam.atDeadline, { leagueId, gameweek });
   }

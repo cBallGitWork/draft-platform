@@ -146,7 +146,8 @@ export async function draftIsOver(ctx: QueryCtx, leagueId: Id<"leagues">): Promi
  *  draft can't start while a squad holds a player (draftStart.ts); nor is one whose commissioner has
  *  said "We're not drafting" (S04.54), whatever its squads hold. Until it drafts, a gameweek whose
  *  deadline passes counts for nothing and locks nothing; once it has, the draft's end has set the
- *  scoring start after them (../gameweeks/scoringStart.ts's `startAfterDraft`). Home's `draftToCome`
+ *  scoring start after them (../gameweeks/scoringStart.ts's `startAfterDraft`). Each passed gameweek
+ *  is judged as it stood at its deadline (`toDraftAsPassed`). Home's `draftToCome`
  *  (../home/runLeague.ts) agrees on that one and differs on purpose in one case: squads filled by hand and a draft row not
  *  yet started (a date set, an auto-pick switch, a traded pick). Home shows that draft as to come;
  *  here the squads score, as that draft can't start until they are emptied. */
@@ -155,3 +156,28 @@ export async function stillToDraft(ctx: QueryCtx, leagueId: Id<"leagues">): Prom
   if (draft?.started !== undefined || draft?.notDrafting !== undefined) return !(await isOver(ctx, draft));
   return !(await anyoneHeld(ctx, leagueId));
 }
+
+/** A passed deadline's gameweek, and whether the league was still to draft as it passed. */
+type PassedAs = Pick<Doc<"passedDeadlines">, "gameweek" | "stillToDraft">;
+
+/** Whether the league was still to draft as each gameweek's deadline passed, by gameweek, from its
+ *  passed deadlines' `rows`: one that passed before it drafted counts for nothing, even once squads
+ *  are filled by hand after it (S04.53), and one that scored with squads filled by hand still counts
+ *  once they are emptied for a draft (S04.62). A gameweek not recorded, or recorded before rows said,
+ *  is judged on the league as it stands now (`stillToDraft`). */
+export async function toDraftAsPassed(
+  ctx: QueryCtx,
+  leagueId: Id<"leagues">,
+  rows: readonly PassedAs[],
+): Promise<(gameweek: number) => boolean> {
+  const recorded = new Map(rows.flatMap(({ gameweek, stillToDraft }) => (stillToDraft === undefined ? [] : [[gameweek, stillToDraft] as const])));
+  const now = await stillToDraft(ctx, leagueId);
+  return (gameweek) => recorded.get(gameweek) ?? now;
+}
+
+/** Whether the league, still to draft or as its draft ends, scored a gameweek with squads filled by
+ *  hand, as its deadline recorded it: its gameweeks then stand once the squads are emptied for a
+ *  draft (S04.62), so its scoring start stays as it is (S04.12). `scored` is the gameweeks it has
+ *  scored (../gameweekScorer/gameweekScores.ts's `begunGameweeks`). */
+export const scoredByHand = (rows: readonly PassedAs[], scored: readonly number[]) =>
+  rows.some(({ gameweek, stillToDraft }) => stillToDraft === false && scored.includes(gameweek));

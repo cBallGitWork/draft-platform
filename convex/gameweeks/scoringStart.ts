@@ -1,13 +1,14 @@
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { stillToDraft } from "../draft/draftRow";
+import { scoredByHand, stillToDraft } from "../draft/draftRow";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { recordEvent } from "../mail/letters";
 import { memberOf, refuse, runnerOf } from "../shared/leagueAccess";
 import { isLocked, type DeadlineOf } from "./deadline";
 import { leagueDeadlineOf } from "./leagueDeadlines";
 import { nextByDeadlines } from "./nextGameweek";
+import { passedDeadlineRowsOf } from "./passedDeadlines";
 import { seasonGameweekCount } from "./seasonGameweeks";
 import { begunRefusal, isGameweek, isGameweekUsed, noKickoffRefusal, noSuchGameweek, shownDeadline, usedGameweeksOf } from "./usedGameweeks";
 
@@ -44,6 +45,15 @@ const startPassed = (league: Doc<"leagues">, deadlineIn: DeadlineOf, now: number
 const scoredWithNone = async (ctx: QueryCtx, league: Doc<"leagues">) =>
   league.scoringStart === undefined && (await begunGameweeks(ctx, league)).length > 0;
 
+/** Whether the league scored a gameweek with squads filled by hand (draftRow.ts's `scoredByHand`):
+ *  its start then stays as it is through a draft held after, as its gameweeks stand (S04.62, S04.12). */
+const scoredBeforeDraft = async (ctx: QueryCtx, league: Doc<"leagues">) =>
+  scoredByHand(await passedDeadlineRowsOf(ctx, league._id), await begunGameweeks(ctx, league));
+
+/** Whether the league is still to draft with nothing scored, so a start whose deadline has passed isn't fixed (S04.53). */
+const openToDraft = async (ctx: QueryCtx, league: Doc<"leagues">) =>
+  (await stillToDraft(ctx, league._id)) && !(await scoredBeforeDraft(ctx, league));
+
 const scoringStartView = v.object({
   /** The gameweek scoring starts in, or null for none set: every ticked gameweek scores. */
   start: v.union(v.number(), v.null()),
@@ -69,7 +79,7 @@ export const ofLeague = query({
       start: league.scoringStart ?? null,
       ticked: usedGameweeksOf(league, await seasonGameweekCount(ctx)).map((gameweek) => ({ gameweek, deadline: deadlineIn(gameweek) })),
       seasonBegun: await scoredWithNone(ctx, league),
-      stillToDraft: await stillToDraft(ctx, leagueId),
+      stillToDraft: await openToDraft(ctx, league),
     };
   },
 });
@@ -85,7 +95,7 @@ export const setScoringStart = mutation({
     if (!isGameweek(gameweek, count)) refuse(scoringStartRefusals.notAGameweek(gameweek, count));
     const deadlineIn = await leagueDeadlineOf(ctx, leagueId);
     const now = Date.now();
-    if (startPassed(league, deadlineIn, now) && !(await stillToDraft(ctx, leagueId))) refuse(scoringStartRefusals.fixed(league.scoringStart!));
+    if (startPassed(league, deadlineIn, now) && !(await openToDraft(ctx, league))) refuse(scoringStartRefusals.fixed(league.scoringStart!));
     if (await scoredWithNone(ctx, league)) refuse(scoringStartRefusals.seasonBegun);
     if (!isGameweekUsed(league, gameweek, count)) refuse(scoringStartRefusals.unticked(gameweek));
     const deadline = deadlineIn(gameweek);
@@ -127,11 +137,13 @@ export function startMovedOffAfter(league: Pick<Doc<"leagues">, "scoringStart" |
 export type MovedStart = { from: number; to: number };
 
 /** Sets the scoring start as the draft ends at `now`: left as it is while its deadline is to come,
- *  else the next ticked gameweek after the draft, as is one never set. Says when it moved one set,
- *  so the commissioner can be told; nothing moves once every ticked gameweek has begun. */
+ *  or once the league has scored with squads filled by hand (S04.62), else the next ticked gameweek
+ *  after the draft, as is one never set. Says when it moved one set, so the commissioner can be
+ *  told; nothing moves once every ticked gameweek has begun. */
 export async function startAfterDraft(ctx: MutationCtx, league: Doc<"leagues">, now: number): Promise<MovedStart | null> {
   const deadlineIn = await leagueDeadlineOf(ctx, league._id);
   if (league.scoringStart !== undefined && !startPassed(league, deadlineIn, now)) return null;
+  if (await scoredBeforeDraft(ctx, league)) return null;
   const next = nextByDeadlines(usedGameweeksOf(league, await seasonGameweekCount(ctx)), deadlineIn, now);
   if (next === undefined) return null;
   await ctx.db.patch("leagues", league._id, { scoringStart: next });

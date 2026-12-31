@@ -47,15 +47,15 @@ describe("the gameweeks before it", () => {
     expect(after.map(({ gameweek }) => gameweek)).toEqual(Array.from({ length: 34 }, (_, index) => index + 5));
   });
 
-  // The commissioner can no longer set a start once gameweeks are scored (#1588), so the draft's end
-  // sets it here.
+  // The commissioner can no longer set a start once gameweeks are scored (#1588), nor does a draft's
+  // end move it then (S04.62), so it is set on the league's row here.
   test("score nothing, even once begun and stored before the start was set", async () => {
     await filledByHand(t, leagueId);
     playUpTo(firstKickoff,2);
     await t.run((ctx) => recordPassedDeadlines(ctx));
     expect((await table())!.results.map(({ gameweek }) => gameweek)).toEqual([1, 2]);
 
-    await draftEnds();
+    await t.run((ctx) => ctx.db.patch("leagues", leagueId, { scoringStart: 3 }));
     playUpTo(firstKickoff,3);
     await t.run((ctx) => recordPassedDeadlines(ctx));
     const read = (await table())!;

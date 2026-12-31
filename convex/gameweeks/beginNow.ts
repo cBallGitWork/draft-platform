@@ -8,6 +8,7 @@ import { isTestGameweek } from "../shared/testGameweeks";
 import { isLocked } from "./deadline";
 import { matchOver } from "./gameweekEnd";
 import { passedDeadlineOf, passedDeadlinesOf } from "./passedDeadlines";
+import { recordPassedDeadline } from "./recordPassedDeadline";
 import { leagueDeadlineOf } from "./leagueDeadlines";
 import { afterKickoffsMoved, defaultDeadlines } from "./setDeadline";
 
@@ -29,7 +30,7 @@ export async function beginNow(ctx: MutationCtx, gameweek: number, now: number):
   for (const { _id: leagueId } of await openLeagues(ctx)) {
     if ((await passedDeadlineOf(ctx, leagueId, gameweek)) !== null) continue;
     const own = (await leagueDeadlineOf(ctx, leagueId))(gameweek);
-    await ctx.db.insert("passedDeadlines", { leagueId, gameweek, deadline: own !== null && isLocked(own, now) ? own : now, recordedAt: now });
+    await recordPassedDeadline(ctx, leagueId, gameweek, own !== null && isLocked(own, now) ? own : now, now);
   }
   const toCome = byKickoff(await gameweekFixtures(ctx, gameweek, "some would never kick off")).filter(({ kickoff }) => kickoff !== null && kickoff > now);
   for (const [index, { _id }] of toCome.entries()) await ctx.db.patch("fixtures", _id, { kickoff: now - (toCome.length - 1 - index) });
