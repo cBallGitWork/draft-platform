@@ -20,7 +20,7 @@ describe("Mail", () => {
   const letter: LetterSummary = { ...mailLetter(1, false), subject: "Draft night", body: "Friday at eight." };
   const offer: LetterSummary = { ...mailLetter(2, false, null, "trade"), subject: "Trade offer: Rice for Palmer", needsYou: true };
   const flagged = (playerCode: number, name: string, availability: FlaggedStarter["availability"]) => ({ playerCode, name, availability, kickoff: null });
-  const lineup = { gameweek: 1, set: true, flagged: [flagged(1, "Saka", "doubtful"), flagged(2, "Watkins", "out")], lastKickoff: null };
+  const lineup = { gameweek: 1, set: true, starting: 11, flagged: [flagged(1, "Saka", "doubtful"), flagged(2, "Watkins", "out")], lastKickoff: null };
   /** A starter's row: who says it and its kind, then the words. */
   const starterRow = (name: string, availability: FlaggedStarter["availability"]) => expect.stringMatching(new RegExp(`^${leagueSenderWords}.*${letterKindWords.lineup}.*${starterNeedsYouWords(name, availability)}`));
   const needsYouTab = (mail: HTMLElement) => within(mail).getByRole("radio", { name: new RegExp(`^${needsYouWords}`) }) as HTMLInputElement;

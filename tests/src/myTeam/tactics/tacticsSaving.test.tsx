@@ -9,7 +9,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { forgetServerTime, serverNow, syncServerTime } from "../../../../src/shared/serverClock";
-import { saveFailedWords, savedWords, startingWords } from "../../../../src/myTeam/tactics/words";
+import { saveFailedWords, savedWords } from "../../../../src/myTeam/tactics/words";
+import { startingWords } from "../../../../src/shared/words";
 import { league } from "../../../support/src/shell.harness";
 import { OPEN_PICKED, TACTICS_GAMEWEEK, openTactics } from "../../../support/src/tactics.harness";
 import {

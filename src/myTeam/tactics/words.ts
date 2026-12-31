@@ -121,8 +121,6 @@ export function refusalWords(refusal: MoveRefusal, nameOf: (playerCode: number) 
 
 /** The Selection table beside the pitch: the eleven, then the bench in order. */
 export const SELECTION_TITLE = "Selection";
-/** Beside its title only while the eleven is short of men: eleven is football's own. */
-export const startingWords = (starting: number) => `${starting} starting`;
 export const selectionTableLabel = "Your squad";
 /** A lit player's name in the Selection table: the name his row shows, then the swap (WCAG 2.5.3;
  *  S12.14): "Watkins, Swap Haaland with Watkins". */
