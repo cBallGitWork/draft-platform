@@ -32,7 +32,7 @@ import { oneOffTables } from "./schema/oneOffs";
 // shapes it is made of. Everything the features read from the schema is re-exported here.
 export { availability, sidelineKind, clubRecord, clubRow, clubColoursRecord, shirtPattern, playerRecord, fixtureRecord, roundRecord, standingRecord, matchState, scoreReader, scoreRead, scoreProblem, scoreWrites, tableWrites, syncTrigger, sportmonksCompetition, sportmonksLineupMan, sportmonksEvent, ruledAssist, saidLine, sportmonksSyncFields, sportmonksPositionsSyncFields } from "./schema/footballData";
 export { matchStatsState, playerMatchRecord, lateStatChange, matchSyncOutcome, matchStatsSyncFields } from "./schema/matchStats";
-export { position, line, leaguePosition, startRecord, approveMode, changeThresholds } from "./schema/positions";
+export { position, line, leaguePosition, startRecord, lineSoFar, approveMode, changeThresholds } from "./schema/positions";
 export { sideMatchOutcome, sideRunFields, commentaryLine, ruledLine, sideTeamStats, teamSheetMan, formationPlace, liveTickFeed, sportmonksTickFields } from "./schema/live";
 export { leagueDeletion } from "./schema/leagueDeletion";
 export { shownLetter, leagueEvent } from "./schema/leagues";

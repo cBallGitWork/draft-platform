@@ -79,20 +79,20 @@ export function howPositionsCount(ctx: QueryCtx, positionsFor: PositionsFor, mat
 }
 
 async function workedOut(ctx: QueryCtx, positionsFor: PositionsFor, matches?: ScheduledMatch[]): Promise<HowPositionsCount> {
-  const [mode, flagAfter, removeAfter, leaving] = await Promise.all([
-    savedSetting(ctx, "positionsApproveMode"),
-    savedSetting(ctx, "positionsFlagAfter"),
-    savedSetting(ctx, "positionsRemoveAfter"),
-    leavingRow(ctx),
-  ]);
-  const thresholds: ChangeThresholds = {
-    flagAfter: flagAfter ?? leaving?.flagAfter ?? FIRST_THRESHOLDS.flagAfter,
-    removeAfter: removeAfter ?? leaving?.removeAfter ?? FIRST_THRESHOLDS.removeAfter,
-  };
+  const [mode, thresholds, leaving] = await Promise.all([savedSetting(ctx, "positionsApproveMode"), thresholdsNow(ctx), leavingRow(ctx)]);
   return {
     approveMode: mode ?? leaving?.approveMode ?? FIRST_APPROVE_MODE,
     thresholds,
     judgedBefore: await judgedBefore(ctx, positionsFor, matches),
+  };
+}
+
+/** The admin's thresholds now (`setChangeThresholds`), without the rest `howPositionsCount` works out. */
+export async function thresholdsNow(ctx: QueryCtx): Promise<ChangeThresholds> {
+  const [flagAfter, removeAfter, leaving] = await Promise.all([savedSetting(ctx, "positionsFlagAfter"), savedSetting(ctx, "positionsRemoveAfter"), leavingRow(ctx)]);
+  return {
+    flagAfter: flagAfter ?? leaving?.flagAfter ?? FIRST_THRESHOLDS.flagAfter,
+    removeAfter: removeAfter ?? leaving?.removeAfter ?? FIRST_THRESHOLDS.removeAfter,
   };
 }
 
