@@ -76,8 +76,9 @@ export function newestRow(history: readonly RulesRow[], leagueId: Id<"leagues">)
 }
 
 /** The league's latest rules, a waiting change's among them: what the draft and position warnings
- *  read. Squads, trades, free agents, plans and the waiver runs read `rulesInForceNow`,
- *  `rulesSinceBegun` or `rulesInForceAt` instead. */
+ *  read. Squads, trades, free agents and the waiver runs read their squad size from `squadRulesNow`
+ *  or `squadRulesAt` (../shared/squadRulesNow.ts), and the rest of their rules, and plans', from
+ *  `rulesInForceNow`, `rulesSinceBegun` or `rulesInForceAt` instead. */
 export async function latestRules(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<LeagueRules> {
   return newestRow(await historyOf(ctx, leagueId), leagueId).rules;
 }
