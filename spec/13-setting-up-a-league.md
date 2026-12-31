@@ -91,6 +91,8 @@ comes to exist, fills, changes and ends.
   for"). `S13.20`
 - With invites to more than one league, signing in opens the league of the newest (Craig, 30 Dec
   2026, on #4398: "The newest invite"). `S13.21`
+- An invite sent again counts from when it was last sent: the last email to arrive wins (Craig,
+  31 Dec 2026, on #4898: "Wanderers", the league whose invite was sent again). `S13.25`
 - Invites past the email service's daily limit (100 a day for now) wait for the next day, and the
   commissioner is told.
 

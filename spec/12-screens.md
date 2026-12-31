@@ -272,6 +272,9 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
   be drafted either or show up in scotuing/waivers etc" (Craig, 30 Dec 2026, on #4417). `S12.69`
 - Every screen and letter says it one way: "Left the Premier League" (Craig, 30 Dec 2026, on #4414).
   `S12.70`
+- Beside the manager who dropped him, in My team's transactions, the line names the player:
+  "Gareth. Kudus left the Premier League." (Craig, 31 Dec 2026, on #4933: "Name the player").
+  `S12.75`
 - A real pitch with shirts. The shirts are our own, drawn in club colours (not FPL's kit images),
   with the player's squad number on the shirt.
 
