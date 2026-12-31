@@ -384,6 +384,13 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - A league whose squads the commissioner filled by hand has a button, "We're not drafting", once
   every squad is filled. Pressing it opens trades, free agents and waivers, as a finished draft does
   (Craig, 30 Dec 2026, on #4122: "A button for it"). `S04.54`
+- In a league with no squad size limit, a squad is filled for that button once it holds a player
+  (Craig, 31 Dec 2026, on #4905: "One player each"). `S04.61`
+- A gameweek that scored with squads filled by hand still counts after the commissioner empties
+  every squad to hold a draft (Craig, 31 Dec 2026, on #4917: "Yes, they stand"). `S04.62`
+- Pressing "We're not drafting" calls off every open trade offer that holds a pick, tells both
+  managers why, and nobody can offer picks after it (Craig, 31 Dec 2026, on #4905: "Call it off").
+  `S04.63`
 - The finished draft's record is a Draft tab on the Table page: the board, with every round and
   pick. It waits for its picture (Craig, 30 Dec 2026: "A tab on the Table page"). `S04.55`
 

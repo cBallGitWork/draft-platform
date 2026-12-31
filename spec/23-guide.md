@@ -11,6 +11,8 @@ Feature 23 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill guide`, four 
   2026; 11 Nov 2026). `S23.2`
 - A Guide link in the top bar, beside Feedback, opens it from every screen. `S23.3`
 - Only signed-in managers see it. `S23.4`
+- On a laptop, opening an entry keeps the reader's place in the list, and the entry stays in view
+  beside it as he scrolls (Craig, 31 Dec 2026, on #4958: "List stays put"). `S23.22`
 
 ## What it holds
 
