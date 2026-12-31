@@ -212,6 +212,12 @@ const ORDINAL_ENDS: Record<Intl.LDMLPluralRule, string> = { zero: "th", one: "st
 /** A place in a table or an order: "1st", "22nd", "13th" (My team, league home, the draft). */
 export const placeWords = (place: number) => `${place}${ORDINAL_ENDS[ordinals.select(place)]}`;
 
+/** A draft pick's slot, as the board writes it: round 4's 3rd pick is "4.03" (the draft room and
+ *  the Table's Draft tab). */
+export const slotWords = (round: number, pickInRound: number) => `${round}.${String(pickInRound).padStart(2, "0")}`;
+/** A pick the draft made for a team, which the whole league sees (Craig, 5 Nov 2026, on #1100). */
+export const autoWords = "auto";
+
 /** Said to someone who runs no team in the league, such as a commissioner who doesn't play, on
  *  My team's tabs, the trade pages and the matchup alike. */
 export const noTeamWords = "You don't run a team in this league.";
