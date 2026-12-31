@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { draftHasStarted, draftOf } from "../draft/draftRow";
+import { draftOf } from "../draft/draftRow";
 import { roundsOf } from "../draft/draftRules";
 import { pickOwner, samePick, type TradedPick } from "../draft/snakeOrder";
 import { fileLetter } from "../mail/letters";
@@ -32,6 +32,7 @@ export type TradePicks = { gives: TradePick; gets: TradePick };
 
 export const pickTradeRefusals = {
   started: "Picks are traded only before the draft starts.",
+  notDrafting: "This league isn't drafting, so it has no picks to trade.",
   pickAndMore: "A trade with a pick in it is one pick for one pick, and nothing else.",
   noRounds: "This league's squads have no size limit, so its draft has no rounds to trade picks in.",
   noRound: (rounds: number) => `The draft has ${rounds} rounds, from 1 to ${rounds}.`,
@@ -39,16 +40,17 @@ export const pickTradeRefusals = {
   held: (pick: string) => `${capitalised(pick)} is in another trade under review.`,
 };
 
-/** The picks that have changed hands in the league's draft, none before any has. */
-async function tradedPicksIn(ctx: QueryCtx, leagueId: Id<"leagues">) {
-  return (await draftOf(ctx, leagueId))?.tradedPicks ?? [];
-}
+/** Why the league's picks can't be traded now, by its draft row: its draft has started, or it has
+ *  said "We're not drafting" (S04.63); null while they can. */
+const whyNoPickTrades = (draft: Doc<"drafts"> | null): string | null =>
+  draft?.started !== undefined ? pickTradeRefusals.started : draft?.notDrafting !== undefined ? pickTradeRefusals.notDrafting : null;
 
 /** The offer's picks, both of them. */
 const picksIn = (offer: Doc<"tradeOffers">): TradePick[] => (offer.picks === undefined ? [] : [offer.picks.gives, offer.picks.gets]);
 
-/** Refuses a pick trade unless it is one pick each way and nothing else, before the draft starts,
- *  each pick a round of the draft held now by its side's team. */
+/** Refuses a pick trade unless it is one pick each way and nothing else, before the draft starts
+ *  in a league that hasn't said it isn't drafting, each pick a round of the draft held now by its
+ *  side's team. */
 export async function checkPicks(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
@@ -56,9 +58,11 @@ export async function checkPicks(
   sides: { from: Doc<"teams">; to: Doc<"teams">; players: number },
 ): Promise<void> {
   if (sides.players > 0) refuse(pickTradeRefusals.pickAndMore);
-  if (await draftHasStarted(ctx, leagueId)) refuse(pickTradeRefusals.started);
+  const draft = await draftOf(ctx, leagueId);
+  const shut = whyNoPickTrades(draft);
+  if (shut !== null) refuse(shut);
   const rounds = roundsOf(await latestRules(ctx, leagueId)) ?? refuse(pickTradeRefusals.noRounds);
-  const traded = await tradedPicksIn(ctx, leagueId);
+  const traded = draft?.tradedPicks ?? [];
   for (const [pick, holder] of [
     [picks.gives, sides.from],
     [picks.gets, sides.to],
@@ -75,7 +79,7 @@ export const tradablePick = v.object({ round: v.number(), teamId: v.id("teams"),
 type TradablePick = Infer<typeof tradablePick>;
 
 /** Who holds each pick of the league's draft now: a team's picks, round by round. None once the
- *  draft has started, or in a league with no rounds. */
+ *  draft has started or the league has said it isn't drafting, or in a league with no rounds. */
 export async function pickHolders(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
@@ -83,8 +87,9 @@ export async function pickHolders(
   inReview: readonly InReview[],
 ): Promise<(teamId: Id<"teams">) => TradablePick[]> {
   const rounds = roundsOf(await latestRules(ctx, leagueId));
-  if (rounds === null || (await draftHasStarted(ctx, leagueId))) return () => [];
-  const traded = await tradedPicksIn(ctx, leagueId);
+  const draft = await draftOf(ctx, leagueId);
+  if (rounds === null || whyNoPickTrades(draft) !== null) return () => [];
+  const traded = draft?.tradedPicks ?? [];
   const reviewed = inReview.flatMap(({ offer, reviewer }) => picksIn(offer).map((pick) => ({ pick, reviewer })));
   const all = Array.from({ length: rounds }, (_, index) => index + 1).flatMap((round) =>
     teams.map((team) => ({
@@ -185,12 +190,13 @@ export async function undoCutTrades(ctx: MutationCtx, league: Doc<"leagues">, ro
   }
 }
 
-/** The draft has started: every pick trade still open or in review closes unmade, its review's
- *  timer cancelled, and both managers are told why. */
-export async function closePickTrades(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
+/** The draft has started, or the league has said "We're not drafting" (S04.63): every pick trade
+ *  still open or in review closes unmade, its review's timer cancelled, and both managers are told
+ *  `why`. */
+export async function closePickTrades(ctx: MutationCtx, leagueId: Id<"leagues">, why: "draftStarted" | "notDrafting"): Promise<void> {
   for (const offer of await leagueOffers(ctx, leagueId)) {
     if (offer.picks === undefined) continue;
     if (offer.review !== undefined) await ctx.scheduler.cancel(offer.review.scheduledId);
-    await closeOffer(ctx, offer, { why: "draftStarted" });
+    await closeOffer(ctx, offer, { why });
   }
 }

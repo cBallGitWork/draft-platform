@@ -66,7 +66,7 @@ export function offerLetter(trade: TradeWords, who: string, countered: boolean, 
 
 /** Why an offer closed before it was accepted (spec/08; Craig, 6 Nov 2026, on #383). */
 export type OfferClosed =
-  | { why: "withdrawn" | "rejected" | "deadline" | "tradeDeadline" | "draftStarted" }
+  | { why: "withdrawn" | "rejected" | "deadline" | "tradeDeadline" | "draftStarted" | "notDrafting" }
   | { why: "pickTraded"; pickName: string }
   | { why: "autoTeam"; teamName: string }
   | { why: "playerLeft"; playerName: string; teamName: string }
@@ -93,6 +93,8 @@ export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words
         return `${closed.playerName} left the Premier League.`;
       case "draftStarted":
         return "The draft started, and picks can't be traded once it has.";
+      case "notDrafting":
+        return "The league isn't drafting, so there are no picks to trade.";
       case "pickTraded":
         return `Another trade took ${closed.pickName}.`;
     }

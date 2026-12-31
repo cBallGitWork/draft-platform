@@ -6,6 +6,9 @@ import { draftStartRefusals } from "../../../convex/draft/draftStart";
 import { NO_DRAFT_SUBJECT } from "../../../convex/mail/draftLetterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS } from "../../../convex/shared/time";
+import { pickTradeRefusals } from "../../../convex/trades/tradePicks";
+import { changeEveryRules } from "../../support/convex/leagueRules.harness";
+import { pickOf } from "../../support/convex/trades.harness";
 import { actingAs, ANN, BOB, CAT, COMMISSIONER, teamName } from "../../support/convex/leagues.harness";
 import { FREE_AGENT, holdPlayers } from "../../support/convex/lineupSquad.harness";
 import { HAND_FILLED_FEWEST, handFilledLeague, type HandFilledLeague } from "../../support/convex/notDrafting.harness";
@@ -70,6 +73,32 @@ describe("the not-drafting button (S04.54)", () => {
     await expectRefused(commissioner.mutation(api.draft.draftStart.start, { leagueId: w.leagueId }), draftStartRefusals.notDrafting);
     await expectRefused(commissioner.mutation(api.draft.draftStart.setStart, { leagueId: w.leagueId, startsAt: Date.now() + DAY_MS }), draftStartRefusals.notDrafting);
     await expectRefused(press(), notDraftingRefusals.already);
+  });
+
+  test("S04.61: with no squad size limit, a squad is filled once it holds a player", async () => {
+    await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, size: null } }));
+    await w.t.run(async (ctx) => {
+      for (const { _id } of await ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", w.catsTeam)).collect()) await ctx.db.delete("squadPlayers", _id);
+    });
+    expect(await read()).toEqual({ notDrafting: false, canPress: false });
+    await expectRefused(press(), notDraftingRefusals.squadShort(await teamName(w.t, w.catsTeam), 1));
+
+    await w.t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.catsTeam, playerCode: 6000 }));
+    expect(await read()).toEqual({ notDrafting: false, canPress: true });
+  });
+
+  test("S04.63: pressing it calls off every open pick offer, tells both managers why, and refuses new ones", async () => {
+    await w.fillTheRest();
+    const offerPicks = async () =>
+      (await by(ANN)).mutation(api.trades.tradeOffers.offer, { leagueId: w.leagueId, toTeamId: w.bobsTeam, gives: [], gets: [], picks: { gives: pickOf(w.annsTeam, 1), gets: pickOf(w.bobsTeam, 1) }, note: null });
+    await offerPicks();
+    await press();
+
+    expect(await w.offers()).toEqual([]);
+    const closed = await w.t.run((ctx) => ctx.db.query("closedTradeOffers").collect());
+    expect(closed.map(({ why }) => why)).toEqual(["notDrafting"]);
+    for (const email of [ANN, BOB]) expect((await w.lettersTo(email)).map(({ body }) => body)).toContainEqual(expect.stringContaining("The league isn't drafting"));
+    await expectRefused(offerPicks(), pickTradeRefusals.notDrafting);
   });
 
   test("S04.53: once pressed the league isn't still to draft, even with every squad emptied", async () => {
