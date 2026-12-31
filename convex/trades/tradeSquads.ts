@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { MOST_IN_SQUAD, overMostInSquad } from "../leagues/leagueLimits";
-import { squadRulesNow } from "../squads/squadRulesNow";
+import { squadRulesNow } from "../shared/squadRulesNow";
 import { managerOf, refuse, teamIn } from "../shared/leagueAccess";
 import { squadCodes } from "../squads/squadPlace";
 import { limitsReader, squadWarning } from "../squads/squads";

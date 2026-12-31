@@ -17,7 +17,7 @@ import { groupedBy } from "../shared/groupedBy";
 import { hasLeft, playerByCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { limitsReader } from "../squads/squads";
-import { squadRulesAt } from "../squads/squadRulesNow";
+import { squadRulesAt } from "../shared/squadRulesNow";
 import { heldAmong, leagueOffers } from "../trades/tradeClose";
 import { report, tryClaim, type Run } from "./claimTrial";
 import { waiverOrderRow } from "./orderSwitch";

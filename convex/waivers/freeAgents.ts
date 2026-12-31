@@ -5,7 +5,7 @@ import { lineupAfterSigning } from "../shared/signedIn";
 import { positionedIn } from "../positions/playerLines";
 import { recordEvent } from "../mail/letters";
 import { AREA_IN_WORDS } from "../lineup/pitchWords";
-import { squadRulesNow } from "../squads/squadRulesNow";
+import { squadRulesNow } from "../shared/squadRulesNow";
 import { managerOf, playerOrRefuse, refuse } from "../shared/leagueAccess";
 import { hasLeft } from "../football/clubs/players";
 import { joinSquad } from "../squads/joinSquad";

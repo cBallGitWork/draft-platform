@@ -4,7 +4,7 @@ import { query } from "../_generated/server";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { leaguePositionsNow, positionedIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
-import { squadRulesNow } from "../squads/squadRulesNow";
+import { squadRulesNow } from "../shared/squadRulesNow";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { managerOf, memberOf, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../football/clubs/players";

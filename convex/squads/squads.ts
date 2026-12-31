@@ -7,7 +7,7 @@ import { recordEvent } from "../mail/letters";
 import { tellShortlisters } from "../scouting/shortlist";
 import { clubByCode, hasLeft, playerByCode, playersNamed } from "../football/clubs/players";
 import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
-import { squadRulesNow } from "./squadRulesNow";
+import { squadRulesNow } from "../shared/squadRulesNow";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { managerNamesOf } from "../shared/displayNames";
 import { areaShape } from "../lineup/pitchShape";

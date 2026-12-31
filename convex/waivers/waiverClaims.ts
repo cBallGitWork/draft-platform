@@ -16,7 +16,7 @@ import { PERIOD_GAMEWEEKS } from "../scouting/periods";
 import { placeOf, squadOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
 import { seasonRules } from "../rules/rulesHistory";
-import { squadRulesNow } from "../squads/squadRulesNow";
+import { squadRulesNow } from "../shared/squadRulesNow";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { bidsClosedWords } from "./bidsClosedWords";
 import { waiverRowOf } from "../shared/onWaivers";

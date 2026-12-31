@@ -6,7 +6,7 @@ import { lineupAfterDrop } from "../shared/signedIn";
 import { managerOf, memberOf, playerOrRefuse, refuse, refusals, teamIn } from "../shared/leagueAccess";
 import { squadIsFull } from "../leagues/leagueLimits";
 import type { WaiverOrderType } from "../rules/leagueRulesShape";
-import { squadRulesNow } from "../squads/squadRulesNow";
+import { squadRulesNow } from "../shared/squadRulesNow";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { hasLeft, playerByCode } from "../football/clubs/players";
 import { namedPlayer } from "../schema";

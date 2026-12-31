@@ -455,6 +455,7 @@ import type * as shared_signedIn from "../shared/signedIn.js";
 import type * as shared_siteMark from "../shared/siteMark.js";
 import type * as shared_siteVersion from "../shared/siteVersion.js";
 import type * as shared_sortedJson from "../shared/sortedJson.js";
+import type * as shared_squadRulesNow from "../shared/squadRulesNow.js";
 import type * as shared_starsShape from "../shared/starsShape.js";
 import type * as shared_syncRuns from "../shared/syncRuns.js";
 import type * as shared_teamColours from "../shared/teamColours.js";
@@ -1051,6 +1052,7 @@ declare const fullApi: ApiFromModules<{
   "shared/siteMark": typeof shared_siteMark;
   "shared/siteVersion": typeof shared_siteVersion;
   "shared/sortedJson": typeof shared_sortedJson;
+  "shared/squadRulesNow": typeof shared_squadRulesNow;
   "shared/starsShape": typeof shared_starsShape;
   "shared/syncRuns": typeof shared_syncRuns;
   "shared/teamColours": typeof shared_teamColours;

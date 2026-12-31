@@ -7,7 +7,7 @@ import { heldCell, positionOfSlot } from "../lineup/pitch";
 import { cardOpensAt } from "../playerCard/cardPoints";
 import { cardLinesIn, leaguePositionsNow } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
-import { squadRulesNow } from "../squads/squadRulesNow";
+import { squadRulesNow } from "../shared/squadRulesNow";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { leaguePosition } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
