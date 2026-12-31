@@ -6,7 +6,7 @@ import { lineupAfterDrop } from "../shared/signedIn";
 import { managerOf, memberOf, playerOrRefuse, refuse, refusals, teamIn } from "../shared/leagueAccess";
 import { squadIsFull } from "../leagues/leagueLimits";
 import type { WaiverOrderType } from "../rules/leagueRulesShape";
-import { rulesInForceNow } from "../rules/rulesHistory";
+import { squadRulesNow } from "../shared/squadRulesNow";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { hasLeft, playerByCode } from "../football/clubs/players";
 import { namedPlayer } from "../schema";
@@ -155,7 +155,7 @@ export const cardActionOn = query({
     const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
     if (onWaivers === null && (await undraftedDueIn(ctx, leagueId)) !== null) return { kind: "held" };
     const places = await squadOf(ctx, team._id);
-    const full = squadIsFull(places.length, squadMaximumOf(await rulesInForceNow(ctx, leagueId)));
+    const full = squadIsFull(places.length, squadMaximumOf(await squadRulesNow(ctx, leagueId)));
     const { held } = await heldOrNot(ctx, places);
     const squad = held.map(({ player }) => ({ playerCode: player.code, playerName: player.name })).sort((one, other) => one.playerName.localeCompare(other.playerName));
     if (onWaivers === null) return { kind: "pickUp", squad, full };

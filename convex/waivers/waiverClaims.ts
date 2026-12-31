@@ -15,7 +15,8 @@ import { lastGameweeksTotals, periodPointsIn } from "../scouting/period";
 import { PERIOD_GAMEWEEKS } from "../scouting/periods";
 import { placeOf, squadOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
-import { rulesInForceNow, seasonRules } from "../rules/rulesHistory";
+import { seasonRules } from "../rules/rulesHistory";
+import { squadRulesNow } from "../shared/squadRulesNow";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { bidsClosedWords } from "./bidsClosedWords";
 import { waiverRowOf } from "../shared/onWaivers";
@@ -111,7 +112,7 @@ export const putIn = mutation({
  *  (`S08.19`). */
 async function checkDrop(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, dropCode: number | null): Promise<void> {
   if (dropCode === null) {
-    if (squadIsFull((await squadOf(ctx, teamId)).length, squadMaximumOf(await rulesInForceNow(ctx, leagueId)))) refuse(claimRefusals.mustDrop);
+    if (squadIsFull((await squadOf(ctx, teamId)).length, squadMaximumOf(await squadRulesNow(ctx, leagueId)))) refuse(claimRefusals.mustDrop);
     return;
   }
   const drop = await playerOrRefuse(ctx, dropCode);

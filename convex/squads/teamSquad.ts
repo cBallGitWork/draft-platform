@@ -20,7 +20,7 @@ import { newestSeasonWithTotals, playerSeasonTotals } from "../stats/seasonStats
 import type { Stats } from "../stats/statTotals";
 import { heldOrNot, squadOf, unheldCodes } from "./squadPlace";
 import { shirtNumber } from "../shared/shirtNumber";
-import { rulesInForceNow } from "../rules/rulesHistory";
+import { squadRulesNow } from "../shared/squadRulesNow";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { NEXT_MATCHES_SHOWN } from "./squadLimits";
 import { gameweekPoints, pricer, squadEleven, squadForm } from "./squadPoints";
@@ -211,7 +211,7 @@ export const ofMyTeam = query({
       notPlaying: notPlaying.has(player.code),
     }));
     rows.sort(bySquadOrder);
-    const rules = await rulesInForceNow(ctx, leagueId);
+    const rules = await squadRulesNow(ctx, leagueId);
     return {
       teamName: team.name,
       mode: gameModeOf(rules),

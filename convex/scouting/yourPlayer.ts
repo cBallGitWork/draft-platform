@@ -7,7 +7,7 @@ import { heldCell, positionOfSlot } from "../lineup/pitch";
 import { cardOpensAt } from "../playerCard/cardPoints";
 import { cardLinesIn, leaguePositionsNow } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
-import { rulesInForceNow } from "../rules/rulesHistory";
+import { squadRulesNow } from "../shared/squadRulesNow";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { leaguePosition } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
@@ -52,7 +52,7 @@ export const at = query({
     const squad = await squadOf(ctx, team._id);
     const { held } = await heldOrNot(ctx, squad);
     // Every row counts, a player the football sync no longer holds too, as the Squad page does (#1737).
-    const squadFull = squadIsFull(squad.length, squadMaximumOf(await rulesInForceNow(ctx, leagueId)));
+    const squadFull = squadIsFull(squad.length, squadMaximumOf(await squadRulesNow(ctx, leagueId)));
     const lookup = await playerPositionsNow(ctx, leagueId);
     const shownOf = await leaguePositionsNow(ctx, leagueId, lookup);
     const lineOf = await cardLinesIn(ctx, leagueId, lookup);

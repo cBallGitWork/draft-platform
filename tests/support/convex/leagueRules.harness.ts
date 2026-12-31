@@ -6,6 +6,7 @@ import { actingAs, COMMISSIONER, TEST_LEAGUE_TEAMS, type TestConvex } from "./le
 import { api, internal } from "../../../convex/_generated/api";
 import type { QueryCtx } from "../../../convex/_generated/server";
 import { historyOf, newestRow, seasonRules } from "../../../convex/rules/rulesHistory";
+import { draftIsOver, draftOf } from "../../../convex/draft/draftRow";
 import { squadMaximumFor, STARTING_SQUAD_MAXIMUMS, withSquadMaximum } from "../../../convex/rules/squadMaximums";
 import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import type { Area } from "../../../convex/lineup/pitch";
@@ -47,11 +48,19 @@ export const changeRules = async (t: TestConvex, leagueId: Id<"leagues">, rules:
 export const changeRulesTo = (t: TestConvex, leagueId: Id<"leagues">, change: Partial<LeagueRules>) => changeRules(t, leagueId, rulesWith(change));
 
 /** Every rules row of the league changed by `change`, so the rules in force are, at once: for the
- *  draft's tests, whose rules a save would only change from a later gameweek. */
+ *  draft's tests, whose rules a save would only change from a later gameweek. A finished draft's
+ *  squad rules are the newest row's too, as they measure squads until the next deadline (S04.73);
+ *  a live draft keeps its own, as its picks do. */
 export const changeEveryRules = (t: TestConvex, leagueId: Id<"leagues">, change: (rules: LeagueRules) => LeagueRules) =>
   t.run(async (ctx) => {
+    let newest: LeagueRules | undefined;
     for (const row of await historyOf(ctx, leagueId)) {
-      await ctx.db.patch("leagueRules", row._id, { rules: change(row.rules), changes: undefined });
+      newest = change(row.rules);
+      await ctx.db.patch("leagueRules", row._id, { rules: newest, changes: undefined });
+    }
+    const draft = await draftOf(ctx, leagueId);
+    if (draft?.started !== undefined && newest !== undefined && (await draftIsOver(ctx, leagueId))) {
+      await ctx.db.patch("drafts", draft._id, { started: { ...draft.started, squad: newest.squad } });
     }
   });
 
