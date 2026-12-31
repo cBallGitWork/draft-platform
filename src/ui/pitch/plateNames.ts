@@ -1,5 +1,6 @@
 // The name on a man's plate, on the Tactics pitch and the matchup's tiles: his surname, as the
-// approved Tactics picture draws it ("CB Van Dijk"), whole and never cut (Craig, 23 Dec 2026). His
+// approved Tactics picture draws it ("CB Van Dijk"), whole and never cut (Craig, 23 Dec 2026), or the
+// whole name he goes by, "Gabriel Jesus" (S04.64). His
 // full name is in the tables beside each pitch, and in his plate's own name for screen readers.
 
 /** The small words that open a surname: "Van de Ven", "De Bruyne", "El Khannouss", "Mac Allister". */

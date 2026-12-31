@@ -46,7 +46,7 @@ const asStarter = ({ playerCode, area, place, role }: OnPitch) => ({ playerCode,
 export function SidePitch({ side, classic, picking, runsShown }: { side: TeamSide; classic: boolean; picking: Picking; runsShown: boolean }) {
   const players = onPitch(side);
   const bench = offPitch(side);
-  // Each man's name as the Tactics pitch's plates have it, his surname, whole and never cut.
+  // Each man's name as the Tactics pitch's plates have it, his surname, or the whole name he goes by (S04.64), never cut.
   const names = plateNamesOf([...players, ...bench]);
   const starters = players.map(asStarter);
   const rows = rowLayoutOf(starters);
