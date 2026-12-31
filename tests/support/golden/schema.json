@@ -32875,6 +32875,10 @@
                 },
                 {
                   "type": "literal",
+                  "value": "notDrafting"
+                },
+                {
+                  "type": "literal",
                   "value": "pickTraded"
                 },
                 {
