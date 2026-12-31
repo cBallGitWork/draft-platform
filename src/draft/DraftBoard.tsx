@@ -1,6 +1,9 @@
 import { type CSSProperties, useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { pickOwner } from "../../convex/draft/snakeOrder";
+import { TeamLink } from "../myTeam/TeamLink";
+import { PlayerCardLink } from "../playerCard/PlayerCardLink";
+import { figureOrNone } from "../shared/words";
 import { Panel, PanelNote } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
 import { ManagerName } from "../ui/ManagerName";
@@ -33,6 +36,12 @@ import {
 // the draft order, a row a round, six rounds at a time with the whole board a button away (Craig,
 // 4 Nov 2026). Each pick made shows its player; the pick on the clock is outlined in cyan. A pick
 // traded before the draft names the team holding it, "via" the team it came from (#1096).
+// `finished`, the Table page's Draft tab (S04.55): every round at once, each pick's points that
+// season (S04.71), the team names held in view as it scrolls, and names opening their pages.
+
+/** The finished draft's board: the league, each pick's points by pick (null: "–", none held), and
+ *  the panel's aside. */
+export type FinishedBoard = { leagueId: string; points: ReadonlyMap<number, number | null>; aside: string };
 
 export function DraftBoard({
   draft,
@@ -40,12 +49,14 @@ export function DraftBoard({
   tradedPicks,
   yourTeamId,
   onTheClock,
+  finished,
 }: {
   draft: DraftState;
   picks: readonly BoardPick[];
   tradedPicks: DraftBoardRead["tradedPicks"];
   yourTeamId: Id<"teams"> | null;
   onTheClock: OnTheClock | null;
+  finished?: FinishedBoard;
 }) {
   const [whole, setWhole] = useState(false);
   const { order, rounds } = draft;
@@ -58,13 +69,15 @@ export function DraftBoard({
   }
   const teams = order.length;
   const current = draft.status === "over" || draft.status === "ending" ? rounds : onTheClock === null ? 1 : roundOf(onTheClock.pick, teams);
-  const shown = roundsShown(rounds, current, whole);
+  const shown = roundsShown(rounds, current, whole || finished !== undefined);
   const first = shown[0];
   const last = shown[shown.length - 1];
   const made = new Map(picks.map((pick) => [pick.pick, pick]));
   const plates = pickNamesOf(picks);
   const names = new Map(order.map(({ teamId, name }) => [teamId, name]));
-  const aside = (
+  const aside = finished ? (
+    <span className="text-soft">{finished.aside}</span>
+  ) : (
     <span className="flex items-center gap-3">
       <span className="text-soft">{(draft.status === "waiting" ? theOrderRoundsWords : roundsShownWords)(first, last, rounds)}</span>
       <button type="button" aria-pressed={whole} onClick={() => setWhole(!whole)} className={`${DESK_ACTION} lg:min-h-bar-control`}>
@@ -74,9 +87,9 @@ export function DraftBoard({
   );
   return (
     <Panel title={BOARD_TITLE} aside={aside}>
-      <div className="overflow-x-auto">
+      <div className={finished ? "max-h-dvh overflow-auto" : "overflow-x-auto"}>
         <table className={`w-full table-fixed border-collapse ${BOARD_MIN_WIDTH}`} style={{ [BOARD_TEAMS]: teams } as CSSProperties}>
-          <thead>
+          <thead className={finished ? "sticky top-0 z-1" : undefined}>
             <tr className="bg-head text-ground">
               <th scope="col" className="w-12 px-2 text-left font-semibold">
                 <abbr title={roundHead.long} className="no-underline">
@@ -85,7 +98,15 @@ export function DraftBoard({
               </th>
               {order.map(({ teamId, name, managerName }) => (
                 <th key={teamId} scope="col" className={`truncate border-l border-panel-rule px-2 text-left font-semibold ${teamId === yourTeamId ? "bg-fact" : ""}`}>
-                  {teamId === yourTeamId ? yourTeamWords(name) : name}
+                  {finished ? (
+                    <TeamLink leagueId={finished.leagueId} teamId={teamId} className="text-inherit">
+                      {teamId === yourTeamId ? yourTeamWords(name) : name}
+                    </TeamLink>
+                  ) : teamId === yourTeamId ? (
+                    yourTeamWords(name)
+                  ) : (
+                    name
+                  )}
                   <ManagerName name={managerName} onLight />
                 </th>
               ))}
@@ -112,6 +133,7 @@ export function DraftBoard({
                       plate={plates.get(pick)}
                       onTheClock={onTheClock?.pick === pick ? onTheClock : null}
                       yours={teamId === yourTeamId}
+                      finished={finished && { leagueId: finished.leagueId, points: finished.points.get(pick) ?? null }}
                     />
                   );
                 })}
@@ -155,7 +177,8 @@ function tradedTo<Team>(owner: Team, team: Team, name: string, names: ReadonlyMa
  *  muted under "Paused" while the commissioner has paused the draft; S04.42), or the slot to come.
  *  A traded pick to come shows the team holding it, "via" the team whose turn it is, as the approved
  *  picture draws it; made or on the clock, the same words take a last line. A player taken shows his
- *  board name (`plate`), his full name on hover and for screen readers. */
+ *  board name (`plate`), his full name on hover and for screen readers; on a finished board, his
+ *  name opens his card and his points that season end his last line. */
 function BoardCell({
   slot,
   traded,
@@ -163,6 +186,7 @@ function BoardCell({
   plate,
   onTheClock,
   yours,
+  finished,
 }: {
   slot: string;
   traded: { owner: string; team: string } | null;
@@ -170,6 +194,7 @@ function BoardCell({
   plate: string | undefined;
   onTheClock: OnTheClock | null;
   yours: boolean;
+  finished: { leagueId: string; points: number | null } | undefined;
 }) {
   const className = `h-tap border-l border-panel-rule px-2 py-0.5 ${onTheClock !== null ? "bg-name-plate" : yours ? "bg-row-lit" : ""}`;
   const viaLine = traded !== null && <span className="block truncate text-muted">{heldViaWords(traded.owner, traded.team)}</span>;
@@ -208,18 +233,30 @@ function BoardCell({
   }
   const { name, clubShortName, position } = made.player;
   const shown = plate ?? name;
+  const nameText = (
+    <span title={name} aria-hidden={shown === name ? undefined : true} className="min-w-0 truncate">
+      {shown}
+    </span>
+  );
   return (
     // `relative` holds the screen readers' full name inside the cell, so the sliding board keeps it
     // in its own box and never widens the page.
     <td className={`${className} relative`}>
       <span className="flex items-center gap-1 font-semibold">
         {position !== null && <PositionChip label={position} />}
-        <span title={name} aria-hidden={shown === name ? undefined : true} className="min-w-0 truncate">
-          {shown}
-        </span>
+        {finished ? (
+          <PlayerCardLink leagueId={finished.leagueId} playerCode={made.player.code} className="min-w-0">
+            {nameText}
+          </PlayerCardLink>
+        ) : (
+          nameText
+        )}
       </span>
       {shown !== name && <span className="sr-only">{name}</span>}
-      <span className="block text-muted">{pickedWords(clubShortName, slot, made.auto)}</span>
+      <span className="flex justify-between gap-1 text-muted">
+        {pickedWords(clubShortName, slot, made.auto)}
+        {finished && <span className="font-semibold text-figure">{figureOrNone(finished.points)}</span>}
+      </span>
       {viaLine}
     </td>
   );

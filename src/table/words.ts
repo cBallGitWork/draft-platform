@@ -41,10 +41,17 @@ export const TOTAL_POINTS_COLUMNS = ["position", "team", "played", "points"] as 
 
 /** The page's title plate: its tabs, and a total-points league's title, which has no matchups (the
  *  approved total-points picture). */
-export const TABLE_TABS = ["league", "scoring"] as const;
+export const TABLE_TABS = ["league", "scoring", "draft"] as const;
 export type TableTab = (typeof TABLE_TABS)[number];
-export const tableTabWords: Record<TableTab, string> = { league: "League", scoring: "Scoring" };
+export const tableTabWords: Record<TableTab, string> = { league: "League", scoring: "Scoring", draft: "Draft" };
 export const tableTabsLabel = "Table tabs";
+
+/** The Draft tab (spec/04 S04.55, S04.71; the approved `1440-draft.png`): the plate's season
+ *  switch, the board's aside, and what shows while it loads. */
+export const pointsSeasonHead = "Points";
+export const pointsSeasonLabel = "Points from";
+export const draftBoardSizeWords = (picks: number, rounds: number) => `${picks} picks, ${rounds} rounds`;
+export { loadingWords as draftLoadingWords } from "../draft/words";
 export const TOTAL_POINTS_PAGE_TITLE = TABLE_TITLE;
 
 /** On the table's plate: the last gameweek it counts, while none is live. */

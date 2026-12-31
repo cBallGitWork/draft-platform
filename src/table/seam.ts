@@ -1,7 +1,10 @@
 // The seam for a league's table and fixtures (#33): what the screen reads. Convex fills it in live
 // (liveTable.ts); the preview and the tests hand the screen their own.
 
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import type { DraftSeam } from "../draft/seam";
 import type { LeagueTable } from "../../convex/table/leagueTable";
 import type { LEAGUE_AVERAGE } from "../../convex/table/roundRobin";
 import type { Change } from "../shared/refusal";
@@ -25,6 +28,17 @@ export type FixtureSwap = {
   swap(leagueId: Id<"leagues">, gameweek: number, one: PickedSide, other: PickedSide): Change;
 };
 
-/** The table and fixtures screen's: the table, the commissioner's fixture swap (a hook), and in a
- *  total points league the matchup's team override (S14.46). */
-export type TableScreenSeam = TableSeam & TeamOverrideSeam & { useFixtureSwap(): FixtureSwap };
+/** The finished draft's report (draft/draftReport:report). */
+export type DraftReport = NonNullable<FunctionReturnType<typeof api.draft.draftReport.report>>;
+/** Which season's points the Draft tab shows (S04.71). */
+export type ReportSeason = DraftReport["season"];
+
+/** The Draft tab's (S04.55): the report for `season`, or the one it opens on, live (a hook):
+ *  undefined while it loads, null while the tab isn't shown; and the draft room's own board. */
+export type DraftTabSeam = Pick<DraftSeam, "useDraft" | "useBoard"> & {
+  useDraftReport(leagueId: Id<"leagues">, season: ReportSeason | undefined): DraftReport | null | undefined;
+};
+
+/** The table and fixtures screen's: the table, the commissioner's fixture swap (a hook), in a
+ *  total points league the matchup's team override (S14.46), and the Draft tab's reads. */
+export type TableScreenSeam = TableSeam & TeamOverrideSeam & DraftTabSeam & { useFixtureSwap(): FixtureSwap };
