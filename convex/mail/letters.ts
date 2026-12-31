@@ -71,6 +71,8 @@ type LetterExtras = {
   /** Those it takes out of the league: their copies show in whichever league's Mail they pick,
    *  with no link, which would open that league, not this one (S16.21). */
   takenOut?: readonly string[];
+  /** The draft pick a "you're up next" letter tells, which takes it from Mail once made (S04.77). */
+  upNextPick?: number;
 };
 
 /** Files `letter`, of `kind`, in the league's name to each of `to`, once each. In a league being
@@ -82,7 +84,7 @@ export async function fileLetter(
   kind: LetterKind,
   to: readonly string[],
   letter: Written,
-  { readBy, link, sender, askToRun = false, askVote, deadline, daily, whileDeleted = false, takenOut = [] }: LetterExtras = {},
+  { readBy, link, sender, askToRun = false, askVote, deadline, daily, whileDeleted = false, takenOut = [], upNextPick }: LetterExtras = {},
 ): Promise<void> {
   if (!leagueOpens(league) && !whileDeleted) return;
   const at = Date.now();
@@ -104,6 +106,7 @@ export async function fileLetter(
       ...(askVote === undefined ? {} : { askVote }),
       ...(deadline === undefined ? {} : { deadline }),
       ...(daily === undefined ? {} : { daily }),
+      ...(upNextPick === undefined ? {} : { upNextPick }),
       readAt: email === readBy ? at : undefined,
     });
   }

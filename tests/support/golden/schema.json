@@ -9341,6 +9341,13 @@
           ]
         },
         {
+          "indexDescriptor": "by_leagueId_and_upNextPick",
+          "fields": [
+            "leagueId",
+            "upNextPick"
+          ]
+        },
+        {
           "indexDescriptor": "by_teamId_and_gameweek",
           "fields": [
             "deadline.teamId",
@@ -9958,6 +9965,12 @@
             "fieldType": {
               "type": "literal",
               "value": true
+            },
+            "optional": true
+          },
+          "upNextPick": {
+            "fieldType": {
+              "type": "number"
             },
             "optional": true
           },

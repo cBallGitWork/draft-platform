@@ -20,7 +20,7 @@ import { squadRefusals } from "../squads/squads";
 import { autoPickHead, autoPickOrder } from "./autoPickOrder";
 import { autoPickAt, cancelClockJob, orPause, PICK_GAP_MS, picksAtClockStart, ranOutInBreak, restartAfterBreak, scheduleAutoPick, startClock } from "./draftClock";
 import { whyNotForTurn } from "./draftLegal";
-import { tellPickedFor, tellUpNext } from "./draftLetters";
+import { dropUpNext, tellPickedFor, tellUpNext } from "./draftLetters";
 import { heldListsOf } from "./draftLists";
 import { draftRulesNow, pickSecondsNow } from "./draftPickTime";
 import { draftRanking } from "./draftRanking";
@@ -93,7 +93,8 @@ type Placed = { auto?: true; timeout?: Doc<"draftPicks">["timeout"]; pausedAt?: 
  *  pick's clock starts PICK_GAP_MS from now, its manager told he is up next: after a manager's own
  *  pick only as it starts, when the pick can no longer be undone (Craig, 11 Nov 2026, on #1458).
  *  After a seeded bot's own auto-pick, on staging alone, it starts at once (spec/20 S20.49).
- *  After the last pick the draft ends when the next clock would start (pickWindow.ts `endDraft`). */
+ *  After the last pick the draft ends when the next clock would start (pickWindow.ts `endDraft`).
+ *  The pick's own "you're up next" letter goes from Mail (S04.77). */
 async function placePick(ctx: MutationCtx, league: Doc<"leagues">, turn: Turn, team: Doc<"teams">, player: Doc<"players">, by: string, { auto, timeout, pausedAt, own }: Placed = {}): Promise<void> {
   const leagueId = league._id;
   const now = Date.now();
@@ -104,6 +105,7 @@ async function placePick(ctx: MutationCtx, league: Doc<"leagues">, turn: Turn, t
   await offWaivers(ctx, leagueId, player.code);
   await fileEvent(ctx, leagueId, by, { kind: "playerDrafted", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name });
   await placeDraftPick(ctx, leagueId, team._id, player.code);
+  await dropUpNext(ctx, leagueId, turn.pick);
   const gap = auto && isTestManager(team.managerEmail) ? 0 : PICK_GAP_MS;
   const next = await startClock(ctx, leagueId, turn.pick, now + gap, await pickSecondsNow(ctx, leagueId), { pausedAt, ...(own && { upNext: true as const }) });
   if (next !== null && own === undefined) await tellUpNext(ctx, league, next);

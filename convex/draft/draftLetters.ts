@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { internalAction, type MutationCtx } from "../_generated/server";
 import {
   draftNotStartedLetter,
@@ -26,6 +26,7 @@ import { settingsLink } from "../mail/letterLinks";
 import { tellIn } from "../mail/letterMoments";
 import { sendEmail } from "../outbound/email";
 import { startOfNextDay } from "../outbound/emailLimit";
+import { takeAllOrThrow } from "../shared/cappedRead";
 import { MINUTE_MS } from "../shared/time";
 import { takeSwitchedEmail } from "../signIn/emailSwitches";
 import { zoneOf } from "../signIn/timeZone";
@@ -59,7 +60,7 @@ export async function tellUpNext(ctx: MutationCtx, league: Doc<"leagues">, clock
   const to = clocked.team.managerEmail;
   if (to === undefined || clocked.atOnce) return;
   const news = { round: clocked.round, pick: clocked.pick, teamName: clocked.team.name, endsAt: clocked.paused ? null : clocked.endsAt };
-  await fileLetter(ctx, league, "draft", [to], (tell) => upNextLetter(news, tell));
+  await fileLetter(ctx, league, "draft", [to], (tell) => upNextLetter(news, tell), { upNextPick: clocked.pick });
   await markTold(ctx, league, clocked.pick);
   if (clocked.endsAt - clocked.startsAt <= UP_NEXT_EMAIL_OVER_MS) return;
   const email = await takeSwitchedEmail(ctx, to, "onTheClock", `that they're up next in ${league.name}'s draft`);
@@ -67,6 +68,19 @@ export async function tellUpNext(ctx: MutationCtx, league: Doc<"leagues">, clock
   if (email !== "taken") return;
   const { body } = upNextLetter(news, tellIn(await zoneOf(ctx, to)));
   await ctx.scheduler.runAfter(0, internal.draft.draftLetters.sendUpNext, { to, subject: datedUpNextSubject(league.name, Date.now()), text: body });
+}
+
+/** The most "you're up next" letters one pick can have in Mail: one, as a clock tells its manager once. */
+const UP_NEXT_LETTERS_MOST = 10;
+
+/** Takes the "you're up next" letter for `pick` from Mail now the pick is made, by its manager, the
+ *  commissioner or auto-pick, so none is left once the draft ends; an undo that puts him back on the
+ *  clock files a new one (S04.77). Found by the pick, not by reading his Mail. The email sent stays
+ *  sent, and the draft's other letters stay. */
+export async function dropUpNext(ctx: MutationCtx, leagueId: Id<"leagues">, pick: number): Promise<void> {
+  const query = ctx.db.query("letters").withIndex("by_leagueId_and_upNextPick", (q) => q.eq("leagueId", leagueId).eq("upNextPick", pick));
+  const tooMany = `League ${leagueId} holds over ${UP_NEXT_LETTERS_MOST} "you're up next" letters for pick ${pick}`;
+  for (const letter of await takeAllOrThrow(query, UP_NEXT_LETTERS_MOST, tooMany)) await ctx.db.delete("letters", letter._id);
 }
 
 /** Marks `league`'s clock, holding `pick`, as told its manager he is up next. */

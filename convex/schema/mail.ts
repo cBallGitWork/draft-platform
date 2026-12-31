@@ -49,6 +49,9 @@ export const letterFields = {
   /** On the copy to someone its news takes out of its league, such as a manager removed: it shows
    *  in the Mail of whichever league they have picked (S16.21); absent on every other. */
   takenOut: v.optional(v.literal(true)),
+  /** On a "you're up next" letter, the draft pick it tells: it goes from Mail once that pick is made
+   *  (S04.77, ../draft/draftLetters.ts); absent on every other letter. */
+  upNextPick: v.optional(v.number()),
   /** When `to` opened it; absent while unread. */
   readAt: v.optional(v.number()),
 };
@@ -65,6 +68,8 @@ export const mailTables = {
     // Someone's letters saying they were taken out of a league (S16.21).
     .index("by_to_and_takenOut_and_at", ["to", "takenOut", "at"])
     .index("by_leagueId", ["leagueId"])
+    // A league's "you're up next" letter for a draft pick, which goes once the pick is made (S04.77).
+    .index("by_leagueId_and_upNextPick", ["leagueId", "upNextPick"])
     // A team's deadline letter for a gameweek (mail/deadlineLetter.ts, S16.15).
     .index("by_teamId_and_gameweek", ["deadline.teamId", "deadline.gameweek"]),
 };
