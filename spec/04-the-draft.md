@@ -63,6 +63,12 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - The other teams' minimums count too. A player whose pick would leave another team unable to reach
   an area's minimum from the players left is greyed out: with every squad needing 2 keepers, Ann
   can't take a third while Bob still needs him: "Stop Ann taking him" (Craig, 22 Dec 2026). `S04.35`
+- Every finished squad can also field eleven men in one of the league's formations. A pick that would
+  leave too few picks to reach both that and the minimums is greyed out: with one pick left and only
+  one central midfielder, everyone but a player who completes a formation is. Wingers fill the
+  midfield minimum, which is how three of nine drafted squads could field only ten. If no such finish
+  exists at all, the other checks apply. A classic league has no formations, so this isn't asked
+  there (Craig, 31 Dec 2026: "Yes, save and build"). `S04.74`
 - If auto-pick fails on an error, the draft pauses and the commissioner gets a letter, so they can
   pick for that team or start it again: "Pause and tell the commissioner" (Craig, 22 Dec 2026).
   The same goes for a pick's clock that can't start and a draft that can't finish (Craig, 23 Dec
@@ -163,6 +169,11 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - It also skips an injured man, one with the red cross (`S05.59`), unless he is in the queue (Craig,
   29 Dec 2026: "Yes, build them", to "Should auto-pick skip injured men unless they're in your
   queue?"). A doubtful or suspended man is picked as before. `S04.46`
+- After his queue, auto-pick takes a player who fills a place his squad is still short of, for an
+  area's minimum or for eleven men (`S04.74`), before anyone else, the best of them by the same
+  order. It never takes a third keeper who isn't in his queue while anyone else can be picked.
+  Injured men and the do-not-draft list keep their places in the order: a fit man who fills nothing
+  comes before an injured one who does (Craig, 31 Dec 2026: "Yes, save and build"). `S04.75`
 - The draft room calls a timeout, a pick whose clock ran out, a missed pick: its Auto-pick panel
   reads "Missed picks 1 of 2", never "Timeouts" (Craig, 24 Dec 2026, on #3344: "Missed picks").
   `S04.37`
@@ -283,6 +294,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   the squad rules the draft started under, each drafted player at the positions he had then
   (`S04.27`), and one who plays two areas in whichever helps. It goes once every minimum is met
   (Craig, 29 Dec 2026: "Yes, build it"). `S04.48`
+- Once every minimum is met, "You still need" names the positions his squad lacks to field eleven
+  men, in the formation it is nearest to filling, the league's first on a tie: "a central
+  midfielder". It goes once his squad can field eleven (Craig, 31 Dec 2026: "Yes, save and build").
+  `S04.76`
 - A player's panel in the draft room says so too when he would fill a position the squad is short
   of: "counts as a forward" (Craig, 30 Dec 2026, on #4783: "Keep it"). `S04.56`
 - Its player list is Scouting's players list (`spec/19`). It opens on a short overview, with a way
@@ -308,6 +323,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   - An undo or pick-for while the draft is paused sends the next manager's "you're up next" at
     once, with no deadline: "You're up next. The draft is paused; your clock starts when it
     resumes." Resume still sends none (Craig, 11 Nov 2026, on #1461: "Accept all"). `S04.14`
+- A "you're up next" letter goes from Mail once its pick is made, by him, the commissioner or
+  auto-pick, so none is left when the draft ends. An undo that puts him back on the clock sends a
+  new one (Craig, 31 Dec 2026: "Yes, save and build"). `S04.77`
 - The commissioner putting the teams in draft order, drawing it at random (each draw), setting or
   clearing the start date, and marking or unmarking a team "I'll pick for this one" each send a
   letter to the whole league, as every commissioner action does (`spec/15`; Craig, 15 Nov 2026,

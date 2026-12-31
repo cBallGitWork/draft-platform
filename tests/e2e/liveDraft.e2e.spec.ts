@@ -17,7 +17,6 @@ import { SEEDED_MANAGERS } from "../../convex/e2e/seed";
 import { MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import {
   AUTO_PICK_TITLE,
-  autoWords,
   addToQueueWords,
   pauseWords,
   pickOfHead,
@@ -31,6 +30,7 @@ import {
   turnOnAutoPickWords,
   undoMyPickWords,
 } from "../../src/draft/words";
+import { autoWords } from "../../src/shared/words";
 import { COMMISSIONER_SQUADS_PATH, DRAFT_PATH } from "../../src/frame/menu";
 import { MANAGER_TITLE, noManagerWords, removeWords, squadTableLabel, TEAMS_TITLE } from "../../src/squads/words";
 import { boardOn, expectHisPick, expectOnTheClock, inDraftRoom, pressDraft, secondsLeft, selectFirstPlayer, setPickClock, startedDraft } from "../support/e2eDraft";

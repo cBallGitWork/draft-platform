@@ -5,7 +5,7 @@ import { shownPosition } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import type { Area } from "../../convex/lineup/pitch";
 import { AREA_ONE_PLAYER_WORDS } from "../../convex/lineup/pitchWords";
-import { AREA_PLAYER_WORDS, failedWords, listSeparator, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
+import { AREA_PLAYER_WORDS, autoWords, failedWords, listSeparator, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
 import { timeOfDayWords, weekdayTimeWords, whenWords } from "../shared/when/words";
 import type { DraftList } from "./seam";
 
@@ -93,14 +93,14 @@ export const roundWayLabel = (leftToRight: boolean) => (leftToRight ? "runs left
 /** Which way a round runs, as the board draws it beside the round, decoration, as roundWayLabel
  *  says it; the text-presentation selector keeps the arrows from drawing as bright emoji. */
 export const roundWayGlyph = (leftToRight: boolean) => (leftToRight ? "▶︎" : "◀︎");
-/** A pick's slot, as the board writes it: round 4's 3rd pick is "4.03". */
-export const slotWords = (round: number, pickInRound: number) => `${round}.${String(pickInRound).padStart(2, "0")}`;
+/** A pick's slot, "4.03": src/shared/words.ts, as the Table's Draft tab says it too, with the
+ *  auto-pick's mark, `autoWords`. */
+export { slotWords } from "../shared/words";
 /** Before the time it has left: "4.03, 0:48". */
 export const onTheClockSlotWords = (slot: string) => `${slot}, `;
 /** A pick made: "MCI, 1.01", and "MCI, 1.01, auto" for one auto-pick made, which the whole league
  *  sees (Craig, 5 Nov 2026, on #1100). */
 export const pickedWords = (clubShortName: string, slot: string, auto: boolean) => `${clubShortName}, ${slot}${auto ? `, ${autoWords}` : ""}`;
-export const autoWords = "auto";
 /** A traded pick (#1096): "via" the team it came from, whose turn it falls on, under the team that
  *  holds it now (spec/04, The picks; the approved draft room picture): "via Bale Out". */
 export { viaWords } from "../shared/words";

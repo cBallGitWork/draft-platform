@@ -54,6 +54,8 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
   (`spec/13`, Who runs it; Craig, 16 Nov 2026, #2267). `S12.18`
 - Player scoring becomes a Scoring tab on the Table page, for every manager (Craig, 16 Nov 2026,
   #2267). `S12.19`
+- The league's Rules page has a Scoring tab too, the same panels as the Table page's: three of eight
+  playtesters looked for the scoring there first (Craig, 31 Dec 2026: "Yes, save and build"). `S12.77`
 - Tapping a team's name on Table or Matchup opens that team's page (`S12.35`) (Craig, 29 Dec 2026:
   "Yes, build them", to "Should tapping a team's name on Table or Matchup open that team?").
   `S12.68`
@@ -140,6 +142,8 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
         Dec 2026, on #4650). `S12.73`
       - The lineup box skips an unticked gameweek: with gameweek 9 unticked it goes from 8 to 10
         (Craig, 30 Dec 2026, on #4489). `S12.74`
+      - With fewer than eleven men starting, the lineup box says how many, "9 starting", never "Set",
+        before any doubt about one of them (Craig, 31 Dec 2026: "Yes, save and build"). `S12.76`
       - Total-points Home keeps the Premier League panel for the strip's gameweek, as head-to-head
         does (Craig, 24 Dec 2026, on #3519: "Keep it"). `S12.50`
     - Once this gameweek's deadline has passed and the next gameweek has no kickoff time yet, the
@@ -327,6 +331,8 @@ From the look grill (Craig, 18 Nov 2026).
   colours", opens his Team settings panel; saving the random ones counts as choosing, and nothing
   else is blocked (Craig, 19 and 26 Nov 2026, on #2684). The admin saving a team's colours doesn't
   count as its manager choosing, so the letter still waits on him (24 Dec 2026, on #3677). `S12.33`
+- Saving a team's name or colours says "Saved" beside the button, until the next change
+  (Craig, 31 Dec 2026: "Yes, save and build"). `S12.78`
 
 ### Colour that means something
 

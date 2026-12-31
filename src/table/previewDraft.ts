@@ -64,16 +64,57 @@ const board: DraftBoard = {
   stillNeed: [],
 };
 
-/** The report for `season`: the board's points only until the report's panels are built (#4989). */
+/** This season's squads, the picture's, by the column each team drafts in: best XI, keeper, defence,
+ *  midfield, attack, whole squad, and what it is short of. */
+const SQUADS: readonly [number, number, number, number, number, number, number, DraftReport["squads"][number]["shortOf"]][] = [
+  [6, 765, 69, 193, 78, 425, 1026, ["midfielders"]],
+  [0, 731, 86, 197, 114, 334, 922, []],
+  [4, 729, 64, 183, 78, 404, 973, ["centreBack", "midfielders"]],
+  [1, 698, 69, 238, 124, 267, 891, ["striker"]],
+  [3, 619, 72, 271, 50, 226, 764, []],
+  [7, 521, 71, 193, 89, 168, 618, []],
+  [8, 468, 24, 170, 22, 252, 515, ["midfielders"]],
+  [2, 435, 56, 99, 128, 152, 587, ["centreBack"]],
+  [5, 373, 48, 97, 51, 177, 443, []],
+];
+/** Last season's, made up from this season's, in its own order. */
+const LAST_SQUADS = SQUADS.map(([column, , keeper, defence, midfield, attack, whole, shortOf]) => {
+  const [k, d, m, a] = [keeper, defence, midfield, attack].map((figure, index) => (figure * (5 + ((column + index) % 4))) % 300);
+  return [column, k! + d! + m! + a!, k!, d!, m!, a!, whole - 150 + column * 20, shortOf] as const;
+}).toSorted((one, other) => other[1] - one[1]);
+
+/** Steals then Too early, each pick by number with its points and rank: this season's the picture's,
+ *  last season's as the report's sum finds them from the made-up points. */
+const LISTS = {
+  this: { steals: [[131, 62, 37], [122, 63, 33], [120, 61, 41]], tooEarly: [[21, 29, 112], [13, 36, 98], [9, 39, 93]] },
+  last: { steals: [[136, 128, 6], [139, 102, 22], [142, 90, 35]], tooEarly: [[5, 15, 107], [13, 11, 112], [4, 19, 101]] },
+} as const;
+
+const listed = (rows: readonly (readonly [number, number, number])[]) =>
+  rows.map(([pick, points, rank]) => {
+    const made = DRAFTED[pick - 1]!.pick;
+    return { pick, teamId: made.teamId, playerCode: made.player!.code, points, rank };
+  });
+
+/** The report for `season`: the picture's test draft, last season's made up. */
 const reportOf = (season: ReportSeason): DraftReport => ({
   opensOn: "this",
   season,
   seasons: { this: previewSeason.season, last: previewSeason.season - 1 },
   // The preview league drafted four days before the season's first kickoff.
   drafted: { at: previewLeagueDraftAt, beforeGameweek: 1 },
-  squads: [],
-  steals: [],
-  tooEarly: [],
+  squads: (season === "this" ? SQUADS : LAST_SQUADS).map(([column, bestEleven, keeper, defence, midfield, attack, wholeSquad, shortOf]) => ({
+    teamId: order[column]!.teamId,
+    bestEleven,
+    keeper,
+    defence,
+    midfield,
+    attack,
+    wholeSquad,
+    shortOf: [...shortOf],
+  })),
+  steals: listed(LISTS[season].steals),
+  tooEarly: listed(LISTS[season].tooEarly),
   board: DRAFTED.map(({ pick, thisSeason, lastSeason }) => ({ pick: pick.pick, points: season === "this" ? thisSeason : lastSeason })),
 });
 

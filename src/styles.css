@@ -208,6 +208,7 @@
   --grid-template-columns-account-row: 8.125rem auto minmax(0, 1fr);
   /* The table beside its fixtures, as the approved table picture splits them (about 5 to 2) */
   --grid-template-columns-table: minmax(0, 5fr) minmax(0, 2fr);
+  --grid-template-columns-draft-report: minmax(0, 1fr) 33.75rem; /* the squads, then Steals over Too early (approved/table/1440-draft.png) */
   --grid-template-columns-setting-row: 12.75rem minmax(0, 1fr); /* League settings' label, then its control (approved/settings) */
   --grid-template-columns-setting-row-tight: 8.5rem minmax(0, 1fr); /* My team's (approved/team/1440-settings.png) */
   /* Mail: the letters and the open one; a letter's row: kind, sender over subject, time (approved/mail) */

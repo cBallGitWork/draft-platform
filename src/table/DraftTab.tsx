@@ -2,13 +2,14 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { DrawFinishedBoard } from "../draft/seam";
 import { seasonShortWords } from "../shared/when/words";
 import { Loading } from "../ui/Panel";
+import { DraftReportPanels } from "./DraftReport";
 import { PlateTabs } from "../ui/PlateTabs";
 import type { DraftReport, DraftTabSeam, ReportSeason } from "./seam";
 import { draftBoardSizeWords, draftedWords, draftLoadingWords, pointsSeasonHead, pointsSeasonLabel } from "./words";
 
 // The Table page's Draft tab (spec/04 S04.55; docs/design/approved/table/1440-draft.png): the
-// finished draft's board, every round, each pick's points in the season the plate's switch picks
-// (S04.71). The report's panels above the board are #4989's.
+// draft report's panels (DraftReport.tsx), then the finished draft's board, every round, each
+// pick's points in the season the plate's switch picks (S04.71).
 
 /** The plate's switch between this season's points and last's, each named by its years, "26/27"; a
  *  season none is held for isn't offered (S04.71). Before it, when the draft was held and the
@@ -35,5 +36,10 @@ export function DraftTab({ leagueId, report, seam, drawBoard }: { leagueId: Id<"
   const board = seam.useBoard(leagueId);
   if (draft === undefined || board === undefined || draft.status === "waiting") return <Loading>{draftLoadingWords}</Loading>;
   const points = new Map(report.board.map(({ pick, points }) => [pick, points]));
-  return drawBoard(draft, board, { leagueId, points, aside: draftBoardSizeWords(draft.picksMade, draft.rounds) });
+  return (
+    <>
+      <DraftReportPanels leagueId={leagueId} report={report} draft={draft} board={board} />
+      {drawBoard(draft, board, { leagueId, points, aside: draftBoardSizeWords(draft.picksMade, draft.rounds) })}
+    </>
+  );
 }
