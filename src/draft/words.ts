@@ -222,7 +222,7 @@ export { DRAFT_PAUSED_SUBJECT as pausedPickWords } from "../../convex/mail/draft
 export const takenWords = (teamName: string) => `On ${teamName}`;
 export const playsHead = "Plays";
 export const rankHead = "Rank";
-/** After last season's points: "in 36 games". */
+/** After a season's points: "in 36 games". */
 export const inGamesWords = (games: number) => (games === 1 ? " in 1 game" : ` in ${games} games`);
 /** A player not in last season's data (Craig, 4 Nov 2026). */
 export const newcomerWords = "Not in last season's data";

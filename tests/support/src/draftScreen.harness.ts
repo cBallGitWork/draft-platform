@@ -37,11 +37,13 @@ export const PALMER = roomListed(4, "Palmer", null, CHELSEA, ["CAM"]);
 export const SS_JACKSON = roomListed(5, "Jackson", null, CHELSEA, ["SS", "ST"]);
 export const PICKING_PLAYERS = [SAKA, RICE, ODEGAARD, PALMER];
 
-export const figure = (code: number, rank: number, lastSeasonPoints: number | null, appearances = 30): RoomFigure => ({
+/** Before a season starts the overview is last season's, so his games last season are its own. */
+export const figure = (code: number, rank: number, lastSeasonPoints: number | null, appearances = 30, lastSeasonGames: number | null = appearances): RoomFigure => ({
   code,
   rank,
   lastSeasonPoints,
   overview: { appearances, goals: 5, assists: 4, cleanSheets: 0 },
+  lastSeasonGames,
 });
 /** Palmer the site's best, then Saka, then Rice, a newcomer; 2025's points. */
 export const FIGURES: RoomFigures = {

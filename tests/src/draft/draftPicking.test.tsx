@@ -1,13 +1,12 @@
 // Picking on the draft room (#1099; spec/04, The draft room; the approved draft room picture):
 // Scouting's players nobody has drafted under the board, a position tab and Find in its title bar,
 // the site's ranking, last season's points and the overview's stats, each player the reader's team
-// can't take greyed out in his place and each in his queue marked; and his panel, with his ranking,
-// points and squad and the lists' buttons. The Draft button's own tests are draftButton.test.tsx.
+// can't take greyed out in his place and each in his queue marked; and his panel's lists' buttons.
+// The panel's facts are pickPanel.test.tsx, the Draft button's draftButton.test.tsx.
 
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { cardOpensAt } from "../../../convex/playerCard/cardPoints";
 import { POSITIONS, shownPosition } from "../../../convex/positions/positionTables";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { DRAFT_PATH } from "../../../src/frame/menu";
@@ -16,31 +15,23 @@ import {
   COMMISSIONER_TITLE,
   DO_NOT_DRAFT_TITLE,
   draftColumns,
-  emptySquadWords,
   everyPositionTabWords,
   findLabel,
-  inGamesWords,
   lastSeasonPointsColumn,
   listedCountWords,
-  newcomerWords,
   notLegalWords,
   pickForWords,
   PLAYERS_TITLE,
   pointsInSeasonColumn,
   positionTabsLabel,
   queueMarkWords,
-  rankHead,
-  selectLabel,
   statsLabel,
-  yourSquadHead,
-  yourSquadWords,
 } from "../../../src/draft/words";
 import { columns } from "../../../src/scouting/words";
-import { flagWords, POSITION_NAMES, scoredGroupWords } from "../../../src/shared/words";
+import { flagWords, scoredGroupWords } from "../../../src/shared/words";
 import { columnHeadName, sortByLabel } from "../../../src/shared/controls/words";
-import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
-import { draftOrder, emptyBoard, YOUR_TEAM } from "../../support/src/draft.harness";
-import { draftAt, draftButton, figure, FIGURES, list, ODEGAARD, openPickingRoom, PALMER, PICKING_PLAYERS, RICE, roomListed, SAKA, selectPlayer, SS_JACKSON } from "../../support/src/draftScreen.harness";
+import { draftOrder } from "../../support/src/draft.harness";
+import { draftAt, draftButton, figure, FIGURES, list, ODEGAARD, openPickingRoom, PALMER, PICKING_PLAYERS, RICE, roomListed, SAKA, selectPlayer } from "../../support/src/draftScreen.harness";
 import { commissioner, manager, openApp, panel } from "../../support/src/shell.harness";
 
 /** The list's rows under its head, by the player each names. */
@@ -98,15 +89,15 @@ describe("the players list", () => {
     expect(lastSeasonPointsColumn(2025).short).toBe("Pts 25/26");
   });
 
-  it("mid-season, lists this season's points beside last season's, each headed by its season, and sorts by them (S04.58)", async () => {
+  it("S04.58: mid-season, lists last season's points beside Rank, then this season's beside the overview, each headed by its season, and sorts by them", async () => {
     const players = [{ ...SAKA, seasonPoints: 60 }, RICE, ODEGAARD, { ...PALMER, seasonPoints: 40 }];
     openPickingRoom({ draft: draftAt(true), players, figures: { ...FIGURES, thisSeason: 2026 } });
     await list();
     const heads = within(within(screen.getByRole("region", { name: PLAYERS_TITLE })).getByRole("table")).getAllByRole("columnheader").map((each) => each.getAttribute("aria-label"));
-    expect(heads.slice(2, 5)).toEqual([draftColumns.rank, pointsInSeasonColumn(2026), lastSeasonPointsColumn(2025)].map(columnHeadName));
+    expect(heads.slice(2, 6)).toEqual([draftColumns.rank, lastSeasonPointsColumn(2025), pointsInSeasonColumn(2026), draftColumns.appearances].map(columnHeadName));
     expect(pointsInSeasonColumn(2026).short).toBe("Pts 26/27");
     const rows = within(await list()).getAllByRole("row").slice(1);
-    expect(rows[0].textContent).toContain("40220");
+    expect(rows[0].textContent).toContain("22040");
     const points = pointsInSeasonColumn(2026);
     await userEvent.click(within(head(points)).getByRole("button", { name: sortByLabel(columnHeadName(points)) }));
     expect(await rowNames()).toEqual([SAKA.name, PALMER.name, RICE.name]);
@@ -213,43 +204,6 @@ describe("the players list", () => {
     await userEvent.selectOptions(box, OWN.stat);
     expect(head({ short: OWN.shortCode, long: OWN.name })).toBeTruthy();
     expect((await rowNames()).slice(0, 2)).toEqual([PALMER.name, SAKA.name]);
-  });
-});
-
-describe("the selected player's panel", () => {
-  it("gives his place on the ranking, last season's points in his games, and what the reader's squad holds", async () => {
-    const board = { ...emptyBoard, maxPerClub: 2, picks: [{ pick: 1, teamId: YOUR_TEAM, auto: false, player: { code: 99, name: "Raya", clubShortName: "ARS", position: "GK" as const } }] };
-    openPickingRoom({ draft: draftAt(true), board, figures: FIGURES });
-    await selectPlayer(SAKA.name);
-    const panel = screen.getByRole("region", { name: `${SAKA.name}${ARSENAL.shortName}` });
-    const fact = (dt: string) => within(panel).getByText(dt).nextElementSibling?.textContent;
-    expect(fact(rankHead)).toBe("2nd");
-    expect(fact(lastSeasonPointsColumn(2025).short)).toBe(`180${inGamesWords(36)}`);
-    expect(fact(yourSquadHead)).toBe(yourSquadWords("W", 0, "ARS", 1, 2));
-  });
-
-  it("names an SS and ST player's main position as Scouting does, ST, on his chip and in the squad count (#1790)", async () => {
-    const board = { ...emptyBoard, maxPerClub: 2, picks: [{ pick: 1, teamId: YOUR_TEAM, auto: false, player: { code: 99, name: "Watkins", clubShortName: "AVL", position: "ST" as const } }] };
-    openPickingRoom({ draft: draftAt(true), board, figures: { ...FIGURES, players: [...FIGURES.players, figure(SS_JACKSON.code, 5, null)] }, players: [...PICKING_PLAYERS, SS_JACKSON] });
-    expect(cardOpensAt(SS_JACKSON.positions)).toBe("ST");
-    const row = within(await list()).getByRole("button", { name: selectLabel(SS_JACKSON.name) }).closest("tr")!;
-    expect(within(row).getByTitle(POSITION_NAMES.ST)).toBeTruthy();
-    expect(within(row).queryByTitle(POSITION_NAMES.SS)).toBeNull();
-    await selectPlayer(SS_JACKSON.name);
-    const panel = screen.getByRole("region", { name: `${SS_JACKSON.name}${CHELSEA.shortName}` });
-    expect(within(panel).getByText(yourSquadHead).nextElementSibling?.textContent).toBe(yourSquadWords("ST", 1, "CHE", 0, 2));
-  });
-
-  it("says so while the reader's squad is empty", async () => {
-    openPickingRoom({ figures: FIGURES });
-    await selectPlayer(SAKA.name);
-    expect(screen.getByText(yourSquadHead).nextElementSibling?.textContent).toBe(emptySquadWords);
-  });
-
-  it("calls a player not in last season's data a newcomer", async () => {
-    openPickingRoom({ draft: draftAt(true), figures: FIGURES });
-    await selectPlayer(RICE.name);
-    expect(screen.getByText(newcomerWords)).toBeTruthy();
   });
 });
 

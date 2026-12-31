@@ -195,6 +195,27 @@ describe("the draft room's figures", () => {
     expect(byCodeOf(figures).get(CHELSEA_MID.code)?.lastSeasonPoints).toBe(150);
   });
 
+  test("S04.58: mid-season, give each player's games last season beside this season's overview, a newcomer none", async () => {
+    await t.run(async (ctx) => {
+      await ctx.db.insert("fixtures", { code: 1, gameweek: 20, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff: Date.UTC(2027, 0, 9) });
+      await insertSeasonPoints(ctx, 2025, CHELSEA_MID.code, { CM: 150 });
+      await insertSeasonPoints(ctx, 2026, CHELSEA_MID.code, { CM: 40 });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2025, playerCode: CHELSEA_MID.code, stats: { appearances: 36 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: CHELSEA_MID.code, stats: { appearances: 11 } });
+    });
+    const of = byCodeOf(await figuresOf(ANN));
+    expect(of.get(CHELSEA_MID.code)).toMatchObject({ lastSeasonGames: 36, overview: { appearances: 11 } });
+    expect(of.get(ARSENAL_STRIKER.code)).toMatchObject({ lastSeasonPoints: null, lastSeasonGames: 0 });
+  });
+
+  test("S04.58: before a season starts, give last season's games only where they are the overview's own", async () => {
+    await t.run(async (ctx) => {
+      await insertSeasonPoints(ctx, 2025, CHELSEA_MID.code, { CM: 150 });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2025, playerCode: CHELSEA_MID.code, stats: { appearances: 36 } });
+    });
+    expect(byCodeOf(await figuresOf(ANN)).get(CHELSEA_MID.code)).toMatchObject({ lastSeasonGames: 36, overview: { appearances: 36 } });
+  });
+
   test("S04.46: keep a man's rank where it was when he is injured", async () => {
     await t.run(async (ctx) => {
       await insertSeasonPoints(ctx, 2025, ARSENAL_MID.code, { CM: 120 });
