@@ -1,29 +1,45 @@
 import { describe, expect, test } from "vitest";
 import { whyNotLegal, type DraftPlayer } from "../../../convex/draft/legalPlayers";
 import { snakeOrder } from "../../../convex/draft/snakeOrder";
-import type { Position } from "../../../convex/positions/positionTables";
+import { areasOf } from "../../../convex/lineup/pitch";
+import { POSITIONS, type Position } from "../../../convex/positions/positionTables";
+import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import { areasShort } from "../../../convex/squads/areaMinimums";
 import { NO_AREA_MINIMUMS } from "../../support/convex/leagueRules.harness";
-import {
-  ARSENAL,
-  CENTRE_BACK,
-  CENTRE_MID,
-  CHELSEA,
-  KEEPER,
-  LIVERPOOL,
-  mayPick,
-  player,
-  PLENTY,
-  squadRules,
-  STRIKER,
-  WING_BACK,
-} from "../../support/convex/legalPlayers.harness";
 import { seededRandom } from "../../support/seededDraw";
 
 // Which players a team may draft (spec/04, The picks; #1088): a pick that would break the squad's
 // rules is greyed out, so every finished squad is legal; so is one leaving no legal finish from the
-// players still undrafted, unless no legal finish exists at all (Craig, 5 Nov 2026). The eleven
-// every squad can field (S04.74) is legalPlayersEleven.test.ts's.
+// players still undrafted, unless no legal finish exists at all (Craig, 5 Nov 2026).
+
+const ARSENAL = 3;
+const CHELSEA = 8;
+const LIVERPOOL = 14;
+
+const player = (clubCode: number, ...positions: Position[]): DraftPlayer => ({ clubCode, areas: areasOf(positions), positions });
+const KEEPER = player(ARSENAL, "GK");
+const CENTRE_BACK = player(ARSENAL, "CB");
+const CENTRE_MID = player(ARSENAL, "CM");
+const STRIKER = player(ARSENAL, "ST");
+const WING_BACK = player(ARSENAL, "WB");
+
+/** Undrafted players enough for any finish: every kind, at twenty clubs. */
+const PLENTY: DraftPlayer[] = Array.from({ length: 20 }, (_, club) =>
+  POSITIONS.map((position) => player(club + 1, position)),
+).flat();
+
+/** Whether the team may pick a player: `whyNotLegal` has no reason against him. */
+const mayPick =
+  (...team: Parameters<typeof whyNotLegal>) =>
+  (one: DraftPlayer): boolean =>
+    whyNotLegal(...team)(one) === null;
+
+const squadRules =(change: Partial<LeagueRules["squad"]>): LeagueRules["squad"] => ({
+  size: { minimum: 15, maximum: 15 },
+  minimumByArea: null,
+  maxPerClub: null,
+  ...change,
+});
 
 describe("the club maximum", () => {
   const rules = squadRules({ maxPerClub: 2 });

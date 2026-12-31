@@ -42,8 +42,10 @@ const ANNS = {
   white: player(18, ["CB"]),
 };
 const A = Object.fromEntries(Object.entries(ANNS).map(([name, { code }]) => [name, code])) as Record<keyof typeof ANNS, number>;
-/** Bob's picks, all central midfielders at Chelsea, taken in turn when the snake reaches him. */
-const BOBS_PICKS = Array.from({ length: 20 }, (_, index) => player(100 + index, ["CM"], CHELSEA));
+/** Bob's picks at Chelsea, taken in turn when the snake reaches him: a 4-4-2's eleven first, so
+ *  his squad can field one (spec/04 `S04.74`), then central midfielders. */
+const BOBS_ELEVEN: Position[] = ["GK", "CB", "CB", "FB", "FB", "ST", "ST"];
+const BOBS_PICKS = Array.from({ length: 20 }, (_, index) => player(100 + index, [BOBS_ELEVEN[index] ?? "CM"], CHELSEA));
 
 /** The league's rules with squads of up to `maximum`, and no limit on who is in them. */
 const squadsOf = (maximum: number) => (rules: LeagueRules): LeagueRules => ({ ...rules, squad: { size: { minimum: 1, maximum }, minimumByArea: null, maxPerClub: null } });

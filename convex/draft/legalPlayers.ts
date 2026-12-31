@@ -127,7 +127,7 @@ function spareKinds(
 }
 
 /** Why a team may not pick a player: its squad has no picks left, it is at the league's maximum
- *  for his club, his pick would leave too few picks to reach an area's minimum, it would leave no
+ *  for his club, his pick would leave too few picks to reach an area's minimum or field eleven, it would leave no
  *  legal finish from the players still undrafted, or it would leave another team unable to reach its
  *  minimums from them. The draft room's list says which. */
 export const notLegal = v.union(v.literal("squadFull"), v.literal("clubFull"), v.literal("areasShort"), v.literal("noFinish"), v.literal("othersShort"));
