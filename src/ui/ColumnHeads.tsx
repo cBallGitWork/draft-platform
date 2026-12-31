@@ -47,7 +47,8 @@ type ColumnSort<Column extends string, Sortable extends Column> = {
  *  and named by both (columnHeadName). `shown` defaults to every column; `classOf` gives each head
  *  its cell classes, so a head lines up with the cells under it. An `unseen` column's head draws nothing,
  *  such as the stat column between two clubs. With `sort`, a sortable column's head is a button,
- *  and the column sorted by says which way. */
+ *  and the column sorted by says which way, as its mark does too where the table has one order
+ *  only (`sortable` empty: the Draft tab's squads). */
 export function ColumnHeads<Column extends string, Sortable extends Column = Column>({
   columns,
   shown = Object.keys(columns) as Column[],
@@ -83,7 +84,10 @@ export function ColumnHeads<Column extends string, Sortable extends Column = Col
               {unseen.includes(column) ? (
                 <span className="sr-only">{short}</span>
               ) : press === undefined ? (
-                short
+                <>
+                  {short}
+                  {sorted && <span aria-hidden="true"> {sort.descending ? descendingGlyph : ascendingGlyph}</span>}
+                </>
               ) : (
                 // The tap size wide, its word kept to its column's side over the figures (#817).
                 <button type="button" aria-label={sortByLabel(name)} onClick={press} className={`min-h-tap min-w-tap font-bold text-align-inherit lg:min-h-head lg:min-w-0`}>

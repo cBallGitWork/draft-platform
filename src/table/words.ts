@@ -1,9 +1,9 @@
 // What the table and matchups screen says, in one place for Craig to change in the pull request.
 
-import { andListWords } from "../../convex/shared/moments";
+import { andListWords, capitalised } from "../../convex/shared/moments";
 import { FORM_RESULTS } from "../../convex/table/standings";
 import { signedTenths } from "../shared/figures";
-import { failedWords, fewestTeamsWords, menuWords, pointsAgainstWords, pointsForWords, TABLE_TITLE } from "../shared/words";
+import { autoWords, failedWords, fewestTeamsWords, menuWords, pointsAgainstWords, pointsForWords, TABLE_TITLE } from "../shared/words";
 import { gameweekShort, gameweekWords } from "../shared/when/words";
 
 export { figureWords } from "../shared/words";
@@ -52,6 +52,44 @@ export const pointsSeasonHead = "Points";
 export const pointsSeasonLabel = "Points from";
 export const draftBoardSizeWords = (picks: number, rounds: number) => `${picks} picks, ${rounds} rounds`;
 export { draftLoadingWords } from "../shared/words";
+
+/** The draft report above the board (spec/04 S04.69 to S04.72; the approved `1440-draft.png`): the
+ *  squads as drafted, their columns, the best figure of an area for screen readers, and what a
+ *  squad is short of. */
+export const SQUADS_TITLE = "Squads on the night";
+export const squadColumns = (rounds: number) =>
+  ({
+    position: { short: "Pos", long: "Position by best XI points" },
+    team: { short: "Team", long: "Team" },
+    bestEleven: { short: "Best XI", long: "Best XI points" }, // one-home-ok: the best eleven's points here, Tactics' is its button
+    keeper: { short: "Keeper", long: "Points from the best XI's keeper" },
+    defence: { short: "Defence", long: "Points from the best XI's defence" },
+    midfield: { short: "Midfield", long: "Points from the best XI's midfield" },
+    attack: { short: "Attack", long: "Points from the best XI's attack" },
+    wholeSquad: { short: `All ${rounds}`, long: `Points from all ${rounds} drafted` },
+    shortOf: { short: "Short of", long: "Short of" },
+  }) as const;
+export const bestFigureWords = "best";
+const NEED_WORDS = { centreBack: "a centre-back", fullBack: "a full-back", midfielders: "midfielders", striker: "a striker" } as const;
+/** "A centre-back, midfielders"; nothing for a squad short of nothing. */
+export const shortOfWords = (needs: readonly (keyof typeof NEED_WORDS)[]) => capitalised(needs.map((need) => NEED_WORDS[need]).join(", "));
+
+/** The two lists beside the squads (S04.69): their titles, what each holds, and their columns. */
+export const listedPicks = {
+  steals: { title: "Steals", aside: "Went late, scoring well" },
+  tooEarly: { title: "Too early", aside: "Went early, not scoring" },
+} as const;
+export const pickColumns = {
+  position: { short: "Pos", long: "Position" },
+  player: { short: "Player", long: "Player" },
+  team: { short: "Team", long: "Drafted by" },
+  pick: { short: "Pick", long: "Pick" },
+  points: { short: "Pts", long: "Points" },
+  rank: { short: "Rank", long: "Points rank among drafted players" },
+} as const;
+/** After a pick's slot when the draft made it: "3.03, auto". */
+export const autoPickWords = `, ${autoWords}`;
+export { placeWords as rankWords, slotWords } from "../shared/words";
 export const TOTAL_POINTS_PAGE_TITLE = TABLE_TITLE;
 
 /** On the table's plate: the last gameweek it counts, while none is live. */
