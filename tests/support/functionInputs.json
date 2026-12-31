@@ -81,6 +81,7 @@
   "draft/draftRanking:players": {"type":"object","value":{},"public":true},
   "draft/draftRanking:upload": {"type":"object","value":{"file":{"fieldType":{"type":"string"},"optional":false}},"public":true},
   "draft/draftRanking:view": {"type":"object","value":{},"public":true},
+  "draft/draftReport:report": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"season":{"fieldType":{"type":"union","value":[{"type":"literal","value":"this"},{"type":"literal","value":"last"}]},"optional":true}},"public":true},
   "draft/draftStart:makeStartOnDate": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "draft/draftStart:ofLeague": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
   "draft/draftStart:setStart": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"startsAt":{"fieldType":{"type":"union","value":[{"type":"number"},{"type":"null"}]},"optional":false},"from":{"fieldType":{"type":"union","value":[{"type":"number"},{"type":"null"}]},"optional":true}},"public":true},

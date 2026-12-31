@@ -46,6 +46,7 @@ export const gates: Record<string, Gate> = {
   "draft/draftBoard:inMenu": "member",
   "draft/draftBoard:yourPickNow": "managerOrNothing",
   "draft/draftBoard:ofLeague": "member",
+  "draft/draftReport:report": "member",
   "draft/draftCommissioner:markForCommissioner": "runner",
   "draft/draftCommissioner:putOnAutoPick": "runner",
   "draft/draftCommissioner:panel": "runner",
