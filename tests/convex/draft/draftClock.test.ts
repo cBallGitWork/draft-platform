@@ -9,7 +9,7 @@ import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draf
 import { ARSENAL, CHELSEA, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { historyOf } from "../../../convex/rules/rulesHistory";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
-import { COMMISSIONER, eventsIn, lettersCount, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
+import { COMMISSIONER, eventsIn, lettersAfter, lettersMark, type LettersMark, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { silenceConsoleWarn, siteDown } from "../../support/convex/test.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
@@ -32,8 +32,8 @@ const setSquadRules = (squad: Partial<LeagueRules["squad"]>) =>
 
 const { as, read, start, pause, resume, pick, pass, setPickSeconds } = draftSteps(() => ({ t, leagueId }));
 const picks = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ pick, teamId, playerCode, at }) => ({ pick, teamId, playerCode, at })));
-const letterCount = () => lettersCount(t);
-const newLetterSubjects = (after: number) => t.run(async (ctx) => (await ctx.db.query("letters").collect()).slice(after).map(({ subject }) => subject));
+const letterCount = () => lettersMark(t);
+const newLetterSubjects = async (after: LettersMark) => (await lettersAfter(t, after)).map(({ subject }) => subject);
 
 beforeEach(async () => {
   ({ t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5 }));
@@ -147,6 +147,7 @@ describe("the draft's pick", () => {
 });
 
 describe("Mail", () => {
+  // The second pick's up-next goes once the draft makes that pick (S04.77), leaving the third's.
   test("gets no letter for any pick, the manager's or the draft's: only the next manager's up-next (draftLetters.test.ts)", async () => {
     await start();
     const before = await letterCount();
@@ -154,7 +155,7 @@ describe("Mail", () => {
     await pass(PICK_GAP_MS + FIRST_PICK_MS);
 
     expect((await picks()).map(({ playerCode }) => playerCode)).toEqual([A1, A2]);
-    expect(await newLetterSubjects(before)).toEqual([UP_NEXT_SUBJECT, UP_NEXT_SUBJECT]);
+    expect(await newLetterSubjects(before)).toEqual([UP_NEXT_SUBJECT]);
   });
 });
 

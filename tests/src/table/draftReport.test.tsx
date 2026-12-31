@@ -59,7 +59,7 @@ const LISTS: Record<ReportSeason, Pick<DraftReport, "steals" | "tooEarly">> = {
 };
 const reportOf = (season: ReportSeason | undefined): DraftReport => {
   const shown = season ?? "this";
-  return { opensOn: "this", season: shown, seasons: { this: THIS_SEASON, last: THIS_SEASON - 1 }, squads: SQUADS, ...LISTS[shown], board: [] };
+  return { opensOn: "this", season: shown, seasons: { this: THIS_SEASON, last: THIS_SEASON - 1 }, drafted: { at: 0, beforeGameweek: null }, squads: SQUADS, ...LISTS[shown], board: [] };
 };
 
 const openReport = () => openApp(`${TABLE_PATH}?tab=draft`, manager, { table: { reportOf, draft, board } });

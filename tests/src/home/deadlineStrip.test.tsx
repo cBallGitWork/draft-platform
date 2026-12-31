@@ -9,6 +9,7 @@ import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
 import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { firstRunFrom, latestRunAt } from "../../../convex/waivers/waiverTimes";
 import { draftBoxLabel, draftStateWords, lineupBoxLabel, lineupNotSetWords, lineupSetWords, locksLabel, noFigureWords, seasonBoxLabel, seasonOverWords, stripBoxes, stripLabel, weekdayTimeWords } from "../../../src/home/words";
+import { startingWords } from "../../../src/shared/words";
 import { homeFixture, homeRow, quietYours } from "../../support/src/home.harness";
 import { withHome } from "../../support/src/homeScreen.harness";
 import { league } from "../../support/src/shell.harness";
@@ -29,7 +30,7 @@ describe("the title plate and the deadline strip", () => {
       ...inNine,
       deadline,
       table: [homeRow(1, "Kroos Control", { points: 19 }), homeRow(2, "Saka Potatoes", { points: 18, mine: true })],
-      yours: { ...quietYours, lineup: { gameweek: 9, set: true, flagged: [flagged("Saka", "doubtful"), flagged("Watkins", "out")], lastKickoff: null }, waiverRuns: [...MONDAY_EIGHT], claims: 2 },
+      yours: { ...quietYours, lineup: { gameweek: 9, set: true, starting: 11, flagged: [flagged("Saka", "doubtful"), flagged("Watkins", "out")], lastKickoff: null }, waiverRuns: [...MONDAY_EIGHT], claims: 2 },
     });
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(`${league.name}GW9`);
     const [locks, lineup, claims, table] = stripBoxes(locksLabel(9));
@@ -46,10 +47,12 @@ describe("the title plate and the deadline strip", () => {
   });
 
   it.each([
-    ["his name and out", { gameweek: 9, set: true, flagged: [flagged("Watkins", "out")], lastKickoff: null }, "Watkins out"],
-    ["his name and doubtful", { gameweek: 9, set: true, flagged: [flagged("Tonali", "doubtful")], lastKickoff: null }, "Tonali doubtful"],
-    ["Set with nobody flagged", { gameweek: 9, set: true, flagged: [], lastKickoff: null }, lineupSetWords],
-    ["Not set with no lineup saved", { gameweek: 9, set: false, flagged: [], lastKickoff: null }, lineupNotSetWords],
+    ["his name and out", { gameweek: 9, set: true, starting: 11, flagged: [flagged("Watkins", "out")], lastKickoff: null }, "Watkins out"],
+    ["his name and doubtful", { gameweek: 9, set: true, starting: 11, flagged: [flagged("Tonali", "doubtful")], lastKickoff: null }, "Tonali doubtful"],
+    ["Set with nobody flagged", { gameweek: 9, set: true, starting: 11, flagged: [], lastKickoff: null }, lineupSetWords],
+    ["Not set with no lineup saved", { gameweek: 9, set: false, starting: 0, flagged: [], lastKickoff: null }, lineupNotSetWords],
+    ["S12.76 how many start with nine men", { gameweek: 9, set: true, starting: 9, flagged: [], lastKickoff: null }, startingWords(9)],
+    ["S12.76 how many start with nine men, before a doubtful one", { gameweek: 9, set: true, starting: 9, flagged: [flagged("Tonali", "doubtful")], lastKickoff: null }, startingWords(9)],
   ])("Your line-up says %s", async (_, lineup, words) => {
     withHome({ ...inNine, yours: { ...quietYours, lineup } });
     expect((await boxes())[1]).toBe(`${stripBoxes(locksLabel(9))[1]}${words}`);
@@ -171,7 +174,7 @@ describe("the title plate and the deadline strip", () => {
   describe("S12.22 S12.16 Your line-up names its gameweek where the first box counts down to another's (#4533)", () => {
     /** Taken when each test runs, not when the file loads, so a slow run can't eat into the countdown (#4763). */
     const passed = () => ({ stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekNine, deadline: Date.now() - DAY_MS, nextDeadline: { gameweek: 10, deadline: Date.now() + DAY_MS + 30 * MINUTE_MS } }) as const;
-    const inGameweek = (gameweek: number) => ({ ...quietYours, lineup: { gameweek, set: true, flagged: [flagged("Dibling", "out")], lastKickoff: null } });
+    const inGameweek = (gameweek: number) => ({ ...quietYours, lineup: { gameweek, set: true, starting: 11, flagged: [flagged("Dibling", "out")], lastKickoff: null } });
 
     it("locked with a starter still to come, the box keeps gameweek 9's line-up and says so beside GW10's deadline", async () => {
       const now = passed();

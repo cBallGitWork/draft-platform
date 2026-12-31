@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { STARTER_COUNT } from "../../../convex/lineup/lineup";
-import { unheldNoticeWords } from "../../shared/words";
+import { startingWords, unheldNoticeWords } from "../../shared/words";
 import { Notice, Panel, Status } from "../../ui/Panel";
 import { PITCH_ROOM_STYLE } from "../../ui/pitch/pitchMarkings";
 import type { SquadMember } from "./lineupEdits";
 import type { OpenTactics } from "./seam";
-import { inOutWords, joinedBenchWords, SELECTION_TITLE, startingWords } from "./words";
+import { inOutWords, joinedBenchWords, SELECTION_TITLE } from "./words";
 
 /** Who came into the eleven and who dropped out since the manager last set it (spec/05 `S05.88`),
  *  who joined the squad since, and a player the football sync doesn't hold. */

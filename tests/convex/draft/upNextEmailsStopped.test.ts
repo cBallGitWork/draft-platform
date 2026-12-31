@@ -49,12 +49,15 @@ describe("the up-next emails stopped for the day", () => {
     await spendTodaysEmails(t);
     await start();
     await pass(0);
+    const upNextTo = async () => (await letters()).filter(({ subject }) => subject === UP_NEXT).map(({ to }) => to);
+    expect(await upNextTo()).toEqual([ANN]);
     await pick(ANN, A1);
     await pass(PICK_GAP_MS);
 
     const backAt = startOfNextDay(Date.now());
     expect(upNextEmails()).toEqual([]);
-    expect((await letters()).filter(({ subject }) => subject === UP_NEXT).map(({ to }) => to)).toEqual([ANN, BOB]);
+    // Ann's went from Mail with her pick (S04.77).
+    expect(await upNextTo()).toEqual([BOB]);
     expect(await stoppedLetters()).toEqual(
       [COMMISSIONER, ANN, BOB].map((to) => ({
         to,

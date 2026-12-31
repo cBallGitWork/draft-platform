@@ -12,7 +12,7 @@ import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draf
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
 import { changeEveryRules, holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { ADMIN, COMMISSIONER, LEAGUE_NAME, type TestConvex, ANN, BOB, TEAM_1, TEAM_2, freshLeague, lettersAsRead } from "../../support/convex/leagues.harness";
+import { ADMIN, COMMISSIONER, LEAGUE_NAME, type TestConvex, ANN, BOB, TEAM_1, TEAM_2, freshLeague, lettersAsRead, lettersMark, type LettersMark } from "../../support/convex/leagues.harness";
 import { startingName } from "../../../convex/mail/letterWords";
 import { fakeResend, SITE_URL, spendTodaysEmails, type SentEmail } from "../../support/convex/signIn.harness";
 import { silenceConsoleError, silenceConsoleWarn } from "../../support/convex/test.harness";
@@ -33,7 +33,7 @@ const [A1, A2, A3, A4] = MIDS.map(({ code }) => code);
 const { as, start, pick, pause, resume, pass, read, setPickSeconds, setSquadSize, commissionerUndo, pickFor } = draftSteps(() => ({ t, leagueId }));
 const letters = () => lettersAsRead(t);
 /** The letters filed since `before` of them were. */
-const lettersSince = async (before: number) => (await letters()).slice(before);
+const lettersSince = (before: LettersMark) => lettersAsRead(t, before);
 /** The up-next emails sent, leaving out the harness's sign-in links. */
 const upNextEmails = () => sent.filter(({ subject }) => subject.startsWith(UP_NEXT_EMAIL));
 /** How the up-next email's subject starts, before the time it was sent. */
@@ -50,7 +50,7 @@ beforeEach(async () => {
 
 describe("you're up next", () => {
   test("goes to the first pick's manager as the draft starts, unread, with his deadline", async () => {
-    const before = (await letters()).length;
+    const before = await lettersMark(t);
     const now = Date.now();
     await start();
 
@@ -67,7 +67,7 @@ describe("you're up next", () => {
 
   test("goes only to the next pick's manager after a pick, its deadline after the 10 seconds' wait", async () => {
     await start();
-    const before = (await letters()).length;
+    const before = await lettersMark(t);
     await pick(ANN, A1);
     const at = Date.now();
     // Only once his 10 seconds to undo it are up (Craig, 11 Nov 2026, on #1458).
@@ -87,7 +87,7 @@ describe("you're up next", () => {
 
   test("goes after a pick the draft made when the clock ran out too", async () => {
     await start();
-    const before = (await letters()).length;
+    const before = await lettersMark(t);
     await pass(FIRST_PICK_MS);
 
     expect((await lettersSince(before)).map(({ to, subject }) => ({ to, subject }))).toEqual([{ to: BOB, subject: UP_NEXT }]);
@@ -95,7 +95,7 @@ describe("you're up next", () => {
 
   test("goes to no one for a team with no manager", async () => {
     await t.run((ctx) => ctx.db.patch("teams", teams[0], { managerEmail: undefined }));
-    const before = (await letters()).length;
+    const before = await lettersMark(t);
     await start();
 
     expect(await lettersSince(before)).toEqual([]);
@@ -118,7 +118,7 @@ describe("you're up next", () => {
       const draft = await draftOf(ctx, leagueId);
       await ctx.db.patch("drafts", draft!._id, { timeouts: [{ teamId: teams[1], count: 2, autoPick: "atOnce" }] });
     });
-    const before = (await letters()).length;
+    const before = await lettersMark(t);
     await pick(ANN, A1);
 
     expect(await lettersSince(before)).toEqual([]);
@@ -185,7 +185,7 @@ describe("the draft over", () => {
     await pass(PICK_GAP_MS);
     await pick(BOB, A3);
     await pass(PICK_GAP_MS);
-    const before = (await letters()).length;
+    const before = await lettersMark(t);
     await pick(ANN, A4);
     await pass(PICK_GAP_MS);
 
@@ -202,7 +202,7 @@ describe("the draft over", () => {
       await pick(manager, code);
       await pass(PICK_GAP_MS);
     }
-    const before = (await letters()).length;
+    const before = await lettersMark(t);
     await pick(ANN, A4);
     await pass(PICK_GAP_MS);
 
@@ -219,7 +219,7 @@ describe("the draft over", () => {
 describe("a pause", () => {
   test("files a letter to everyone in the league, the commissioner's read; a resume files none", async () => {
     await start();
-    const before = (await letters()).length;
+    const before = await lettersMark(t);
     await pause();
 
     const paused = { subject: "The draft is paused", body: `${startingName(COMMISSIONER)} paused the draft.` };
@@ -229,7 +229,7 @@ describe("a pause", () => {
       { to: BOB, ...paused, read: false },
     ]);
 
-    const afterPause = (await letters()).length;
+    const afterPause = await lettersMark(t);
     await resume();
     expect(await lettersSince(afterPause)).toEqual([]);
   });
@@ -245,14 +245,14 @@ describe("you're up next while the draft is paused (Craig, 11 Nov 2026, on #1461
     await pick(ANN, A1);
     await pass(PICK_GAP_MS);
     await pause();
-    const [before, emailsBefore] = [(await letters()).length, upNextEmails().length];
+    const [before, emailsBefore] = [await lettersMark(t), upNextEmails().length];
     await commissionerUndo();
     await pass(0);
 
     expect((await lettersSince(before)).filter(({ subject }) => subject === UP_NEXT)).toEqual([{ to: ANN, subject: UP_NEXT, body: PAUSED_ANN, read: false }]);
     expect(upNextEmails().slice(emailsBefore)).toMatchObject([{ to: ANN, text: `${PAUSED_ANN}\n\n${SITE_URL}` }]);
 
-    const afterUndo = (await letters()).length;
+    const afterUndo = await lettersMark(t);
     await resume();
     await pass(0);
     expect(await lettersSince(afterUndo)).toEqual([]);
@@ -262,7 +262,7 @@ describe("you're up next while the draft is paused (Craig, 11 Nov 2026, on #1461
   test("after the commissioner's pick for a team, goes to the next manager with no deadline", async () => {
     await start();
     await pause();
-    const before = (await letters()).length;
+    const before = await lettersMark(t);
     await pickFor(teams[0], A1);
 
     expect((await lettersSince(before)).filter(({ subject }) => subject === UP_NEXT)).toEqual([
@@ -278,7 +278,7 @@ describe("a start date the draft can't start on", () => {
     const startsAt = Date.now() + DAY_MS;
     await (await as(COMMISSIONER)).mutation(api.draft.draftStart.setStart, { leagueId, startsAt });
     await changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, size: null } }));
-    const before = (await letters()).length;
+    const before = await lettersMark(t);
     const warn = silenceConsoleWarn();
     await pass(DAY_MS);
 
@@ -311,7 +311,7 @@ describe("a start date the draft can't start on", () => {
       const startsAt = Date.now() + HOUR_MS;
       await setStart(startsAt);
       await deletes(t, deleter, leagueId);
-      const before = (await letters()).length;
+      const before = await lettersMark(t);
       await pass(2 * HOUR_MS);
       expect(await lettersSince(before)).toEqual([]);
 

@@ -15,10 +15,10 @@ import {
   pickHintWords,
   rolesHead,
   selectionTableLabel,
-  startingWords,
   swapLabel,
   upLabel,
 } from "../../../../src/myTeam/tactics/words";
+import { startingWords } from "../../../../src/shared/words";
 import { league } from "../../../support/src/shell.harness";
 import {
   ARRIZABALAGA,

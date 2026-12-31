@@ -1,6 +1,7 @@
 // The Draft order tab's words.
 
 import { DRAFT_OVER_SUBJECT } from "../../../convex/mail/draftLetterWords";
+import { savedBesideWords } from "../../shared/controls/words";
 import { failedWords } from "../../shared/words";
 
 /** The draft order, which the commissioner sets or draws at random (Craig, 4 Nov 2026, on #1087
@@ -19,7 +20,7 @@ export const teamOrderColumns = {
 /** Each "I'll pick" tick, for screen readers. */
 export const iPickLabel = (team: string) => `I'll pick for ${team}`; // one-home-ok: the draft room's own words are another feature's, which featureImports keeps out
 /** Beside Draw at random once the last move, draw or tick has saved: there is no Save bar. */
-export const orderSavedWords = "Saved";
+export const orderSavedWords = savedBesideWords;
 export const drawOrderWords = "Draw at random";
 export const draftStartedWords = "The draft has started, so this order is fixed.";
 export const draftOverOrderWords = `${DRAFT_OVER_SUBJECT}, so this order is fixed.`;

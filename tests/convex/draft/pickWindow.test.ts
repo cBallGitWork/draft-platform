@@ -7,7 +7,7 @@ import { DRAFT_OVER_SUBJECT as OVER, UP_NEXT_SUBJECT as UP_NEXT } from "../../..
 import { SECOND_MS } from "../../../convex/shared/time";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
-import { eventsIn, lettersCount, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
+import { eventsIn, lettersAfter, lettersMark, type LettersMark, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
 // The 10 seconds after a pick (spec/04, The draft room; #1458): a manager can undo his own pick in
@@ -27,8 +27,8 @@ const undo = async (email: string) => (await as(email)).mutation(api.draft.pickW
 const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerCode }) => playerCode));
 const squadOf = (teamId: Id<"teams">) =>
   t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).filter((row) => row.teamId === teamId).map(({ playerCode }) => playerCode));
-const subjectsSince = async (before: number) => (await t.run((ctx) => ctx.db.query("letters").collect())).slice(before).map(({ to, subject }) => ({ to, subject }));
-const letterCount = () => lettersCount(t);
+const subjectsSince = async (before: LettersMark) => (await lettersAfter(t, before)).map(({ to, subject }) => ({ to, subject }));
+const letterCount = () => lettersMark(t);
 
 beforeEach(async () => {
   ({ t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5 }));

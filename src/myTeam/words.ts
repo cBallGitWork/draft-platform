@@ -183,6 +183,8 @@ export const secondFirstWords = "Pick a second colour first";
 export const randomColoursWords = "Random, not saved yet";
 export const saveSettingsWords = "Save";
 export const discardSettingsWords = "Discard";
+/** Beside Save once the name or colours have saved, until the next change (S12.78). */
+export { savedBesideWords as teamSettingsSavedWords } from "../shared/controls/words";
 /** Each palette colour's name, beside its row. */
 export const teamColourNames: Record<TeamColour, string> = {
   red: "Red",

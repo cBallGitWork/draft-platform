@@ -73,7 +73,7 @@ test("S12.39: in total points, with no opponent, Your lineup still names his fla
   const home = (await homeAt(league, BEFORE_KICKOFF))!;
 
   expect(home.thisGameweek).toBeNull();
-  expect(home.yours!.lineup).toEqual({ gameweek: GAMEWEEK, set: true, flagged: [{ ...scorer, availability: "doubtful", kickoff: LEAGUE_KICKOFF }], lastKickoff: LEAGUE_KICKOFF });
+  expect(home.yours!.lineup).toEqual({ gameweek: GAMEWEEK, set: true, starting: 11, flagged: [{ ...scorer, availability: "doubtful", kickoff: LEAGUE_KICKOFF }], lastKickoff: LEAGUE_KICKOFF });
   const [match, ...others] = home.yours!.premierLeague;
   expect(others).toEqual([]);
   expect(match.fixtureCode).toBe(HULL_EVERTON);
