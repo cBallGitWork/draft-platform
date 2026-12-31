@@ -157,6 +157,9 @@ export async function stillToDraft(ctx: QueryCtx, leagueId: Id<"leagues">): Prom
   return !(await anyoneHeld(ctx, leagueId));
 }
 
+/** A passed deadline's gameweek, and whether the league was still to draft as it passed. */
+type PassedAs = Pick<Doc<"passedDeadlines">, "gameweek" | "stillToDraft">;
+
 /** Whether the league was still to draft as each gameweek's deadline passed, by gameweek, from its
  *  passed deadlines' `rows`: one that passed before it drafted counts for nothing, even once squads
  *  are filled by hand after it (S04.53), and one that scored with squads filled by hand still counts
@@ -165,7 +168,7 @@ export async function stillToDraft(ctx: QueryCtx, leagueId: Id<"leagues">): Prom
 export async function toDraftAsPassed(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
-  rows: readonly Pick<Doc<"passedDeadlines">, "gameweek" | "stillToDraft">[],
+  rows: readonly PassedAs[],
 ): Promise<(gameweek: number) => boolean> {
   const recorded = new Map(rows.flatMap(({ gameweek, stillToDraft }) => (stillToDraft === undefined ? [] : [[gameweek, stillToDraft] as const])));
   const now = await stillToDraft(ctx, leagueId);
@@ -177,5 +180,5 @@ export async function toDraftAsPassed(
  *  gameweeks then stand once the squads are emptied for a draft (S04.62), so its scoring start stays
  *  as it is (S04.12). `scored` is the gameweeks it has scored (../gameweekScorer/gameweekScores.ts's
  *  `begunGameweeks`). */
-export const scoredByHand = (rows: readonly Pick<Doc<"passedDeadlines">, "gameweek" | "stillToDraft">[], scored: readonly number[]) =>
+export const scoredByHand = (rows: readonly PassedAs[], scored: readonly number[]) =>
   rows.some(({ gameweek, stillToDraft }) => stillToDraft === false && scored.includes(gameweek));
