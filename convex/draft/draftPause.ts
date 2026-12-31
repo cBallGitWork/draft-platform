@@ -106,13 +106,13 @@ export const clockStartFailed = internalMutation({ args: failedArgs, returns: v.
 export const draftEndFailed = internalMutation({ args: failedArgs, returns: v.null(), handler: (ctx, args) => pauseOnFailure(ctx, "draftEnd", args) });
 
 /** Why the draft paused when its check finds its job died whole (`checkClockJob`). */
-export const JOB_DIED = "The job stopped before it finished, past one of Convex's limits (time, reads or writes), so its own catch never ran";
+const JOB_DIED = "The job stopped before it finished, past one of Convex's limits (time, reads or writes), so its own catch never ran";
 
 /** The clock's `job`, `jobId`, due `CLOCK_CHECK_MS` ago (draftClock.ts `runClockJob`; #4982): if it
  *  died whole, its own catch gone with it, and the clock still waits on it, the draft pauses on it
  *  and the commissioner is told, as for any failure (S04.36). Does nothing once the clock has moved
  *  on, been paused or holds another job: the pick was made, by hand or the draft, or undone. A job
- *  not yet run, the site down (S04.22), is looked at again as late once more. */
+ *  not yet finished, running late or the site down (S04.22), is looked at again `CLOCK_CHECK_MS` on. */
 export const checkClockJob = internalMutation({
   args: { leagueId: v.id("leagues"), job: v.union(v.literal("autoPick"), v.literal("pickClock"), v.literal("draftEnd")), jobId: v.id("_scheduled_functions") },
   returns: v.null(),
