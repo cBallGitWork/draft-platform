@@ -69,6 +69,8 @@ const reportOf = (season: ReportSeason): DraftReport => ({
   opensOn: "this",
   season,
   seasons: { this: previewSeason.season, last: previewSeason.season - 1 },
+  // The preview league drafted four days before the season's first kickoff.
+  drafted: { at: previewLeagueDraftAt, beforeGameweek: 1 },
   squads: [],
   steals: [],
   tooEarly: [],

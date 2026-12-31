@@ -2,6 +2,8 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { heldFixturesSeason } from "../football/matches/fixtures";
+import { nextDeadline } from "../gameweeks/deadline";
+import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { MOST_IN_SQUAD, MOST_TEAMS } from "../leagues/leagueLimits";
 import { playsCell, type Area, type Cell } from "../lineup/pitch";
@@ -74,6 +76,9 @@ const draftReport = v.object({
   season: seasonChoice,
   /** Each season by the year it starts, for the switch; null where none is held. */
   seasons: v.object({ this: v.union(v.number(), v.null()), last: v.union(v.number(), v.null()) }),
+  /** When the draft started, and the first gameweek whose deadline fell after it, for the plate's
+   *  "Drafted Thu 31 Dec, before GW18" (S04.55's picture); null after the season's last deadline. */
+  drafted: v.object({ at: v.number(), beforeGameweek: v.union(v.number(), v.null()) }),
   /** Best eleven first (S04.69). */
   squads: v.array(reportSquad),
   steals: v.array(listedPick),
@@ -172,6 +177,8 @@ export const report = query({
     const shown = season ?? opensOn;
     const picks = await weighedPicks(ctx, leagueId, shown === "this" ? thisSeason : lastSeason);
     const formations = (await latestRules(ctx, leagueId)).presets.map(({ cells }) => cells);
-    return { opensOn, season: shown, seasons: { this: thisSeason, last: lastSeason }, ...draftReportOf(draft.started.teamIds, picks, formations) };
+    const { at } = draft.started;
+    const drafted = { at, beforeGameweek: nextDeadline(await leagueDeadlines(ctx, leagueId), at)?.gameweek ?? null };
+    return { opensOn, season: shown, seasons: { this: thisSeason, last: lastSeason }, drafted, ...draftReportOf(draft.started.teamIds, picks, formations) };
   },
 });
