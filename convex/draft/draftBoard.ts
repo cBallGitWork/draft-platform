@@ -120,7 +120,6 @@ export const ofLeague = query({
     // (S04.34), so today's positions aren't read, as every pick reruns this for everyone.
     // None before the start or once every pick is made.
     const live = started !== undefined && draft !== null && turnAfter(draft, rows.length) !== null;
-    // Once every minimum is met, what it lacks for eleven (S04.76).
     const under = live && team ? draftsUnder(latest, started) : null;
     const yours = rows.filter(({ teamId }) => teamId === team?._id);
     const minimums = under?.squad.minimumByArea ?? null;
@@ -131,6 +130,7 @@ export const ofLeague = query({
             yours.map(({ positions }) => minimumAreas(positions, null)),
             minimums,
           ).map(({ area, players, minimum }) => ({ area, count: minimum - players }));
+    // Once every minimum is met, what it lacks for eleven (S04.76).
     const stillNeedForEleven = under === null || stillNeed.length > 0 ? [] : positionsShort(yours, under.formations);
     return {
       picks,
