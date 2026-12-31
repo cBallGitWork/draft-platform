@@ -28468,6 +28468,12 @@
               "type": "number"
             },
             "optional": false
+          },
+          "stillToDraft": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": true
           }
         }
       }

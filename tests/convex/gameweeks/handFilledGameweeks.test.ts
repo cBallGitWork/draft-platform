@@ -4,9 +4,8 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import { scoringStartRefusals, startAfterDraft } from "../../../convex/gameweeks/scoringStart";
 import { formatLocked } from "../../../convex/rules/formatLock";
-import { HOUR_MS } from "../../../convex/shared/time";
 import { draftStarted, LIVE_DRAFT_ROUNDS } from "../../support/convex/draft.harness";
-import { changeRules, holdGameweeks, playUpTo, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
+import { changeRules, holdGameweeks, KICKS_OFF_IN, playUpTo, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN, BOB, CAT, COMMISSIONER, filledByHand, freshLeague, leagueRow, type TestConvex } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
@@ -14,16 +13,13 @@ import { expectRefused } from "../../support/convex/test.harness";
 // passed before the league drafted counts for nothing (S04.53), and one scored with squads filled by
 // hand still counts once they are emptied to hold a draft (S04.62).
 
-/** How long after the league is made gameweek 1 kicks off. Each next gameweek kicks off a week on. */
-const KICKS_OFF_IN = 2 * HOUR_MS;
-
 let t: TestConvex;
 let leagueId: Id<"leagues">;
 let firstKickoff: number;
 beforeEach(async () => {
   ({ t, leagueId } = await freshLeague({ managers: [ANN, BOB, CAT] }));
   firstKickoff = Date.now() + KICKS_OFF_IN;
-  await holdGameweeks(t, { next: 1, kicksOffIn: KICKS_OFF_IN });
+  await holdGameweeks(t, { next: 1 });
 });
 
 const playTo = async (gameweek: number) => {
