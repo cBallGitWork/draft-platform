@@ -23,6 +23,7 @@ import {
   teamColourNames,
   teamNameLabel,
   TEAM_SETTINGS_TITLE,
+  teamSettingsSavedWords,
 } from "../../../src/myTeam/words";
 import { leagueAverageWords, menuWords } from "../../../src/shared/words";
 import { MY_TEAM_ID, type MyTeamData } from "../../support/src/myTeam.harness";
@@ -124,6 +125,35 @@ describe("its name", () => {
     await userEvent.click(teamSave());
     expect(rename).toHaveBeenCalledTimes(1);
     expect(setColours).toHaveBeenLastCalledWith(MY_TEAM_ID, ["navy", "white"]);
+  });
+
+  it("S12.78: saving a new name says Saved, to screen readers too, and typing again takes it away", async () => {
+    openTeamSettings({ teamSettings: { coloursChosen: true } });
+    await typeName("Saka Potatoes");
+    expect(screen.queryByText(teamSettingsSavedWords)).toBeNull();
+    await userEvent.click(teamSave());
+    expect((await screen.findByText(teamSettingsSavedWords)).getAttribute("role")).toBe("status");
+    await userEvent.type(nameBox(), "s");
+    expect(screen.queryByText(teamSettingsSavedWords)).toBeNull();
+  });
+
+  it("S12.78: saving colours alone says Saved, and picking another takes it away", async () => {
+    const app = openTeamSettings({ teamSettings: { coloursChosen: true } });
+    await screen.findByRole("group", { name: MAIN });
+    await userEvent.click(swatch(MAIN, teamColourNames.navy));
+    await userEvent.click(teamSave());
+    await screen.findByText(teamSettingsSavedWords);
+    expect(app.myTeam.settingsChanges.rename).not.toHaveBeenCalled();
+    await userEvent.click(swatch(MAIN, teamColourNames.black));
+    expect(screen.queryByText(teamSettingsSavedWords)).toBeNull();
+  });
+
+  it("S12.78: a refused save says why and never Saved", async () => {
+    openTeamSettings({ settingsAnswer: "Rename refused." });
+    await typeName("Saka Potatoes");
+    await userEvent.click(teamSave());
+    await screen.findByText("Rename refused.");
+    expect(screen.queryByText(teamSettingsSavedWords)).toBeNull();
   });
 
   it("S12.32: another team's rename doesn't throw away what he has typed and picked", async () => {
