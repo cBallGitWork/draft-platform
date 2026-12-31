@@ -1,7 +1,9 @@
 import { v, type Infer } from "convex/values";
-import { AREAS, type Area } from "../lineup/pitch";
+import { AREAS, type Area, type Cell } from "../lineup/pitch";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import { areasShort } from "../squads/areaMinimums";
+import { alikeKey, alikeOf, maxFlow, wholeKey, type Alike, type DraftPlayer, type Edge } from "./draftFlow";
+import { fieldsEleven } from "./fieldsEleven";
 
 // Which players a team may draft (spec/04, The picks; #1088). A pick that would break the squad's
 // rules is greyed out: a player whose club the team is already at the league's maximum for, and
@@ -11,35 +13,14 @@ import { areasShort } from "../squads/areaMinimums";
 // is greyed out, and if no legal finish exists at all, the squad-only checks apply (Craig, 5 Nov
 // 2026, on #1088: "Yes, grey those out"). So do the other teams' minimums: a player whose pick would
 // leave the teams, counted together, unable to meet them from who is left is greyed out, unless
-// every pick would (Craig, 22 Dec 2026: "Stop Ann taking him"; S04.35). Pure: no I/O.
+// every pick would (Craig, 22 Dec 2026: "Stop Ann taking him"; S04.35). Every finished squad can
+// also field eleven in one of the league's formations: a pick that would leave too few picks for
+// that and the minimums together is greyed out, unless every pick would (Craig, 31 Dec 2026: "Yes,
+// save and build"; S04.74). Pure: no I/O.
 
-/** A player in a squad, or one who might be picked: his club's season-stable code and the areas
- *  he plays (../lineup/pitch.ts's `areasOf`). */
-export interface DraftPlayer {
-  clubCode: number;
-  areas: readonly Area[];
-}
+export type { DraftPlayer } from "./draftFlow";
 
 type SquadRules = LeagueRules["squad"];
-
-/** Players alike for the squad's rules, the same club and the same areas, and how many. */
-interface Alike {
-  player: DraftPlayer;
-  count: number;
-}
-
-const alikeKey = ({ clubCode, areas }: DraftPlayer): string => `${clubCode}:${areas.join(",")}`;
-
-/** The players grouped by club and areas. */
-function alikeOf(players: readonly DraftPlayer[]): Map<string, Alike> {
-  const groups = new Map<string, Alike>();
-  for (const player of players) {
-    const group = groups.get(alikeKey(player));
-    if (group === undefined) groups.set(alikeKey(player), { player, count: 1 });
-    else group.count += 1;
-  }
-  return groups;
-}
 
 /** How many more players the squad needs to fill every area's minimum: the places no one in it
  *  fills, each a player's to fill. */
@@ -49,48 +30,6 @@ function placesShort(squad: readonly DraftPlayer[], minimumByArea: SquadRules["m
     squad.map(({ areas }) => areas),
     minimumByArea,
   ).reduce((total, { players, minimum }) => total + minimum - players, 0);
-}
-
-/** An edge of a flow: from, to, capacity. */
-type Edge = [number, number, number];
-
-/** The most that can flow from `source` to `sink` along `edges`, by shortest augmenting paths
- *  (Edmonds-Karp), and whether more could still flow from `source` to a node once it does. */
-function maxFlow(nodes: number, edges: readonly Edge[], source: number, sink: number): { total: number; stillReaches: (node: number) => boolean } {
-  const to: number[] = [];
-  const room: number[] = [];
-  const out: number[][] = Array.from({ length: nodes }, () => []);
-  for (const [from, end, capacity] of edges) {
-    out[from].push(to.length);
-    to.push(end);
-    room.push(capacity);
-    out[end].push(to.length);
-    to.push(from);
-    room.push(0);
-  }
-  let total = 0;
-  for (;;) {
-    /** The edge each node was first reached by. */
-    const reachedBy: (number | undefined)[] = new Array(nodes);
-    const queue = [source];
-    for (let at = 0; at < queue.length && reachedBy[sink] === undefined; at++) {
-      for (const edge of out[queue[at]]) {
-        const next = to[edge];
-        if (room[edge] > 0 && next !== source && reachedBy[next] === undefined) {
-          reachedBy[next] = edge;
-          queue.push(next);
-        }
-      }
-    }
-    if (reachedBy[sink] === undefined) return { total, stillReaches: (node) => reachedBy[node] !== undefined };
-    let most = Infinity;
-    for (let node = sink; node !== source; node = to[reachedBy[node]! ^ 1]) most = Math.min(most, room[reachedBy[node]!]);
-    for (let node = sink; node !== source; node = to[reachedBy[node]! ^ 1]) {
-      room[reachedBy[node]!] -= most;
-      room[reachedBy[node]! ^ 1] += most;
-    }
-    total += most;
-  }
 }
 
 /** Whether `picks` more players from `left` can finish `squad` legally: within the club maximum,
@@ -195,14 +134,17 @@ export const notLegal = v.union(v.literal("squadFull"), v.literal("clubFull"), v
 export type NotLegal = Infer<typeof notLegal>;
 
 /** Why the team holding `squad`, with `picksLeft` picks still to make counting this one, may not
- *  pick a player, under the league's squad rules, from the players still `undrafted` and with what
- *  the `others`, the other teams' squads, still need; null when it may. */
+ *  pick a player, under the league's squad rules, from the players still `undrafted`, with what
+ *  the `others`, the other teams' squads, still need, and fielding eleven in one of the league's
+ *  `formations` (none in a classic league); null when it may. One that would leave too few picks
+ *  for the eleven leaves a position short, as the minimums do. */
 export function whyNotLegal(
   squad: readonly DraftPlayer[],
   picksLeft: number,
   rules: SquadRules,
   undrafted: readonly DraftPlayer[],
   others: readonly (readonly DraftPlayer[])[] = [],
+  formations: readonly (readonly Cell[])[] = [],
 ): (player: DraftPlayer) => NotLegal | null {
   const { minimumByArea, maxPerClub } = rules;
   /** Why the checks on the team's squad alone refuse him, or null when they don't. */
@@ -241,8 +183,14 @@ export function whyNotLegal(
     // The room he takes at his club is `finishes`' to check.
     return spareWith([], minimumByArea).has(kind) || spareWith(player.areas, minimumByArea).has(kind);
   };
+  const fields = fieldsEleven(squad, picksLeft - 1, minimumByArea, undrafted, formations);
+  // Each kind of player undrafted, for the checks after the first that ask whether any pick passes.
+  const undraftedKinds = () => [...alikeOf(undrafted, wholeKey).values()].map(({ player }) => player);
   let anyFinish: boolean | undefined;
+  let anyFields: boolean | undefined;
   let anyLeavesEnough: boolean | undefined;
+  /** Whether the eleven is asked: only while a pick the checks before it allow can field one. */
+  const elevenAsked = (): boolean => (anyFields ??= undraftedKinds().some((each) => bySquad(each) && finishes(each) && fields(each)));
 
   return (player) => {
     const bySquadAlone = whyBySquad(player);
@@ -251,8 +199,9 @@ export function whyNotLegal(
       anyFinish ??= [...left.values()].some((group) => bySquad(group.player) && finishes(group.player));
       return anyFinish ? "noFinish" : null;
     }
+    if (!fields(player) && elevenAsked()) return "areasShort";
     if (leavesEnough(player)) return null;
-    anyLeavesEnough ??= [...left.values()].some((group) => bySquad(group.player) && finishes(group.player) && leavesEnough(group.player));
+    anyLeavesEnough ??= undraftedKinds().some((each) => bySquad(each) && finishes(each) && (fields(each) || !elevenAsked()) && leavesEnough(each));
     return anyLeavesEnough ? "othersShort" : null;
   };
 }

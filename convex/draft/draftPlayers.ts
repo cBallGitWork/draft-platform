@@ -11,7 +11,7 @@ import { lastPricedSeason, seasonPriced } from "../stats/seasonPoints";
 import { newestSeasonWithTotals, seasonTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
 import { autoPickOrder } from "./autoPickOrder";
-import { startedSquadOf, whyNotLegalFor } from "./draftLegal";
+import { startedRulesOf, whyNotLegalFor } from "./draftLegal";
 import { everyPlayerNow } from "../football/clubs/players";
 import { pickableIn, withAPosition } from "./undrafted";
 import { draftRanking } from "./draftRanking";
@@ -68,14 +68,14 @@ async function greyedFor(ctx: QueryCtx, leagueId: Id<"leagues">, teamOf: (turn: 
   if (draft === null || started === undefined || turn === null) return [];
   const teamId = teamOf(turn);
   const picksLeft = await picksLeftOf(ctx, draft, started, teamId);
-  // Only a club maximum or an area minimum greys a player for a team with a pick left, so with
-  // neither set no player is read.
-  const { maxPerClub, minimumByArea } = await startedSquadOf(ctx, leagueId, started);
-  if (picksLeft >= 1 && maxPerClub === null && minimumByArea === null) return [];
+  // Only a club maximum, an area minimum or an eleven to field (S04.74) greys a player for a team
+  // with a pick left, so with none of them no player is read.
+  const { squad, formations } = await startedRulesOf(ctx, leagueId, started);
+  if (picksLeft >= 1 && squad.maxPerClub === null && squad.minimumByArea === null && formations.length === 0) return [];
   const players = await everyPlayerNow(ctx);
   const lookup = await playerPositionsNow(ctx, leagueId);
   const pickable = await pickableIn(ctx, leagueId, await positionedIn(ctx, leagueId, lookup), players);
-  const why = await whyNotLegalFor(ctx, leagueId, started, teamId, picksLeft, pickable, lookup.minimumAreasOf);
+  const why = await whyNotLegalFor(ctx, leagueId, started, teamId, picksLeft, pickable, lookup);
   const greyed = await Promise.all(players.map(async (player) => ({ code: player.code, reason: await why(player) })));
   return greyed.flatMap(({ code, reason }) => (reason === null ? [] : [{ code, reason }]));
 }
