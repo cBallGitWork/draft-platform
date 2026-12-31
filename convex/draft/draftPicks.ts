@@ -17,7 +17,7 @@ import { LISTED_PLAYERS_MOST } from "../scouting/playersList";
 import { SECOND_MS } from "../shared/time";
 import { placeOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
-import { autoPickOrder } from "./autoPickOrder";
+import { autoPickHead, autoPickOrder } from "./autoPickOrder";
 import { autoPickAt, cancelClockJob, orPause, PICK_GAP_MS, picksAtClockStart, ranOutInBreak, restartAfterBreak, scheduleAutoPick, startClock } from "./draftClock";
 import { whyNotForTurn } from "./draftLegal";
 import { tellPickedFor, tellUpNext } from "./draftLetters";
@@ -214,18 +214,19 @@ async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"d
   const { positionsOf, minimumAreasOf } = lookup;
   const players = await pickableIn(ctx, leagueId, await positionedIn(ctx, leagueId, lookup));
   const whyNot = await whyNotForTurn(ctx, leagueId, draft, started, turn, players, minimumAreasOf);
-  const order = autoPickOrder(
-    players,
-    await heldListsOf(ctx, turn.team),
-    (await draftRanking(ctx))?.players.map(({ code }) => code) ?? [],
-    await lastSeasonPoints(ctx, positionsOf, await cardLinesIn(ctx, leagueId, lookup)),
-    await injuredOf(ctx, players),
-  );
+  const lists = await heldListsOf(ctx, turn.team);
+  const ranked = (await draftRanking(ctx))?.players.map(({ code }) => code) ?? [];
+  const injured = await injuredOf(ctx, players);
   const byCode = new Map(players.map((player) => [player.code, player]));
-  for (const code of order) {
-    const player = byCode.get(code)!;
-    if ((await whyNot(player)) === null) return player;
-  }
+  // Last season's points are read for every player, so only once the queue and the ranking, which
+  // open the order whatever the points, hold no legal pick (#4991).
+  const head = autoPickHead(players, lists, ranked, injured);
+  const rest = async () => autoPickOrder(players, lists, ranked, await lastSeasonPoints(ctx, positionsOf, await cardLinesIn(ctx, leagueId, lookup)), injured).slice(head.length);
+  for (const part of [async () => head, rest])
+    for (const code of await part()) {
+      const player = byCode.get(code)!;
+      if ((await whyNot(player)) === null) return player;
+    }
   throw new Error(`League ${leagueId}'s pick ${turn.pick} has no legal player left for team ${turn.team}`);
 }
 

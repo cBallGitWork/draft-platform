@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { autoPickOrder, fallbackRanking, type AutoPickPlayer } from "../../../convex/draft/autoPickOrder";
+import { autoPickHead, autoPickOrder, fallbackRanking, type AutoPickPlayer } from "../../../convex/draft/autoPickOrder";
 import { RULE_RUNS } from "../../support/ruleRuns";
 
 // Rule tests on random players and lists (#2126): whom auto-pick tries first (spec/04, Auto-pick
@@ -47,6 +47,41 @@ describe("auto-pick's order, on random players and lists (spec/04, Auto-pick)", 
         ({ draft: { players, queue, doNotDraft, ranked, points }, injured }) => {
           const order = autoPickOrder(players, { queue, doNotDraft }, ranked, points, injured);
           expect([...order].sort((one, other) => one - other)).toEqual(players.map(({ code }) => code).sort((one, other) => one - other));
+        },
+      ),
+      RULE_RUNS,
+    );
+  });
+
+  test("S04.46: the head walked before last season's points are read opens the order whatever the points (#4991)", () => {
+    fc.assert(
+      fc.property(
+        autoPickArb.chain((draft) => fc.record({ draft: fc.constant(draft), injured: fc.subarray(draft.players.map(({ code }) => code)) })),
+        ({ draft: { players, queue, doNotDraft, ranked, points }, injured }) => {
+          const head = autoPickHead(players, { queue, doNotDraft }, ranked, injured);
+          const listed = new Set([...queue, ...ranked]);
+          const order = autoPickOrder(players, { queue, doNotDraft }, ranked, points, injured);
+          expect(order.slice(0, head.length)).toEqual(head);
+          expect(head.every((code) => listed.has(code))).toBe(true);
+          if (head.length < order.length) expect(listed.has(order[head.length])).toBe(false);
+        },
+      ),
+      RULE_RUNS,
+    );
+  });
+
+  test("S04.46: whichever players are legal, the head then the rest picks the player the whole order picks (#4991)", () => {
+    fc.assert(
+      fc.property(
+        autoPickArb.chain((draft) =>
+          fc.record({ draft: fc.constant(draft), injured: fc.subarray(draft.players.map(({ code }) => code)), legal: fc.subarray(draft.players.map(({ code }) => code)) }),
+        ),
+        ({ draft: { players, queue, doNotDraft, ranked, points }, injured, legal }) => {
+          const ok = new Set(legal);
+          const head = autoPickHead(players, { queue, doNotDraft }, ranked, injured);
+          const order = autoPickOrder(players, { queue, doNotDraft }, ranked, points, injured);
+          const shortcut = head.find((code) => ok.has(code)) ?? order.slice(head.length).find((code) => ok.has(code));
+          expect(shortcut).toBe(order.find((code) => ok.has(code)));
         },
       ),
       RULE_RUNS,
