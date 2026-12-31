@@ -176,9 +176,8 @@ export async function toDraftAsPassed(
 }
 
 /** Whether the league, still to draft or as its draft ends, scored a gameweek with squads filled by
- *  hand, as its deadline recorded it: its
- *  gameweeks then stand once the squads are emptied for a draft (S04.62), so its scoring start stays
- *  as it is (S04.12). `scored` is the gameweeks it has scored (../gameweekScorer/gameweekScores.ts's
- *  `begunGameweeks`). */
+ *  hand, as its deadline recorded it: its gameweeks then stand once the squads are emptied for a
+ *  draft (S04.62), so its scoring start stays as it is (S04.12). `scored` is the gameweeks it has
+ *  scored (../gameweekScorer/gameweekScores.ts's `begunGameweeks`). */
 export const scoredByHand = (rows: readonly PassedAs[], scored: readonly number[]) =>
   rows.some(({ gameweek, stillToDraft }) => stillToDraft === false && scored.includes(gameweek));
