@@ -397,6 +397,13 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - Pressing "We're not drafting" calls off every open trade offer that holds a pick, tells both
   managers why, and nobody can offer picks after it (Craig, 31 Dec 2026, on #4905: "Call it off").
   `S04.63`
+- After "We're not drafting", players in no squad go where the league sends undrafted players, on
+  waivers or free agents, as after a finished draft (Craig, 31 Dec 2026, on #4904: "Follow the
+  setting"). `S04.66`
+- The commissioner can still change the draft order after "We're not drafting", as rotating waivers
+  and level teams go by it (Craig, 31 Dec 2026, on #4904: "Keep it open"). `S04.67`
+- After "We're not drafting", the main menu has no Draft, and an old link to the draft room says
+  there's no draft (Craig, 31 Dec 2026, on #4904: "Take it off the menu"). `S04.68`
 - The finished draft's record is a Draft tab on the Table page: the board, with every round and
   pick. It waits for its picture (Craig, 30 Dec 2026: "A tab on the Table page"). `S04.55`
 
