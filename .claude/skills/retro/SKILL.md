@@ -23,7 +23,8 @@ Read the session back and list each place where:
 - a step went green and produced nothing, and it took a while to notice;
 - Craig corrected the work: wording, scope, a screen, a rule, a fact, an assumption;
 - the same command or fix ran three or more times;
-- a line in CLAUDE.md, a rules file, a project doc or memory was wrong, stale or missing.
+- a line in CLAUDE.md, a rules file, a project doc or memory was wrong, stale or missing;
+- a skill ran and its steps changed nothing, or had to be worked round.
 
 Quote the moment in one line each. A session with nothing on the list says so.
 
@@ -40,6 +41,9 @@ In this order, because a check holds and a sentence is a hope:
 
 A standing answer Craig gave ("just merge those", "you decide that") becomes a check or a rule, so
 it is never asked again. Suggest deleting any line a new check makes redundant.
+
+For a skill that changed nothing, suggest a test before a cut: the same job in two fresh sessions, one
+with the skill and one without, compared side by side. If Craig can't tell them apart, cut it.
 
 ## 3. Suggest, never apply
 

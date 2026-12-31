@@ -48,7 +48,8 @@ const DENIED = [
   "ScheduleWakeup", "CronCreate", "CronDelete", "Monitor", "RemoteTrigger",
 ];
 // Opus builds, at medium effort; the runner never reads Craig's own settings, so without the flags builds run at
-// the default
+// the default. Opus 5.6 needs Claude Code 2.1.354 or later, and the action claude-build.yml pins (v1.0.268) installs
+// 2.1.318: raise that pin first, then the model, and test both with a real build
 const MODEL_ARGS = "--model claude-opus-5-5 --effort medium --max-turns 150";
 
 /** The project's build settings, defaults filled in; throws naming what is wrong. */
