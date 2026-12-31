@@ -17,7 +17,7 @@ const MAN = "w-full max-w-20 min-w-0";
 export function ClassicPitch({ draft, squad, moving, onBringOn }: { draft: EditedLineup; squad: ReadonlyMap<number, SquadMember>; moving: Moving; onBringOn: (() => void) | null }) {
   const lineOf = linesIn(squad);
   const order = classicOrder(draft, lineOf);
-  const plates = plateNamesOf(order.map(({ playerCode }) => squad.get(playerCode)!.name));
+  const plates = plateNamesOf(order.map(({ playerCode }) => squad.get(playerCode)!));
   const plateNames = new Map(order.map(({ playerCode }, index) => [playerCode, plates[index]!]));
   const { picked, reach } = moving;
   return (

@@ -907,6 +907,13 @@
             },
             "optional": true
           },
+          "wholeName": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
+          },
           "droppedAt": {
             "fieldType": {
               "type": "number"
@@ -940,6 +947,22 @@
           "arrivedAt": {
             "fieldType": {
               "type": "number"
+            },
+            "optional": true
+          },
+          "nameByHand": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "whole"
+                },
+                {
+                  "type": "literal",
+                  "value": "cut"
+                }
+              ]
             },
             "optional": true
           }

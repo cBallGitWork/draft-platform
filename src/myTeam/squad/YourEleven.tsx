@@ -67,9 +67,12 @@ export function YourEleven({ tactics, players, selected }: { tactics: Tactics | 
   );
 }
 
+/** The plate name of a code the squad doesn't hold: none. */
+const NO_ONE = { name: "" };
+
 function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; players: ReadonlyMap<number, Row>; selected: number | null }) {
   const members = new Map(tactics.squad.map((member) => [member.playerCode, member]));
-  const standing = tactics.lineup.starters.map(({ playerCode }) => members.get(playerCode)?.name ?? "");
+  const standing = tactics.lineup.starters.map(({ playerCode }) => members.get(playerCode) ?? NO_ONE);
   const plates = new Map(plateNamesOf(standing).map((plate, index) => [tactics.lineup.starters[index]!.playerCode, plate]));
   const pitch = useRef<HTMLDivElement>(null);
   useFittedPlates(pitch);
@@ -139,7 +142,7 @@ function ElevenTile({ member, plate, row, current, goalkeeper, className = "" }:
 
 function ElevenBench({ tactics, players }: { tactics: OpenTactics; players: ReadonlyMap<number, Row> }) {
   const members = new Map(tactics.squad.map((member) => [member.playerCode, member]));
-  const plates = plateNamesOf(tactics.lineup.bench.map((code) => members.get(code)?.name ?? ""));
+  const plates = plateNamesOf(tactics.lineup.bench.map((code) => members.get(code) ?? NO_ONE));
   return (
     <ol aria-label={elevenBenchLabel} className="grid grid-cols-4 gap-px">
       {tactics.lineup.bench.map((code, index) => {

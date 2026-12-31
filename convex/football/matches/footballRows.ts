@@ -62,13 +62,15 @@ export const upsertPlayers = internalMutation({
   returns: upserted,
   handler: async (ctx, { competition, rows: sent }): Promise<Upserted> => {
     // A photo or club number set to undefined where none came, so one taken back, or left behind at
-    // his old club, is cleared, as a club's details are; so is the mark of a man only a line-up had named.
+    // his old club, is cleared, as a club's details are; so is the mark of a man only a line-up had named,
+    // and a whole name the feed no longer marks (S04.64). The admin's `nameByHand` is never sent, so it stays.
     const heldRows = new Map(await Promise.all(sent.map(async ({ code }) => [code, await heldByCode(ctx, "players", code)] as const)));
     const since = await clubSinceOf(ctx, competition, Date.now());
     const rows = sent.map((row) => ({
       photo: undefined,
       clubNumber: undefined,
       lineupSeason: undefined,
+      wholeName: undefined,
       ...row,
       ...since(heldRows.get(row.code) ?? null, row.clubCode),
     }));

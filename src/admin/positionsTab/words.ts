@@ -78,6 +78,13 @@ export const noAreaWords = "None";
 export const giveLabel = "Give him";
 export const setWords = "Set";
 export const setPositionLabel = "Set his position";
+
+/** His name on the draft board and the pitch: whole, "Gabriel Jesus", or cut, "G.Jesus" and "Jesus";
+ *  as Sportmonks has it until the admin sets it (spec/04 `S04.64`). */
+export const nameShownLabel = "Name on board and pitch";
+export const nameShownWords = { whole: "Full name", cut: "Short name" } as const;
+export const asFeedWords = (wholeFromFeed: boolean) => `As Sportmonks has it (${wholeFromFeed ? "full" : "short"})`;
+export const setNameShownWords = "Set how his name shows";
 export const staysWords = "What you set stays until you remove it. Remove one and managers playing him there get a letter.";
 
 /** Where to read up on a player, as a web search on one site each: nothing is fetched (spec/06). */

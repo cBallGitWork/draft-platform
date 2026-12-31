@@ -32,6 +32,17 @@ export const isCurrent = (row: Pick<Doc<"players">, "droppedAt" | "competition">
 /** Whether the player has left the Premier League: he isn't in it now (`isCurrent`). */
 export const hasLeft = (player: Pick<Doc<"players">, "droppedAt" | "competition">) => !isCurrent(player);
 
+/** Whether his name shows whole on the board and the pitch (S04.64): the admin's hand setting where
+ *  he has one (wholeNames.ts), else the feed's mark. */
+export function goesByWholeName({ wholeName, nameByHand }: Pick<Doc<"players">, "wholeName" | "nameByHand">): boolean {
+  return nameByHand === undefined ? wholeName === true : nameByHand === "whole";
+}
+
+/** The `wholeName` a read sends for a man: there only for one whose name shows whole. */
+export function wholeNameOf(player: Pick<Doc<"players">, "wholeName" | "nameByHand"> | null): { wholeName?: true } {
+  return player !== null && goesByWholeName(player) ? { wholeName: true } : {};
+}
+
 /** The clubs in the Premier League now, the ones the feed has dropped left out. */
 export function currentClubs(ctx: QueryCtx): Promise<Doc<"clubs">[]> {
   return takeAllOrThrow(
