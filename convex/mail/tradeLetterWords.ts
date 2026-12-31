@@ -72,6 +72,9 @@ export type OfferClosed =
   | { why: "playerLeft"; playerName: string; teamName: string }
   | { why: "leftPremierLeague"; playerName: string };
 
+/** Why a pick offer closed when its league said "We're not drafting" (S04.63). */
+export const notDraftingWords = "The league isn't drafting, so there are no picks to trade.";
+
 /** To both managers when an offer closes unaccepted, its headline saying so first, then naming its
  *  players ("Offer closed: Rice for Mbeumo"); its text says whose it was and why. */
 export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words {
@@ -94,7 +97,7 @@ export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words
       case "draftStarted":
         return "The draft started, and picks can't be traded once it has.";
       case "notDrafting":
-        return "The league isn't drafting, so there are no picks to trade.";
+        return notDraftingWords;
       case "pickTraded":
         return `Another trade took ${closed.pickName}.`;
     }

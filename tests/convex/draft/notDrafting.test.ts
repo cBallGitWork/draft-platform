@@ -4,6 +4,7 @@ import { notDraftingRefusals } from "../../../convex/draft/notDrafting";
 import { stillToDraft } from "../../../convex/draft/draftRow";
 import { draftStartRefusals } from "../../../convex/draft/draftStart";
 import { NO_DRAFT_SUBJECT } from "../../../convex/mail/draftLetterWords";
+import { notDraftingWords } from "../../../convex/mail/tradeLetterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS } from "../../../convex/shared/time";
 import { pickTradeRefusals } from "../../../convex/trades/tradePicks";
@@ -97,7 +98,7 @@ describe("the not-drafting button (S04.54)", () => {
     expect(await w.offers()).toEqual([]);
     const closed = await w.t.run((ctx) => ctx.db.query("closedTradeOffers").collect());
     expect(closed.map(({ why }) => why)).toEqual(["notDrafting"]);
-    for (const email of [ANN, BOB]) expect((await w.lettersTo(email)).map(({ body }) => body)).toContainEqual(expect.stringContaining("The league isn't drafting"));
+    for (const email of [ANN, BOB]) expect((await w.lettersTo(email)).map(({ body }) => body)).toContainEqual(expect.stringContaining(notDraftingWords));
     await expectRefused(offerPicks(), pickTradeRefusals.notDrafting);
   });
 
