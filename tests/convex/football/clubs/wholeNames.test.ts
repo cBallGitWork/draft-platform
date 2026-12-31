@@ -4,7 +4,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { api, internal } from "../../../../convex/_generated/api";
 import { namesOf } from "../../../../convex/football/feed/sportmonks";
-import { goesByWholeName } from "../../../../convex/football/clubs/wholeNames";
+import { goesByWholeName } from "../../../../convex/football/clubs/players";
 import { PREMIER_LEAGUE } from "../../../../convex/shared/competitions";
 import { ARSENAL, insertClubs } from "../../../support/convex/footballRows.harness";
 import { asAdmin } from "../../../support/convex/positionsSync.harness";

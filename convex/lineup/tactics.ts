@@ -6,8 +6,7 @@ import { classicFormationsOf, instructionsOf, lineLimitsOf } from "../rules/firs
 import { gameModeOf, gameModeShape, isClassic } from "../rules/gameMode";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
-import { clubByCode, hasLeft, playerByCode, playerNameOf, unheldPlayerWords } from "../football/clubs/players";
-import { wholeNameOf } from "../football/clubs/wholeNames";
+import { clubByCode, hasLeft, playerByCode, playerNameOf, unheldPlayerWords, wholeNameOf } from "../football/clubs/players";
 import { playerPositionsNow, workedOutNow } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
 import { line, position } from "../schema";

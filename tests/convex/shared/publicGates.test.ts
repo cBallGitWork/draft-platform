@@ -113,6 +113,7 @@ beforeEach(async () => {
       "football/clubs/clubKits:all": () => caller.query(api.football.clubs.clubKits.all, {}),
       "football/clubs/clubKits:set": () => caller.mutation(api.football.clubs.clubKits.set, { code: SOME_CODE, primary: "#000000", secondary: "#FFFFFF", pattern: "plain" }),
       "football/clubs/clubPage:ofClub": () => caller.query(api.football.clubs.clubPage.ofClub, { leagueId, clubCode: SOME_CODE }),
+      "football/clubs/wholeNames:setNameByHand": () => caller.mutation(api.football.clubs.wholeNames.setNameByHand, { code: SOME_CODE, byHand: null }),
       "football/matches/matchScores:ofGameweek": () => caller.query(api.football.matches.matchScores.ofGameweek, { gameweek: SOME_CODE }),
       "football/competitionTable/rounds:firstKickoffs": () => caller.query(api.football.competitionTable.rounds.firstKickoffs, {}),
       "football/competitionTable/clubPointsOverrides:set": () => caller.mutation(api.football.competitionTable.clubPointsOverrides.set, { clubCode: SOME_CODE, points: null }),
