@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { draftHasStarted, draftIsOver } from "../draft/draftRow";
+import { draftHasStarted, draftIsOver, draftOf } from "../draft/draftRow";
 import { latestBegun } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { scheduleHeartbeat, timedJobsOn } from "../heartbeats/heartbeat";
@@ -17,6 +17,7 @@ import { groupedBy } from "../shared/groupedBy";
 import { hasLeft, playerByCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { limitsReader } from "../squads/squads";
+import { squadRulesAt } from "../squads/squadRulesNow";
 import { heldAmong, leagueOffers } from "../trades/tradeClose";
 import { report, tryClaim, type Run } from "./claimTrial";
 import { waiverOrderRow } from "./orderSwitch";
@@ -143,7 +144,7 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
   const offers = await leagueOffers(ctx, league._id);
   const run: Run = {
     league,
-    limits: await limitsReader(ctx, league._id, season.sinceBegun(latestBegun(deadlines, at)).squad),
+    limits: await limitsReader(ctx, league._id, squadRulesAt(await draftOf(ctx, leagueId), deadlines, at, season.sinceBegun(latestBegun(deadlines, at)))),
     deadlines,
     now,
     at,

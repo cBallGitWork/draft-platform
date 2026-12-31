@@ -5,7 +5,7 @@ import { lineupAfterSigning } from "../shared/signedIn";
 import { positionedIn } from "../positions/playerLines";
 import { recordEvent } from "../mail/letters";
 import { AREA_IN_WORDS } from "../lineup/pitchWords";
-import { rulesInForceNow } from "../rules/rulesHistory";
+import { squadRulesNow } from "../squads/squadRulesNow";
 import { managerOf, playerOrRefuse, refuse } from "../shared/leagueAccess";
 import { hasLeft } from "../football/clubs/players";
 import { joinSquad } from "../squads/joinSquad";
@@ -70,7 +70,7 @@ export const pickUp = mutation({
     if (!(await (await positionedIn(ctx, leagueId))(playerCode))) refuse(pickUpRefusals.noPosition(player.name));
     const dropPlayer = dropCode === null ? null : (await playerOrRefuse(ctx, dropCode));
     const dropPlace = dropPlayer === null ? null : await placeToDrop(ctx, leagueId, team._id, dropPlayer);
-    const squadRules = (await rulesInForceNow(ctx, leagueId)).squad;
+    const squadRules = (await squadRulesNow(ctx, leagueId)).squad;
     const [broken] = await limitsJoiningBreaks(ctx, leagueId, team._id, playerCode, dropCode, squadRules);
     if (broken !== undefined) refuse(pickUpRefusals.limits(player.name, broken));
 

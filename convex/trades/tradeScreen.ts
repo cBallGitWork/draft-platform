@@ -4,7 +4,7 @@ import { query } from "../_generated/server";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { leaguePositionsNow, positionedIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
-import { rulesInForceNow } from "../rules/rulesHistory";
+import { squadRulesNow } from "../squads/squadRulesNow";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { managerOf, memberOf, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../football/clubs/players";
@@ -127,7 +127,7 @@ export const ofMyTeam = query({
   returns: heldTrades,
   handler: async (ctx, { leagueId, hour }): Promise<HeldTrades> => {
     const { league, team: mine } = await managerOf(ctx, leagueId);
-    const rules = await rulesInForceNow(ctx, leagueId);
+    const rules = await squadRulesNow(ctx, leagueId);
     const deadlines = await leagueDeadlines(ctx, leagueId);
     const lookup = await playerPositionsNow(ctx, leagueId);
     const positionsOf = await leaguePositionsNow(ctx, leagueId, lookup);

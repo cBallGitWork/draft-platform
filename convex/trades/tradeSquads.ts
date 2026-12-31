@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { MOST_IN_SQUAD, overMostInSquad } from "../leagues/leagueLimits";
-import { rulesInForceNow } from "../rules/rulesHistory";
+import { squadRulesNow } from "../squads/squadRulesNow";
 import { managerOf, refuse, teamIn } from "../shared/leagueAccess";
 import { squadCodes } from "../squads/squadPlace";
 import { limitsReader, squadWarning } from "../squads/squads";
@@ -33,7 +33,7 @@ export async function squadsAfter(ctx: QueryCtx, offer: Pick<Doc<"tradeOffers">,
  *  newly or further, which warn but don't stop it (spec/08, as an assignment's, spec/15), with the
  *  squad's codes after it. Never refuses. */
 async function warningsAfter(ctx: QueryCtx, leagueId: Id<"leagues">, offer: Parameters<typeof squadsAfter>[1]) {
-  const limitsBroken = await limitsReader(ctx, leagueId, (await rulesInForceNow(ctx, leagueId)).squad);
+  const limitsBroken = await limitsReader(ctx, leagueId, (await squadRulesNow(ctx, leagueId)).squad);
   return Promise.all(
     (await squadsAfter(ctx, offer)).map(async ({ teamId, codes }) => {
       const team = await teamIn(ctx, leagueId, teamId);
