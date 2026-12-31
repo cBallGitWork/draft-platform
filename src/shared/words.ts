@@ -82,6 +82,9 @@ export const reloadWords = "Reload";
 /** What the live app shows when it was built with no Convex deployment to reach (liveApp.tsx). */
 export const NO_CONVEX_URL = "VITE_CONVEX_URL isn't set, so the app can't reach Convex: `npm run setup` writes it to .env.local (docs/setup.md).";
 
+/** How many men a lineup starts, said only while it is short of eleven: beside Tactics' Selection
+ *  title and in Home's Your line-up (S12.76). Eleven is football's own. */
+export const startingWords = (starting: number) => `${starting} starting`;
 /** A setting nobody has made yet. */
 export const notSetWords = "Not set";
 /** A limit's top end, on Player scoring's values and League settings' club limit. */

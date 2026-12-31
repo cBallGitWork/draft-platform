@@ -5,6 +5,7 @@ import { chipReadsNow } from "../shared/bookings";
 import { chipFlagFrom, chipFlagShape, flagOf, LEFT_FLAG, playerFlagShape, type ChipReads, type PlayerFlag } from "../shared/playerAvailability";
 import { lineupInGameweek, lineupsInGameweek } from "../lineup/lineups";
 import { namedCodes } from "../lineup/lineup";
+import { isEmptySlot } from "../lineup/emptySlots";
 import { namedMan } from "../matchup/matchupShape";
 import { byPitchOrder, heldCell } from "../lineup/pitch";
 import type { LeagueDeadlines } from "../gameweeks/deadline";
@@ -50,8 +51,9 @@ export type FlaggedStarter = Infer<typeof flaggedStarter>;
 
 /** A lineup in a `gameweek`, which the strip names where the first box counts down to another (S12.22,
  *  #4533): `set` false while he has none saved, else its flagged starters in the pitch's order, and
- *  the latest of its starters' clubs' first kickoffs in it, null where none has a match dated. */
-const gameweekLineup = v.object({ gameweek: v.number(), set: v.boolean(), flagged: v.array(flaggedStarter), lastKickoff: v.union(v.number(), v.null()) });
+ *  the latest of its starters' clubs' first kickoffs in it, null where none has a match dated.
+ *  `starting` is how many men it starts, a slot saved empty none (S12.76). */
+const gameweekLineup = v.object({ gameweek: v.number(), set: v.boolean(), starting: v.number(), flagged: v.array(flaggedStarter), lastKickoff: v.union(v.number(), v.null()) });
 
 const premierLeagueMatch = v.object({
   fixtureCode: v.number(),
@@ -153,7 +155,7 @@ export async function yourGameweekOf(
  *  already read: a starter not among them is read here. */
 export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, gameweek: number, squad: readonly SquadMan[] = []) {
   const lineup = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
-  if (lineup.fromGameweek === null) return { gameweek, set: false, flagged: [], lastKickoff: null };
+  if (lineup.fromGameweek === null) return { gameweek, set: false, starting: 0, flagged: [], lastKickoff: null };
   const byCode = new Map(squad.map((man) => [man.player.code, man]));
   const starters = lineup.starters.toSorted((one, other) => byPitchOrder(heldCell(one), heldCell(other)));
   // A begun gameweek's lineup is its squad at the deadline, so a starter who has left since still
@@ -171,7 +173,8 @@ export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: I
     .flat()
     .flatMap((man) => flaggedOf(man).map(({ playerCode, name, availability }): FlaggedStarter => ({ playerCode, name, availability, kickoff: kickoffs.get(man.player.clubCode) ?? null })));
   const starterKickoffs = men.flat().flatMap(({ player }) => kickoffs.get(player.clubCode) ?? []);
-  return { gameweek, set: true, flagged, lastKickoff: starterKickoffs.length === 0 ? null : Math.max(...starterKickoffs) };
+  const starting = starters.filter((starter) => !isEmptySlot(starter)).length;
+  return { gameweek, set: true, starting, flagged, lastKickoff: starterKickoffs.length === 0 ? null : Math.max(...starterKickoffs) };
 }
 
 /** Each team's men in `gameweek`, starters and bench: its squad at the deadline once the gameweek

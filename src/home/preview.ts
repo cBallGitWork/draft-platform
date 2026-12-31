@@ -112,7 +112,7 @@ const premierLeague = previewGameweekMatches(current.gameweek)
   .toSorted((one, other) => (one.kickoff ?? 0) - (other.kickoff ?? 0));
 const yours: LeagueHome["yours"] = {
   squadNews,
-  lineup: { gameweek: current.gameweek, set: true, flagged: flaggedNow, lastKickoff: null },
+  lineup: { gameweek: current.gameweek, set: true, starting: previewStarterCodes.length, flagged: flaggedNow, lastKickoff: null },
   waiverRuns: previewWaiverRuns,
   laterWaiverRuns: [],
   deadlines: [],

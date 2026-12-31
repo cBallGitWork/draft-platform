@@ -9,7 +9,8 @@ import { lineupProblems, NOT_CLASSIC } from "../../../../convex/lineup/lineup";
 import { problemWords } from "../../../../convex/lineup/lineupWords";
 import { FIRST_RULES } from "../../../../convex/rules/firstRules";
 import { refusalBesides, standingIssue } from "../../../../src/myTeam/tactics/standing";
-import { areaLimitLineWords, selectionTableLabel, standingLineWords, startingWords } from "../../../../src/myTeam/tactics/words";
+import { areaLimitLineWords, selectionTableLabel, standingLineWords } from "../../../../src/myTeam/tactics/words";
+import { startingWords } from "../../../../src/shared/words";
 import { IN_A_442, openTacticsTab, swap } from "../../../support/src/tacticsScreen.harness";
 
 const { squad, lineup } = IN_A_442.tactics;
