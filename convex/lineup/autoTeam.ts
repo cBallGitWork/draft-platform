@@ -193,7 +193,8 @@ async function runTeam(
   const gapsSaved = from.vacated.every(({ playerCode }) => from.savedGaps?.includes(playerCode) === true);
   const gapsIllegal = from.vacated.length > 0 && (!gapsSaved || gapFillable(from, positions, rulesInMode, rules.presets));
   // A classic lineup short of eleven takes a man signed since who fits, at the deadline (`S22.30`).
-  const classicGap = classicGapsFilled(withGaps(from), positions, rulesInMode).length > 0;
+  // A team with no lineup row at all has no lineup to start short, so it is left as it was.
+  const classicGap = from.fromGameweek !== null && classicGapsFilled(withGaps(from), positions, rulesInMode).length > 0;
   const illegal = classicGap || (gapsIllegal ? problems.length > 0 : !onlyEmptySlots(problems));
 
   let lineup: AutoTeamLineup | null = null;
