@@ -79,7 +79,6 @@ const draftReport = v.object({
   steals: v.array(listedPick),
   tooEarly: v.array(listedPick),
 });
-export type DraftReport = Infer<typeof draftReport>;
 
 /** A pick as the report weighs it: his points that season at the positions he was drafted at, null
  *  ("—") for none held (S04.71). */
@@ -124,7 +123,8 @@ export function draftReportOf(teamIds: readonly Id<"teams">[], picks: readonly W
     .toSorted((one, other) => other.bestEleven - one.bestEleven || other.wholeSquad - one.wholeSquad);
   // A player with no points is in neither list (S04.71).
   const priced = picks.filter((each): each is WeighedPick & { points: number } => each.points !== null);
-  const ranked = priced.map(({ pick, teamId, playerCode, points }) => ({ pick, teamId, playerCode, points, rank: rankAmong(points, priced.map((each) => each.points)) }));
+  const everyPoints = priced.map((each) => each.points);
+  const ranked = priced.map(({ pick, teamId, playerCode, points }) => ({ pick, teamId, playerCode, points, rank: rankAmong(points, everyPoints) }));
   const widest = (gap: (each: (typeof ranked)[number]) => number) =>
     ranked
       .filter((each) => gap(each) > 0)

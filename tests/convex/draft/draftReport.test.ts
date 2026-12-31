@@ -144,7 +144,7 @@ describe("the report as a league reads it (S04.70, S04.71)", () => {
     });
   });
 
-  test("S04.69: no report before the draft is over, nor after \"We're not drafting\"", async () => {
+  test("S04.69: no report before the draft is over, nor once the league isn't drafting", async () => {
     await makePicks(3);
     expect(await read()).toBeNull();
     await t.run(async (ctx) => {
