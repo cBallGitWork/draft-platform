@@ -6,6 +6,8 @@ import type { Position } from "../positions/positionTables";
 import { heldPlayerByCode } from "../football/clubs/players";
 import { squadOf } from "../squads/squadPlace";
 import { draftedPositionsIn, picksLeftOf, type StartedDraft, type Turn } from "./draftRow";
+import type { AutoPickNeeds } from "./autoPickOrder";
+import { fillsShort } from "./fieldsEleven";
 import { whyNotLegal, type DraftPlayer, type NotLegal } from "./legalPlayers";
 import { latestRules } from "../rules/rulesHistory";
 import { isClassic, squadAsPlayed } from "../rules/gameMode";
@@ -39,7 +41,14 @@ export async function startedRulesOf(
  *  enough of them left for the other teams' minimums (S04.35) and an eleven (S04.74); null when it
  *  may, each player's positions and areas read through `lookup`. The pick and the draft room's
  *  greyed-out list both ask it. */
-export async function whyNotLegalFor(
+export async function whyNotLegalFor(...args: Parameters<typeof draftCheckFor>): Promise<(player: Doc<"players">) => Promise<NotLegal | null>> {
+  return (await draftCheckFor(...args)).whyNot;
+}
+
+/** `whyNotLegalFor`'s answer, and what the team's squad still needs from the `undrafted` (S04.75):
+ *  those who fill a place it is short of, for an area's minimum or an eleven, and the keepers who
+ *  would be its third. Only auto-pick asks the second. */
+async function draftCheckFor(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   started: StartedDraft,
@@ -47,7 +56,7 @@ export async function whyNotLegalFor(
   picksLeft: number,
   undrafted: readonly Doc<"players">[],
   { positionsOf, minimumAreasOf }: DraftLookup,
-): Promise<(player: Doc<"players">) => Promise<NotLegal | null>> {
+): Promise<{ whyNot: (player: Doc<"players">) => Promise<NotLegal | null>; needs: () => AutoPickNeeds }> {
   // One counted at positions he had before counts at them for his cells too, as for his areas.
   const asDraftPlayer = async ({ clubCode, code }: Doc<"players">, positionsThen?: Position[]): Promise<DraftPlayer> => ({
     clubCode,
@@ -68,11 +77,23 @@ export async function whyNotLegalFor(
   const [squad, ...otherSquads] = await Promise.all([teamId, ...others].map(squadNow));
   const undraftedNow = await Promise.all(undrafted.map((each) => asDraftPlayer(each)));
   const why = whyNotLegal(squad, picksLeft, squadRules, undraftedNow, otherSquads, formations);
-  return async (player) => why(await asDraftPlayer(player));
+  const needs = (): AutoPickNeeds => {
+    const fills = fillsShort(squad, squadRules.minimumByArea, undraftedNow, formations);
+    const keeper = (player: DraftPlayer) => player.areas.includes("goalkeeper");
+    const twoKeepers = squad.filter(keeper).length >= 2;
+    const codesWhere = (test: (player: DraftPlayer) => boolean) => new Set(undrafted.filter((_, index) => test(undraftedNow[index])).map(({ code }) => code));
+    return { fill: codesWhere(fills), thirdKeepers: codesWhere((player) => twoKeepers && keeper(player)) };
+  };
+  return { whyNot: async (player) => why(await asDraftPlayer(player)), needs };
 }
 
 /** `whyNotLegalFor` the team on the clock, with the picks it has left counting this one. */
-export async function whyNotForTurn(
+export async function whyNotForTurn(...args: Parameters<typeof checkForTurn>): Promise<(player: Doc<"players">) => Promise<NotLegal | null>> {
+  return (await checkForTurn(...args)).whyNot;
+}
+
+/** `draftCheckFor` the team on the clock, with the picks it has left counting this one. */
+export async function checkForTurn(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   draft: Doc<"drafts">,
@@ -80,6 +101,6 @@ export async function whyNotForTurn(
   turn: Turn,
   undrafted: readonly Doc<"players">[],
   lookup: DraftLookup,
-): Promise<(player: Doc<"players">) => Promise<NotLegal | null>> {
-  return whyNotLegalFor(ctx, leagueId, started, turn.team, await picksLeftOf(ctx, draft, started, turn.team), undrafted, lookup);
+): ReturnType<typeof draftCheckFor> {
+  return draftCheckFor(ctx, leagueId, started, turn.team, await picksLeftOf(ctx, draft, started, turn.team), undrafted, lookup);
 }

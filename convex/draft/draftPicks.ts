@@ -19,7 +19,7 @@ import { placeOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
 import { autoPickHead, autoPickOrder } from "./autoPickOrder";
 import { autoPickAt, cancelClockJob, orPause, PICK_GAP_MS, picksAtClockStart, ranOutInBreak, restartAfterBreak, scheduleAutoPick, startClock } from "./draftClock";
-import { whyNotForTurn } from "./draftLegal";
+import { checkForTurn, whyNotForTurn } from "./draftLegal";
 import { dropUpNext, tellPickedFor, tellUpNext } from "./draftLetters";
 import { heldListsOf } from "./draftLists";
 import { draftRulesNow, pickSecondsNow } from "./draftPickTime";
@@ -208,22 +208,24 @@ export const pickFor = mutation({
   },
 });
 
-/** The player auto-pick takes for the team on the clock: the first in its order (autoPickOrder.ts)
+/** The player auto-pick takes for the team on the clock: the first in its order (autoPickOrder.ts),
+ *  after the queue those who fill a place its squad is short of first and a third keeper last (S04.75),
  *  still in the Premier League, held by no team in the league, with a position (`S04.34`), whom the
  *  team may legally take. None is an error: greying out always leaves a legal pick (#1090). */
 async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"drafts">, started: StartedDraft, turn: Turn): Promise<Doc<"players">> {
   const lookup = await playerPositionsNow(ctx, leagueId);
   const { positionsOf } = lookup;
   const players = await pickableIn(ctx, leagueId, await positionedIn(ctx, leagueId, lookup));
-  const whyNot = await whyNotForTurn(ctx, leagueId, draft, started, turn, players, lookup);
+  const { whyNot, needs: needsOf } = await checkForTurn(ctx, leagueId, draft, started, turn, players, lookup);
   const lists = await heldListsOf(ctx, turn.team);
   const ranked = (await draftRanking(ctx))?.players.map(({ code }) => code) ?? [];
   const injured = await injuredOf(ctx, players);
+  const needs = needsOf();
   const byCode = new Map(players.map((player) => [player.code, player]));
   // Last season's points are read for every player, so only once the queue and the ranking, which
   // open the order whatever the points, hold no legal pick (#4991).
-  const head = autoPickHead(players, lists, ranked, injured);
-  const rest = async () => autoPickOrder(players, lists, ranked, await lastSeasonPoints(ctx, positionsOf, await cardLinesIn(ctx, leagueId, lookup)), injured).slice(head.length);
+  const head = autoPickHead(players, lists, ranked, injured, needs);
+  const rest = async () => autoPickOrder(players, lists, ranked, await lastSeasonPoints(ctx, positionsOf, await cardLinesIn(ctx, leagueId, lookup)), injured, needs).slice(head.length);
   for (const part of [async () => head, rest])
     for (const code of await part()) {
       const player = byCode.get(code)!;
