@@ -187,14 +187,13 @@ async function checkedPositions(
   return { kept: [...new Set([...unmoved.kept, ...kept])], positions, mode };
 }
 
-/** Refused if the team instructions sent can't be picked in the starters' cells. None sent is
- *  none picked: the row reads the formation's defaults (tactics.ts). */
-function checkInstructions(lineup: SentLineup, rules: LeagueRules): void {
+/** Refused if the instructions sent can't be picked in `shape`, the starters' cells and the empty
+ *  slots the save keeps (`gapsSaved`, only in a lawful shape), as Tactics offers them (#4983). None
+ *  sent is none picked: the row reads the formation's defaults (tactics.ts). */
+function checkInstructions(lineup: SentLineup, shape: readonly Cell[], rules: LeagueRules): void {
   if (lineup.instructions === undefined) return;
-  // lineupProblems refused any cell not on the pitch, so every starter's is one.
-  const cells = lineup.starters.map(heldCell);
   const set = instructionsOf(rules);
-  const refusal = pairRefusal(lineup.instructions, cells, set);
+  const refusal = pairRefusal(lineup.instructions, shape, set);
   if (refusal !== null) refuse(pairRefusalWords(refusal, set));
 }
 
@@ -240,7 +239,7 @@ export const save = mutation({
     const empty = cellsOnPitch(lineup.empty ?? []) ?? refuse(lineupRefusals.notAFormation);
     // checkedSquad saw the lineup name the whole squad, so a starter of the row it doesn't is gone.
     const gaps = gapsSaved(cells, namedCodes(lineup), existing?.starters ?? [], empty, { presets: rules.presets, classic, lawful });
-    checkInstructions(lineup, rules);
+    checkInstructions(lineup, [...cells, ...gaps], rules);
     const starters = await withRolesFixed(ctx, lineup.starters, positions, rules);
     checkClassic(lineup.classic, starters, rules);
     // A starter kept on a line he has left stays set on it; the rest are set on their line today.
