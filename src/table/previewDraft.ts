@@ -62,6 +62,7 @@ const board: DraftBoard = {
   maxPerClub: null,
   lastPickAt: previewLeagueDraftAt,
   stillNeed: [],
+  stillNeedForEleven: [],
 };
 
 /** This season's squads, the picture's, by the column each team drafts in: best XI, keeper, defence,

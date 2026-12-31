@@ -1,5 +1,7 @@
-import { AREAS, cellKey, playsCell, type Area, type Cell } from "../lineup/pitch";
+import { AREAS, cellKey, playsCell, positionOfSlot, SLOT_POSITIONS, type Area, type Cell, type SlotPosition } from "../lineup/pitch";
+import type { Position } from "../positions/positionTables";
 import type { LeagueRules } from "../rules/leagueRulesShape";
+import { matched } from "../shared/matching";
 import { alikeOf, maxFlow, playingKey, type Alike, type DraftPlayer, type Edge } from "./draftFlow";
 
 // Every finished squad can also field eleven men in one of the league's formations (spec/04, The
@@ -75,6 +77,24 @@ export function fillsShort(
   const shortNow = shortWith(squad);
   if (shortNow === 0) return () => false;
   return byPlaying((player) => shortWith([...squad, player]) < shortNow);
+}
+
+/** The positions `squad` lacks to field eleven, and how many of each, back to front, in the one of
+ *  `formations` it is nearest to filling, the first on a tie (S04.76): the cells no one can stand
+ *  in once as many as can are placed (../shared/matching.ts). None once it can field eleven, or
+ *  with no formations (a classic league). */
+export function positionsShort(squad: readonly { positions: readonly Position[] }[], formations: readonly (readonly Cell[])[]): { position: SlotPosition; count: number }[] {
+  let open: readonly Cell[] = [];
+  for (const [index, cells] of formations.entries()) {
+    const placed = new Set([...matched(squad, (player) => cells.filter((cell) => playsCell(player.positions, cell)), cellKey).values()].map(cellKey));
+    const left = cells.filter((cell) => !placed.has(cellKey(cell)));
+    if (index === 0 || left.length < open.length) open = left;
+  }
+  const short = open.map(positionOfSlot);
+  return SLOT_POSITIONS.flatMap((position) => {
+    const count = short.filter((each) => each === position).length;
+    return count > 0 ? [{ position, count }] : [];
+  });
 }
 
 /** The fewest more players a squad needs for an eleven and `minimumByArea` together, in its best

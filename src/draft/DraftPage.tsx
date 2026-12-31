@@ -34,6 +34,7 @@ import {
   setByCommissionerWords,
   startsHead,
   stateWords,
+  stillNeedForElevenWords,
   stillNeedHead,
   stillNeedWords,
   youPickHead,
@@ -185,6 +186,7 @@ function LiveFacts({ draft, board, onTheClock, paused }: { draft: Live; board: B
         </Fact>
       )}
       {board.stillNeed.length > 0 && <Fact head={stillNeedHead}>{stillNeedWords(board.stillNeed)}</Fact>}
+      {board.stillNeedForEleven.length > 0 && <Fact head={stillNeedHead}>{stillNeedForElevenWords(board.stillNeedForEleven)}</Fact>}
     </Facts>
   );
 }

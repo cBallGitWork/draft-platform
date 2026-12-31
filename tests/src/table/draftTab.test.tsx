@@ -44,6 +44,7 @@ const board: DraftBoard = {
   maxPerClub: null,
   lastPickAt: 0,
   stillNeed: [],
+  stillNeedForEleven: [],
 };
 /** Thursday 31 December, midday in the UK. */
 const DRAFTED_AT = Date.UTC(THIS_SEASON, 11, 31, 12);

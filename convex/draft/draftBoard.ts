@@ -8,9 +8,10 @@ import { cardLinesIn } from "../positions/playerLines";
 import { leaguePosition, tradedPick } from "../schema";
 import { memberOf, ownTeamOrNone } from "../shared/leagueAccess";
 import { clubsByCode, playerByCode, wholeNameOf } from "../football/clubs/players";
-import { areaShape } from "../lineup/pitchShape";
-import { squadAsPlayed } from "../rules/gameMode";
+import { areaShape, slotPosition } from "../lineup/pitchShape";
 import { areasShort, minimumAreas } from "../squads/areaMinimums";
+import { draftsUnder } from "./draftLegal";
+import { positionsShort } from "./fieldsEleven";
 import { picksAtClockStart } from "./draftClock";
 import { pickSecondsOf } from "./draftPickTime";
 import { draftIsOver, draftOf, liveClockOf, turnAfter, turnNow } from "./draftRow";
@@ -67,6 +68,11 @@ const draftBoard = v.object({
    *  helps. Empty once every minimum is met, before the start, once it is over, for a caller who
    *  runs no team and in a league with no minimums. */
   stillNeed: v.array(v.object({ area: areaShape, count: v.number() })),
+  /** Once every minimum is met, each position the caller's own team lacks to field eleven, back to
+   *  front, and how many, in the formation it is nearest to filling, the league's first on a tie
+   *  (S04.76). Empty while `stillNeed` isn't, once it can field eleven, before the start, once it
+   *  is over, for a caller who runs no team and in a classic league. */
+  stillNeedForEleven: v.array(v.object({ position: slotPosition, count: v.number() })),
 });
 export type DraftBoard = Infer<typeof draftBoard>;
 
@@ -114,15 +120,29 @@ export const ofLeague = query({
     // (S04.34), so today's positions aren't read, as every pick reruns this for everyone.
     // None before the start or once every pick is made.
     const live = started !== undefined && draft !== null && turnAfter(draft, rows.length) !== null;
-    const minimums = live ? squadAsPlayed(latest, started.squad).minimumByArea : null;
+    // Once every minimum is met, what it lacks for eleven (S04.76).
+    const under = live && team ? draftsUnder(latest, started) : null;
+    const yours = rows.filter(({ teamId }) => teamId === team?._id);
+    const minimums = under?.squad.minimumByArea ?? null;
     const stillNeed =
-      !team || minimums === null
+      minimums === null
         ? []
         : areasShort(
-            rows.filter(({ teamId }) => teamId === team._id).map(({ positions }) => minimumAreas(positions, null)),
+            yours.map(({ positions }) => minimumAreas(positions, null)),
             minimums,
           ).map(({ area, players, minimum }) => ({ area, count: minimum - players }));
-    return { picks, yourTeamId: team?._id ?? null, pickSeconds: pickSecondsOf(draft, draftRules), yourAutoPick, tradedPicks: draft?.tradedPicks ?? [], maxPerClub: squad?.maxPerClub ?? null, lastPickAt: rows.at(-1)?.at ?? null, stillNeed };
+    const stillNeedForEleven = under === null || stillNeed.length > 0 ? [] : positionsShort(yours, under.formations);
+    return {
+      picks,
+      yourTeamId: team?._id ?? null,
+      pickSeconds: pickSecondsOf(draft, draftRules),
+      yourAutoPick,
+      tradedPicks: draft?.tradedPicks ?? [],
+      maxPerClub: squad?.maxPerClub ?? null,
+      lastPickAt: rows.at(-1)?.at ?? null,
+      stillNeed,
+      stillNeedForEleven,
+    };
   },
 });
 
