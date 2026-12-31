@@ -57,10 +57,10 @@ export function Pitch({
     picked === null || reach === null || !reach.players.includes(playerCode) ? null : landingOf(draft, picked.playerCode, playerCode, ratingsOf, positionsIn(squad));
   const rows = rowLayoutOf([...draft.starters, ...slots]);
   const starters = draft.starters.flatMap(({ playerCode }) => squad.get(playerCode) ?? []);
-  const plates = plateNamesOf(starters.map(({ name }) => name));
+  const plates = plateNamesOf(starters);
   const plateNames = new Map(starters.map(({ playerCode }, index) => [playerCode, plates[index]!]));
   // A starter picked up has his name on his plate already; a bench player's stands on no other.
-  const pickedPlate = picked === null ? null : (plateNames.get(picked.playerCode) ?? plateNamesOf([picked.name])[0]!);
+  const pickedPlate = picked === null ? null : (plateNames.get(picked.playerCode) ?? plateNamesOf([picked])[0]!);
   return (
     <div role="group" aria-label={pitchLabel} style={cellGridOf(rows)} className="pitch relative mx-auto grid">
       <PitchLines rows={rows} />

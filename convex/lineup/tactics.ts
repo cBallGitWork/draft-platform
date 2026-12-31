@@ -7,6 +7,7 @@ import { gameModeOf, gameModeShape, isClassic } from "../rules/gameMode";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
 import { clubByCode, hasLeft, playerByCode, playerNameOf, unheldPlayerWords } from "../football/clubs/players";
+import { wholeNameOf } from "../football/clubs/wholeNames";
 import { playerPositionsNow, workedOutNow } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
 import { line, position } from "../schema";
@@ -39,6 +40,8 @@ const squadMember = v.object({
   playerCode: v.number(),
   /** His name; for one the football sync doesn't hold, words saying so (#323). */
   name: v.string(),
+  /** There where his plate shows his name whole (S04.64). */
+  wholeName: v.optional(v.literal(true)),
   /** Null for one the football sync doesn't hold. */
   clubShortName: v.union(v.string(), v.null()),
   /** His club's code, which his shirt's colours are found by (clubColours.ts); null
@@ -169,6 +172,7 @@ async function openTactics(
       return {
         playerCode,
         name: player === null ? unheldPlayerWords(playerCode) : player.name,
+        ...wholeNameOf(player),
         clubShortName: player === null ? null : (await clubByCode(ctx, player.clubCode)).shortName,
         clubCode: player?.clubCode ?? null,
         unheld: player === null,

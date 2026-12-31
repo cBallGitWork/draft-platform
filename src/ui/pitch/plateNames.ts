@@ -21,15 +21,20 @@ export function surnameOf(name: string): string {
   return surname.charAt(0).toUpperCase() + surname.slice(1);
 }
 
-/** Each name shortened by `short`, or whole where two of them would read the same. */
-function shortUnlessShared(names: readonly string[], short: (name: string) => string): string[] {
-  const shorts = names.map(short);
-  return shorts.map((shortName, index) => (shorts.some((other, at) => at !== index && other === shortName) ? names[index]! : shortName));
+/** A man as his plate names him: his name, and `wholeName` where he goes by it whole, "Gabriel
+ *  Jesus", never cut (S04.64). */
+export type Named = { name: string; wholeName?: true };
+
+/** Each name shortened by `short`, or whole where he goes by it whole or two of them would read
+ *  the same (S04.64, S04.65). */
+function shortUnlessShared(men: readonly Named[], short: (name: string) => string): string[] {
+  const shorts = men.map(({ name, wholeName }) => (wholeName ? name : short(name)));
+  return shorts.map((shortName, index) => (shorts.some((other, at) => at !== index && other === shortName) ? men[index]!.name : shortName));
 }
 
-/** Each man's plate name: his surname, or his whole name where two of them share one. */
-export function plateNamesOf(names: readonly string[]): string[] {
-  return shortUnlessShared(names, surnameOf);
+/** Each man's plate name: his surname, or his whole name where he goes by it or two of them share one. */
+export function plateNamesOf(men: readonly Named[]): string[] {
+  return shortUnlessShared(men, surnameOf);
 }
 
 /** His first initial, a full stop and his surname, "E.Haaland"; a name with no surname to take
@@ -39,8 +44,8 @@ function initialAndSurnameOf(name: string): string {
   return surname === name ? name : `${name.trim().charAt(0).toUpperCase()}.${surname}`;
 }
 
-/** Each pick's name on the draft board: "E.Haaland", or his whole name where two would read the
- *  same (S04.57). */
-export function boardNamesOf(names: readonly string[]): string[] {
-  return shortUnlessShared(names, initialAndSurnameOf);
+/** Each pick's name on the draft board: "E.Haaland", or his whole name where he goes by it or two
+ *  would read the same (S04.57, S04.64, S04.65). */
+export function boardNamesOf(men: readonly Named[]): string[] {
+  return shortUnlessShared(men, initialAndSurnameOf);
 }

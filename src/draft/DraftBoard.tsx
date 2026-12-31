@@ -133,8 +133,8 @@ const BOARD_MIN_WIDTH = "min-w-[calc(var(--spacing)*12+var(--board-teams)*var(--
 /** Each pick's name on the board, by pick: his first initial and surname, "E.Haaland", or his whole
  *  name where two on the board would read the same, so a 120px column holds it on a phone (#4684, S04.57). */
 function pickNamesOf(picks: readonly BoardPick[]): ReadonlyMap<number, string> {
-  const taken = picks.flatMap((pick) => (pick.player === null ? [] : [{ pick: pick.pick, name: pick.player.name }]));
-  const plates = boardNamesOf(taken.map(({ name }) => name));
+  const taken = picks.flatMap(({ pick, player }) => (player === null ? [] : [{ pick, player }]));
+  const plates = boardNamesOf(taken.map(({ player }) => player));
   return new Map(taken.map(({ pick }, index) => [pick, plates[index]!]));
 }
 

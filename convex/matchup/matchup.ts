@@ -25,6 +25,7 @@ import { heldMatchup, type HeldGame, type HeldTeamsCommentary, type MatchBreakdo
 import { commentaryReads, readCommentary, type CommentaryReads } from "./readCommentary";
 import { breakdownOf, placeOf, pricedRole, shirtOf, statusOf } from "./slotParts";
 import { findClubByCode } from "../football/clubs/players";
+import { wholeNameOf } from "../football/clubs/wholeNames";
 import { readOnce } from "../shared/readOnce";
 import { numberNow } from "../shared/shirtNumber";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
@@ -270,6 +271,7 @@ class SideScorer {
     return {
       playerCode,
       name: await this.name(playerCode),
+      ...wholeNameOf(await this.reads.player(playerCode)),
       area: line === undefined ? cell.area : LINE_CELL[line].area,
       ...(this.mode.classic && { line: line ?? null }),
       ...(await shirtOf(clubOf.get(playerCode) ?? null, await this.number(playerCode, numberOf, teamId), this.club)),
