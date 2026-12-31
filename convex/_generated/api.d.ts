@@ -84,6 +84,7 @@ import type * as football_clubs_clubFixtures from "../football/clubs/clubFixture
 import type * as football_clubs_clubKits from "../football/clubs/clubKits.js";
 import type * as football_clubs_clubPage from "../football/clubs/clubPage.js";
 import type * as football_clubs_players from "../football/clubs/players.js";
+import type * as football_clubs_wholeNames from "../football/clubs/wholeNames.js";
 import type * as football_competitionNames from "../football/competitionNames.js";
 import type * as football_competitionTable_clubPointsOverrides from "../football/competitionTable/clubPointsOverrides.js";
 import type * as football_competitionTable_rounds from "../football/competitionTable/rounds.js";
@@ -212,6 +213,7 @@ import type * as leagues_teams from "../leagues/teams.js";
 import type * as leagues_waitingAsksToVotes from "../leagues/waitingAsksToVotes.js";
 import type * as lineup_autoSubs from "../lineup/autoSubs.js";
 import type * as lineup_autoTeam from "../lineup/autoTeam.js";
+import type * as lineup_autoTeamLineup from "../lineup/autoTeamLineup.js";
 import type * as lineup_autoTeamSwitch from "../lineup/autoTeamSwitch.js";
 import type * as lineup_autoTeamWords from "../lineup/autoTeamWords.js";
 import type * as lineup_classicFormations from "../lineup/classicFormations.js";
@@ -678,6 +680,7 @@ declare const fullApi: ApiFromModules<{
   "football/clubs/clubKits": typeof football_clubs_clubKits;
   "football/clubs/clubPage": typeof football_clubs_clubPage;
   "football/clubs/players": typeof football_clubs_players;
+  "football/clubs/wholeNames": typeof football_clubs_wholeNames;
   "football/competitionNames": typeof football_competitionNames;
   "football/competitionTable/clubPointsOverrides": typeof football_competitionTable_clubPointsOverrides;
   "football/competitionTable/rounds": typeof football_competitionTable_rounds;
@@ -806,6 +809,7 @@ declare const fullApi: ApiFromModules<{
   "leagues/waitingAsksToVotes": typeof leagues_waitingAsksToVotes;
   "lineup/autoSubs": typeof lineup_autoSubs;
   "lineup/autoTeam": typeof lineup_autoTeam;
+  "lineup/autoTeamLineup": typeof lineup_autoTeamLineup;
   "lineup/autoTeamSwitch": typeof lineup_autoTeamSwitch;
   "lineup/autoTeamWords": typeof lineup_autoTeamWords;
   "lineup/classicFormations": typeof lineup_classicFormations;

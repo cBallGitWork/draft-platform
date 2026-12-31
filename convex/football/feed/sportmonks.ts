@@ -109,11 +109,20 @@ function squadMen(teams: RawTeam[]): Map<number, SquadMan> {
   return men;
 }
 
-/** A man's short name (his display name, else his common one, else his full one), full name and
- *  date of birth where Sportmonks sends one. */
-export function namesOf({ name, display_name, common_name, date_of_birth }: RawPlayer): { name: string; fullName: string; birthDate?: string } {
-  return { name: display_name ?? common_name ?? name, fullName: name, ...(date_of_birth ? { birthDate: date_of_birth } : {}) };
+/** A man's short name (his display name, else his common one, else his full one), full name,
+ *  whether he goes by his whole name (S04.64) and date of birth where Sportmonks sends one. */
+export function namesOf({ name, display_name, common_name, date_of_birth }: RawPlayer): { name: string; fullName: string; wholeName?: true; birthDate?: string } {
+  return {
+    name: display_name ?? common_name ?? name,
+    fullName: name,
+    ...(common_name && !INITIAL_FIRST.test(common_name) && { wholeName: true as const }),
+    ...(date_of_birth ? { birthDate: date_of_birth } : {}),
+  };
 }
+
+/** A common name that opens on an initial, "E. Haaland": the cut most men's is. Any other, "Gabriel
+ *  Jesus" or "Kyogo", is the whole name he goes by (S04.64). */
+const INITIAL_FIRST = /^\p{L}\.\s/u;
 
 /** His photo where Sportmonks has one: none for an empty path or its stand-in (S12.7). */
 export function photoOf({ image_path }: RawPlayer): { photo?: string } {

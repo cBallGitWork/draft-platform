@@ -60,7 +60,14 @@ export const playerRecord = v.object({
   photo: v.optional(v.string()),
   /** His shirt number at his club (S05.68, #13), where Sportmonks sends one. */
   clubNumber: v.optional(v.number()),
+  /** He goes by his whole name, "Gabriel Jesus" (S04.64): Sportmonks' common name is it, never an
+   *  initial and surname. Absent for one cut as any other, or with no common name sent. */
+  wholeName: v.optional(v.literal(true)),
 });
+
+/** The admin's say over whether a man's name shows whole or cut on the board and the pitch (S04.64),
+ *  over the feed's `wholeName`. The feed never sends it, so a load keeps it. */
+export const nameByHand = v.union(v.literal("whole"), v.literal("cut"));
 
 export const fixtureRecord = v.object({
   code: v.number(),
@@ -189,7 +196,7 @@ export const footballTables = {
     .index("by_code", ["code"])
     .index("by_droppedAt", ["droppedAt"])
     .index("by_competition", ["competition"]),
-  players: defineTable(playerRecord.extend({ droppedAt, unsentAt, competition, lineupSeason, clubSince, arrivedAt }))
+  players: defineTable(playerRecord.extend({ droppedAt, unsentAt, competition, lineupSeason, clubSince, arrivedAt, nameByHand: v.optional(nameByHand) }))
     .index("by_code", ["code"])
     .index("by_clubCode_and_droppedAt", ["clubCode", "droppedAt"])
     .index("by_droppedAt", ["droppedAt"])

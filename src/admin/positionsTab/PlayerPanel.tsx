@@ -11,19 +11,22 @@ import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { CloseButton, Loading, PANEL_BODY, Panel, Problem } from "../../ui/Panel";
 import { PositionChip } from "../../ui/PositionChip";
 import { FieldRow } from "../fields";
-import type { AdminSeam, PlayerForAdmin } from "../seam";
+import type { AdminSeam, NameByHand, PlayerForAdmin } from "../seam";
 import { loadingWords } from "../words";
 import { HeldChips } from "./HeldChips";
 import type { PlayerRow } from "./waitingRows";
 import {
   approveStartsWords,
   areaLabel,
+  asFeedWords,
   confirmLabelWords,
   flaggedChipWords,
   giveLabel,
   goesWords,
   keepWords,
   labelTitle,
+  nameShownLabel,
+  nameShownWords,
   noAreaWords,
   noPositionWords,
   playerAsideWords,
@@ -33,6 +36,7 @@ import {
   removedChipWords,
   removeLabel,
   setAreaWords,
+  setNameShownWords,
   setPositionLabel,
   setWords,
   sourceWords,
@@ -66,6 +70,7 @@ export function PlayerPanel({ row, club, thresholds, seam }: { row: PlayerRow; c
             <Waiting row={row} thresholds={thresholds} seam={seam} change={change} />
             {player.positions.length === 0 && <UnplacedArea code={row.code} held={player.unplacedArea} seam={seam} change={change} />}
             <GivePosition code={row.code} held={player.positions.map((each) => each.position)} seam={seam} change={change} />
+            <NameShown code={row.code} wholeName={player.wholeName} seam={seam} change={change} />
             <Problem problem={change.problem} />
             <p className="text-soft">{staysWords}</p>
             <span className="flex flex-wrap gap-x-4">
@@ -218,6 +223,33 @@ function UnplacedArea({ code, held, seam, change }: { code: number; held: Area |
     </FieldRow>
   );
 }
+
+/** The select's value for going by Sportmonks. */
+const AS_FEED = "";
+
+/** Whether his name shows whole or cut on the board and the pitch (`S04.64`): Sportmonks' say, or
+ *  his by hand, which a load of the squads keeps. */
+function NameShown({ code, wholeName, seam, change }: { code: number; wholeName: PlayerForAdmin["wholeName"]; seam: AdminSeam; change: Changing }) {
+  const [byHand, setByHand] = useState<NameByHand | null>(wholeName.byHand);
+  const id = useId();
+  return (
+    <FieldRow label={nameShownLabel} htmlFor={id}>
+      <select id={id} value={byHand ?? AS_FEED} onChange={(event) => setByHand(event.target.value === AS_FEED ? null : (event.target.value as NameByHand))} className="text-box">
+        <option value={AS_FEED}>{asFeedWords(wholeName.feed)}</option>
+        {NAMES_BY_HAND.map((each) => (
+          <option key={each} value={each}>
+            {nameShownWords[each]}
+          </option>
+        ))}
+      </select>
+      <button type="button" aria-label={setNameShownWords} disabled={change.busy || byHand === wholeName.byHand} onClick={() => void change.run(() => seam.setNameByHand(code, byHand))} className="action">
+        {setWords}
+      </button>
+    </FieldRow>
+  );
+}
+
+const NAMES_BY_HAND: readonly NameByHand[] = ["whole", "cut"];
 
 /** Any position he hasn't got, SS among them, which stays until the admin removes it. */
 function GivePosition({ code, held, seam, change }: { code: number; held: readonly Position[]; seam: AdminSeam; change: Changing }) {

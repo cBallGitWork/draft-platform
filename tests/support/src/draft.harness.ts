@@ -92,7 +92,7 @@ export const noFigures: RoomFigures = { players: [], lastSeason: null, thisSeaso
  *  stats: every one has a position, so the list shows him (S04.34). */
 const blankFigures = (players: readonly ListedPlayer[]): RoomFigures => ({
   ...noFigures,
-  players: players.map(({ code }) => ({ code, rank: 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 } })),
+  players: players.map(({ code }) => ({ code, rank: 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 }, lastSeasonGames: null })),
 });
 
 export function fakeDraft({

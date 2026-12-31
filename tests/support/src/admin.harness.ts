@@ -102,7 +102,7 @@ const NO_MEN = { marks: { noStats: 0, newer: 0 }, men: [] };
 const NOT_PLAYED: PlayedMatch = { state: "provisional", locksAt: null, goals: [], sides: [{ clubCode: 1, name: "Home", ...NO_MEN }, { clubCode: 2, name: "Away", ...NO_MEN }] };
 
 /** A player no feed has named, as his panel holds him. */
-const NO_FEED: PlayerForAdmin = { positions: [], proposals: [], removed: [], unknownFormations: [], unknownLabel: null, label: null, unplacedArea: null, starts: [] };
+const NO_FEED: PlayerForAdmin = { positions: [], proposals: [], removed: [], unknownFormations: [], unknownLabel: null, label: null, unplacedArea: null, wholeName: { feed: false, byHand: null }, starts: [] };
 
 /** Every change succeeds, unless a test says otherwise; a search finds `found` for any text.
  *  `loading` keeps the queue, and `searching` a search, still on their way (undefined). */
@@ -146,6 +146,7 @@ export function fakeAdmin({
     setPosition: vi.fn<AdminSeam["setPosition"]>(async () => null),
     removePosition: vi.fn<AdminSeam["removePosition"]>(async () => null),
     setUnplacedArea: vi.fn<AdminSeam["setUnplacedArea"]>(async () => null),
+    setNameByHand: vi.fn<AdminSeam["setNameByHand"]>(async () => null),
     setApproveMode: vi.fn<AdminSeam["setApproveMode"]>(async () => null),
     setChangeThresholds: vi.fn<AdminSeam["setChangeThresholds"]>(async () => null),
     setClubColours: vi.fn<AdminSeam["setClubColours"]>(async () => null),

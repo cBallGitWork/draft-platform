@@ -3,18 +3,19 @@ import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { adminOf } from "../shared/leagueAccess";
 import { fixtureByCode } from "../football/matches/fixtures";
-import { currentClubs, currentPlayersAt, playersNamed } from "../football/clubs/players";
+import { currentClubs, currentPlayersAt, playerByCode, playersNamed } from "../football/clubs/players";
 import { EVERY_LEAGUE, howPositionsCount, type HowPositionsCount, type PositionsFor } from "./positionSettings";
-import { positionsFromStarts, positionsOf, startsByPosition, type WorkedOutPositions } from "./positions";
+import { positionsFromStarts, positionsOf, startsByPosition, type Start, type WorkedOutPositions } from "./positions";
 import type { Position } from "./positionTables";
 import { internal } from "../_generated/api";
-import { approveMode, changeThresholds, clubColoursRecord, position } from "../schema";
+import { approveMode, changeThresholds, clubColoursRecord, nameByHand, position } from "../schema";
 import { heldColours } from "../football/clubs/clubKits";
 import { keepScoutingPlayer } from "../scouting/scoutingPlayers";
 import type { Area } from "../lineup/pitch";
 import { areaShape } from "../lineup/pitchShape";
 import { minimumAreas } from "../squads/areaMinimums";
-import { lineFrom, type LineNow } from "./lines";
+import { keptWithStart, lineFrom, type LineNow } from "./lines";
+import type { ChangeThresholds } from "./positionChanges";
 
 // Each player's positions (#22): his row holds what the feeds gave (his starts, his label) and the
 // admin's say, and `positionsOf` works his positions out from it on every read, so a change to
@@ -47,6 +48,9 @@ const playerForAdmin = playerPositions.extend({
   label: v.union(v.string(), v.null()),
   /** The area the admin set while no feed places him (unplacedAreas.ts), or null for none. */
   unplacedArea: v.union(areaShape, v.null()),
+  /** Whether Sportmonks marks him as going by his whole name, and the admin's setting over it, null
+   *  for none (wholeNames.ts, S04.64); the feed's false for one no squad has named. */
+  wholeName: v.object({ feed: v.boolean(), byHand: v.union(nameByHand, v.null()) }),
   /** Where his newest starts put him, the most first, and the newest match there: its gameweek is
    *  null when it has none or the match isn't held. */
   starts: v.array(v.object({ position, starts: v.number(), last: v.object({ kickoff: v.number(), gameweek: v.union(v.number(), v.null()) }) })),
@@ -61,6 +65,7 @@ export const ofPlayer = query({
   handler: async (ctx, { code }): Promise<PlayerForAdmin> => {
     await adminOf(ctx);
     const row = (await findRow(ctx, code)) ?? EMPTY_ROW;
+    const player = await playerByCode(ctx, code);
     const starts = startsByPosition(row.starts).map(async ({ position: startedAt, starts: count, newest }) => {
       const fixture = await fixtureByCode(ctx, newest.fixtureCode);
       return { position: startedAt, starts: count, last: { kickoff: newest.kickoff, gameweek: fixture?.gameweek ?? null } };
@@ -69,6 +74,7 @@ export const ofPlayer = query({
       ...positionsFrom(row, await howPositionsCount(ctx, EVERY_LEAGUE)),
       label: row.plLabel ?? null,
       unplacedArea: row.unplacedArea ?? null,
+      wholeName: { feed: player?.wholeName === true, byHand: player?.nameByHand ?? null },
       starts: await Promise.all(starts),
     };
   },
@@ -336,6 +342,12 @@ async function approve(ctx: MutationCtx, row: Row): Promise<void> {
 export async function patchRow(ctx: MutationCtx, row: Row, fields: Partial<RowFields>): Promise<void> {
   await ctx.db.patch("playerPositions", row._id, fields);
   await keepScoutingPlayer(ctx, row.code);
+}
+
+/** `patchRow` with `start` filed among his starts, keeping where his line stood after any it drops
+ *  from his window (lines.ts `keptWithStart`). */
+export async function patchRowWithStart(ctx: MutationCtx, row: Row, start: Start, thresholds: ChangeThresholds, fields: Partial<RowFields>): Promise<void> {
+  await patchRow(ctx, row, { ...keptWithStart(row, start, thresholds), ...fields });
 }
 
 function withOne(positions: Position[], added: Position): Position[] {

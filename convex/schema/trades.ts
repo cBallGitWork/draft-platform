@@ -32,6 +32,7 @@ export const closedWhy = v.union(
    *  for the rows that hold it. */
   v.literal("unusedGameweek"),
   v.literal("draftStarted"),
+  v.literal("notDrafting"),
   v.literal("pickTraded"),
   v.literal("autoTeam"),
   v.literal("playerLeft"),

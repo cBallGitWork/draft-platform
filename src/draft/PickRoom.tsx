@@ -141,6 +141,7 @@ export function PickRoom({
               player={selected}
               figure={figureOf.get(selected.code) ?? null}
               lastSeason={figures?.lastSeason ?? null}
+              thisSeason={figures?.thisSeason ?? null}
               statsSeason={figures?.statsSeason ?? null}
               squad={yourSquad(board, selected)}
               whyNot={whyNot.get(selected.code)}
