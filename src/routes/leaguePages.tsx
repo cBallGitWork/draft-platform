@@ -32,6 +32,7 @@ import type { Session } from "../signIn/seam";
 import { PlayerCardPage } from "../playerCard/PlayerCardPage";
 import { SCORING_ROUTE } from "../scoring/paths";
 import { ScoringPage } from "../scoring/ScoringPage";
+import { ScoringPanels } from "../scoring/ScoringPanels";
 import { CLUB_TITLE } from "../competition/words";
 import { INVITES_TITLE, joinPageWords } from "../joining/words";
 import { LEAGUES_TITLE, NEW_LEAGUE_TITLE } from "../leagues/words";
@@ -128,7 +129,11 @@ const rulesRoute = createRoute({
     const { leagueId } = rulesRoute.useParams();
     const league = leagueIn(context.session, leagueId);
     // Keyed by the league, so a switch in the top bar starts the page afresh, as CurrentLeague does.
-    return league ? <SettingsPage key={leagueId} league={league} seam={context.leagueSettings} inCurrentLeague={currentLeagueOf(context.session)?.leagueId === leagueId} /> : null;
+    // Its Scoring tab is the Table page's own panels (S12.77).
+    const scoring = (classic: boolean) => <ScoringPanels reads={{ scoring: context.scoring, patches: context.patches }} classic={classic} />;
+    return league ? (
+      <SettingsPage key={leagueId} league={league} seam={context.leagueSettings} inCurrentLeague={currentLeagueOf(context.session)?.leagueId === leagueId} scoring={scoring} />
+    ) : null;
   },
 });
 

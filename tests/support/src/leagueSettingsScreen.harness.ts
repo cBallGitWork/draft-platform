@@ -8,7 +8,7 @@ import { leagueSettingsOf, type LeagueSettings } from "../../../convex/rules/lea
 import { COMMISSIONER_SETTINGS_PATH } from "../../../src/frame/menu";
 import { commissionerMenuWords } from "../../../src/frame/words";
 import { rulesPath } from "../../../src/leagueSettings/paths";
-import { draftStartLabel, settingsTabWords, type SettingsTab } from "../../../src/leagueSettings/words";
+import { draftStartLabel, settingsTabWords, type RulesTab, type SettingsTab } from "../../../src/leagueSettings/words";
 import { saveWords } from "../../../src/rules/words";
 import type { LeagueSettingsData } from "./leagueSettings.harness";
 import { commissioner, league, openApp } from "./shell.harness";
@@ -37,7 +37,7 @@ export async function openedOn(tab: SettingsTab, data?: LeagueSettingsData) {
   return app;
 }
 /** Chooses `tab` on the title plate. */
-export const openTab = (tab: SettingsTab) => userEvent.click(screen.getByRole("button", { name: settingsTabWords[tab] }));
+export const openTab = (tab: RulesTab) => userEvent.click(screen.getByRole("button", { name: settingsTabWords[tab] }));
 
 /** A box by its label. */
 export const box = (name: string) => screen.getByRole("textbox", { name }) as HTMLInputElement;

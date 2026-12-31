@@ -161,7 +161,7 @@ describe("the League tab (#1975)", () => {
   it("S12.18: Delete league is on the League tab alone", async () => {
     await openedOnLeague();
     expect(screen.getByRole("button", { name: deleteLeagueWords })).toBeTruthy();
-    for (const tab of RULES_TABS) {
+    for (const tab of SETTINGS_TABS.filter((each) => each !== "league")) {
       await openTab(tab);
       expect(screen.queryByRole("button", { name: deleteLeagueWords })).toBeNull();
     }

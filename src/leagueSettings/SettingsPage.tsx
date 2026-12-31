@@ -43,6 +43,7 @@ import {
   blankTradeDeadlineWords,
   loadingWords,
   RULES_TABS,
+  type RulesTab,
   runTwiceWords,
   draftStartSavedWords,
   RULES_TITLE,
@@ -65,19 +66,23 @@ import {
  *  `inSection` under the Commissioner section's title plate, which names the league, so its tabs are
  *  a row of their own, its Edit › opens the section's Gameweeks, and the League tab, last, holds
  *  most teams and who runs it, with `foot` (Delete league) on its right alone
- *  (docs/design/approved/settings/1440-league.png; Craig, 24 Dec 2026, on #1975). */
+ *  (docs/design/approved/settings/1440-league.png; Craig, 24 Dec 2026, on #1975).
+ *  `scoring`, handed in by the Rules route alone, is the Table page's Scoring panels for a classic
+ *  league or not, on a Scoring tab last in the row, which reads nothing until it is open (S12.77). */
 export function SettingsPage({
   league,
   seam,
   inCurrentLeague,
   inSection = false,
   foot,
+  scoring,
 }: {
   league: LeagueSummary;
   seam: LeagueSettingsSeam;
   inCurrentLeague: boolean;
   inSection?: boolean;
   foot?: ReactNode;
+  scoring?: (classic: boolean) => ReactNode;
 }) {
   // The settings are asked again each minute (liveSettings.ts), and the next minute's load mustn't
   // unmount the editor and throw its unsaved edits away; another league's loads afresh.
@@ -88,12 +93,15 @@ export function SettingsPage({
   // Edited in the Commissioner section alone; anywhere else it is the league's Rules, read-only for
   // everyone (S03.12; #3209).
   const editable = inSection && league.powers.runs;
-  const shownTabs = editable ? SETTINGS_TABS : RULES_TABS;
-  const [tab, choose] = useState<SettingsTab>(shownTabs.find((shown) => shown === hash) ?? "fixtures");
+  const shownTabs: readonly RulesTab[] = editable ? SETTINGS_TABS : RULES_TABS.filter((shown) => scoring !== undefined || shown !== "scoring");
+  const [tab, choose] = useState<RulesTab>(shownTabs.find((shown) => shown === hash) ?? "fixtures");
   const tabs = { label: settingsTabsLabel, tabs: shownTabs, words: settingsTabWords, chosen: tab, choose };
   const body =
     view === undefined ? (
       <Loading>{loadingWords}</Loading>
+    ) : tab === "scoring" ? (
+      // A classic league's settings alone hold limits by line (leagueSettingsPart.ts).
+      scoring?.(view.part.lineLimits !== undefined)
     ) : (
       <Editor
         league={league}
