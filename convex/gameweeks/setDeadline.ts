@@ -13,7 +13,8 @@ import { heldKickoffs, keepGameweekKickoffs } from "./gameweekKickoffs";
 import { firstKickoffs } from "./gameweekStarts";
 import { leagueDeadlinesIn, scheduledMatches } from "./leagueDeadlines";
 import { nextByDeadlines } from "./nextGameweek";
-import { passedDeadlineOf, recordPassedDeadline } from "./passedDeadlines";
+import { passedDeadlineOf } from "./passedDeadlines";
+import { recordPassedDeadline } from "./recordPassedDeadline";
 import { seasonGameweekCount } from "./seasonGameweeks";
 import { isGameweek, noKickoffRefusal, noSuchGameweek } from "./usedGameweeks";
 

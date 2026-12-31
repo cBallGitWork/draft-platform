@@ -7,7 +7,8 @@ import { byKickoff, gameweekFixtures } from "../football/matches/fixtures";
 import { isTestGameweek } from "../shared/testGameweeks";
 import { isLocked } from "./deadline";
 import { matchOver } from "./gameweekEnd";
-import { passedDeadlineOf, passedDeadlinesOf, recordPassedDeadline } from "./passedDeadlines";
+import { passedDeadlineOf, passedDeadlinesOf } from "./passedDeadlines";
+import { recordPassedDeadline } from "./recordPassedDeadline";
 import { leagueDeadlineOf } from "./leagueDeadlines";
 import { afterKickoffsMoved, defaultDeadlines } from "./setDeadline";
 

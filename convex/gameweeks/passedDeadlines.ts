@@ -1,14 +1,12 @@
 import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { stillToDraft } from "../draft/draftRow";
+import type { QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { logFailure } from "../shared/errors";
 import { heldFixturesSeason } from "../football/matches/fixtures";
 import { seasonStartYear } from "../shared/time";
 import { GAMEWEEKS_MOST } from "./usedGameweeks";
 
-// A league's passed deadlines as recorded (#150; deadline.ts says why, deadlineRecorder.ts writes
-// them): one a gameweek at most.
+// A league's passed deadlines as recorded (#150; deadline.ts says why, recordPassedDeadline.ts
+// writes them): one a gameweek at most.
 
 /** The league's passed deadlines, as recorded. */
 export function passedDeadlineRowsOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Doc<"passedDeadlines">[]> {
@@ -22,21 +20,6 @@ export function passedDeadlineRowsOf(ctx: QueryCtx, leagueId: Id<"leagues">): Pr
 /** The league's passed deadlines, by gameweek. */
 export async function passedDeadlinesOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Map<number, number>> {
   return new Map((await passedDeadlineRowsOf(ctx, leagueId)).map((row) => [row.gameweek, row.deadline]));
-}
-
-/** Records the league's `deadline` for the gameweek as passed at `now`, with whether the league was
- *  still to draft then, which the gameweek keeps whatever its squads hold later (S04.53, S04.62).
- *  Where that can't be read (a draft row written by hand twice), it is logged and the deadline is
- *  recorded without it, so the fault stays the league's own: the callers record every league in
- *  one go, and the gameweek is then judged as the league stands (`toDraftAsPassed`). */
-export async function recordPassedDeadline(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number, deadline: number, now: number): Promise<void> {
-  let toDraft: boolean | undefined;
-  try {
-    toDraft = await stillToDraft(ctx, leagueId);
-  } catch (error: unknown) {
-    logFailure(`League ${leagueId}'s gameweek ${gameweek} was recorded without whether it was still to draft`, error);
-  }
-  await ctx.db.insert("passedDeadlines", { leagueId, gameweek, deadline, recordedAt: now, stillToDraft: toDraft });
 }
 
 /** The season a league plays, by the year it starts: the one its first passed deadline fell in. Null
