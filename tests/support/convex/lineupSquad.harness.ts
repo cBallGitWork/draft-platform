@@ -72,6 +72,15 @@ export const holdPlayers = (t: TestConvex, codes: readonly number[]) =>
     ),
   );
 
+/** Each of `codes`, already held, given only `positions`. */
+export const playOnlyIn = (t: TestConvex, codes: readonly number[], positions: readonly Position[]) =>
+  t.run(async (ctx) => {
+    for (const code of codes) {
+      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+      await ctx.db.patch("playerPositions", row._id, { set: [...positions] });
+    }
+  });
+
 /**
  * `codes` (SQUAD unless given) held on the team, written straight into the tables, never through
  * squads.assign, then its first lineup stored as a squad change stores it (lineups.ts

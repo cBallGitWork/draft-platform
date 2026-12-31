@@ -7,13 +7,12 @@ import { lineupInGameweek, saveFirstLineup } from "../../../convex/lineup/lineup
 import { problemWords } from "../../../convex/lineup/lineupWords";
 import { GOALKEEPER_AREA, sameCell } from "../../../convex/lineup/pitch";
 import { backLineOf, presetNameOf } from "../../../convex/lineup/presets";
-import type { Position } from "../../../convex/positions/positionTables";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { KEEPER } from "../../support/convex/autoSubs.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN, COMMISSIONER, freshLeague, lettersTo, type TestConvex } from "../../support/convex/leagues.harness";
 import { FIRST_SUB, KEEPER_CELL, presetCells, presetNamed } from "../../support/convex/lineup.harness";
-import { availabilityIs, FOUR_FOUR_TWO, holdPlayers, holdSquad, NEXT, passNextDeadline, sent, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
+import { availabilityIs, FOUR_FOUR_TWO, holdPlayers, playOnlyIn, holdSquad, NEXT, passNextDeadline, sent, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
 import { elapse, expectRefused } from "../../support/convex/test.harness";
 
 // Saving a lineup with a slot nobody can fill (spec/05 `S05.49`, `S05.94`; #4114): it stays empty, scores
@@ -47,19 +46,11 @@ const keeperReleased = async () => {
   await annSaves(FOUR_FOUR_TWO);
   await (await squadMoves(t, leagueId, COMMISSIONER)).release(KEEPER);
 };
-/** Each of `codes` given only `positions`. */
-const playOnly = (codes: readonly number[], positions: Position[]) =>
-  t.run(async (ctx) => {
-    for (const code of codes) {
-      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
-      await ctx.db.patch("playerPositions", row._id, { set: positions });
-    }
-  });
 const SPARE_KEEPER = 500;
 /** A keeper signed by Ann, who joins the end of her bench. */
 const spareKeeperSigned = async () => {
   await holdPlayers(t, [SPARE_KEEPER]);
-  await playOnly([SPARE_KEEPER], ["GK"]);
+  await playOnlyIn(t, [SPARE_KEEPER], ["GK"]);
   await (await squadMoves(t, leagueId, COMMISSIONER)).assign(SPARE_KEEPER, annsTeam);
 };
 
@@ -130,7 +121,7 @@ describe("with the only keeper released", () => {
   test("S05.49 a 2-3-5 saved with nobody in goal still stands in the 2-3-5, so its back line's points count", async () => {
     await keeperReleased();
     const outfield = NO_KEEPER.starters.map(({ playerCode }) => playerCode);
-    await playOnly(outfield, ["CB", "CM", "ST", "W"]);
+    await playOnlyIn(t, outfield, ["CB", "CM", "ST", "W"]);
     const cells = presetCells("2-3-5").filter(({ area }) => area !== GOALKEEPER_AREA);
     await annSaves({ starters: cells.map((cell, index) => ({ playerCode: outfield[index], ...cell })), bench: NO_KEEPER.bench });
 
