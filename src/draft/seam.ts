@@ -2,6 +2,7 @@
 // (liveDraft.ts); the preview and the tests hand the screen their own.
 
 import type { FunctionReturnType } from "convex/server";
+import type { ReactNode } from "react";
 import type { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { BoardPick, DraftBoard } from "../../convex/draft/draftBoard";
@@ -15,6 +16,14 @@ export type { BoardPick, CommissionerView, DraftBoard, GreyedPlayer, RoomFigure,
 
 /** The league's draft: waiting, live or over (draft/draftStart:ofLeague). */
 export type DraftState = FunctionReturnType<typeof api.draft.draftStart.ofLeague>;
+
+/** The finished draft's board, on the Table page's Draft tab (S04.55): the league, each pick's
+ *  points that season by pick (null: "–", none held; S04.71), and the panel's aside. */
+export type FinishedBoard = { leagueId: string; points: ReadonlyMap<number, number | null>; aside: string };
+
+/** The finished board as the Table page draws it, from the draft room's own reads; the app hands
+ *  the Table page the draft room's board (src/routes/frame.tsx). */
+export type DrawFinishedBoard = (draft: DraftState, board: DraftBoard, finished: FinishedBoard) => ReactNode;
 
 /** The picks a manager makes on the draft room. */
 export type DraftChanges = {

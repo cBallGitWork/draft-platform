@@ -51,7 +51,7 @@ export const tableTabsLabel = "Table tabs";
 export const pointsSeasonHead = "Points";
 export const pointsSeasonLabel = "Points from";
 export const draftBoardSizeWords = (picks: number, rounds: number) => `${picks} picks, ${rounds} rounds`;
-export { loadingWords as draftLoadingWords } from "../draft/words";
+export { draftLoadingWords } from "../shared/words";
 export const TOTAL_POINTS_PAGE_TITLE = TABLE_TITLE;
 
 /** On the table's plate: the last gameweek it counts, while none is live. */

@@ -1,5 +1,5 @@
 import type { Id } from "../../convex/_generated/dataModel";
-import { DraftBoard } from "../draft/DraftBoard";
+import type { DrawFinishedBoard } from "../draft/seam";
 import { seasonShortWords } from "../shared/when/words";
 import { Loading } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
@@ -25,20 +25,11 @@ export function SeasonSwitch({ report, choose }: { report: DraftReport; choose: 
 
 const shortOf = (startYear: number | null) => (startYear === null ? "" : seasonShortWords(startYear));
 
-/** The finished board, from the draft room's own reads and the report's points. */
-export function DraftTab({ leagueId, report, seam }: { leagueId: Id<"leagues">; report: DraftReport; seam: DraftTabSeam }) {
+/** The finished board, the draft room's own (`drawBoard`), from its reads and the report's points. */
+export function DraftTab({ leagueId, report, seam, drawBoard }: { leagueId: Id<"leagues">; report: DraftReport; seam: DraftTabSeam; drawBoard: DrawFinishedBoard }) {
   const draft = seam.useDraft(leagueId);
   const board = seam.useBoard(leagueId);
   if (draft === undefined || board === undefined || draft.status === "waiting") return <Loading>{draftLoadingWords}</Loading>;
   const points = new Map(report.board.map(({ pick, points }) => [pick, points]));
-  return (
-    <DraftBoard
-      draft={draft}
-      picks={board.picks}
-      tradedPicks={board.tradedPicks}
-      yourTeamId={board.yourTeamId}
-      onTheClock={null}
-      finished={{ leagueId, points, aside: draftBoardSizeWords(draft.picksMade, draft.rounds) }}
-    />
-  );
+  return drawBoard(draft, board, { leagueId, points, aside: draftBoardSizeWords(draft.picksMade, draft.rounds) });
 }

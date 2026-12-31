@@ -27,13 +27,13 @@ const order = [MY_TEAM_NAME, THEIR_TEAM_NAME].map((name) => ({ teamId: idOf(name
 
 // Two teams, two rounds: we take Haaland, they Saka by auto-pick; in round two we make their pick,
 // traded to us (Rice, 2.01 in their column), then ours (Raya).
-const pickOf = (pick: number, teamId: typeof MINE, name: string, auto = false): BoardPick => ({
+const boardPickAt = (pick: number, teamId: typeof MINE, name: string, auto = false): BoardPick => ({
   pick,
   teamId,
   auto,
   player: { code: 100 + pick, name, wholeName: true, clubShortName: "ARS", position: "CM" },
 });
-const picks = [pickOf(1, MINE, "Haaland"), pickOf(2, THEIRS, "Saka", true), pickOf(3, MINE, "Rice"), pickOf(4, MINE, "Raya")];
+const picks = [boardPickAt(1, MINE, "Haaland"), boardPickAt(2, THEIRS, "Saka", true), boardPickAt(3, MINE, "Rice"), boardPickAt(4, MINE, "Raya")];
 const draft: DraftState = { status: "over", startedAt: 0, rounds: 2, order, picksMade: 4 };
 const board: DraftBoard = {
   picks,
@@ -66,7 +66,7 @@ const tabNames = () => within(screen.getByRole("group", { name: tableTabsLabel }
 const boardPanel = () => within(screen.getByRole("region", { name: BOARD_TITLE }));
 /** The cell holding `player`'s link. */
 const cellOf = (player: string) => screen.getByRole("link", { name: player }).closest("td")!;
-const openDraftTab = (opensOn: ReportSeason = "this") => openApp(DRAFT_ADDRESS, manager, { table: { reportOf: reportOn(opensOn), draft, board } });
+const openFinished =(opensOn: ReportSeason = "this") => openApp(DRAFT_ADDRESS, manager, { table: { reportOf: reportOn(opensOn), draft, board } });
 
 describe("S04.55 the Draft tab", () => {
   it("S04.55: isn't there while the read says there is no finished draft (before it ends, or not drafting), and its address opens League", async () => {
@@ -76,7 +76,7 @@ describe("S04.55 the Draft tab", () => {
   });
 
   it("S04.55: once the draft is over, the tab shows the board, every round, team names opening their pages and players their cards", async () => {
-    openDraftTab();
+    openFinished();
     expect((await screen.findByRole("button", { name: tableTabWords.draft })).getAttribute("aria-pressed")).toBe("true");
     expect(tabNames()).toEqual([tableTabWords.league, tableTabWords.scoring, tableTabWords.draft]);
     expect(boardPanel().getAllByRole("row")).toHaveLength(3);
@@ -87,7 +87,7 @@ describe("S04.55 the Draft tab", () => {
 
 describe("S04.71 the season switch", () => {
   it("S04.71: opens on this season, and 25/26 changes every pick's points to last season's", async () => {
-    openDraftTab();
+    openFinished();
     expect(await screen.findByText("12")).toBeTruthy();
     const seasons = within(screen.getByRole("group", { name: pointsSeasonLabel }));
     expect(seasons.getByRole("button", { name: seasonShortWords(THIS_SEASON) }).getAttribute("aria-pressed")).toBe("true");
@@ -97,21 +97,21 @@ describe("S04.71 the season switch", () => {
   });
 
   it("S04.71: with no match played this season it opens on last season", async () => {
-    openDraftTab("last");
+    openFinished("last");
     const seasons = within(await screen.findByRole("group", { name: pointsSeasonLabel }));
     expect(seasons.getByRole("button", { name: seasonShortWords(THIS_SEASON - 1) }).getAttribute("aria-pressed")).toBe("true");
     expect(within(cellOf("Haaland")).getByText("210")).toBeTruthy();
   });
 
   it("S04.71: a pick with no points held that season shows a dash", async () => {
-    openDraftTab("last");
+    openFinished("last");
     expect(within(await screen.findByRole("link", { name: "Raya" }).then((link) => link.closest("td")!)).getByText(noFigureWords)).toBeTruthy();
   });
 });
 
 describe("S04.33 auto and via on the finished board", () => {
   it("S04.33: a pick the draft made says auto, and a traded pick names its owner via the team it came from", async () => {
-    openDraftTab();
+    openFinished();
     expect(within(await screen.findByRole("link", { name: "Saka" }).then((link) => link.closest("td")!)).getByText(new RegExp(`, ${autoWords}$`))).toBeTruthy();
     expect(within(cellOf("Rice")).getByText(heldViaWords(MY_TEAM_NAME, THEIR_TEAM_NAME))).toBeTruthy();
   });

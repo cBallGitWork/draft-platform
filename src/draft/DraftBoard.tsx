@@ -11,7 +11,7 @@ import { boardNamesOf } from "../ui/pitch/plateNames";
 import { pickAt, pickInRoundAt, roundOf, roundsShown, runsLeftToRight } from "./board";
 import { ClockLeft, type OnTheClock } from "./ClockLeft";
 import { DESK_ACTION } from "./deskAction";
-import type { BoardPick, DraftBoard as DraftBoardRead, DraftState } from "./seam";
+import type { BoardPick, DraftBoard as DraftBoardRead, DraftState, FinishedBoard } from "./seam";
 import {
   BOARD_TITLE,
   heldViaWords,
@@ -38,10 +38,6 @@ import {
 // traded before the draft names the team holding it, "via" the team it came from (#1096).
 // `finished`, the Table page's Draft tab (S04.55): every round at once, each pick's points that
 // season (S04.71), the team names held in view as it scrolls, and names opening their pages.
-
-/** The finished draft's board: the league, each pick's points by pick (null: "–", none held), and
- *  the panel's aside. */
-export type FinishedBoard = { leagueId: string; points: ReadonlyMap<number, number | null>; aside: string };
 
 export function DraftBoard({
   draft,

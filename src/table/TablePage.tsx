@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
+import type { DrawFinishedBoard } from "../draft/seam";
 import { gameModeOf } from "../../convex/rules/gameMode";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { seasonLineWords } from "../shared/when/words";
@@ -62,8 +63,20 @@ const cellClasses = (column: Column) => cellClassOf(column === "team" || column 
  *  (S12.64), so its old address opens League. Head-to-head: the competition on the left and the fixtures of one gameweek at a time on the right, kept on theirs
  *  as the tabs switch. Total points: the table alone, titled Table. In both, the Scoring tab (S12.19)
  *  shows `scoring`, the scoring feature's own panels for a classic league or not, which read nothing until it is open,
- *  and once the draft is over the Draft tab its board (S04.55). */
-export function TablePage({ league, seam, scoring, asked = FIRST_TAB }: { league: LeagueSummary; seam: TableScreenSeam; scoring: (classic: boolean) => ReactNode; asked?: TableTab }) {
+ *  and once the draft is over the Draft tab the draft room's board, `drawBoard` (S04.55). */
+export function TablePage({
+  league,
+  seam,
+  scoring,
+  drawBoard,
+  asked = FIRST_TAB,
+}: {
+  league: LeagueSummary;
+  seam: TableScreenSeam;
+  scoring: (classic: boolean) => ReactNode;
+  drawBoard: DrawFinishedBoard;
+  asked?: TableTab;
+}) {
   const leagueTable = seam.useLeagueTable(league.leagueId);
   const [season, setSeason] = useState<ReportSeason>();
   // Held while the switch's next season loads, so the tab doesn't blank.
@@ -72,7 +85,7 @@ export function TablePage({ league, seam, scoring, asked = FIRST_TAB }: { league
   const totalPoints = leagueTable !== undefined && !gameModeOf(leagueTable).hasMatchups;
   // The Draft tab only once the draft is over, never where the league isn't drafting (S04.55); its
   // address waits on the report rather than drop to League while it loads.
-  const tabs: readonly TableTab[] = report ?TABLE_TABS : TABLE_TABS.filter((each) => each !== "draft");
+  const tabs: readonly TableTab[] = report ? TABLE_TABS : TABLE_TABS.filter((each) => each !== "draft");
   const tab = tabs.includes(asked) || (asked === "draft" && report === undefined) ? asked : FIRST_TAB;
   const onScoring = tab === "scoring";
   const onDraft = tab === "draft";
@@ -92,9 +105,9 @@ export function TablePage({ league, seam, scoring, asked = FIRST_TAB }: { league
       ) : (
         <>
           {onScoring && scoring(leagueTable.classic === true)}
-          {onDraft && (report ? <DraftTab leagueId={league.leagueId} report={report} seam={seam} /> : <Loading>{draftLoadingWords}</Loading>)}
+          {onDraft && (report ? <DraftTab leagueId={league.leagueId} report={report} seam={seam} drawBoard={drawBoard} /> : <Loading>{draftLoadingWords}</Loading>)}
           {/* Hidden, not gone, under Scoring and Draft, so the fixtures stay on their gameweek. */}
-          <div hidden={onScoring || onDraft}className={totalPoints ? PANEL_COLUMNS : "grid items-start gap-2 lg:grid-cols-table"}>
+          <div hidden={onScoring || onDraft} className={totalPoints ? PANEL_COLUMNS : "grid items-start gap-2 lg:grid-cols-table"}>
             <StandingsPanel leagueId={league.leagueId} leagueTable={leagueTable} mine={league.teamName} />
             {!totalPoints && <FixturesPanel league={league} seam={seam} leagueTable={leagueTable} />}
             {/* With no matchups to override a team on, whoever runs the league does it here (S14.46). */}
