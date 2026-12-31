@@ -16,7 +16,7 @@ import { isClassic, squadAsPlayed } from "../rules/gameMode";
 
 /** How a player lookup tells the draft his positions and the areas whose minimums he fills:
  *  playerPositions.ts's `playerPositionsNow`, which reads each player's row once for both. */
-export interface DraftLookup {
+interface DraftLookup {
   positionsOf: PositionsNow;
   minimumAreasOf: MinimumAreasNow;
 }
