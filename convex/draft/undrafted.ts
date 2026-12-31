@@ -46,8 +46,8 @@ export async function sendUndrafted(ctx: MutationCtx, leagueId: Id<"leagues">, n
 }
 
 /** The players nobody drafted go on the league's waivers, a run taking them from `claimableFrom`:
- *  the draft's end schedules it (pickWindow.ts `endDraft`; #1197) once the last pick's 10 seconds
- *  are up, after which no undo is possible, in a transaction of its own so the last pick stays clear
+ *  `sendUndrafted` schedules it, at the draft's end once the last pick's 10 seconds are up (#1197)
+ *  or on "We're not drafting" (S04.66), after which no undo is possible, in a transaction of its own so the last pick stays clear
  *  of Convex's read limit (#1532). The draft is still over when it runs. One that fails on an
  *  error is told in another job (`undraftedFailed`; errors.ts `orTell`). Until it has worked,
  *  nobody signs or bids on one (S08.38). */
