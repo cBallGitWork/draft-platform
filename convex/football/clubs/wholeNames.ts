@@ -9,9 +9,7 @@ import { playerByCode } from "./players";
 // Sportmonks marks who goes by a whole name (`wholeName`), and the admin's hand setting here is over
 // it; players.ts's `goesByWholeName` reads the two.
 
-export const wholeNameRefusals = {
-  unheld: "No such player is held.",
-} as const;
+const unheldWords = "No such player is held.";
 
 /** Sets by hand whether a man's name shows whole or cut, or with null takes the hand setting off so
  *  the feed's mark counts again. The admin's alone; a load of the squads keeps it. */
@@ -21,7 +19,7 @@ export const setNameByHand = mutation({
   handler: async (ctx, { code, byHand }) => {
     await adminOf(ctx);
     const player = await playerByCode(ctx, code);
-    if (player === null) refuse(wholeNameRefusals.unheld);
+    if (player === null) refuse(unheldWords);
     await ctx.db.patch("players", player._id, { nameByHand: byHand ?? undefined });
     return null;
   },
