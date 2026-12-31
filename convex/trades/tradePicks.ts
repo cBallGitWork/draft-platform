@@ -5,7 +5,7 @@ import { draftOf } from "../draft/draftRow";
 import { roundsOf } from "../draft/draftRules";
 import { pickOwner, samePick, type TradedPick } from "../draft/snakeOrder";
 import { fileLetter } from "../mail/letters";
-import { pickTradeUndoneLetter } from "../mail/tradeLetterWords";
+import { notDraftingWords, pickTradeUndoneLetter } from "../mail/tradeLetterWords";
 import { latestRules } from "../rules/rulesHistory";
 import type { tradePick } from "../schema";
 import { refuse, teamIn } from "../shared/leagueAccess";
@@ -32,7 +32,7 @@ export type TradePicks = { gives: TradePick; gets: TradePick };
 
 export const pickTradeRefusals = {
   started: "Picks are traded only before the draft starts.",
-  notDrafting: "This league isn't drafting, so it has no picks to trade.",
+  notDrafting: notDraftingWords,
   pickAndMore: "A trade with a pick in it is one pick for one pick, and nothing else.",
   noRounds: "This league's squads have no size limit, so its draft has no rounds to trade picks in.",
   noRound: (rounds: number) => `The draft has ${rounds} rounds, from 1 to ${rounds}.`,

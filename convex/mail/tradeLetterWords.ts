@@ -72,7 +72,8 @@ export type OfferClosed =
   | { why: "playerLeft"; playerName: string; teamName: string }
   | { why: "leftPremierLeague"; playerName: string };
 
-/** Why a pick offer closed when its league said "We're not drafting" (S04.63). */
+/** Why a pick offer closed when its league said "We're not drafting", and why a new one is
+ *  refused (S04.63). */
 export const notDraftingWords = "The league isn't drafting, so there are no picks to trade.";
 
 /** To both managers when an offer closes unaccepted, its headline saying so first, then naming its
