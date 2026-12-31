@@ -1,4 +1,5 @@
 import { type ObjectType, v } from "convex/values";
+import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { autoPickFailedLetter, draftEndFailedLetter, draftStoppedLetter, pickClockFailedLetter } from "../mail/draftLetterWords";
@@ -7,7 +8,7 @@ import { logFailure } from "../shared/errors";
 import { refuse, runnerOf } from "../shared/leagueAccess";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { SECOND_MS } from "../shared/time";
-import { cancelClockJob, clockedOf, type DraftJob, startClock } from "./draftClock";
+import { cancelClockJob, CLOCK_CHECK_MS, clockedOf, type DraftJob, startClock } from "./draftClock";
 import { tellJobFailed, tellPaused } from "./draftLetters";
 import { pickSecondsNow } from "./draftPickTime";
 import { pickRefusals } from "./draftPicks";
@@ -103,6 +104,30 @@ export const clockStartFailed = internalMutation({ args: failedArgs, returns: v.
 
 /** The draft couldn't end (pickWindow.ts `endDraft`). */
 export const draftEndFailed = internalMutation({ args: failedArgs, returns: v.null(), handler: (ctx, args) => pauseOnFailure(ctx, "draftEnd", args) });
+
+/** Why the draft paused when its check finds its job died whole (`checkClockJob`). */
+const JOB_DIED = "The job stopped before it finished, past one of Convex's limits (time, reads or writes), so its own catch never ran";
+
+/** The clock's `job`, `jobId`, due `CLOCK_CHECK_MS` ago (draftClock.ts `runClockJob`; #4982): if it
+ *  died whole, its own catch gone with it, and the clock still waits on it, the draft pauses on it
+ *  and the commissioner is told, as for any failure (S04.36). Does nothing once the clock has moved
+ *  on, been paused or holds another job: the pick was made, by hand or the draft, or undone. A job
+ *  not yet finished, running late or the site down (S04.22), is looked at again `CLOCK_CHECK_MS` on. */
+export const checkClockJob = internalMutation({
+  args: { leagueId: v.id("leagues"), job: v.union(v.literal("autoPick"), v.literal("pickClock"), v.literal("draftEnd")), jobId: v.id("_scheduled_functions") },
+  returns: v.null(),
+  handler: async (ctx, { leagueId, job, jobId }) => {
+    const clock = (await draftOf(ctx, leagueId))?.clock;
+    if (clock?.job !== jobId || clock.paused !== undefined) return null;
+    const state = (await ctx.db.system.get("_scheduled_functions", jobId))?.state.kind;
+    if (state === "pending" || state === "inProgress") {
+      await ctx.scheduler.runAfter(CLOCK_CHECK_MS, internal.draft.draftPause.checkClockJob, { leagueId, job, jobId });
+      return null;
+    }
+    if (state === "failed") await pauseOnFailure(ctx, job, { leagueId, pick: clock.pick, error: JOB_DIED });
+    return null;
+  },
+});
 
 /** The commissioner pauses the draft: the pick on the clock keeps its time left, and nothing is
  *  picked until he resumes. Refused to anyone who doesn't run the league, before the draft starts,
