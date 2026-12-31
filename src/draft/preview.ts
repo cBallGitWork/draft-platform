@@ -206,6 +206,7 @@ export const previewDraft: DraftSeam = {
     maxPerClub: 2,
     lastPickAt: isBefore() ? null : isSlow() ? slowStartsAt : live.clock.startsAt,
     stillNeed: isBefore() ? [] : STILL_NEED,
+    stillNeedForEleven: [],
   }),
   useInMenu: () => !notDrafting(),
   // The room's players; Saka Potatoes is at its Arsenal maximum, so Rice and Raya are greyed.

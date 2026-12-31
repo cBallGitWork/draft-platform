@@ -11,6 +11,7 @@ import { fillsShort } from "./fieldsEleven";
 import { whyNotLegal, type DraftPlayer, type NotLegal } from "./legalPlayers";
 import { latestRules } from "../rules/rulesHistory";
 import { isClassic, squadAsPlayed } from "../rules/gameMode";
+import type { LeagueRules } from "../rules/leagueRulesShape";
 
 // Which players a team may legally take as its next pick, read from the league (spec/04, The
 // picks; #1090): the rule itself is legalPlayers.ts's. The pick (draftPicks.ts) and the draft
@@ -32,7 +33,11 @@ export async function startedRulesOf(
   leagueId: Id<"leagues">,
   started: StartedDraft,
 ): Promise<{ squad: StartedDraft["squad"]; formations: readonly (readonly Cell[])[] }> {
-  const rules = await latestRules(ctx, leagueId);
+  return draftsUnder(await latestRules(ctx, leagueId), started);
+}
+
+/** `startedRulesOf` from the league's latest rules, already read. */
+export function draftsUnder(rules: LeagueRules, started: StartedDraft): { squad: StartedDraft["squad"]; formations: readonly (readonly Cell[])[] } {
   return { squad: squadAsPlayed(rules, started.squad), formations: isClassic(rules) ? [] : rules.presets.map(({ cells }) => cells) };
 }
 

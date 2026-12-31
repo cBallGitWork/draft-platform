@@ -147,4 +147,10 @@ describe("what he still needs (S04.48)", () => {
     const panel = screen.getByRole("region", { name: `${SAKA.name}${ARSENAL.shortName}` });
     expect(within(panel).getByText(yourSquadHead).nextElementSibling?.textContent).not.toContain("counts as");
   });
+
+  it("S04.76 once every minimum is met, it names the positions he lacks for eleven", async () => {
+    openPickingRoom({ draft: draftAt(true), board: { ...emptyBoard, stillNeedForEleven: [{ position: "CB", count: 2 }, { position: "CM", count: 1 }] }, figures: FIGURES });
+    await screen.findByText(stillNeedHead);
+    expect(fact(stillNeedHead)).toBe("2 centre-backs, a central midfielder"); // one-home-ok: pins the spec's words
+  });
 });

@@ -3,9 +3,9 @@
 
 import { shownPosition } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
-import type { Area } from "../../convex/lineup/pitch";
+import type { Area, SlotPosition } from "../../convex/lineup/pitch";
 import { AREA_ONE_PLAYER_WORDS } from "../../convex/lineup/pitchWords";
-import { AREA_PLAYER_WORDS, autoWords, failedWords, listSeparator, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
+import { AREA_PLAYER_WORDS, autoWords, POSITION_NAMES, failedWords, listSeparator, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
 import { timeOfDayWords, weekdayTimeWords, whenWords } from "../shared/when/words";
 import type { DraftList } from "./seam";
 
@@ -74,6 +74,17 @@ export const yourNextHead = (onTheClock: boolean) => (onTheClock ? "Your next pi
 export const stillNeedHead = "You still need";
 export const stillNeedWords = (needs: readonly { area: Area; count: number }[]) =>
   needs.map(({ area, count }) => `${count} ${count === 1 ? AREA_ONE_PLAYER_WORDS[area] : AREA_PLAYER_WORDS[area]}`).join(listSeparator);
+/** Once every minimum is met, each position his squad lacks to field eleven (S04.76): "a central
+ *  midfielder", "2 centre-backs, a striker". */
+export const stillNeedForElevenWords = (needs: readonly { position: SlotPosition; count: number }[]) =>
+  needs
+    .map(({ position, count }) => {
+      const named = POSITION_NAMES[position].toLowerCase();
+      return count === 1 ? aWords(named) : `${count} ${named}s`;
+    })
+    .join(listSeparator);
+/** "a forward", "an attacking midfielder". */
+const aWords = (named: string) => `${/^[aeiou]/.test(named) ? "an" : "a"} ${named}`;
 export const inPicksWords = (picks: number) => (picks === 1 ? "in 1 pick" : `in ${picks} picks`);
 /** The same in a slow draft, by the time those picks could take: "in about 5 days", hours under a day. */
 export function inAboutWords(ms: number): string {
@@ -235,8 +246,7 @@ export const yourSquadWords = (position: string, atPosition: number, club: strin
 /** After it, while he'd fill an area the squad is still short in (S04.48): ", counts as a forward",
  *  ", counts as a defender or midfielder". */
 export function countsAsWords(areas: readonly Area[]): string {
-  const named = areas.map((area) => AREA_ONE_PLAYER_WORDS[area]).join(" or ");
-  return `, counts as ${/^[aeiou]/.test(named) ? "an" : "a"} ${named}`;
+  return `, counts as ${aWords(areas.map((area) => AREA_ONE_PLAYER_WORDS[area]).join(" or "))}`;
 }
 /** While the reader's squad is empty. */
 export const emptySquadWords = "No players yet";
