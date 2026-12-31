@@ -6,7 +6,8 @@ import { monthStart, monthWords } from "../../convex/table/awardWords";
 import { NEXT_MATCHES_SHOWN } from "../../convex/squads/squadLimits";
 import { NOT_PLAYING_GAMEWEEKS } from "../../convex/scouting/periods";
 import { lineupRefusals } from "../../convex/lineup/lineupWords";
-import { fewestTeamsWords,lostKindWords, menuWords, pickUndoneWords, stillOnTeamWords, withTeamWords } from "../shared/words";
+import { playerLeftLeagueWords } from "../../convex/mail/tradeLetterWords";
+import { fewestTeamsWords, lostKindWords, menuWords, pickUndoneWords, stillOnTeamWords, withTeamWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
 import { gameweekColumn, gameweekShort } from "../shared/when/words";
 import type { TeamTransactions } from "./seam";
@@ -148,7 +149,7 @@ export function transactionByWords(transaction: Transaction): string {
     case "released":
       // Nobody can bid for a man who has left, so he isn't out for bids, whatever he was filed as (S15.3).
       // Beside the manager, the line names the player, or it reads as if the manager left (S12.75).
-      if (transaction.gone === true) return `${by}. ${transaction.playerName} left the Premier League.`;
+      if (transaction.gone === true) return `${by}. ${playerLeftLeagueWords(transaction.playerName)}`;
       return transaction.toWaivers === true ? `${by}, out for bids` : `${by}, to free agency`;
     default:
       return by;

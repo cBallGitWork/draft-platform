@@ -160,8 +160,7 @@ describe("the transactions", () => {
     const releases = [{ ...transaction("released"), playerName: "Kudus", toWaivers: true, gone: true }, { ...transaction("released"), toWaivers: true }];
     openTransactions({ transactions: { transactions: releases, players: [], cut: false } });
     await screen.findByRole("table");
-    // one-home-ok: pins the exact words a manager reads
-    expect(rows().map((row) => row.cells[4].textContent)).toEqual(["commish@example.com. Kudus left the Premier League.", "commish@example.com, out for bids"]);
+    expect(rows().map((row) => row.cells[4].textContent)).toEqual(["commish@example.com. Kudus left the Premier League.", "commish@example.com, out for bids"]); // one-home-ok: pins the exact words a manager reads
   });
 
   it("lists a draft pick as drafted, by whoever made it, and not under By commissioner", async () => {
