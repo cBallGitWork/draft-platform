@@ -96,7 +96,19 @@ describe("the players a team can't take", () => {
     await pick(ANN, CHELSEA_MID.code);
   });
 
-  test("are none with no club maximum and no area minimum, and no player is read to say so", async () => {
+  test("S04.74 are none with no club maximum and no area minimum, and in a classic league, with no eleven to field, no player is read to say so", async () => {
+    await setSquadRules({ maxPerClub: null, minimumByArea: null });
+    await start();
+    await pick(ANN, ARSENAL_MID.code);
+    // Squads of two can't field eleven whoever is picked, so the eleven greys no one either.
+    expect(await greyedOut(BOB)).toEqual([]);
+
+    ({ t, leagueId } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5, classic: true }));
+    await t.run(async (ctx) => {
+      await insertClubs(ctx, [ARSENAL, CHELSEA]);
+      await insertPlayers(ctx, [ARSENAL_MID, ARSENAL_STRIKER, CHELSEA_MID, CHELSEA_KEEPER]);
+      await setLines(ctx);
+    });
     await setSquadRules({ maxPerClub: null, minimumByArea: null });
     await start();
     await pick(ANN, ARSENAL_MID.code);

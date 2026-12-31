@@ -175,7 +175,7 @@ async function legalPick(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"dra
   const lookup = await playerPositionsNow(ctx, leagueId);
   const positioned = await positionedIn(ctx, leagueId, lookup);
   if (!(await positioned(player.code))) refuse(pickRefusals.noPosition(player.name));
-  const whyNot = await whyNotForTurn(ctx, leagueId, draft, started, turn, await pickableIn(ctx, leagueId, positioned), lookup.minimumAreasOf);
+  const whyNot = await whyNotForTurn(ctx, leagueId, draft, started, turn, await pickableIn(ctx, leagueId, positioned), lookup);
   const why = await whyNot(player);
   if (why !== null) refuse(why === "othersShort" ? pickRefusals.leavesOthersShort(player.name) : pickRefusals.breaksSquadRules(player.name));
   return player;
@@ -213,9 +213,9 @@ export const pickFor = mutation({
  *  team may legally take. None is an error: greying out always leaves a legal pick (#1090). */
 async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"drafts">, started: StartedDraft, turn: Turn): Promise<Doc<"players">> {
   const lookup = await playerPositionsNow(ctx, leagueId);
-  const { positionsOf, minimumAreasOf } = lookup;
+  const { positionsOf } = lookup;
   const players = await pickableIn(ctx, leagueId, await positionedIn(ctx, leagueId, lookup));
-  const whyNot = await whyNotForTurn(ctx, leagueId, draft, started, turn, players, minimumAreasOf);
+  const whyNot = await whyNotForTurn(ctx, leagueId, draft, started, turn, players, lookup);
   const lists = await heldListsOf(ctx, turn.team);
   const ranked = (await draftRanking(ctx))?.players.map(({ code }) => code) ?? [];
   const injured = await injuredOf(ctx, players);

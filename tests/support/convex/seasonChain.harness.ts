@@ -14,7 +14,9 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import { keepGameweekKickoffs } from "../../../convex/gameweeks/gameweekKickoffs";
 import { FIRST_GAMEWEEK } from "../../../convex/gameweeks/usedGameweeks";
+import { pickFirstLineupAgain, saveFirstLineup } from "../../../convex/lineup/lineups";
 import { positionOfSlot } from "../../../convex/lineup/pitch";
+import { latestRules } from "../../../convex/rules/rulesHistory";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { scoreMatch } from "../../../convex/scoring/scoring";
@@ -24,6 +26,7 @@ import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { MATCHUP_POINTS } from "../../../convex/table/standings";
 import { recordedGw6 } from "../recorded/gw6.payloads";
 import { draftSteps } from "./draft.harness";
+import { changeEveryRules } from "./leagueRules.harness";
 import { annsScoredGame, EVERTON_POINTS, HULL_POINTS, sideTotal, slotOf } from "./gameweekScores.harness";
 import { actingAs, addManagers, adminCreatesLeague, ADMIN, lettersTo } from "./leagues.harness";
 import { EVERTON, FULL_TIME_READ, GAMEWEEK, HULL, KICKOFF, mergedHullEverton } from "./matchStats.harness";
@@ -90,8 +93,14 @@ export async function chainToGameweekSeven() {
   }
 
   // The draft, run to its end: each manager picks his eleven when the room puts him on the clock.
+  // The elevens stand in shapes no default preset has, and every finished squad must field eleven
+  // in one of the league's formations (spec/04 `S04.74`), so the league holds each eleven's shape
+  // while it drafts.
   const draft = draftSteps(() => ({ t, leagueId }));
   await draft.setSquadSize(ELEVENS[ANN].length);
+  const ownPresets = await t.run(async (ctx) => (await latestRules(ctx, leagueId)).presets);
+  const shapesOfElevens = Object.entries(ELEVENS).map(([email, eleven]) => ({ name: email, cells: eleven.map(({ area, lane }) => ({ area, lane })), backLine: null }));
+  await changeEveryRules(t, leagueId, (rules) => ({ ...rules, presets: [...ownPresets, ...shapesOfElevens] }));
   await draft.start();
   const left = new Map([...PICKS].map(([email, codes]) => [email, [...codes]]));
   for (let room = await draft.read(); room?.status === "live"; room = await draft.read()) {
@@ -100,6 +109,16 @@ export async function chainToGameweekSeven() {
   }
   expect(await draft.read()).toMatchObject({ status: "over", picksMade: PICKS.size * ELEVENS[ANN].length });
   for (const teamId of teamIds) expect(new Set(await heldSquad(t, teamId))).toEqual(new Set(PICKS.get(emailOf.get(teamId)!)));
+  // The league's own presets again, and each team's first lineup picked under them, as the season
+  // after is scored: the elevens' shapes were only the draft's.
+  await changeEveryRules(t, leagueId, (rules) => ({ ...rules, presets: ownPresets }));
+  await t.run(async (ctx) => {
+    for (const teamId of teamIds) {
+      for (const row of (await ctx.db.query("lineups").collect()).filter((each) => each.teamId === teamId)) await ctx.db.patch("lineups", row._id, { firstLineup: true });
+      await pickFirstLineupAgain(ctx, leagueId, teamId);
+      await saveFirstLineup(ctx, leagueId, teamId);
+    }
+  });
 
   // Each team holds the first lineup its picks filled, from gameweek 1, saved as the draft ended
   // (S05.49, #1040): every man in his squad on it, nobody twice.
