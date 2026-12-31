@@ -5,10 +5,11 @@ import { lineupInGameweek, pickFirstLineupAgain, saveFirstLineup } from "../../.
 import { WEEK_MS } from "../../../convex/shared/time";
 import { setLines } from "../../support/convex/footballRows.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { actingAs, ANN, freshLeague, lettersTo } from "../../support/convex/leagues.harness";
+import { KEEPER } from "../../support/convex/autoSubs.harness";
+import { actingAs, ANN, COMMISSIONER, freshLeague, lettersTo } from "../../support/convex/leagues.harness";
 import { elapse } from "../../support/convex/test.harness";
 import { FIRST_SUB } from "../../support/convex/lineup.harness";
-import { FOUR_FOUR_TWO, holdSquad, NEXT, passNextDeadline, sent } from "../../support/convex/lineupSquad.harness";
+import { FOUR_FOUR_TWO, holdPlayers, holdSquad, NEXT, passNextDeadline, sent, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
 
 // The auto team in a classic league (spec/09, The auto team; spec/22, The lineup): a starter who is
 // out is swapped for the first bench player, in bench order, whose line keeps the lineup inside
@@ -71,4 +72,53 @@ test("S22.8, S22.9, S05.49 a squad drafted with no FWD starts ten, saves with it
     expect(starters.map(({ playerCode }) => playerCode).toSorted(), `gameweek ${gameweek}`).toEqual(first.starters.map(({ playerCode }) => playerCode).toSorted());
   }
   expect((await lettersTo(t, ANN)).filter(({ subject }) => subject.startsWith("Away mode set"))).toEqual([]);
+});
+
+/** A classic squad drafted with no keeper, its first lineup ten; a keeper can be signed onto its
+ *  bench, and the next deadline passed. */
+const tenWithNoKeeper = async () => {
+  const { t, leagueId, teams: [annsTeam] } = await freshLeague({ managers: [ANN], classic: true, before: (t) => holdGameweeks(t, { next: NEXT }) });
+  await t.run((ctx) => recordPassedDeadlines(ctx));
+  await elapse(t, 0);
+  await holdSquad(t, leagueId, annsTeam, SQUAD.filter((code) => code !== KEEPER), { withoutLineup: true });
+  await t.run(async (ctx) => {
+    await setLines(ctx);
+    await pickFirstLineupAgain(ctx, leagueId, annsTeam);
+    await saveFirstLineup(ctx, leagueId, annsTeam);
+  });
+  const first = await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT));
+  expect(first.starters).toHaveLength(10);
+  const keeperSigned = async () => {
+    await holdPlayers(t, [KEEPER]);
+    await t.run((ctx) => setLines(ctx));
+    await (await squadMoves(t, leagueId, COMMISSIONER)).assign(KEEPER, annsTeam);
+  };
+  const startersAfterDeadline = async () => {
+    await passNextDeadline(t);
+    await elapse(t, 0);
+    return (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT))).starters.map(({ playerCode }) => playerCode).toSorted();
+  };
+  return { t, leagueId, first, codes: first.starters.map(({ playerCode }) => playerCode), keeperSigned, startersAfterDeadline };
+};
+
+test("S22.30 a classic ten saved with its bench reordered has a keeper signed later in goal at the deadline, though Tactics was never opened again", async () => {
+  const { t, leagueId, first, codes, keeperSigned, startersAfterDeadline } = await tenWithNoKeeper();
+  const ann = await actingAs(t, ANN);
+  await ann.mutation(api.lineup.lineups.save, { leagueId, lineup: { starters: [...first.starters], bench: first.bench.toReversed() } });
+  await keeperSigned();
+
+  expect(await startersAfterDeadline()).toEqual([...codes, KEEPER].toSorted());
+});
+
+test("S22.30 a classic ten never saved has a keeper signed later in goal at the deadline", async () => {
+  const { codes, keeperSigned, startersAfterDeadline } = await tenWithNoKeeper();
+  await keeperSigned();
+
+  expect(await startersAfterDeadline()).toEqual([...codes, KEEPER].toSorted());
+});
+
+test("S22.30, S22.12 a classic ten with nobody signed who fits stays ten at the deadline", async () => {
+  const { codes, startersAfterDeadline } = await tenWithNoKeeper();
+
+  expect(await startersAfterDeadline()).toEqual(codes.toSorted());
 });

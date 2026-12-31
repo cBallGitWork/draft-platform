@@ -43,6 +43,26 @@ export function saveProblems(lineup: Lineup, positions: PlayerPositions, rules: 
 export const gapFillable = (lineup: Lineup, positions: PlayerPositions, rules: RulesInMode, presets: readonly Preset[]): boolean =>
   lineup.starters.length < STARTER_COUNT && lineup.bench.some((playerCode) => fills(playerCode, lineup, positions, rules, presets));
 
+/** In a classic league, the men who go into `lineup`'s empty slots at the deadline, though their
+ *  manager never opened Tactics (spec/22 `S22.30`): the first on the bench, in bench order, whose
+ *  line fits one (`fills`), then again while a slot is left and a man fits, each in a free cell.
+ *  `lineup` holds every slot kept for a man gone among its starters, so none is filled twice. None
+ *  outside a classic league. */
+export function classicGapsFilled(lineup: Lineup, positions: PlayerPositions, rules: RulesInMode): Placement[] {
+  if (!rules.mode.classic) return [];
+  const added: Placement[] = [];
+  let current = lineup;
+  while (current.starters.length < STARTER_COUNT) {
+    const playerCode = current.bench.find((code) => fills(code, current, positions, rules, []));
+    const cell = ALL_CELLS.find((each) => !current.starters.some((starter) => sameCell(starter, each)));
+    if (playerCode === undefined || cell === undefined) break;
+    const starter = { playerCode, area: cell.area, lane: cell.lane };
+    added.push(starter);
+    current = { starters: [...current.starters, starter], bench: current.bench.filter((code) => code !== playerCode) };
+  }
+  return added;
+}
+
 /** Of `before`, the starters of the row in force, each the lineup saved no longer `named` (gone from
  *  the squad), in the slot he left, where the lineup's `cells` leave that slot empty: saved on the
  *  row, the slot stays in the lineup's shape, so the Tactics tab, the auto team, auto-subs and
