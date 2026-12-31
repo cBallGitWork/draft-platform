@@ -5,7 +5,6 @@ import { FORM_RESULTS } from "../../convex/table/standings";
 import { signedTenths } from "../shared/figures";
 import { autoWords, failedWords, fewestTeamsWords, menuWords, pointsAgainstWords, pointsForWords, TABLE_TITLE } from "../shared/words";
 import { gameweekShort, gameweekWords } from "../shared/when/words";
-
 export { figureWords } from "../shared/words";
 export { liveWords } from "../shared/match/words";
 /** The table's title, said while every team has played nothing, a gameweek begun that couldn't be
@@ -59,14 +58,14 @@ export { draftLoadingWords } from "../shared/words";
 export const SQUADS_TITLE = "Squads on the night";
 export const squadColumns = (rounds: number) =>
   ({
-    position: { short: "Pos", long: "Position by best XI" },
+    position: { short: "Pos", long: "Position by best XI points" },
     team: { short: "Team", long: "Team" },
-    bestEleven: { short: "Best XI", long: "Points of the best XI" },
-    keeper: { short: "Keeper", long: "Best XI's keeper" },
-    defence: { short: "Defence", long: "Best XI's defence" },
-    midfield: { short: "Midfield", long: "Best XI's midfield" },
-    attack: { short: "Attack", long: "Best XI's attack" },
-    wholeSquad: { short: `All ${rounds}`, long: `All ${rounds} drafted` },
+    bestEleven: { short: "Best XI", long: "Best XI points" },
+    keeper: { short: "Keeper", long: "Points from the best XI's keeper" },
+    defence: { short: "Defence", long: "Points from the best XI's defence" },
+    midfield: { short: "Midfield", long: "Points from the best XI's midfield" },
+    attack: { short: "Attack", long: "Points from the best XI's attack" },
+    wholeSquad: { short: `All ${rounds}`, long: `Points from all ${rounds} drafted` },
     shortOf: { short: "Short of", long: "Short of" },
   }) as const;
 export const bestFigureWords = "best";
@@ -88,7 +87,7 @@ export const pickColumns = {
   team: { short: "Team", long: "Drafted by" },
   pick: { short: "Pick", long: "Pick" },
   points: { short: "Pts", long: "Points" },
-  rank: { short: "Rank", long: "Rank for points among the drafted players" },
+  rank: { short: "Rank", long: "Points rank among drafted players" },
 } as const;
 /** After a pick's slot when the draft made it: "3.03, auto". */
 export const autoPickWords = `, ${autoWords}`;

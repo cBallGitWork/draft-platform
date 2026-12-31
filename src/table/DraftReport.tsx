@@ -29,7 +29,12 @@ const AREAS = ["keeper", "defence", "midfield", "attack"] as const;
 type SquadColumn = keyof ReturnType<typeof squadColumns>;
 type PickColumn = keyof typeof pickColumns;
 const squadCell = (column: SquadColumn) => cellClassOf(column === "team" || column === "shortOf" || column === "position");
-const pickCell = (column: PickColumn) => cellClassOf(column !== "points" && column !== "rank");
+/** Both lists' columns, the picture's fixed widths, so Steals and Too early line up; the player
+ *  takes the rest. */
+const PICK_WIDTHS: Record<PickColumn, string> = { position: "w-11", player: "", team: "w-34", pick: "w-18", points: "w-10", rank: "w-13" };
+const pickCell = (column: PickColumn) => `${cellClassOf(column !== "points" && column !== "rank")} ${PICK_WIDTHS[column]}`;
+/** The squads' one order, best XI first (S04.69): marked on its head, never a control. */
+const BY_BEST_ELEVEN = { by: "bestEleven", descending: true, sortable: [], sortBy: () => {} } as const;
 const ROW = "h-row border-t border-panel-rule";
 const LIT = "bg-row-lit";
 
@@ -59,7 +64,7 @@ function SquadsPanel({ leagueId, squads, teams, yours, rounds }: { leagueId: str
   return (
     <Panel title={SQUADS_TITLE}>
       <table className="w-full border-collapse">
-        <ColumnHeads columns={columns} classOf={squadCell} />
+        <ColumnHeads columns={columns} classOf={squadCell} sort={BY_BEST_ELEVEN} />
         <tbody>
           {squads.map((squad, index) => {
             const mine = squad.teamId === yours;
@@ -117,7 +122,7 @@ function PicksPanel({
   const { title, aside } = listedPicks[list];
   return (
     <Panel title={title} aside={<span className="text-soft">{aside}</span>}>
-      <table className="w-full border-collapse">
+      <table className="w-full table-fixed border-collapse">
         <ColumnHeads columns={pickColumns} classOf={pickCell} />
         <tbody>
           {rows.map((row) => {
