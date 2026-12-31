@@ -13,7 +13,9 @@ import { pickOf } from "../../support/convex/trades.harness";
 import { actingAs, ANN, BOB, CAT, COMMISSIONER, teamName } from "../../support/convex/leagues.harness";
 import { FREE_AGENT, holdPlayers } from "../../support/convex/lineupSquad.harness";
 import { HAND_FILLED_FEWEST, handFilledLeague, type HandFilledLeague } from "../../support/convex/notDrafting.harness";
-import { expectRefused } from "../../support/convex/test.harness";
+import { elapse, expectRefused } from "../../support/convex/test.harness";
+import { draftRulesOf } from "../../../convex/rules/firstRules";
+import { waiverRowsIn } from "../../../convex/waivers/waiverPlayers";
 
 // The not-drafting button (S04.54; Craig, 30 Dec 2026, on #4122): a league whose squads the
 // commissioner filled by hand, with no draft, opens trades, free agents and waivers with it once
@@ -30,6 +32,8 @@ beforeEach(async () => {
 const by = (email = COMMISSIONER) => actingAs(w.t, email);
 const press = async (email = COMMISSIONER) => (await by(email)).mutation(api.draft.notDrafting.markNotDrafting, { leagueId: w.leagueId });
 const read = async () => (await by()).query(api.draft.notDrafting.ofLeague, { leagueId: w.leagueId });
+/** The codes of the players on the league's waivers. */
+const waiverCodes = () => w.t.run(async (ctx) => (await waiverRowsIn(ctx, w.leagueId)).map(({ playerCode }) => playerCode));
 
 describe("the not-drafting button (S04.54)", () => {
   test("S04.54: refused with a squad short, naming it, and the button doesn't show", async () => {
@@ -53,7 +57,8 @@ describe("the not-drafting button (S04.54)", () => {
 
     await w.annTradesForSaka();
     expect(await w.offers()).toEqual([expect.objectContaining({ review: expect.anything() })]);
-    // Free agents open from the first waiver run, which now runs (S08.1).
+    // Players in no squad go on waivers (S04.66), and free agents open from the first waiver run, which now runs (S08.1).
+    await elapse(w.t, 0);
     await w.runWaivers();
     await w.pickUp(CAT, FREE_AGENT);
     expect(await w.squadCodes(w.catsTeam)).toContain(FREE_AGENT);
@@ -100,6 +105,56 @@ describe("the not-drafting button (S04.54)", () => {
     expect(closed.map(({ why }) => why)).toEqual(["notDrafting"]);
     for (const email of [ANN, BOB]) expect((await w.lettersTo(email)).map(({ body }) => body)).toContainEqual(expect.stringContaining(notDraftingWords));
     await expectRefused(offerPicks(), pickTradeRefusals.notDrafting);
+  });
+
+  test("S04.66: with undrafted players going to waivers, players in no squad go on waivers once pressed", async () => {
+    await holdPlayers(w.t, [FREE_AGENT]);
+    await w.fillTheRest();
+    await press();
+    expect((await w.draftRow())?.undraftedDue, "nobody signs or bids on one until they're on waivers (S08.38)").toBeDefined();
+
+    await elapse(w.t, 0);
+    expect(await waiverCodes()).toContain(FREE_AGENT);
+    expect((await w.draftRow())?.undraftedDue).toBeUndefined();
+  });
+
+  test("S04.66: with undrafted players going to free agents, players in no squad are free agents at once", async () => {
+    await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, draft: { ...draftRulesOf(rules), undrafted: "freeAgents" } }));
+    await holdPlayers(w.t, [FREE_AGENT]);
+    await w.fillTheRest();
+    const pressedAt = Date.now();
+    await press();
+    await elapse(w.t, 0);
+
+    const draft = await w.draftRow();
+    expect(draft?.freeAgentsFrom).toBeGreaterThanOrEqual(pressedAt);
+    expect(draft?.undraftedDue).toBeUndefined();
+    expect(await waiverCodes()).not.toContain(FREE_AGENT);
+  });
+
+  test("S04.67: the draft order stays open after it, and isn't said to be over", async () => {
+    await w.fillTheRest();
+    await press();
+    const commissioner = await by();
+    const order = await commissioner.query(api.draft.draftOrder.teamOrder, { leagueId: w.leagueId });
+    expect(order).toMatchObject({ started: false, over: false });
+
+    const reversed = order.teams.map(({ teamId }) => teamId).reverse();
+    await commissioner.mutation(api.draft.draftOrder.setTeamOrder, { leagueId: w.leagueId, teamIds: reversed });
+    expect((await commissioner.query(api.draft.draftOrder.teamOrder, { leagueId: w.leagueId })).teams.map(({ teamId }) => teamId)).toEqual(reversed);
+    await commissioner.mutation(api.draft.draftOrder.drawTeamOrder, { leagueId: w.leagueId });
+  });
+
+  test("S04.68: the draft room is off the menu after it, and says the league isn't drafting", async () => {
+    await w.fillTheRest();
+    const manager = await by(ANN);
+    const inMenu = () => manager.query(api.draft.draftBoard.inMenu, { leagueId: w.leagueId });
+    const room = () => manager.query(api.draft.draftStart.ofLeague, { leagueId: w.leagueId });
+    expect(await inMenu()).toBe(true);
+    expect(await room()).not.toHaveProperty("notDrafting");
+    await press();
+    expect(await inMenu()).toBe(false);
+    expect(await room()).toMatchObject({ status: "waiting", notDrafting: true });
   });
 
   test("S04.53: once pressed the league isn't still to draft, even with every squad emptied", async () => {

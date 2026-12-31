@@ -18,6 +18,7 @@ import {
   draftOrderHead,
   loadingWords,
   nextHead,
+  noDraftWords,
   noStartWords,
   onTheClockHead,
   roundsShownWords,
@@ -30,7 +31,7 @@ import {
   yourNextHead,
 } from "../../../src/draft/words";
 import { silenceConsoleError } from "../../support/console.setup";
-import { draftOrder, emptyBoard, liveDraft, type DraftData } from "../../support/src/draft.harness";
+import { draftOrder, emptyBoard, liveDraft, waitingDraft, type DraftData } from "../../support/src/draft.harness";
 import { league, manager, openApp } from "../../support/src/shell.harness";
 
 const openDraft = (draft: DraftData = {}) => openApp(DRAFT_PATH, manager, { draft });
@@ -69,6 +70,12 @@ describe("reaching it", () => {
   it("says so while it loads", async () => {
     openDraft({ loading: true });
     expect((await screen.findByRole("status")).textContent).toBe(loadingWords);
+  });
+
+  it("S04.68: an old link to it, after We're not drafting, says there's no draft, with no board", async () => {
+    openDraft({ draft: { ...waitingDraft, notDrafting: true } });
+    expect(await screen.findByText(noDraftWords)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: BOARD_TITLE })).toBeNull();
   });
 });
 

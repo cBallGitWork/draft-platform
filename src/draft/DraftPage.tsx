@@ -63,9 +63,8 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
   const pinnedHead = usePinnedHead();
   const draft = seam.useDraft(league.leagueId);
   const board = seam.useBoard(league.leagueId);
-  const inMenu = seam.useInMenu(league.leagueId);
-  // A draft not started that is out of the menu is one the league said it isn't having (S04.68).
-  const noDraft = draft?.status === "waiting" && inMenu === false;
+  // An old link to the room of a league that said "We're not drafting" (S04.68).
+  const noDraft = draft?.status === "waiting" && draft.notDrafting === true;
   if (draft === undefined || board === undefined || noDraft) {
     return (
       <PageSection title={DRAFT_TITLE}>
