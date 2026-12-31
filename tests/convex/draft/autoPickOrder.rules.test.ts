@@ -88,6 +88,28 @@ describe("auto-pick's order, on random players and lists (spec/04, Auto-pick)", 
     );
   });
 
+  test("S04.75: with places short and third keepers, the head then the rest picks the player the whole order picks (#4991)", () => {
+    const codesOf = (players: readonly AutoPickPlayer[]) => fc.subarray(players.map(({ code }) => code));
+    fc.assert(
+      fc.property(
+        autoPickArb.chain((draft) =>
+          fc.record({ draft: fc.constant(draft), injured: codesOf(draft.players), fill: codesOf(draft.players), thirdKeepers: codesOf(draft.players), legal: codesOf(draft.players) }),
+        ),
+        ({ draft: { players, queue, doNotDraft, ranked, points }, injured, fill, thirdKeepers, legal }) => {
+          const ok = new Set(legal);
+          const needs = { fill: new Set(fill), thirdKeepers: new Set(thirdKeepers) };
+          const head = autoPickHead(players, { queue, doNotDraft }, ranked, injured, needs);
+          const order = autoPickOrder(players, { queue, doNotDraft }, ranked, points, injured, needs);
+          expect([...order].sort((one, other) => one - other)).toEqual(players.map(({ code }) => code).sort((one, other) => one - other));
+          expect(order.slice(0, head.length)).toEqual(head);
+          const shortcut = head.find((code) => ok.has(code)) ?? order.slice(head.length).find((code) => ok.has(code));
+          expect(shortcut).toBe(order.find((code) => ok.has(code)));
+        },
+      ),
+      RULE_RUNS,
+    );
+  });
+
   test("puts the do-not-draft list after everyone else, each part in the same order", () => {
     fc.assert(
       fc.property(autoPickArb, ({ players, queue, doNotDraft, ranked, points }) => {

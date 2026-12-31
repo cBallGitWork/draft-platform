@@ -24,16 +24,28 @@ export interface AutoPickLists {
   doNotDraft: readonly number[];
 }
 
+/** What the team's squad still needs (S04.75), by FPL code: those who `fill` a place it is short
+ *  of, and the keepers who would be its `thirdKeepers`. */
+export interface AutoPickNeeds {
+  fill: ReadonlySet<number>;
+  thirdKeepers: ReadonlySet<number>;
+}
+
+const NO_NEEDS: AutoPickNeeds = { fill: new Set(), thirdKeepers: new Set() };
+
 /** `players` in the order auto-pick tries them for a team: everyone off its do-not-draft list,
  *  then everyone on it, each part queue first, then the admin's `rankedCodes` (best first, or empty
  *  while none is uploaded), then by `points` last season and newcomers by name, with the `injured`
- *  outside the queue after the rest of their part, in that same order (S04.46). */
+ *  outside the queue after the rest of their part, in that same order (S04.46). After the queue,
+ *  those who fill a place the squad is short of go first in each part, and a third keeper outside
+ *  the queue after everyone else, in that same order (S04.75). */
 export function autoPickOrder(
   players: readonly AutoPickPlayer[],
   { queue, doNotDraft }: AutoPickLists,
   rankedCodes: readonly number[],
   points: ReadonlyMap<number, number>,
   injured: readonly number[] = [],
+  { fill, thirdKeepers }: AutoPickNeeds = NO_NEEDS,
 ): number[] {
   const byCode = new Map(players.map((player) => [player.code, player]));
   const ordered: number[] = [];
@@ -50,17 +62,21 @@ export function autoPickOrder(
   const shunned = new Set(doNotDraft);
   const queued = new Set(queue);
   const passedOver = new Set(injured.filter((code) => !queued.has(code)));
-  const part = (inList: boolean, hurt: boolean) => ordered.filter((code) => shunned.has(code) === inList && passedOver.has(code) === hurt);
-  return [...part(false, false), ...part(false, true), ...part(true, false), ...part(true, true)];
+  const lastOfAll = (code: number) => !queued.has(code) && thirdKeepers.has(code);
+  /** The queue first, then those who fill a place short, then the rest. */
+  const need = (code: number) => (queued.has(code) ? 0 : fill.has(code) ? 1 : 2);
+  const part = (inList: boolean, hurt: boolean, last: boolean) =>
+    ordered.filter((code) => shunned.has(code) === inList && passedOver.has(code) === hurt && lastOfAll(code) === last).sort((one, other) => need(one) - need(other));
+  return [false, true].flatMap((last) => [...part(false, false, last), ...part(false, true, last), ...part(true, false, last), ...part(true, true, last)]);
 }
 
 /** The start of `autoPickOrder`'s order that last season's points can't change: its longest
  *  opening run of players in the queue or the admin's ranking. Points only order the players
  *  outside both, so this is the same for any `points`, and a pick found in it needs no points read
  *  (#4991). */
-export function autoPickHead(players: readonly AutoPickPlayer[], lists: AutoPickLists, rankedCodes: readonly number[], injured: readonly number[] = []): number[] {
+export function autoPickHead(players: readonly AutoPickPlayer[], lists: AutoPickLists, rankedCodes: readonly number[], injured: readonly number[] = [], needs: AutoPickNeeds = NO_NEEDS): number[] {
   const listed = new Set([...lists.queue, ...rankedCodes]);
-  const order = autoPickOrder(players, lists, rankedCodes, new Map(), injured);
+  const order = autoPickOrder(players, lists, rankedCodes, new Map(), injured, needs);
   const end = order.findIndex((code) => !listed.has(code));
   return end === -1 ? order : order.slice(0, end);
 }

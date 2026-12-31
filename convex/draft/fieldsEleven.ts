@@ -52,9 +52,37 @@ export function fieldsEleven(
   undrafted: readonly DraftPlayer[],
   formations: readonly (readonly Cell[])[],
 ): (player: DraftPlayer) => boolean {
+  if (formations.length === 0) return () => true;
+  const shortWith = shortOf(minimumByArea, undrafted, formations);
+  // A pick stands in one cell and fills one minimum place at most, so he cuts what the squad is
+  // short by two at most: most picks are settled without a flow of their own.
+  const shortNow = shortWith(squad);
+  if (shortNow <= picksAfter) return () => true;
+  if (shortNow - 2 > picksAfter) return () => false;
+  return byPlaying((player) => shortWith([...squad, player]) <= picksAfter);
+}
+
+/** Whether a player fills a place `squad` is still short of (S04.75): with him it needs fewer more
+ *  for an eleven in one of `formations` and `minimumByArea` together, or for the minimums alone
+ *  with no formations (a classic league, with none either, has no place short). */
+export function fillsShort(
+  squad: readonly DraftPlayer[],
+  minimumByArea: MinimumByArea,
+  undrafted: readonly DraftPlayer[],
+  formations: readonly (readonly Cell[])[],
+): (player: DraftPlayer) => boolean {
+  const shortWith = shortOf(minimumByArea, undrafted, formations);
+  const shortNow = shortWith(squad);
+  if (shortNow === 0) return () => false;
+  return byPlaying((player) => shortWith([...squad, player]) < shortNow);
+}
+
+/** The fewest more players a squad needs for an eleven and `minimumByArea` together, in its best
+ *  of `formations`; for the minimums alone with none. Whether a player still undrafted can stand in
+ *  a cell and fill an area's minimum is worked out once for each pair. */
+function shortOf(minimumByArea: MinimumByArea, undrafted: readonly DraftPlayer[], formations: readonly (readonly Cell[])[]): (players: readonly DraftPlayer[]) => number {
   const playing = [...alikeOf(undrafted, playingKey).values()];
   const pairing = new Map<string, boolean>();
-  /** Whether a player still undrafted can stand in the cell and fill the area's minimum. */
   const pairs = (cell: Cell, area: Area): boolean => {
     const key = `${cellKey(cell)}:${area}`;
     let can = pairing.get(key);
@@ -64,24 +92,22 @@ export function fieldsEleven(
     }
     return can;
   };
-  /** The fewest more players these need for an eleven and the minimums, in their best formation. */
-  const shortWith = (players: readonly DraftPlayer[]): number => {
+  const shapes = formations.length === 0 ? [[]] : formations;
+  return (players) => {
     const kinds = [...alikeOf(players, playingKey).values()];
-    return Math.min(...formations.map((cells) => shortOfEleven(kinds, cells, minimumByArea, pairs)));
+    return Math.min(...shapes.map((cells) => shortOfEleven(kinds, cells, minimumByArea, pairs)));
   };
-  if (formations.length === 0) return () => true;
-  // A pick stands in one cell and fills one minimum place at most, so he cuts what the squad is
-  // short by two at most: most picks are settled without a flow of their own.
-  const shortNow = shortWith(squad);
-  if (shortNow <= picksAfter) return () => true;
-  if (shortNow - 2 > picksAfter) return () => false;
-  const fields = new Map<string, boolean>();
+}
+
+/** `check`, worked out once for players with the same areas and positions. */
+function byPlaying(check: (player: DraftPlayer) => boolean): (player: DraftPlayer) => boolean {
+  const known = new Map<string, boolean>();
   return (player) => {
     const key = playingKey(player);
-    let can = fields.get(key);
+    let can = known.get(key);
     if (can === undefined) {
-      can = shortWith([...squad, player]) <= picksAfter;
-      fields.set(key, can);
+      can = check(player);
+      known.set(key, can);
     }
     return can;
   };
