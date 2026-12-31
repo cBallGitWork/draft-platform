@@ -54,6 +54,17 @@ export function autoPickOrder(
   return [...part(false, false), ...part(false, true), ...part(true, false), ...part(true, true)];
 }
 
+/** The start of `autoPickOrder`'s order that last season's points can't change: its longest
+ *  opening run of players in the queue or the admin's ranking. Points only order the players
+ *  outside both, so this is the same for any `points`, and a pick found in it needs no points read
+ *  (#4991). */
+export function autoPickHead(players: readonly AutoPickPlayer[], lists: AutoPickLists, rankedCodes: readonly number[], injured: readonly number[] = []): number[] {
+  const listed = new Set([...lists.queue, ...rankedCodes]);
+  const order = autoPickOrder(players, lists, rankedCodes, new Map(), injured);
+  const end = order.findIndex((code) => !listed.has(code));
+  return end === -1 ? order : order.slice(0, end);
+}
+
 /** The ranking auto-pick falls back on, by FPL code: `players` by last season's points
  *  (stats/lastSeason.ts), high to low, level players A to Z by name, then newcomers, missing from
  *  `points`, A to Z. */
