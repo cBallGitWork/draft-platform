@@ -120,6 +120,8 @@ export function whyClosedWords(why: ClosedOffer["why"], who: string): string {
       return "No league games this gameweek, so no trades";
     case "draftStarted":
       return "The draft started";
+    case "notDrafting":
+      return "The league isn't drafting";
     case "pickTraded":
       return "Its pick was traded";
     case "autoTeam":

@@ -1,7 +1,8 @@
 // The draft room in the preview (src/app/preview.ts): the approved picture's live draft, ten teams
 // over twenty rounds, the reader's Saka Potatoes on the clock at round 4, pick 3, with 48 seconds
 // left of 90; `?draft=before` shows it before the start and `?draft=slow` on an 8-hour clock, as their pictures do,
-// `?draft=emailsOff` the slow one with its up-next emails off for the day (S11.3),
+// `?draft=emailsOff` the slow one with its up-next emails off for the day (S11.3), `?draft=midSeason`
+// the live one 11 gameweeks into a season, with both seasons' points (S04.58),
 // and `?autoPick=` each auto-pick state (previewLists.ts, PREVIEW_AUTO_PICKS).
 
 import type { Id } from "../../convex/_generated/dataModel";
@@ -148,6 +149,7 @@ const FIGURES: readonly [number, number, number | null, number, number, number, 
   [6, 1, 265, 38, 22, 12, 0],
   [7, 35, 131, 35, 2, 3, 12],
 ];
+const NO_OVERVIEW = { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 };
 const figures: RoomFigures = {
   players: [
     ...FIGURES.map(([code, rank, lastSeasonPoints, appearances, goals, assists, cleanSheets]) => ({
@@ -155,15 +157,40 @@ const figures: RoomFigures = {
       rank,
       lastSeasonPoints,
       overview: { appearances, goals, assists, cleanSheets },
+      lastSeasonGames: appearances,
     })),
     // The lists' players, ranked after the seven and unpriced: each has a position, so the list
     // shows him (S04.34).
-    ...previewListsPlayers.map(({ code }, index) => ({ code, rank: Math.max(...FIGURES.map(([, rank]) => rank)) + index + 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 } })),
+    ...previewListsPlayers.map(({ code }, index) => ({ code, rank: Math.max(...FIGURES.map(([, rank]) => rank)) + index + 1, lastSeasonPoints: null, overview: NO_OVERVIEW, lastSeasonGames: 0 })),
   ],
   lastSeason: 2025,
   thisSeason: null,
   statsSeason: 2025,
 };
+
+/** `?draft=midSeason`: the room 11 gameweeks into 26/27, as its mid-season picture is (S04.58). By
+ *  code: 26/27's points, and MP, G, A and CS. */
+const THIS_SEASON: ReadonlyMap<number, readonly [number, number, number, number, number]> = new Map([
+  [1, [38, 10, 2, 1, 0]],
+  [2, [52, 11, 3, 4, 0]],
+  [3, [40, 11, 0, 0, 5]],
+  [4, [58, 11, 7, 0, 0]],
+  [5, [28, 8, 0, 1, 3]],
+  [6, [61, 11, 6, 5, 0]],
+  [7, [36, 10, 0, 1, 4]],
+]);
+const midSeasonFigures: RoomFigures = {
+  ...figures,
+  players: figures.players.map((figure) => {
+    const [, appearances, goals, assists, cleanSheets] = THIS_SEASON.get(figure.code) ?? [null, 0, 0, 0, 0];
+    return { ...figure, overview: { appearances, goals, assists, cleanSheets } };
+  }),
+  thisSeason: 2026,
+  statsSeason: 2026,
+};
+const isMidSeason = () => asked() === "midSeason";
+const listOf = previewPlayersListOf(ROOM_PLAYERS);
+const midSeasonListOf = previewPlayersListOf(ROOM_PLAYERS, (code) => THIS_SEASON.get(code)?.[0] ?? null);
 
 export const previewDraft: DraftSeam = {
   useDraft: () => (isBefore() ? before : isEmailsOff() ? slowEmailsOff : isSlow() ? slow : live),
@@ -179,9 +206,9 @@ export const previewDraft: DraftSeam = {
   }),
   useInMenu: () => true,
   // The room's players; Saka Potatoes is at its Arsenal maximum, so Rice and Raya are greyed.
-  usePlayersList: previewPlayersListOf(ROOM_PLAYERS),
+  usePlayersList: (...list) => (isMidSeason() ? midSeasonListOf : listOf)(...list),
   useGreyedOut: () => (isBefore() ? [] : GREYED),
-  useFigures: () => figures,
+  useFigures: () => (isMidSeason() ? midSeasonFigures : figures),
   useFlags: () => FLAGS,
   useDraftChanges: () => PREVIEW_CHANGES,
   ...previewLists,

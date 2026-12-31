@@ -6,7 +6,7 @@ import { cardOpensAt } from "../../convex/playerCard/cardPoints";
 import { playerCardPath } from "../playerCard/paths";
 import { ClubShort } from "../ui/ClubName";
 import type { ListedPlayer } from "../scouting/seam";
-import { figureWords } from "../scouting/words";
+import { figureWords, noFigureWords } from "../scouting/words";
 import { placeWords } from "../shared/words";
 import { useChange } from "../shared/useChange";
 import { useJustChanged } from "../shared/useJustChanged";
@@ -32,6 +32,7 @@ import {
   pickLeftWords,
   playerCardWords,
   playsHead,
+  pointsInSeasonColumn,
   rankHead,
   takenWords,
   timeLeftWords,
@@ -43,7 +44,7 @@ import {
 
 // The selected player's panel on the draft room (the approved picture's right column, on top;
 // #1099): the big Draft button, only while the reader is on the clock (off it, a player
-// drafted since says by whom in its place, as his row has left the list), where he plays, his place on the site's ranking, last season's points, how many of his position and his
+// drafted since says by whom in its place, as his row has left the list), where he plays, his place on the site's ranking, last season's points (and this season's mid-season, S04.58), how many of his position and his
 // club the reader's squad holds, and his card a link away. "Add to queue" and "Do not draft" put him
 // on either of the reader's lists, taking him off the other (spec/04, The queue and the ranking;
 // #1474), while the draft isn't over and only for a reader who runs a team; the one for the list he
@@ -76,6 +77,7 @@ export function PickPanel({
   player,
   figure,
   lastSeason,
+  thisSeason,
   statsSeason,
   squad,
   whyNot,
@@ -91,6 +93,8 @@ export function PickPanel({
   player: ListedPlayer;
   figure: RoomFigure | null;
   lastSeason: number | null;
+  /** This season once any of its matches is priced, so the panel gives its points too (S04.58). */
+  thisSeason: number | null;
   statsSeason: number | null;
   squad: YourSquad;
   whyNot: GreyedPlayer["reason"] | undefined;
@@ -186,18 +190,17 @@ export function PickPanel({
               <dd>
                 <span className="font-bold text-figure">{placeWords(figure.rank)}</span>
               </dd>
-              <dt className="text-soft">{lastSeasonPointsColumn(lastSeason).short}</dt>
-              <dd>
-                {figure.lastSeasonPoints === null ? (
-                  <span className="text-muted">{newcomerWords}</span>
-                ) : (
-                  <>
-                    <span className="font-bold text-figure">{figureWords(figure.lastSeasonPoints)}</span>
-                    {/* His games are only last season's while the stats shown are that season's too. */}
-                    {statsSeason === lastSeason && <span className="text-muted">{inGamesWords(figure.overview.appearances)}</span>}
-                  </>
-                )}
-              </dd>
+              <SeasonPoints head={lastSeasonPointsColumn(lastSeason).short} points={figure.lastSeasonPoints} games={figure.lastSeasonGames} none={newcomerWords} />
+              {/* Mid-season, this season's after last season's (S04.58); the overview's games are
+                  this season's while its stats are. */}
+              {thisSeason !== null && (
+                <SeasonPoints
+                  head={pointsInSeasonColumn(thisSeason).short}
+                  points={player.seasonPoints}
+                  games={statsSeason === thisSeason ? figure.overview.appearances : null}
+                  none={noFigureWords}
+                />
+              )}
             </>
           )}
           {squad !== null && main !== null && (
@@ -233,5 +236,25 @@ export function PickPanel({
         </div>
       </div>
     </Panel>
+  );
+}
+
+/** A season's points in the panel, under its head: "164 in 36 games", the games left off where they
+ *  aren't held, and `none` where he has no points that season. */
+function SeasonPoints({ head, points, games, none }: { head: string; points: number | null; games: number | null; none: string }) {
+  return (
+    <>
+      <dt className="text-soft">{head}</dt>
+      <dd>
+        {points === null ? (
+          <span className="text-muted">{none}</span>
+        ) : (
+          <>
+            <span className="font-bold text-figure">{figureWords(points)}</span>
+            {games !== null && <span className="text-muted">{inGamesWords(games)}</span>}
+          </>
+        )}
+      </dd>
+    </>
   );
 }

@@ -71,6 +71,7 @@ export function useLiveAdmin(): AdminSeam {
   const setPosition = useMutation(api.positions.playerPositions.setPosition);
   const removePosition = useMutation(api.positions.playerPositions.removePosition);
   const setUnplacedArea = useMutation(api.positions.unplacedAreas.setUnplacedArea);
+  const setNameByHand = useMutation(api.football.clubs.wholeNames.setNameByHand);
   const setApproveMode = useMutation(api.positions.positionSettings.setApproveMode);
   const setChangeThresholds = useMutation(api.positions.positionSettings.setChangeThresholds);
   const setClubColours = useMutation(api.football.clubs.clubKits.set);
@@ -115,6 +116,7 @@ export function useLiveAdmin(): AdminSeam {
       setPosition: (code, position) => refusalOf(() => setPosition({ code, position }), "Setting a position", changeFailedWords),
       removePosition: (code, position) => refusalOf(() => removePosition({ code, position }), "Removing a position", changeFailedWords),
       setUnplacedArea: (code, area) => refusalOf(() => setUnplacedArea({ code, area }), "Setting a player's area", changeFailedWords),
+      setNameByHand: (code, byHand) => refusalOf(() => setNameByHand({ code, byHand }), "Setting how a player's name shows", changeFailedWords),
       setApproveMode: (approveMode) => refusalOf(() => setApproveMode({ approveMode }), "Changing the approve mode", changeFailedWords),
       setChangeThresholds: (thresholds) => refusalOf(() => setChangeThresholds(thresholds), "Changing the thresholds", changeFailedWords),
       setClubColours: (code, colours) => refusalOf(() => setClubColours({ code, ...colours }), "Setting a club's colours", changeFailedWords),
@@ -157,6 +159,7 @@ export function useLiveAdmin(): AdminSeam {
       setPosition,
       removePosition,
       setUnplacedArea,
+      setNameByHand,
       setApproveMode,
       setChangeThresholds,
       setClubColours,

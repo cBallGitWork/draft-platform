@@ -19,6 +19,13 @@ drawn whole) and #1190 (the scoring start). The Waivers tab's picture is in
 - `1440-squad-classic.png`: the same tab in a classic league (#2626): each position's fewest and
   most starting (source `Commissioner-Squad-Classic.dc.html`).
 - `1440-draft.png`: Draft, before the draft starts.
+- `1440-draft-by-hand.png`: the Draft tab in today's frame, in a league whose squads were filled by
+  hand (#4904): the No draft row, under Starts, with "We're not drafting" (source
+  `Commissioner-Draft-ByHand.dc.html`). In any other league the row isn't there and the rest is the
+  same, so this is the newer picture of the whole tab.
+- `1440-draft-by-hand-asked.png`: the button pressed, asking once more in its place.
+- `1440-draft-by-hand-done.png`: after yes. One line, and no pick time, Auto-pick, undrafted players,
+  Save or "The draft" panel, as nothing is left to set.
 - `1440-trades.png`: Trades, under a league vote, with a trade deadline.
 - `1440-draft-order.png`: Draft order, one team the commissioner picks for.
 - `1440-commissioner.png`: the same Fixtures tab where it now lives, inside the Commissioner section
@@ -55,6 +62,10 @@ are in.
 25 Dec 2026: Craig, "Yes", of the classic league's Squad tab. The review panel had the number boxes
 moved in beside the positions.
 
+31 Dec 2026: Craig, "Yes, save and build", of the Draft tab in a league whose squads were filled by
+hand. The review panel had the confirm say trade offers with a pick in them are called off, and the
+row after yes read "No draft", not "Starts". His answers on the way are `spec/04` S04.66 to S04.68.
+
 ## The Football Manager idea
 
 FM's competition rules: one rule to a row, label left and its control right, grouped under titled
@@ -86,6 +97,9 @@ organisation, never its colours.
   a manager yet.
 - **Gameweeks widget:** read-only, the scoring start marked in cyan and an unused gameweek muted;
   Edit › opens the Gameweeks screen.
+- **We're not drafting:** shows once every squad is filled and no draft has started (`spec/04`
+  S04.54, S04.61). It asks once more, in orange, and "Keep the draft" puts the button back. Yes can't
+  be undone; it also calls off trade offers with a pick in them (S04.63).
 - **The draft widget:** its start, rounds, picks and teams, with Draft room › until the draft
   is over, and Draft order › (`spec/01` S01.15; Craig, 30 Dec 2026).
 - **Swap matchups ›:** on the Matchups panel's plate, in Commissioner only and in a head-to-head league
@@ -128,3 +142,4 @@ organisation, never its colours.
 <https://claude.ai/artifact/HjawmrL2GPJ3bJzT1m3Cap>, boards `SettingsFixtures`, `SettingsSquad`,
 `SettingsDraft`, `SettingsTrades` and `SettingsDraftOrder`, and `Commissioner-League` with its
 `-Confirm`, `-Unsaved`, `-NoCommissioner` and `-CoCommissioner`, and `Commissioner-Squad-Classic`.
+The `Commissioner-Draft-ByHand` boards are in this folder only.

@@ -92,6 +92,8 @@ export type MatchBreakdown = Infer<typeof matchBreakdown>;
 const slot = v.object({
   playerCode: v.number(),
   name: v.string(),
+  /** There where his tile shows his name whole (S04.64). */
+  wholeName: v.optional(v.literal(true)),
   /** The area he is priced in: his slot, the one he came on in, or his bench cell's. */
   area: areaShape,
   /** His line at the deadline in a classic league, his position there (spec/22 `S22.22`), null with none;

@@ -131,9 +131,9 @@ export function DraftPlayers({
   keep({ position, find, sort, stat });
   // While a changed stat loads, the last list stays up.
   const list = useLastLoaded(usePlayersList(leagueId, EVERYONE, BY_NAME, stat?.stat ?? null));
-  // Mid-season, this season's points (Scouting's, as his card adds them) beside last season's (S04.58).
+  // Mid-season, last season's points, then this season's (Scouting's), beside its overview (S04.58).
   const thisSeason = list?.pointsSeason === null ? (figures?.thisSeason ?? null) : null;
-  const points: readonly Column[] = thisSeason === null ? ["lastSeasonPoints"] : ["seasonPoints", "lastSeasonPoints"];
+  const points: readonly Column[] = thisSeason === null ? ["lastSeasonPoints"] : ["lastSeasonPoints", "seasonPoints"];
   const shown: readonly Column[] = ["positions", "name", "rank", ...points, ...(stat === null ? OVERVIEW_COLUMNS : (["stat"] as const))];
   const sortable = shown.filter((column): column is RoomSortColumn => column !== "positions");
   const queuePlace = new Map(queue.map((code, index) => [code, index + 1]));
@@ -237,7 +237,7 @@ function PlayerRow({
   const note = whyNotWords(player, whyNot);
   const greyed = note !== null;
   return (
-    <tr aria-current={current || undefined} className={`border-t border-panel-rule aria-current:bg-row-picked aria-current:shadow-current-edge lg:h-row ${greyed ? "text-muted" : ""}`}>
+    <tr aria-current={current || undefined} className={`border-t border-panel-rule aria-current:bg-name-plate aria-current:shadow-current-edge lg:h-row ${greyed ? "text-muted" : ""}`}>
       {shown.map((column) => {
         const className = cellClasses(column);
         switch (column) {

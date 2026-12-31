@@ -9,8 +9,8 @@ from the moment the league is set up (`spec/04`, Starting it).
 
 ## The pictures
 
-Five are drawn from one board, `DraftRoom.dc.html`, whose `state` switch picks the state; the
-`-Scrolled`, `-AutoPick`, `-Slow` and `-EmailsOff` files are copies with a different default.
+Six are drawn from one board, `DraftRoom.dc.html`, whose `state` switch picks the state; the
+`-Scrolled`, `-AutoPick`, `-Slow`, `-EmailsOff` and `-MidSeason` files are copies with a different default.
 
 - `1440.png`: the draft live, you on the clock at round 4, pick 3, with 0:48 left and B. Fernandes
   selected.
@@ -19,10 +19,12 @@ Five are drawn from one board, `DraftRoom.dc.html`, whose `state` switch picks t
 - `1440-slow.png`: a slow draft: the same as live, on an 8-hour clock.
 - `1440-emails-off.png`: a slow draft with the auto-pick and emails-off notices both showing, and in
   the Commissioner panel a team chosen to put on auto-pick and one already on it.
+- `1440-mid-season.png`: a draft held 11 gameweeks into a season, with a scoring change waiting: the
+  strip over the title bar, and both seasons' points in the list and the selected player's panel.
 - `1440-before.png`, from its own board `DraftRoom-Before.dc.html` (4 Nov 2026): before the start: the
   draft order (set by the commissioner), where you pick, the countdown to the start, and the
   commissioner's start controls. No Draft button; the queue works. Its colours, menu, position codes
-  and words are the site's of that day: the others show today's.
+  and words are the site's of that day, and its board has no managers' names: the others show today's.
 
 ## Approved
 
@@ -46,6 +48,14 @@ panel still has a button for every team, so a build before that one leaves that 
 The same day, asked about the position colours ("so randomn") and "31 on the site's ranking", Craig said yes to the
 four families of position colours and to "31st" (each in a change of its own the same day: the colours'
 values in plate.md, Position chips, and the words in `src/draft/`). The five pictures of the live draft show both.
+
+31 Dec 2026: Craig's "Yes, save and build", to "Shall I save these as approved and have the two new bits
+built?", shown `1440.png` and `1440-mid-season.png`. The board's names read "E.Haaland" (`S04.57`), each
+manager's name sits under his team's (`S25.12`), and the mid-season picture is new (`S04.58`). He was shown
+João Pedro as "J.Pedro" and asked for a rule for "brazilian names or when theres a similar name"; by his
+answers the same day João Pedro is drawn whole (`S04.64`, `S04.65`). The other pictures of the live draft were
+redrawn to match. Until #4972 builds them, the site has the list's two seasons the other way round and the
+panel shows last season's points alone, so a build before that one leaves both differences alone.
 
 ## The Football Manager idea
 
@@ -75,6 +85,13 @@ FPL Draft: a column a team, a row a round. Their organisation, never their colou
 - Board: six rounds show, the pick on the clock outlined in cyan; All rounds shows the lot.
   A traded pick sits in the column of the team it came from, where that team's turn comes, named
   for the team that owns it now "via" that team (`S04.33`).
+- A pick's name on the board is his first initial and surname, with his full name when he is pointed at
+  (`S04.57`). A player known by one name or by both, such as João Pedro, keeps it whole (`S04.64`), as do
+  two who would read the same (`S04.65`).
+- The strip over the title bar, "Scoring changes from ...", is on every page while a change waits. Its link
+  opens the scoring changes, its cross hides it, and it scrolls away with the page.
+- Mid-season, last season's points sit beside Rank and this season's beside MP, G, A and CS, which are
+  this season's too. The panel gives each season's points with its games.
 - Position tabs (All, GK to ST) filter the players list; Find searches by player or club.
 - Stats: Overview ▾: opens Scouting's stat box (`spec/19`) to pick the list's stats. It opens on
   the short Overview.

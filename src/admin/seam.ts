@@ -28,6 +28,9 @@ import type { TestGameweekSeam } from "./testGameweek/seam";
 
 export type { AvailabilityRow, BookingLimit, ClubPoints, CompetitionBookingLimits, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PlayerForAdmin, PositionsQueue };
 
+/** The admin's hand setting on a player's name, whole or cut (wholeNames.ts). */
+export type NameByHand = NonNullable<PlayerForAdmin["wholeName"]["byHand"]>;
+
 export type AdminSeam = {
   /** The queue, the clubs and the approve mode, live (a hook): undefined while they load. */
   useQueue(): PositionsQueue | undefined;
@@ -51,6 +54,9 @@ export type AdminSeam = {
   /** Sets the area a player with no positions counts towards the squad minimum of until a feed
    *  places him, or null for none (spec/06 `S06.1`). */
   setUnplacedArea(code: number, area: Area | null): Change;
+  /** Sets by hand whether a player's name shows whole or cut on the board and the pitch, or null to
+   *  go by Sportmonks again (spec/04 `S04.64`). */
+  setNameByHand(code: number, byHand: NameByHand | null): Change;
   setApproveMode(approveMode: ApproveMode): Change;
   setChangeThresholds(thresholds: ChangeThresholds): Change;
   /** Sets a club's two colours and its shirt's pattern (spec/15, #838). */

@@ -84,6 +84,7 @@ export const gates: Record<string, Gate> = {
   "football/clubs/clubKits:all": "signedInOrNothing",
   "football/clubs/clubKits:set": "admin",
   "football/clubs/clubPage:ofClub": "member",
+  "football/clubs/wholeNames:setNameByHand": "admin",
   "football/matches/matchScores:ofGameweek": "signedIn",
   "football/competitionTable/rounds:firstKickoffs": "signedIn",
   "football/competitionTable/clubPointsOverrides:set": "admin",

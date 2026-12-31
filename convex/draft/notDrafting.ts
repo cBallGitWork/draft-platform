@@ -5,6 +5,7 @@ import { checkSoon } from "../leagues/leagueChecks";
 import { latestRules } from "../rules/rulesHistory";
 import { memberOf, refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { squadOf } from "../squads/squadPlace";
+import { closePickTrades } from "../trades/tradePicks";
 import { tellNotDrafting } from "./draftLetters";
 import { draftStartRefusals } from "./draftStart";
 import { draftOf } from "./draftRow";
@@ -19,22 +20,24 @@ import { draftOf } from "./draftRow";
 export const notDraftingRefusals = {
   started: draftStartRefusals.started,
   already: "This league has already said it isn't drafting.",
-  squadShort: (teamName: string, fewest: number) => `${teamName} has fewer than ${fewest} players. Fill every squad first.`,
+  squadShort: (teamName: string, fewest: number) =>
+    `${teamName} has ${fewest === 1 ? "no players" : `fewer than ${fewest} players`}. Fill every squad first.`,
 };
 
 /** The first team in the league holding fewer than the league's fewest players, by the latest
- *  rules, as the draft reads them, with that fewest; null once every squad is filled. A league with
- *  no squad size limit has no fewest, so its squads are always filled. */
+ *  rules, as the draft reads them, with that fewest; null once every squad is filled. In a league
+ *  with no squad size limit, one player fills a squad (S04.61; Craig, 31 Dec 2026: "One player each"). */
 async function firstShort(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<{ teamName: string; fewest: number } | null> {
-  const fewest = (await latestRules(ctx, leagueId)).squad.size?.minimum ?? 0;
+  const fewest = (await latestRules(ctx, leagueId)).squad.size?.minimum ?? 1;
   for (const team of await teamsOf(ctx, leagueId)) {
     if ((await squadOf(ctx, team._id)).length < fewest) return { teamName: team.name, fewest };
   }
   return null;
 }
 
-/** The commissioner presses "We're not drafting": any start date set is cancelled, and the league
- *  plays from now as if its draft were over. Refused to anyone who doesn't run the league, once the
+/** The commissioner presses "We're not drafting": any start date set is cancelled, every open pick
+ *  trade is called off, both managers told why (S04.63), and the league plays from now as if its
+ *  draft were over. Refused to anyone who doesn't run the league, once the
  *  draft has started, a second time, and while any squad is short of the league's fewest players.
  *  The whole league is told (spec/16 S16.5). */
 export const markNotDrafting = mutation({
@@ -53,6 +56,7 @@ export const markNotDrafting = mutation({
     else await ctx.db.patch("drafts", draft._id, fields);
     // Free agents waiting on the draft go back on waivers now it is as good as over, as begin's do (#1998).
     await checkSoon(ctx, leagueId, ["waivers"]);
+    await closePickTrades(ctx, leagueId, "notDrafting");
     await tellNotDrafting(ctx, league, email);
     return null;
   },

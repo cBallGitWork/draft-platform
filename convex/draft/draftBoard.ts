@@ -7,7 +7,7 @@ import { leaguePositions } from "../positions/positionTables";
 import { cardLinesIn } from "../positions/playerLines";
 import { leaguePosition, tradedPick } from "../schema";
 import { memberOf, ownTeamOrNone } from "../shared/leagueAccess";
-import { clubsByCode, playerByCode } from "../football/clubs/players";
+import { clubsByCode, playerByCode, wholeNameOf } from "../football/clubs/players";
 import { areaShape } from "../lineup/pitchShape";
 import { squadAsPlayed } from "../rules/gameMode";
 import { areasShort, minimumAreas } from "../squads/areaMinimums";
@@ -24,14 +24,14 @@ import { fullClockToRun, isOnAutoPick, timeoutCountOf } from "./draftTimeouts";
 
 /** A pick on the board: its number, the team that made it, whether the draft made it (auto-pick,
  *  marked "auto" for the whole league; Craig, 5 Nov 2026, on #1100), and the player it took, with
- *  his club's short name and his main position when he was drafted (cardOpensAt; `S04.27`), or in a
- *  classic league his line now (`S22.22`), which a pick doesn't keep; `player` is null for one the football data no
+ *  `wholeName` where his name shows whole (S04.64), his club's short name and his main position
+ *  when he was drafted (cardOpensAt; `S04.27`), or in a classic league his line now (`S22.22`), which a pick doesn't keep; `player` is null for one the football data no
  *  longer holds (#323). */
 const boardPick = v.object({
   pick: v.number(),
   teamId: v.id("teams"),
   auto: v.boolean(),
-  player: v.union(v.object({ code: v.number(), name: v.string(), clubShortName: v.string(), position: v.union(leaguePosition, v.null()) }), v.null()),
+  player: v.union(v.object({ code: v.number(), name: v.string(), wholeName: v.optional(v.literal(true)), clubShortName: v.string(), position: v.union(leaguePosition, v.null()) }), v.null()),
 });
 export type BoardPick = Infer<typeof boardPick>;
 
@@ -91,7 +91,7 @@ export const ofLeague = query({
         const player = await playerByCode(ctx, playerCode);
         if (player === null) return { ...made, player: null };
         const club = await clubs(player.clubCode);
-        return { ...made, player: { code: player.code, name: player.name, clubShortName: club.shortName, position: cardOpensAt(leaguePositions(positions, await lineOf(playerCode))) } };
+        return { ...made, player: { code: player.code, name: player.name, ...wholeNameOf(player), clubShortName: club.shortName, position: cardOpensAt(leaguePositions(positions, await lineOf(playerCode))) } };
       }),
     );
     // The draft's rules, the league's latest (#1439), and its own pick time once it has one.

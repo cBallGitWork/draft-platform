@@ -21,6 +21,10 @@ import {
   approveClubWords,
   approveStartsWords,
   areaLabel,
+  asFeedWords,
+  nameShownLabel,
+  nameShownWords,
+  setNameShownWords,
   clubLabel,
   clubWaitingWords,
   confirmLabelWords,
@@ -277,6 +281,21 @@ describe("a player's panel", () => {
     }
     expect(app.admin.setUnplacedArea.mock.calls).toEqual([
       [OKAFOR.code, "midfield"],
+      [OKAFOR.code, null],
+    ]);
+  });
+
+  it("S04.64: sets by hand whether his name shows full or short, and goes back to Sportmonks'", async () => {
+    const app = openDashboard({ ...DATA, panels: { [OKAFOR.code]: { wholeName: { feed: true, byHand: "cut" } } } });
+    const okafor = await openPlayer(OKAFOR);
+    const shown = okafor.getByRole("combobox", { name: nameShownLabel });
+    expect(within(shown).getByRole("option", { name: nameShownWords.cut })).toHaveProperty("selected", true);
+    for (const choice of [nameShownWords.whole, asFeedWords(true)]) {
+      await userEvent.selectOptions(shown, choice);
+      await userEvent.click(okafor.getByRole("button", { name: setNameShownWords }));
+    }
+    expect(app.admin.setNameByHand.mock.calls).toEqual([
+      [OKAFOR.code, "whole"],
       [OKAFOR.code, null],
     ]);
   });

@@ -174,7 +174,7 @@ const playerMatchStats: Record<number, PlayerMatchStats> = { 21: saka, 31: solan
 const playedMatches: Record<number, PlayedMatch> = { 101: arsenalSpurs, 102: notPlayed("Chelsea", "Newcastle"), 103: notPlayed("Brentford", "Fulham") };
 const moveLog: MatchMoveLogRow[] =[{ fixtureCode: 101, match: "Arsenal v Spurs", from: 13, to: 14, at: now - 3 * HOUR_MS }];
 
-const NO_FEED: PlayerForAdmin = { positions: [], proposals: [], removed: [], unknownFormations: [], unknownLabel: null, label: null, unplacedArea: null, starts: [] };
+const NO_FEED: PlayerForAdmin = { positions: [], proposals: [], removed: [], unknownFormations: [], unknownLabel: null, label: null, unplacedArea: null, wholeName: { feed: false, byHand: null }, starts: [] };
 const last = (gameweek: number) => ({ kickoff: now - DAY_MS, gameweek });
 /** Each man in the queue, as his panel shows him. */
 const players: Record<number, PlayerForAdmin> = {
@@ -220,6 +220,7 @@ export const previewAdmin: AdminSeam = {
   setPosition: previewSays("no position was set"),
   removePosition: previewSays("no position was removed"),
   setUnplacedArea: previewSays("no player's area was set"),
+  setNameByHand: previewSays("how his name shows didn't change"),
   setApproveMode: previewSays("how starts count didn't change"),
   setChangeThresholds: previewSays("the thresholds didn't change"),
   setClubColours: previewSays("no club's colours changed"),

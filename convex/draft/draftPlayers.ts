@@ -27,7 +27,8 @@ import { draftOf, picksLeftOf, turnNow, type Turn } from "./draftRow";
 //   for the team on the clock, which his "Pick for <team>" is greyed by (#1475);
 // - each player's place on the site's ranking, last season's points and the overview's stats, as
 //   the approved draft room picture's columns have them, and, once this season's matches are
-//   priced, which season it is, so the list shows this season's points beside them (`S04.58`).
+//   priced, which season it is, so the list shows this season's points beside them, and last
+//   season's games for his panel (`S04.58`).
 
 const greyedPlayer = v.object({ code: v.number(), reason: notLegal });
 export type GreyedPlayer = Infer<typeof greyedPlayer>;
@@ -96,6 +97,9 @@ const roomFigure = v.object({
   lastSeasonPoints: v.union(v.number(), v.null()),
   /** His season totals of the overview's stats, in the season Scouting shows (seasonStats.ts). */
   overview,
+  /** His games in `lastSeason`, for his panel, or null where the room doesn't read that season's
+   *  totals: before a season starts, only when Scouting shows them (`S04.58`). */
+  lastSeasonGames: v.union(v.number(), v.null()),
 });
 export type RoomFigure = Infer<typeof roomFigure>;
 
@@ -139,15 +143,20 @@ export const figures = query({
     const season = await newestSeasonWithTotals(ctx);
     const totals = season === null ? new Map<number, Stats>() : await seasonTotals(ctx, season);
     const held = await heldFixturesSeason(ctx);
+    const thisSeason = held !== null && (await seasonPriced(ctx, held)) ? held : null;
+    const lastSeason = await lastPricedSeason(ctx);
+    // Mid-season his panel gives last season's games too, read once for the room (S04.58).
+    const lastTotals = lastSeason === season ? totals : thisSeason !== null && lastSeason !== null ? await seasonTotals(ctx, lastSeason) : null;
     return {
       players: players.map(({ code }) => ({
         code,
         rank: rankOf.get(code)!,
         lastSeasonPoints: points.get(code) ?? null,
         overview: overviewOf(totals.get(code) ?? {}),
+        lastSeasonGames: lastTotals === null ? null : overviewOf(lastTotals.get(code) ?? {}).appearances,
       })),
-      lastSeason: await lastPricedSeason(ctx),
-      thisSeason: held !== null && (await seasonPriced(ctx, held)) ? held : null,
+      lastSeason,
+      thisSeason,
       statsSeason: season,
     };
   },

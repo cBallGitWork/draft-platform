@@ -96,7 +96,7 @@ export async function begin(ctx: MutationCtx, league: Doc<"leagues">, draft: Doc
   }
   // Free agents waiting on the draft go back on waivers once it is over: the waiver cron looks (#1998).
   await checkSoon(ctx, league._id, ["waivers"]);
-  await closePickTrades(ctx, league._id);
+  await closePickTrades(ctx, league._id, "draftStarted");
   await undoCutTrades(ctx, league, can.rounds);
   const first = await startClock(ctx, league._id, 0, started.at, pickSeconds);
   if (first !== null) await tellUpNext(ctx, league, first);
