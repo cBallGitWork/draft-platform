@@ -8,9 +8,8 @@ import { londonHour } from "../../shared/moments";
 import { DAY_MS } from "../../shared/time";
 import { inBatches, latestRuns } from "../../shared/syncRuns";
 import { DAILY_RUN_UK_HOUR } from "./feedSchedule";
-import { heldRow, patchRow } from "../../positions/playerPositions";
+import { heldRow, patchRow, patchRowWithStart } from "../../positions/playerPositions";
 import { positionsFromStarts } from "../../positions/positions";
-import { keptWithStart } from "../../positions/lines";
 import { thresholdsNow } from "../../positions/positionSettings";
 import { labelPositions } from "../../positions/positionTables";
 import { warnEveryLeague } from "../../positions/positionWarnings";
@@ -164,7 +163,7 @@ export const recordStarts = internalMutation({
       if (read !== null) continue;
       for (const { playerCode, start } of starts) {
         const row = await heldRow(ctx, playerCode);
-        await patchRow(ctx, row, { ...keptWithStart(row, start, thresholds), startsBySeason: withSeasonStart(row.startsBySeason, season) });
+        await patchRowWithStart(ctx, row, start, thresholds, { startsBySeason: withSeasonStart(row.startsBySeason, season) });
       }
       await ctx.db.insert("sportmonksLineupsRead", { fixtureCode });
       added += starts.length;

@@ -3,7 +3,7 @@
 // starts settle it (`S22.28`), and only a run of starts in another line warns his manager, then
 // moves him there (`S22.6`), as a run elsewhere does a position (positionChanges.ts). The admin's
 // line wins (`S22.7`). A new signing no start places takes his line from his label (`S22.24`).
-// Pure: the same starts always give the same line.
+// Pure: the same starts, and the same line before them, always give the same line.
 
 import { startPosition, labelPositions, SQUAD_GROUPS, type Position } from "./positionTables";
 import type { Infer } from "convex/values";
@@ -41,7 +41,7 @@ export interface PlayerLine {
 /** Where his line stood after some of his starts, oldest first: the lines of his first starts to
  *  place him while fewer than `SETTLING_STARTS` have, then his line, the line a run last moved him
  *  from, and the run he is on in another line. */
-export type LineSoFar = Infer<typeof lineSoFar>;
+type LineSoFar = Infer<typeof lineSoFar>;
 
 /** Before any start has placed him. */
 const NO_LINE_YET: LineSoFar = { settling: [], line: null, movedFrom: null, runLine: null, run: 0 };
@@ -60,8 +60,9 @@ export type LineInputs = Pick<PositionInputs, "thresholds" | "judgedBefore"> & {
 
 /** His line. Only starts kicked off before `judgedBefore` count, so it changes only between
  *  gameweeks, from each league's own deadline (`S22.6`), and only his newest `START_WINDOW` of
- *  them, carrying on from where `lineBefore` left his line after his older ones. His first `SETTLING_STARTS` settle it, as the line most of them are in, a tie going to the
- *  line he started in last (`S22.5`, `S22.28`); then, oldest first, a run of `flagAfter` starts in
+ *  them, carrying on from where `lineBefore` left his line after his older ones. His first
+ *  `SETTLING_STARTS` settle it, as the line most of them are in, a tie going to the line he
+ *  started in last (`S22.5`, `S22.28`); then, oldest first, a run of `flagAfter` starts in
  *  a row in one other line flags him, and only `removeAfter` moves him there. A start that places
  *  him nowhere neither adds to a run nor ends it. Until three place him, his label gives the line
  *  most of its positions sit in ("Midfielder" CM, "Forward" FWD), unconfirmed (`S22.24`). */

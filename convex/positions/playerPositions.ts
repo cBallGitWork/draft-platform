@@ -5,7 +5,7 @@ import { adminOf } from "../shared/leagueAccess";
 import { fixtureByCode } from "../football/matches/fixtures";
 import { currentClubs, currentPlayersAt, playersNamed } from "../football/clubs/players";
 import { EVERY_LEAGUE, howPositionsCount, type HowPositionsCount, type PositionsFor } from "./positionSettings";
-import { positionsFromStarts, positionsOf, startsByPosition, type WorkedOutPositions } from "./positions";
+import { positionsFromStarts, positionsOf, startsByPosition, type Start, type WorkedOutPositions } from "./positions";
 import type { Position } from "./positionTables";
 import { internal } from "../_generated/api";
 import { approveMode, changeThresholds, clubColoursRecord, position } from "../schema";
@@ -14,7 +14,8 @@ import { keepScoutingPlayer } from "../scouting/scoutingPlayers";
 import type { Area } from "../lineup/pitch";
 import { areaShape } from "../lineup/pitchShape";
 import { minimumAreas } from "../squads/areaMinimums";
-import { lineFrom, type LineNow } from "./lines";
+import { keptWithStart, lineFrom, type LineNow } from "./lines";
+import type { ChangeThresholds } from "./positionChanges";
 
 // Each player's positions (#22): his row holds what the feeds gave (his starts, his label) and the
 // admin's say, and `positionsOf` works his positions out from it on every read, so a change to
@@ -336,6 +337,12 @@ async function approve(ctx: MutationCtx, row: Row): Promise<void> {
 export async function patchRow(ctx: MutationCtx, row: Row, fields: Partial<RowFields>): Promise<void> {
   await ctx.db.patch("playerPositions", row._id, fields);
   await keepScoutingPlayer(ctx, row.code);
+}
+
+/** `patchRow` with `start` filed among his starts, keeping where his line stood after any it drops
+ *  from his window (lines.ts `keptWithStart`). */
+export async function patchRowWithStart(ctx: MutationCtx, row: Row, start: Start, thresholds: ChangeThresholds, fields: Partial<RowFields>): Promise<void> {
+  await patchRow(ctx, row, { ...keptWithStart(row, start, thresholds), ...fields });
 }
 
 function withOne(positions: Position[], added: Position): Position[] {
