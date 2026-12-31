@@ -237,7 +237,7 @@ function PlayerRow({
   const note = whyNotWords(player, whyNot);
   const greyed = note !== null;
   return (
-    <tr aria-current={current || undefined} className={`border-t border-panel-rule aria-current:bg-row-picked aria-current:shadow-current-edge lg:h-row ${greyed ? "text-muted" : ""}`}>
+    <tr aria-current={current || undefined} className={`border-t border-panel-rule aria-current:bg-name-plate aria-current:shadow-current-edge lg:h-row ${greyed ? "text-muted" : ""}`}>
       {shown.map((column) => {
         const className = cellClasses(column);
         switch (column) {
