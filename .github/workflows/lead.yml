@@ -9,6 +9,8 @@
 #      conflict round that leaves it conflicting closes it as stuck, never a review round that pushed nothing.
 #      A review round that pushed nothing, its review still waiting (`review-landed` pending), is stuck STUCK_HOURS
 #      after that round, as a red one is (Craig, 7 Nov 2026, #1308: #1288, #1277, #1246 waited for ever) (7 Nov 2026: seven pull requests closed in 20 minutes as main took 11 merges).
+#      A red one whose checks failed before main's last green run is updated from main and checked once more
+#      (UPDATED_LABEL) before it can be closed: main, not the build, may have been at fault (30 Dec 2026, #4960).
 #   2. A resume. An unfinished build's draft (`wip/issue-N-*`) gets one more build of N, which carries on from it,
 #      and the label RESUMED_LABEL, unless N waits on Craig's rules (`rules:open`: his answer restarts it).
 #   1c. A ready pull request with no review REVIEW_WAIT_MINUTES after it opened gets review.yml started for it, once
@@ -115,6 +117,9 @@ env:
   STOPPED_HOURS: 24  # how long a build that stopped without a pull request waits before it is tried again
   STUCK_HOURS: 3  # how long a builder pull request may stay red after its fix round before it is closed
   STUCK_LABEL: "lead:stuck"
+  # red from main's own failure, since fixed: before a stuck close, such a pull request is updated from main, once, and its
+  # checks run again (30 Dec 2026: eight good ones closed after main was fixed, #4960)
+  UPDATED_LABEL: "lead:updated"
   # main is red: CI runs on pull requests and nightly, never on every merge (Craig, 4 Nov 2026), so two merges that
   # clash leave main red unseen and every open pull request burns its one fix round on main's bug, then closes stuck
   # (12 Nov 2026: eight branches red at once, four closed stuck). When MAIN_CHECK_RED or more builder pull requests
@@ -210,6 +215,7 @@ jobs:
           make "$NEXT_LABEL" --color B60205 --description "Craig: build this first" --force
           make "$BOARD_LABEL" --color 1D76DB --description "The lead's board, rewritten every pass" --force
           make "$CONFLICT_LABEL" --color 5319E7 --description "The lead gave this pull request a round for its conflicts with main" --force
+          make "$UPDATED_LABEL" --color 5319E7 --description "Main was red when its checks failed: the lead updated it from main, once" --force
           make "$STUCK_LABEL" --color D93F0B --description "Its pull request stayed red after its fix round; take off to build again" --force
           make "$ALARM_LABEL" --color B60205 --description "The lead opened it for an alarm, and closes it once that is over" --force
           make "$REVIEW_STARTED_LABEL" --color 5319E7 --description "Its review never ran, so the lead started one" --force
@@ -443,7 +449,7 @@ jobs:
             busy_issues=$(printf '%s\n%s\n' "$busy_issues" "$n"); busy_specs=$(printf '%s\n%s\n' "$busy_specs" "$files")
           }
 
-          prs=$(gh pr list --state open --limit 200 --json number,isDraft,headRefName,author,body,labels,statusCheckRollup,mergeable,createdAt,isCrossRepository)
+          prs=$(gh pr list --state open --limit 200 --json number,isDraft,headRefName,headRefOid,author,body,labels,statusCheckRollup,mergeable,createdAt,isCrossRepository)
           linked() { jq -r '.[] | (.body // "") | scan(env.ISSUE_LINK) | .[0]' <<<"$prs" | sort -u; }
           taken=$(linked)
           label() { echo "Labelling #$1 $2"; [ "$DRY_RUN" = true ] || gh api "repos/$GH_REPO/issues/$1/labels" -f "labels[]=$2" > /dev/null; }  # a pull request too
@@ -481,6 +487,30 @@ jobs:
           fixed_since() { awk -v n="$1" -v t="$2" '$1 == n && $2 > t { found = 1 } END { exit !found }' <<<"$fix_runs"; }  # issue, time
           last_fix() { awk -v n="$1" '$1 == n && $2 > t { t = $2 } END { print t }' <<<"$fix_runs"; }  # issue: its latest fix run's start
 
+          # main's newest full run that passed ("<commit> <start>"), read once, and only when a red pull request asks
+          main_green=""
+          read_main_green() {
+            [ -z "$main_green" ] || return 0
+            main_green=$(gh run list --workflow verify.yml --branch "$MAIN" --limit "$RUNS_READ" --json event,conclusion,headSha,createdAt \
+                           --jq '[.[] | select(.event != "pull_request" and .conclusion == "success")] | max_by(.createdAt) // {} | "\(.headSha // "none") \(.createdAt // "-")"') || exit 1
+          }
+          # true if its checks failed in a run older than main's newest green one, on a branch without that commit: main may
+          # have been at fault. Never one that conflicts, which can't be updated: 1b's round is for it. The run's own start, which a rerun keeps, as a rerun tests the same old main again
+          # (a read GitHub refuses ends the pass: called in an `if`, it would otherwise read as "not main's fault" and close it)
+          red_on_old_main() { # pull request
+            local run ran green_sha green_at behind
+            read_main_green
+            read -r green_sha green_at <<<"$main_green"
+            [ "$green_sha" != none ] || return 1
+            run=$(jq -r --argjson pr "$1" '.[] | select(.number == $pr and .mergeable != "CONFLICTING") | [.statusCheckRollup[]? | select((.name | IN(env.RED_CHECKS | split(" ")[])) and .conclusion == "FAILURE")]
+                    | max_by(.startedAt).detailsUrl // "" | capture("/runs/(?<id>[0-9]+)").id // ""' <<<"$prs")
+            [ -n "$run" ] || return 1
+            ran=$(gh run view "$run" --json createdAt --jq .createdAt) || exit 1
+            [[ "$ran" < "$green_at" ]] || return 1
+            behind=$(gh api "repos/$GH_REPO/compare/$green_sha...$(jq -r --argjson pr "$1" '.[] | select(.number == $pr) | .headRefOid' <<<"$prs")" --jq .behind_by) || exit 1
+            [ "$behind" -gt 0 ]
+          }
+
           # 0. stuck: a builder pull request still red STUCK_HOURS after its one fix round is closed, its branch kept,
           # and its issue labelled STUCK_LABEL with the reason, so the queue never clogs behind it (CTO review, 5 Nov
           # 2026: #1177 red since 14:12). Taking the label off puts the issue back in the queue.
@@ -492,14 +522,27 @@ jobs:
               | select($red or .mergeable == "CONFLICTING" or $waiting)
               | (if $red then "red" elif .mergeable == "CONFLICTING" then "conflict" elif .mergeable == "MERGEABLE" then "review" else "unknown" end) as $kind
               | (any(.labels[]?; .name == env.CONFLICT_LABEL)) as $rounded
-              | "\(.number):\($kind):\($rounded):\((.body // "") | ([scan(env.ISSUE_LINK)] | first // [""]) | .[0])"' <<<"$prs"); do
-            IFS=: read -r pr kind rounded n <<<"$row"
+              | (any(.labels[]?; .name == env.UPDATED_LABEL)) as $updated
+              | "\(.number):\($kind):\($rounded):\($updated):\((.body // "") | ([scan(env.ISSUE_LINK)] | first // [""]) | .[0])"' <<<"$prs"); do
+            IFS=: read -r pr kind rounded updated n <<<"$row"
             [ -n "$n" ] || continue
             grep -qx "$n" <<<"$busy_issues" && continue  # its fix round is still running
             last=$(head_date "$pr")
             [ "$(date -u -d "$last" +%s)" -lt "$(date -u -d "$STUCK_HOURS hours ago" +%s)" ] || continue
             case $kind in
               red) [ "$main_red" = false ] || continue  # main's own failure, not its
+                # several red at once, and main's newest commit not yet checked: main may be the one at fault
+                if [ "$red_prs" -ge "$MAIN_CHECK_RED" ] && [ "$main_status" != completed ]; then
+                  echo "#$pr is red, and waits for main's own check"; continue
+                fi
+                if [ "$updated" = false ] && red_on_old_main "$pr"; then
+                  echo "Updating #$pr from main: its checks failed before main's last green run"
+                  # as the pipeline's account: a push by the job's own token starts no checks
+                  if [ "$DRY_RUN" != true ] && ! GH_TOKEN="$DISPATCH_TOKEN" gh pr update-branch "$pr" > /dev/null; then
+                    echo "::warning::Couldn't update #$pr from main: left open, and the next pass tries again"; continue
+                  fi
+                  label "$pr" "$UPDATED_LABEL"; continue
+                fi
                 why="still red ${STUCK_HOURS} hours after its one fix round" ;;
               conflict)  # stuck only once a conflict round, not a review round, ran on this head and left it (1b)
                 { [ "$rounded" = true ] && fixed_since "$n" "$last"; } || continue
