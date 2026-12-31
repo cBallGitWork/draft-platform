@@ -69,6 +69,34 @@ describe("auto-pick passes over injured men outside the queue (S04.46)", () => {
   });
 });
 
+describe("auto-pick fills the places a squad is short of first (S04.75)", () => {
+  const needs = (fill: number[], thirdKeepers: number[] = []) => ({ fill: new Set(fill), thirdKeepers: new Set(thirdKeepers) });
+
+  test("S04.75: after the queue, a man who fills a place short comes before the best who fills nothing", () => {
+    const lists = { queue: [SAKA.code], doNotDraft: [] };
+    expect(autoPickOrder(PLAYERS, lists, [], POINTS, [], needs([ZUBIMENDI.code, ADEYEMI.code]))).toEqual([SAKA.code, ZUBIMENDI.code, ADEYEMI.code, HAALAND.code, PALMER.code]);
+  });
+
+  test("S04.75: a fit man who fills nothing goes before an injured one who does", () => {
+    expect(autoPickOrder(PLAYERS, NO_LISTS, [], POINTS, [HAALAND.code], needs([HAALAND.code]))).toEqual([PALMER.code, SAKA.code, ZUBIMENDI.code, ADEYEMI.code, HAALAND.code]);
+  });
+
+  test("S04.75: the do-not-draft list keeps its place: a man on it who fills a place short comes after everyone off it", () => {
+    const lists = { queue: [], doNotDraft: [HAALAND.code] };
+    expect(autoPickOrder(PLAYERS, lists, [], POINTS, [], needs([HAALAND.code, ZUBIMENDI.code]))).toEqual([ZUBIMENDI.code, PALMER.code, SAKA.code, ADEYEMI.code, HAALAND.code]);
+  });
+
+  test("S04.75: a third keeper outside the queue comes after everyone else, the injured and the do-not-draft list too", () => {
+    const lists = { queue: [], doNotDraft: [ADEYEMI.code] };
+    expect(autoPickOrder(PLAYERS, lists, [], POINTS, [ZUBIMENDI.code], needs([], [HAALAND.code]))).toEqual([PALMER.code, SAKA.code, ZUBIMENDI.code, ADEYEMI.code, HAALAND.code]);
+  });
+
+  test("S04.75: a third keeper in the queue is still taken in his place in it", () => {
+    const lists = { queue: [HAALAND.code, SAKA.code], doNotDraft: [] };
+    expect(autoPickOrder(PLAYERS, lists, [], POINTS, [], needs([SAKA.code], [HAALAND.code])).slice(0, 2)).toEqual([HAALAND.code, SAKA.code]);
+  });
+});
+
 describe("the fallback ranking (#1114)", () => {
   test("goes by points high to low, players level on points A to Z", () => {
     expect(fallbackRanking([SAKA, PALMER, HAALAND], POINTS)).toEqual([HAALAND.code, PALMER.code, SAKA.code]);

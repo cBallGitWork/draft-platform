@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { fillsShort } from "../../../convex/draft/fieldsEleven";
 import { whyNotLegal, type DraftPlayer } from "../../../convex/draft/legalPlayers";
 import { areasOf } from "../../../convex/lineup/pitch";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
@@ -68,5 +69,29 @@ describe("an eleven in one of the league's formations", () => {
   test("S04.74: early in the draft no one is greyed for the eleven", () => {
     const why = whyNotLegal([GK, W, W], 13, rules, EVERY_KIND, [], formations);
     expect(EVERY_KIND.filter((each) => why(each) !== null)).toEqual([]);
+  });
+});
+
+describe("who fills a place a squad is short of (S04.75)", () => {
+  test("S04.75: minimums met with one central midfielder, only a central midfielder fills a place: wingers and a third keeper don't", () => {
+    const fills = fillsShort(ONE_CENTRAL, rules.minimumByArea, EVERY_KIND, formations);
+    expect(fills(CM)).toBe(true);
+    for (const other of [W, ST, CB, FB, GK]) expect(fills(other)).toBe(false);
+  });
+
+  test("S04.75: a keeper short of the minimum, a second keeper fills a place", () => {
+    expect(fillsShort(ONE_KEEPER, rules.minimumByArea, EVERY_KIND, formations)(GK)).toBe(true);
+  });
+
+  test("S04.75: with no formations, only the minimums count", () => {
+    const fills = fillsShort(ONE_KEEPER, rules.minimumByArea, EVERY_KIND, []);
+    expect(fills(GK)).toBe(true);
+    expect(fills(CM)).toBe(false);
+  });
+
+  test("S04.75: early in the draft, all but a keeper more than the eleven and the minimums ask fill a place", () => {
+    const fills = fillsShort([GK, GK, W], rules.minimumByArea, EVERY_KIND, formations);
+    expect(fills(GK)).toBe(false);
+    for (const each of [CB, FB, CM, ST]) expect(fills(each)).toBe(true);
   });
 });
