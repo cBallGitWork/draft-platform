@@ -10,7 +10,7 @@ import { POSITIONS, type LeaguePosition, type Position } from "../../convex/posi
 import { LINE_NAMES, type Line } from "../../convex/shared/lineNames";
 import type { TradedSide } from "../../convex/schema";
 import { UNREAD_COUNTED } from "../../convex/mail/mailLimits";
-import { andListWords, LOCALE } from "../../convex/shared/moments";
+import { andListWords, capitalised, LOCALE } from "../../convex/shared/moments";
 import { countInWords, figureWords } from "../../convex/shared/numberWords";
 import type { SquadWarning } from "../../convex/squads/squads";
 import { FEWEST_TO_DRAW } from "../../convex/table/roundRobin";
@@ -85,6 +85,9 @@ export const NO_CONVEX_URL = "VITE_CONVEX_URL isn't set, so the app can't reach 
 /** How many men a lineup starts, said only while it is short of eleven: beside Tactics' Selection
  *  title and in Home's Your line-up (S12.76). Eleven is football's own. */
 export const startingWords = (starting: number) => `${starting} starting`;
+/** How many men an eleven is short, on Tactics and in Home's Your line-up alike (spec/05 `S05.99`,
+ *  spec/12 `S12.81`): "A man short", "Two men short". */
+export const menShortWords = (short: number) => (short === 1 ? "A man short" : `${capitalised(countInWords(short))} men short`);
 /** A setting nobody has made yet. */
 export const notSetWords = "Not set";
 /** A limit's top end, on Player scoring's values and League settings' club limit. */

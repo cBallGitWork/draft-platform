@@ -1,12 +1,11 @@
 // What My team's Tactics tab says (#14), in one place for Craig to change in the pull request.
 
-import { andListWords, capitalised } from "../../../convex/shared/moments";
-import { countInWords } from "../../../convex/shared/numberWords";
+import { andListWords, capitalised, orListWords } from "../../../convex/shared/moments";
 import type { Area, Lane } from "../../../convex/lineup/pitch";
 import type { Side } from "../../../convex/lineup/instructions";
 import type { AreaLimit } from "../../../convex/lineup/lineup";
 import { AREA_IN_WORDS, AREA_WORDS, LANE_WORDS } from "../../../convex/lineup/pitchWords";
-import { failedWords, menuWords } from "../../shared/words";
+import { failedWords, menShortWords, menuWords } from "../../shared/words";
 import { shownPosition, shownPositions } from "../../../convex/positions/positionTables";
 import { bestRoleExplained, roleFitExplained } from "../../shared/match/words";
 import { timeOfDayWords } from "../../shared/when/words";
@@ -72,10 +71,11 @@ export const presetsWords = "Presets";
 export const savePresetWords = "Save preset…";
 /** Fills the formation with the best eleven by stars (spec/05, Moving players; #849). */
 export const quickPickWords = "Best XI";
-/** What Best XI changed, said until the next move (spec/05 `S05.77`): "In: Saka, Rice. Out: Bogle,
- *  Palmer." */
+/** What Best XI changed, said until the next move (spec/05 `S05.77`), and that it picks on stars,
+ *  as the points beside it can differ (`S05.98`): "Picked on stars. In: Saka. Out: Palmer." */
 export function bestXiWords({ cameIn, droppedOut, moved }: { cameIn: readonly string[]; droppedOut: readonly string[]; moved: boolean }): string {
-  return inOutWords({ cameIn, droppedOut }) ?? (moved ? "Same XI, in new positions." : "No changes. This is already your best XI.");
+  const changed = inOutWords({ cameIn, droppedOut }) ?? (moved ? "Same XI, in new positions." : "No changes. This is already your best XI.");
+  return `Picked on stars. ${changed}`;
 }
 /** Who came into the eleven and who dropped out, as Best XI says it (`S05.77`, `S05.80`): null when
  *  nobody did. */
@@ -87,6 +87,14 @@ export function inOutWords({ cameIn, droppedOut }: { cameIn: readonly string[]; 
 
 /** What happens to the line-up if the manager does nothing before the deadline (spec/05 `S05.91`). */
 export const leaveItWords = (gameweek: number) => `Leave it and your XI plays ${gameweekShort(gameweek)}. Subs cover anyone missing.`;
+/** Said in place of `leaveItWords` while the eleven is `short` (spec/05 `S05.99`): how many, and
+ *  each empty slot nobody on the bench can play, "A man short: nobody can play DM."; the count left
+ *  out where the toolbar's alert says it already (`countSaid`), null if that leaves nothing. */
+export function shortLineWords({ short, nobodyFor, countSaid }: { short: number; nobodyFor: readonly string[]; countSaid: boolean }): string | null {
+  const nobody = nobodyFor.length === 0 ? null : `nobody can play ${orListWords(nobodyFor.map(shownPosition))}.`;
+  if (countSaid) return nobody && capitalised(nobody);
+  return nobody === null ? `${menShortWords(short)}.` : `${menShortWords(short)}: ${nobody}`;
+}
 /** Back one move, through every move since the tab was opened (spec/05, Moving players). */
 export const undoWords = "Undo";
 /** When the lineup last saved, by the server's clock (spec/05, Moving players); `forGameweek`, the
@@ -185,7 +193,7 @@ export const outOfPositionMarkLabel = (position: string) => `Out of position: no
 /** The toolbar's alert while the eleven can't stand as it is: "No keeper", "Two men short, no
  *  keeper", then each area outside the league's limits; null while there is nothing to say. */
 export function standingLineWords({ short, noKeeper, areas }: { short: number; noKeeper: boolean; areas: readonly string[] }): string | null {
-  const men = [...(short > 0 ? [short === 1 ? "a man short" : `${countInWords(short)} men short`] : []), ...(noKeeper ? ["no keeper"] : [])];
+  const men = [...(short > 0 ? [menShortWords(short)] : []), ...(noKeeper ? ["no keeper"] : [])];
   const lines = [...(men.length > 0 ? [`${capitalised(men.join(", "))}${areas.length > 0 ? "." : ""}`] : []), ...areas];
   return lines.length === 0 ? null : lines.join(" ");
 }

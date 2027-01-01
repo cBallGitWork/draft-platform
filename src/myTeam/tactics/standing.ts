@@ -1,10 +1,11 @@
 import { NOT_CLASSIC, STARTER_COUNT, type LineupProblem, type LineupRules } from "../../../convex/lineup/lineup";
 import { problemWords } from "../../../convex/lineup/lineupWords";
-import { saveProblems } from "../../../convex/lineup/emptySlots";
-import { GOALKEEPER_AREA } from "../../../convex/lineup/pitch";
+import { gapsNobodyFills, saveProblems } from "../../../convex/lineup/emptySlots";
+import { GOALKEEPER_AREA, positionOfSlot, sameCell, type Cell } from "../../../convex/lineup/pitch";
 import type { Preset } from "../../../convex/lineup/presets";
+import { menShortWords } from "../../shared/words";
 import type { EditedLineup, SquadMember } from "./lineupEdits";
-import { areaLimitLineWords, standingLineWords } from "./words";
+import { areaLimitLineWords, shortLineWords, standingLineWords } from "./words";
 
 type Limits = LineupRules["areaLimits"];
 /** The league's rules in force the check reads: its area limits, and its presets, whose empty
@@ -32,6 +33,19 @@ export function standingIssue(draft: EditedLineup, squad: ReadonlyMap<number, Sq
       : [],
   );
   return standingLineWords({ short, noKeeper, areas });
+}
+
+/** The line in place of "Leave it" (`leaveIt`, spec/05 `S05.91`) while the eleven is short
+ *  (`S05.99`): how many men, and each of the pitch's empty `slots` nobody on the bench can play, by
+ *  the position the pitch gives it; the count said once where the toolbar's `standing` says it.
+ *  Null where `leaveIt` is, while Away mode picks the team. */
+export function leaveItLine(leaveIt: string | null, draft: EditedLineup, squad: ReadonlyMap<number, SquadMember>, rules: Rules, slots: readonly Cell[], standing: string | null): string | null {
+  const short = STARTER_COUNT - draft.starters.length;
+  if (leaveIt === null || short <= 0) return leaveIt;
+  const empty = slots.filter((slot) => !draft.starters.some((starter) => sameCell(starter, slot)));
+  const positions = new Map([...squad].map(([playerCode, member]) => [playerCode, member.positions]));
+  const nobody = gapsNobodyFills(draft, positions, { areaLimits: rules.areaLimits, mode: NOT_CLASSIC }, rules.presets, empty);
+  return shortLineWords({ short, nobodyFor: nobody.map(positionOfSlot), countSaid: standing?.startsWith(menShortWords(short)) === true });
 }
 
 /** Whether `standingIssue` says the problem: too few starters, never too many, or an area's limits. */

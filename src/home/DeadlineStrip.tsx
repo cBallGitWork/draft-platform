@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { STARTER_COUNT } from "../../convex/lineup/lineup";
 import { firstRunsAt } from "../../convex/shared/runsAhead";
-import { startingWords } from "../shared/words";
+import { menShortWords } from "../shared/words";
 import type { LeagueHome } from "./seam";
 import {
   bidsWord,
@@ -97,12 +97,12 @@ function When({ at, now }: { at: number | null; now: number }) {
   );
 }
 
-/** Not set; how many start while the eleven is short of men, before any doubt (S12.76); its first
- *  flagged starter; else Set. */
+/** Not set; how many men short while the eleven is, in Tactics' words, before any doubt (S12.76,
+ *  S12.81); its first flagged starter; else Set. */
 function Lineup({ lineup }: { lineup: NonNullable<LeagueHome["yours"]>["lineup"] }) {
   if (lineup === null) return noFigureWords;
   if (!lineup.set) return <span className="text-event">{lineupNotSetWords}</span>;
-  if (lineup.starting < STARTER_COUNT) return <span className="text-event">{startingWords(lineup.starting)}</span>;
+  if (lineup.starting < STARTER_COUNT) return <span className="text-event">{menShortWords(STARTER_COUNT - lineup.starting)}</span>;
   const [first, ...more] = lineup.flagged;
   if (first === undefined) return lineupSetWords;
   return (
