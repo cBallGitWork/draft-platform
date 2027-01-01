@@ -3,6 +3,9 @@
 Route: `/mail`, the menu's Mail with its unread count (`spec/16`), checked on `/mail?preview=manager`.
 For #1030.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: the letters have no title bar of their own; the page's tabs head them.
+
 ## The pictures
 
 - `1440.png`: Mail on All, its letters down the left grouped by day, newest first, and Kroos

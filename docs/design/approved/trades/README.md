@@ -3,6 +3,9 @@
 Route: `/trades`, the menu's Trades (`spec/12`), its Offers and New offer (`/trades/new`) tabs,
 checked on `/trades?preview=manager`. For #383.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: the count is on the Offers tab, and the offers have no title bar of their own.
+
 ## The pictures
 
 - `1440.png`: Offers, with Kroos Control's offer to you selected, and its panel on the right

@@ -123,11 +123,13 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
   it"). `S14.40`
 - A gameweek that was final and reopens (`S05.54`) keeps its own version: a fix made after it first
   went final never reaches it (Craig, 10 Dec 2026: "No, keep its version"). `S14.41`
-- A patch is announced by a Mail letter to every manager (`spec/16`), and by a site banner from the
-  announcement until it takes effect, which each manager can dismiss. The banner links to the patch
-  notes, a page listing every version's changes. A banner that fails to load is left off and the
-  failure reported, so it never takes the page down (Craig, 27 Dec 2026: "I'd do
-  it all"). `S14.44`
+- A patch is announced by a Mail letter to every manager (`spec/16`), and by a notice on every page
+  from the announcement until it takes effect: a tag in the page's title bar, "Scoring changes 8
+  Jan". Pressed, it says from when, links to the patch notes, a page listing every version's
+  changes, and has the cross each manager dismisses it with. A notice that fails to load is left
+  off and the failure reported, so it never takes the page down (Craig, 27 Dec 2026: "I'd do it
+  all"; a tag since 1 Jan 2027: "Yes, build the fewer rows and merge it"). The draft room and My team keep it as a strip across the page
+  until their own headers are redrawn. `S14.44`
 - Player scoring shows a manager only the values in force now; a waiting patch's values stay in
   its patch notes until it takes effect: "dont confuse player, just show the values that are live"
   (Craig, 11 Nov 2026, on #1591). `S14.28`

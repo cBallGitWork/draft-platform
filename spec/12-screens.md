@@ -10,9 +10,14 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
 
 - Desk designed first; the phone is a second design of the same data.
 - Dark only.
-- Navigation follows modern design standards: a top menu of one row, and a page's own tabs with
-  its title: on the title plate, or straight under a team's or league's header (the pictures Craig
-  approved for Table, Mail, Trades, Commissioner, My team and Home, Nov and Dec 2026). `S12.47`
+- Navigation follows modern design standards: a top menu of one row, and a page's own tabs in its
+  title bar; League settings' own second set sits under it, and My team's stay straight under the
+  team's header until its header is redrawn (Craig, 1 Jan 2027, on the drawing of every page before
+  and after: "Yes, build the fewer rows and merge it"). `S12.47`
+- Each page keeps the bars above its football to as few as it can: a title, its tabs, the scoring
+  notice and the season or gameweek share one bar, filters share one row, and a panel whose title
+  only says what the page or tab already does has no title bar (Craig, 1 Jan 2027, on the same
+  drawing: "Yes, build the fewer rows and merge it"). On a phone the bars wrap. `S12.83`
 - The site's wording is plain, not jokey banter: a feature is named for what it does, never a
   joke name like "Fergie time" (22 Oct 2026).
 - A screen that can't load its data says so in the alert strip, in plain words for a manager,
@@ -120,6 +125,8 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
         him out from his match's kickoff"), while Your squad news still shows his note. A starter
         whose club has no match dated this gameweek stays in (Craig, 30 Nov 2026, on #2591: "Keep
         him in"). `S12.16`
+    - The strip sits in the title bar beside Home's tabs, each box its label and value on one line
+      (Craig, 1 Jan 2027: "Yes, build the fewer rows and merge it"). `S12.84`
     - The strip's other three boxes are built as pictured and open nothing: GW9 locks shows its
       day, time and how long is left ("Tue 11:00 in 1d 17h"); Claims close the next waiver run
       and how many claims you have waiting ("Mon 20:00, 2 claims"); Table your place, points and
@@ -183,7 +190,7 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     2026, on #3706: "Gameweek 13"). `S12.51`
   - Craig, 16 Nov 2026, on #2443, how Home shows what needs a manager: no new panel. The
     deadline strip and Mail's Needs you are the to-do: Mail's panel sits at the top of the left
-    column, under the strip, and opens on Needs you. Nothing more says what happens if he does
+    column and opens on Needs you, its tabs beside its title (Craig, 1 Jan 2027). Nothing more says what happens if he does
     nothing: the strip's Your lineup box keeps "Saka doubtful". Claims waiting stay in the
     strip's Claims box, never a Needs you letter. `S12.15`
 - **My team** shows the tactics pitch, the squad and Mail side by side.

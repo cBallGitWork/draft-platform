@@ -7,6 +7,10 @@ Route: `/home`, the Overview tab, checked on `/home?preview=manager`, and on
 [The Calendar tab](#the-calendar-tab) · [The Football Manager idea](#the-football-manager-idea) · [Interaction notes](#interaction-notes) ·
 [Placeholders](#placeholders) · [Canvas](#canvas)
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: Home's tabs, the four boxes and the scoring notice share the title bar, which no longer repeats
+the league's name; Mail's tabs sit beside its title.
+
 ## The pictures
 
 - `1440.png`: the main board in a gameweek before its deadline, Overview open (Home E). Its

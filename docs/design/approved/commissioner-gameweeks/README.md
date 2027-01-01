@@ -5,6 +5,9 @@ Route: none yet. The picture draws a Commissioner item's Gameweeks tab, settled 
 
 The old Gameweeks page at /leagues/$leagueId/gameweeks is gone (#3209).
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: the title bar no longer repeats the league's name, and holds the scoring notice.
+
 ## The picture
 
 - `1440.png`: mid-season, GW1-10 begun, scoring starting in GW11, GW15 and GW29 not used, and

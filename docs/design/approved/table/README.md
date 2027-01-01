@@ -2,6 +2,10 @@
 
 Route: `/table`, checked on `/table?preview=manager`.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: the season, the gameweek and "not final" sit in the title bar, the table has no title bar of its
+own, and the games have no League head until a cup shares the gameweek.
+
 ## The pictures
 
 - `1440.png`: the League tab after GW9, as Saka Potatoes' manager sees it, in a league of eight.

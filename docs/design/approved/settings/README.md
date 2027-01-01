@@ -8,6 +8,9 @@ Route: `/commissioner/settings`, checked on `/commissioner/settings?preview=comm
 drawn whole) and #1190 (the scoring start). The Waivers tab's picture is in
 [`waivers`](../waivers/README.md) (`1440-settings.png`); these five tabs follow it.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: the Matchups tab has no title bar of its own, and Swap matchups is at the end of the settings' tabs.
+
 ## The pictures
 
 - `1440.png`: Fixtures, with the scoring start set to GW11 and an unsaved change. Its "Odd team out
