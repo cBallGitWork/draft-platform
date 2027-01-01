@@ -9,7 +9,7 @@ import { SETTINGS_DRAFT_HASH } from "../../src/leagueSettings/paths";
 import { pickClockLabel } from "../../src/leagueSettings/words";
 import { saveWords } from "../../src/rules/words";
 import { tableTabLink } from "../../src/table/paths";
-import { TABLE_TITLE } from "../../src/table/words";
+import { TABLE_PAGE_TITLE } from "../../src/table/words";
 import { freshPage, newSeed, signInByCaughtEmail, WAIT_MS, type E2ESeed } from "./e2eSignIn";
 
 /** A browser of its own for `email`, signed in, on the draft room; `viewport` its window, the desk's by default. */
@@ -61,7 +61,7 @@ export const expectOnTheClock = (page: Page, pick: number) =>
 export async function expectTakenToReport(page: Page, timeout: number) {
   const { to, search } = tableTabLink("draft");
   await expect(page).toHaveURL((url) => url.pathname === to && url.searchParams.get("tab") === search.tab, { timeout });
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(TABLE_TITLE, { timeout: WAIT_MS });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(TABLE_PAGE_TITLE, { timeout: WAIT_MS });
 }
 
 /** Passes once the header has pick `pick` on the clock, the reader's own team's. */
