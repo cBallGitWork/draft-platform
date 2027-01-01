@@ -174,6 +174,13 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   order. It never takes a third keeper who isn't in his queue while anyone else can be picked.
   Injured men and the do-not-draft list keep their places in the order: a fit man who fills nothing
   comes before an injured one who does (Craig, 31 Dec 2026: "Yes, save and build"). `S04.75`
+- For auto-pick, a squad with no striker or no centre-back is short of one too, whatever its
+  formations or minimums say: after the second playtest, two auto-picked squads had wingers for
+  forwards and no striker. Not in a classic league, which has lines, not positions
+  (Craig, 1 Jan 2027: "Yep keep building"). `S04.78`
+- When a manager misses a pick, the draft room tells him at the top of the page: that his time ran
+  out, who was picked for him, and how many he has missed. It stays until his next turn starts or he
+  closes it (Craig, 1 Jan 2027: "Yep keep building"). `S04.79`
 - The draft room calls a timeout, a pick whose clock ran out, a missed pick: its Auto-pick panel
   reads "Missed picks 1 of 2", never "Timeouts" (Craig, 24 Dec 2026, on #3344: "Missed picks").
   `S04.37`
@@ -286,6 +293,11 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - While those 10 seconds run, the next manager's Draft button is off and counts down to when he can
   press it, so he is never told it's his turn and then refused (Craig, 30 Dec 2026: "Yes, build them
   all"). `S04.60`
+- While it is off, the button says why: the last manager can still undo his pick
+  (Craig, 1 Jan 2027: "Yep keep building"). `S04.80`
+- The draft room never offers a manager a man who is already on a team. The panel of the man he has
+  just drafted closes when his 10 seconds to undo are up; any other drafted man's panel says whose he
+  is, with no Draft button (Craig, 1 Jan 2027: "Yep keep building"). `S04.81`
 - On the desk, the clock and whose turn it is stay at the top of the window as a manager scrolls, with
   the players list's tabs, Find and column heads under them, and the selected player's Draft button
   stays in reach beside the list (Craig, 29 Dec 2026: "Yes, build it"). `S04.47`
@@ -298,6 +310,12 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   men, in the formation it is nearest to filling, the league's first on a tie: "a central
   midfielder". It goes once his squad can field eleven (Craig, 31 Dec 2026: "Yes, save and build").
   `S04.76`
+- "You still need" says what his eleven lacks from the first round, not only once the minimums are
+  met, by the same short position names as the players list, then any minimum the eleven leaves
+  over: "GK, 2 CB, CM, ST, then 1 defender". One playtester drafted for a 4-3-3 and learnt he was a
+  midfielder short after the last pick (Craig, 1 Jan 2027: "Yep keep building"). `S04.82`
+- While his squad is short of midfielders, an attacking midfielder's panel in the draft room says he
+  doesn't count as one (Craig, 1 Jan 2027: "Yep keep building"). `S04.83`
 - A player's panel in the draft room says so too when he would fill a position the squad is short
   of: "counts as a forward" (Craig, 30 Dec 2026, on #4783: "Keep it"). `S04.56`
 - Its player list is Scouting's players list (`spec/19`). It opens on a short overview, with a way
@@ -439,6 +457,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - The report says what a drafted squad is short of: a centre-back, a full-back or a striker when it
   has none, and midfielders when it has only one (Craig, 31 Dec 2026: "Yes, save and build").
   `S04.72`
+- When the last pick's 10 seconds are up, everyone in the draft room is taken to the draft report. The
+  "draft is over" letter opens it too, as does a line on Home until the first deadline after the
+  draft. Of eight playtesters, two found it by themselves (Craig, 1 Jan 2027: "Yep keep building"). `S04.84`
 - Once a draft starts, the league's squads are measured by the squad size it drafts under, even
   before the next deadline, so a 16-round draft never reads "16 of 15" (Craig, 31 Dec 2026: "Yes,
   save and build"). `S04.73`

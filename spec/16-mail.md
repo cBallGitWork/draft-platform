@@ -85,7 +85,8 @@ letters, newest first. It reports; it never advises.
   14 Nov 2026, on #1030). `S16.10`
 - Each other kind of letter links where it is done or shows: a lineup to Tactics, a position to
   the squad, the draft to the draft room, a patch to the patch notes, waivers to Transactions and
-  a fixture swap to the table (Craig, 10 Dec 2026, on #2989: "confirmed"). `S16.12`
+  a fixture swap to the table (Craig, 10 Dec 2026, on #2989: "confirmed"). "The draft is over" opens
+  the draft report (`S04.84`). `S16.12`
 - A letter says who it's from. A team on what it did: its trade offer, counter, accept, and a
   manager joining, leaving or renaming his team ("Rovers XI"). Whoever runs the league on what they
   did, by name and role: a commissioner's letter, an assignment, a rule change, the draft paused,
