@@ -4,6 +4,7 @@
 
 import { act, screen, waitFor } from "@testing-library/react";
 import { expect, it } from "vitest";
+import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import type { DraftState } from "../../../src/draft/seam";
 import { readDraftReportLink } from "../../../src/draft/words";
 import { DRAFT_PATH, TABLE_PATH } from "../../../src/frame/menu";
@@ -11,7 +12,7 @@ import { draftOrder, emptyBoard } from "../../support/src/draft.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
 
 const started = { startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6 };
-const ending: DraftState = { status: "ending", ...started, endsAt: Date.now() + 10_000, pausedAt: undefined, ownPickBy: null };
+const ending: DraftState = { status: "ending", ...started, endsAt: Date.now() + PICK_GAP_MS, pausedAt: undefined, ownPickBy: null };
 const over: DraftState = { status: "over", ...started };
 const openRoom = (draft: DraftState) => openApp(DRAFT_PATH, manager, { draft: { draft, board: emptyBoard } });
 
