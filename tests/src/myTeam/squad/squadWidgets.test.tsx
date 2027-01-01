@@ -37,6 +37,7 @@ import { closeSelectedLabel as closeTacticsPanelLabel, ROLE_FIT_SUBJECT } from "
 import { league } from "../../../support/src/shell.harness";
 import { mailLetter } from "../../../support/src/mailScreen.harness";
 import { openSquad, PALMER, RAYA, SAKA, squadOf, tacticsWith } from "../../../support/src/squadTab.harness";
+import { TACTICS_GAMEWEEK } from "../../../support/src/tactics.harness";
 import { KEEPER_CELL } from "../../../support/convex/lineup.harness";
 
 const WINGER = { area: "attackingMidfield", lane: "right" } as const;
@@ -296,7 +297,7 @@ describe("Your eleven", () => {
 
 describe("before the draft is done (S05.106)", () => {
   it("S05.106 S12.82 the squad and his panel show, with no eleven, no role and no way to Tactics", async () => {
-    openSquad({ squad: squadOf(players), tactics: { kind: "stillToDraft" }, mail });
+    openSquad({ squad: squadOf(players), tactics: { kind: "stillToDraft", gameweek: TACTICS_GAMEWEEK, deadline: null }, mail });
     await screen.findByRole("table", { name: squadTableLabel(league.teamName!) });
     expect(screen.queryByRole("region", { name: YOUR_ELEVEN_TITLE })).toBeNull();
     await openPanel("Saka");

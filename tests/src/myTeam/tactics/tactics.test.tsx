@@ -77,7 +77,7 @@ describe("reaching it", () => {
   });
 
   it("S05.106 before the draft is done says his team comes after it, with the way to the draft room and nothing to set", async () => {
-    const app = openTacticsTab({ tactics: { kind: "stillToDraft" } });
+    const app = openTacticsTab({ tactics: { kind: "stillToDraft", gameweek: TACTICS_GAMEWEEK, deadline: null } });
     expect(await screen.findByText("You'll pick your team once the draft's done.")).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
     expect(screen.queryByRole("group", { name: pitchLabel })).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
@@ -172,6 +172,13 @@ describe("the deadline", () => {
     expect(await screen.findByText(deadlineHead(TACTICS_GAMEWEEK))).toBeTruthy();
     expect(screen.getByText(whenWords(deadline), { exact: false })).toBeTruthy();
     expect(screen.getByText("in 1d 17h")).toBeTruthy();
+  });
+
+  it("S05.106 shows in My team's header before the draft is done, Tactics shut", async () => {
+    const deadline = Date.now() + DAY_MS;
+    openTacticsTab({ tactics: { kind: "stillToDraft", gameweek: TACTICS_GAMEWEEK, deadline } });
+    expect(await screen.findByText(deadlineHead(TACTICS_GAMEWEEK))).toBeTruthy();
+    expect(screen.getByText(whenWords(deadline), { exact: false })).toBeTruthy();
   });
 
   it("says a gameweek with no kickoff time held has no deadline yet", async () => {

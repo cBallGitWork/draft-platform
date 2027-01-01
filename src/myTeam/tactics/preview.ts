@@ -269,7 +269,7 @@ export function previewRoleReadsOf(matchesOf: (playerCode: number) => readonly P
 }
 
 /** Tactics before the draft, as `?draft=before` shows it (S05.106). */
-const SHUT: Tactics = { kind: "stillToDraft" };
+const SHUT: Tactics = { kind: "stillToDraft", gameweek: PREVIEW_GAMEWEEK, deadline: PREVIEW_DEADLINE };
 
 export const previewTactics: Omit<TacticsSeam, "useRoleCard" | "useRoleSeason"> = {
   useTactics: () => useSyncExternalStore(subscribe, () => (previewDraftAsked() === PREVIEW_DRAFT_BEFORE ? SHUT : tactics)),

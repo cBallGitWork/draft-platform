@@ -81,8 +81,9 @@ const squadMember = v.object({
 const tacticsShape = v.union(
   /** Every gameweek the league plays has begun: there is none left to set. */
   v.object({ kind: v.literal("seasonOver") }),
-  /** The league is still to draft, so there is no team to pick from yet (spec/05 `S05.106`). */
-  v.object({ kind: v.literal("stillToDraft") }),
+  /** The league is still to draft, so there is no team to pick from yet (spec/05 `S05.106`): the
+   *  gameweek and its deadline alone, for My team's header. */
+  v.object({ kind: v.literal("stillToDraft"), gameweek: v.number(), deadline: shownDeadline }),
   v.object({
     kind: v.literal("open"),
     gameweek: v.number(),
@@ -139,7 +140,12 @@ export const ofMyTeam = query({
     return Promise.all(
       (await saveGameweeksInHour(ctx, leagueId, hour)).map(async ({ from, ...save }) => ({
         from,
-        tactics: save.kind !== "open" ? { kind: save.kind } : toDraft ? { kind: "stillToDraft" as const } : await openTactics(ctx, leagueId, team._id, save),
+        tactics:
+          save.kind !== "open"
+            ? { kind: save.kind }
+            : toDraft
+              ? { kind: "stillToDraft" as const, gameweek: save.gameweek, deadline: (await leagueDeadlineOf(ctx, leagueId))(save.gameweek) }
+              : await openTactics(ctx, leagueId, team._id, save),
       })),
     );
   },

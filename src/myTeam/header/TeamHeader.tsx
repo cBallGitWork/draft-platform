@@ -109,27 +109,28 @@ function TeamMeters({ league, teamName, seam }: { league: LeagueSummary; teamNam
   const tactics = seam.useTactics(league.leagueId, now);
   const table = seam.useLeagueTable(league.leagueId);
   const awards = seam.useMyAwards(league.leagueId);
-  const open = tactics?.kind === "open" ? tactics : null;
+  // Until the draft is done too, its Tactics shut (S05.106).
+  const ahead = tactics === undefined || tactics.kind === "seasonOver" ? null : tactics;
   const standing = table ? standingOf(table, teamName) : null;
-  const next = open !== null && table ? gamesIn(table, teamName, open.gameweek) : [];
+  const next = ahead !== null && table ? gamesIn(table, teamName, ahead.gameweek) : [];
   const mode = table ? gameModeOf(table) : null;
   const headToHead = mode?.hasMatchups ?? false;
   return (
     <dl className="relative flex flex-wrap items-stretch">
-      {open !== null && (
-        <Meter head={deadlineHead(open.gameweek)}>
-          {open.deadline === null ? (
-            <span title={noDeadlineWords(open.gameweek)} className="text-muted one-ink:text-inherit">
+      {ahead !== null && (
+        <Meter head={deadlineHead(ahead.gameweek)}>
+          {ahead.deadline === null ? (
+            <span title={noDeadlineWords(ahead.gameweek)} className="text-muted one-ink:text-inherit">
               {noFigureWords}
             </span>
           ) : (
             <>
-              {whenWords(open.deadline)} <span className="text-derived one-ink:text-inherit">{countdownWords(open.deadline - now)}</span>
+              {whenWords(ahead.deadline)} <span className="text-derived one-ink:text-inherit">{countdownWords(ahead.deadline - now)}</span>
             </>
           )}
         </Meter>
       )}
-      {open !== null && headToHead && standing !== null && table && <OpponentMeter games={next} teamId={standing.teamId} table={table} />}
+      {ahead !== null && headToHead && standing !== null && table && <OpponentMeter games={next} teamId={standing.teamId} table={table} />}
       {standing !== null && mode !== null && <LastMeter standing={standing} mode={mode} />}
       {standing !== null && headToHead && (
         <Meter head={formHead}>

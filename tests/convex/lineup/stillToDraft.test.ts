@@ -32,6 +32,8 @@ describe("before and during the draft", () => {
   test("S05.106 with no draft started and every squad empty, Tactics is shut and a save is refused", async () => {
     const { t, leagueId } = await freshLeague({ managers: [ANN], before: (t) => holdGameweeks(t, { next: NEXT }) });
     expect(await tacticsKind(t, leagueId)).toBe("stillToDraft");
+    // My team's header still names the gameweek and its deadline.
+    expect(await tacticsOf(await actingAs(t, ANN), leagueId)).toEqual({ kind: "stillToDraft", gameweek: NEXT, deadline: expect.any(Number) });
     await expectRefused(savesNobody(t, leagueId), lineupRefusals.stillToDraft);
     expect(await t.run((ctx) => ctx.db.query("lineups").collect())).toEqual([]);
   });
