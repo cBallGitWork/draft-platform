@@ -286,6 +286,15 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - While those 10 seconds run, the next manager's Draft button is off and counts down to when he can
   press it, so he is never told it's his turn and then refused (Craig, 30 Dec 2026: "Yes, build them
   all"). `S04.60`
+- While that Draft button waits, the line under it says the last manager can still undo his pick
+  (Craig, 1 Jan 2027, on #5024: "Yep keep building"). `S04.80`
+- A player's panel closes once the manager's own undo is up, and the panel of any player already
+  drafted says whose he is, with no Draft button, on the clock too; the commissioner's Pick for is
+  unchanged (Craig, 1 Jan 2027, on #5024: "Yep keep building"). `S04.81`
+- A missed pick shows a notice under the title bar, where the auto-pick notice sits: time's up, who
+  was picked for him, and "Missed picks 1 of 2". It goes when his next turn starts or he closes it.
+  If the same miss puts him on auto-pick, only the auto-pick notice shows (Craig, 1 Jan 2027, on
+  #5024: "Yep keep building"). `S04.79`
 - On the desk, the clock and whose turn it is stay at the top of the window as a manager scrolls, with
   the players list's tabs, Find and column heads under them, and the selected player's Draft button
   stays in reach beside the list (Craig, 29 Dec 2026: "Yes, build it"). `S04.47`
