@@ -53,13 +53,15 @@ export type MyTeamData = TacticsData & {
   /** What making it answers: null once made, or the words why not. */
   makeOwnTeamAnswer?: string | null;
   loading?: boolean;
+  /** His squad's figures alone are still loading (S12.112). */
+  squadLoading?: boolean;
 };
 
 /** A league's waivers with nobody's claims open to doubt: drafted, out of the lock, no runs. */
 export const NO_WAIVERS: WaiversView = { type: "reverseStandings", teams: [], drafted: true, runs: [], locked: false, windowOpen: false, windowShuts: null, resetsAfter: null, tableAfter: null, delayed: false };
 
 /** Mail with no letters, none unread and nothing needing the manager (My team's and Home's). */
-export const NO_MAIL: LatestMail = { letters: [], unread: 0, unreadLetters: [], needsYou: [] };
+export const NO_MAIL: LatestMail = { letters: [], unread: 0, unreadLetters: [], needsYou: [], cameToNothing: [] };
 
 export function fakeMyTeam({
   fixtures = { teamId: MY_TEAM_ID, teamName: MY_TEAM_NAME, format: "headToHead", games: [], unscored: [] },
@@ -81,6 +83,7 @@ export function fakeMyTeam({
   ownTeamRoom = { noRoom: null },
   makeOwnTeamAnswer = null,
   loading = false,
+  squadLoading = false,
   ...tactics
 }: MyTeamData = {}) {
   const settings: TeamSettings = { teamId: MY_TEAM_ID, name: MY_TEAM_NAME, colours: ["red", "white"], coloursChosen: false, others: [{ name: THEIR_TEAM_NAME, colours: ["navy", "white"] }], ...teamSettings };
@@ -104,7 +107,7 @@ export function fakeMyTeam({
     useTeamTransactions: vi.fn<MyTeamSeam["useTeamTransactions"]>(() => (loading ? undefined : transactions)),
     useOtherSquad: vi.fn<MyTeamSeam["useOtherSquad"]>(() => (loading ? undefined : otherSquad)),
     useLastGameweek: vi.fn<MyTeamSeam["useLastGameweek"]>((_leagueId, playerCode) => (loading || playerCode === null ? undefined : lastGameweek)),
-    useTeamSquad: vi.fn<MyTeamSeam["useTeamSquad"]>(() => heldSquad.use((held) => (loading ? undefined : held))),
+    useTeamSquad: vi.fn<MyTeamSeam["useTeamSquad"]>(() => heldSquad.use((held) => (loading || squadLoading ? undefined : held))),
     /** The squad the server holds from now on. */
     serverHoldsSquad: heldSquad.set,
     useSquadNumbers: () => numbers,

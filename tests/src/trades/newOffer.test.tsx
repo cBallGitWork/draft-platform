@@ -7,6 +7,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { TRADES_NEW_PATH, TRADES_PATH } from "../../../src/frame/menu";
+import { figureLoadingWords } from "../../../src/shared/words";
 import {
   formLabel,
   groupWords,
@@ -82,6 +83,8 @@ describe("a new offer", () => {
     openNewOffer();
     const table = await screen.findByRole("table", { name: squadTableLabel("Team 1") });
     expect(within(table).queryByRole("listitem")).toBeNull();
+    // Each man's points and form say they are loading (S12.112).
+    expect(within(within(table).getByRole("row", { name: new RegExp(SAKA.name) })).getAllByText(figureLoadingWords)).toHaveLength(2);
     await tick("Team 1", SAKA.name);
     expect(within(table).getByRole<HTMLInputElement>("checkbox", { name: tickLabel(SAKA.name) }).checked).toBe(true);
   });

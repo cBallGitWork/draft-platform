@@ -1,6 +1,7 @@
 import { leftLeagueWords } from "../shared/words";
 import { ClubShort } from "../ui/ClubName";
 import { DIFFICULTY_CELL } from "../ui/difficultyCell";
+import { LoadingMark } from "../ui/LoadingMark";
 import { ShortFor } from "../ui/ShortFor";
 import type { TeamSquad } from "./seam";
 import {
@@ -45,18 +46,20 @@ export function HisClub({ player: { clubName, clubShortName }, className }: { pl
   return <ClubShort club={{ name: clubName, shortName: clubShortName }} className={className} />;
 }
 
-/** A figure in bold, a muted "—" while there is none, and nothing while it loads; `words` writes
+/** A figure in bold, a muted "—" while there is none, and the loading mark while it is undefined (`S12.112`); `words` writes
  *  it, signed for an adjustment. The Squad and Tactics player panels'. */
 export function Figure({ points, words = figureWords }: { points: number | null | undefined; words?: (value: number) => string }) {
-  if (points === undefined) return null;
+  if (points === undefined) return <LoadingMark />;
   return points === null ? <span className="text-muted">{noFigureWords}</span> : <span className="font-bold text-figure">{words(points)}</span>;
 }
 
 /** His club's next matches, each a cell filled for how hard it is, green for all until
- *  fixture difficulty is worked out (spec/12 S12.60). `none` says why there are
- *  none, on hover; `fills` draws each the height of its table row on the desk, its
+ *  fixture difficulty is worked out (spec/12 S12.60). The loading mark
+ *  while `matches` is undefined (`S12.112`). `none` says why there are none, on hover; `fills` draws each the height of its table row on the desk, its
  *  words on the left or in the middle (the approved Tactics and Squad pictures). */
-export function NextMatches({ matches, none = noNextFixtureWords, fills }: { matches: readonly MarkedMatch[]; none?: string; fills?: "left" | "centre" }) {
+export function NextMatches({ matches, none = noNextFixtureWords, fills }: { matches: readonly MarkedMatch[] | undefined; none?: string; fills?: "left" | "centre" }) {
+  // As tall and as wide as one match's cell, so the row and its columns hold still when it lands.
+  if (matches === undefined) return <LoadingMark className={fills ? "lg:block lg:min-w-14 lg:px-2 lg:py-1" : ""} />;
   if (matches.length === 0) {
     return (
       <span title={none} className={`text-muted ${fills ? "lg:px-2" : ""}`}>
