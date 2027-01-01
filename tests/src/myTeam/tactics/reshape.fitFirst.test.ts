@@ -23,7 +23,7 @@ const codes = ({ starters }: EditedLineup) => starters.map(({ playerCode }) => p
 const areaOf = ({ starters }: EditedLineup, code: number) => starters.find(({ playerCode }) => playerCode === code)?.area;
 
 describe("S05.107 a fit man comes on before one who is out", () => {
-  it("S05.107 S05.90 Sian's 4-4-2 to 4-2-3-1 starts Foden at AM, and Reece James, who is out, stays on the bench", () => {
+  it("S05.107 S05.90 Sian's 4-4-2 to 4-2-3-1 starts Foden at AM, and Reece James, who is out, stays a sub", () => {
     const after = to4231([JAMES]);
     expect(after.starters).toHaveLength(11);
     expect(areaOf(after, FODEN)).toBe("attackingMidfield");
