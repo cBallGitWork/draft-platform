@@ -10,7 +10,7 @@ import type { LeagueDeadlines } from "../gameweeks/deadline";
 /** Until when Home links to the draft report, as league home's read sends it: null with no line, as
  *  before the draft ends; else the first deadline after its end, null while none is known. */
 export const heldDraftReport = v.union(v.null(), v.object({ until: v.union(v.number(), v.null()) }));
-export type HeldDraftReport = Infer<typeof heldDraftReport>;
+type HeldDraftReport = Infer<typeof heldDraftReport>;
 
 /** Until when Home links to `leagueId`'s draft report: the first of `deadlines` after the draft ended. */
 export async function draftReportOf(ctx: QueryCtx, leagueId: Id<"leagues">, deadlines: LeagueDeadlines): Promise<HeldDraftReport> {
