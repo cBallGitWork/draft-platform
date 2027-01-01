@@ -4,7 +4,7 @@
 
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { previewGameMode, previewSays, proLeague } from "../../shared/preview";
-import { ratedRoles } from "../../../convex/stars/stars";
+import { playableRatings, ratedRoles } from "../../../convex/stars/stars";
 import type { PreviewPlayer } from "../preview";
 import type { MyScouts, ScoutsSeam, ScoutTrip } from "./seam";
 
@@ -63,7 +63,11 @@ const MINE: MyScouts = {
 const send = previewSays("no scout was sent");
 
 /** Made-up stars, half a star to five from his code and the role's place, for every role he plays. */
-const starsOf = ({ code, ownPositions }: PreviewPlayer) => ratedRoles(ownPositions).map(({ area, role }, index) => ({ area, role, stars: 0.5 + ((code * 7 + index * 3) % 10) / 2 }));
+const starsOf = ({ code, ownPositions }: PreviewPlayer) =>
+  playableRatings(
+    ownPositions,
+    ratedRoles(ownPositions).map(({ area, role }, index) => ({ area, role, stars: 0.5 + ((code * 7 + index * 3) % 10) / 2 })),
+  );
 
 /** A scouts seam over `players`. */
 export function previewScoutsOf(players: readonly PreviewPlayer[]): ScoutsSeam {

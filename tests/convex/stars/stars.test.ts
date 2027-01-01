@@ -8,6 +8,7 @@ import {
   LOWEST_STARS,
   perMatchUnder,
   ratedMatches,
+  playableRatings,
   ratedRoles,
   STAR_CUTS,
   STARS_WINDOW,
@@ -106,6 +107,39 @@ describe("the roles a player is rated for", () => {
 
   test("none for a player with no position yet", () => {
     expect(ratedRoles([])).toEqual([]);
+  });
+});
+
+describe("the roles a player is shown for (#5058)", () => {
+  const shownKeys = (positions: Parameters<typeof ratedRoles>[0]) => new Set(playableRatings(positions, ratedRoles(positions)).map(({ role }) => role));
+  const keysOf = (position: keyof typeof DEFAULT_ROLES) => DEFAULT_ROLES[position].map(({ key }) => key);
+
+  // S05.67
+  test("a winger lists no central or holding midfield role, only the wide midfield's and attacking midfield's", () => {
+    const shown = shownKeys(["W"]);
+    expect(keysOf("CM").filter((key) => shown.has(key))).toEqual([]);
+    expect(keysOf("CDM").filter((key) => shown.has(key))).toEqual([]);
+    expect([...shown]).toEqual(expect.arrayContaining([...keysOf("WM"), ...keysOf("W"), ...keysOf("CAM")]));
+  });
+
+  // S05.67
+  test("a centre-mid still lists the wide midfield roles, as he plays the whole row", () => {
+    expect([...shownKeys(["CM"])]).toEqual(expect.arrayContaining([...keysOf("CM"), ...keysOf("WM")]));
+  });
+
+  // S05.67
+  test("a striker still lists the roles behind the striker he fills in for, never the wide ones", () => {
+    const shown = shownKeys(["ST"]);
+    expect([...shown]).toEqual(expect.arrayContaining(keysOf("CAM")));
+    expect(keysOf("W").some((key) => shown.has(key))).toBe(false);
+  });
+
+  // S05.67
+  test("the roles that stay keep their stars as rated", () => {
+    const ratings = ratedRoles(["W"]).map(({ area, role }, index) => ({ area, role, stars: index / 2 }));
+    const shown = playableRatings(["W"], ratings);
+    expect(shown.length).toBeLessThan(ratings.length);
+    for (const each of shown) expect(ratings).toContainEqual(each);
   });
 });
 

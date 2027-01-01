@@ -9,7 +9,7 @@ import { memberOf } from "../shared/leagueAccess";
 import { heldGameweeksSeason } from "../gameweeks/seasonGameweeks";
 import { seasonStartOf } from "../shared/time";
 import { isSquadMove, movedOff, squadMovesSince, squadOf } from "../squads/squadPlace";
-import { ratedRoles } from "./stars";
+import { playableRatings, ratedRoles } from "./stars";
 import { NO_DATA, roleStarsShape, type RoleStars } from "../shared/starsShape";
 
 // Players' stars as screens read them (#11; spec/05 Roles), from the stored rows starsRefresh.ts
@@ -27,18 +27,22 @@ export function starsRow(ctx: QueryCtx, playerCode: number) {
     .unique();
 }
 
-/** Each player's stars, by his code: his stored ratings, or, with no row (no counted match yet, or
+/** Each player's stars, by his code, in the roles whose slot he can stand in (playableRatings): his stored ratings, or, with no row (no counted match yet, or
  *  a row not yet worked out), "—" for every role in every area his positions play now. */
 export async function starsOfPlayers(ctx: QueryCtx, playerCodes: readonly number[]): Promise<Map<number, RoleStars[]>> {
   const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
   const stars = new Map<number, RoleStars[]>();
   for (const playerCode of new Set(playerCodes)) {
     const row = await starsRow(ctx, playerCode);
+    const positions = await positionsOf(playerCode);
     stars.set(
       playerCode,
-      row === null
-        ? ratedRoles(await positionsOf(playerCode)).map(({ area, role }) => ({ area, role, stars: NO_DATA }))
-        : row.ratings.map(({ area, role, stars }) => ({ area, role, stars })),
+      playableRatings(
+        positions,
+        row === null
+          ? ratedRoles(positions).map(({ area, role }) => ({ area, role, stars: NO_DATA }))
+          : row.ratings.map(({ area, role, stars }) => ({ area, role, stars })),
+      ),
     );
   }
   return stars;

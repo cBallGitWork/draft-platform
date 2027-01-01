@@ -7,7 +7,8 @@ import { JULY, seasonStartYear } from "../../../convex/shared/time";
 import { starsLookup, starsLookupErrors, starsLookupIn } from "../../../convex/stars/playerStars";
 import { NO_DATA, UNSURE, type Stars } from "../../../convex/shared/starsShape";
 import { COMMISSIONER, actingAs, freshLeague, type TestConvex, ANN, BOB } from "../../support/convex/leagues.harness";
-import { insertRound } from "../../support/convex/footballRows.harness";
+import { ARSENAL, insertPlayers, insertRound, type HeldPlayer } from "../../support/convex/footballRows.harness";
+import { bestFirst } from "../../../src/shared/suits";
 import { fakeClaude } from "../../support/convex/scouts.harness";
 import { elapse } from "../../support/convex/test.harness";
 import { BLANK, NEWCOMER, SCORER, STEADY, UNUSED, holdStarsPlayers, refreshEveryone } from "../../support/convex/stars.harness";
@@ -69,6 +70,22 @@ test("a league that shows no stars reads none, so the auto team and a first line
     expect((await starsLookupIn(ctx, [SCORER.code], { showsStars: true }))(SCORER.code)).toEqual(everyStrikerRole(5));
     expect((await starsLookupIn(ctx, [SCORER.code], { showsStars: false }))(SCORER.code)).toEqual([]);
   });
+});
+
+// S05.67 (#5058): a winger is rated in midfield's centre roles, as he plays its wide lanes, but is
+// never shown one, so his best role is the best he can play.
+test("S05.67: a winger's stars leave out the centre-mid roles he can't play, so his best is one he can", async () => {
+  const WINGER: HeldPlayer = { code: 1108, name: "Winger", fullName: "Winger", clubCode: ARSENAL.code, positions: ["W"] };
+  const centre = { area: "midfield" as const, role: "attackingEight", stars: 4.5, perMatch: 6 };
+  const wide = { area: "midfield" as const, role: "wideMidfielder", stars: 3, perMatch: 4 };
+  await t.run(async (ctx) => {
+    await insertPlayers(ctx, [WINGER]);
+    await ctx.db.insert("playerRoleStars", { playerCode: WINGER.code, matches: 3, ratings: [centre, wide] });
+  });
+  await inAnnsSquad(WINGER.code);
+  const shown = await ofPlayer(WINGER.code);
+  expect(shown).toEqual([{ area: "midfield", role: "wideMidfielder", stars: 3 }]);
+  expect(bestFirst(shown!)[0].role).toBe("wideMidfielder");
 });
 
 describe("who is shown whose stars (spec/19, Role stars)", () => {
