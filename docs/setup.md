@@ -365,6 +365,7 @@ scoring ones refuse while one is):
 | `migrations/firstRolesVersion:addFirstRuns` | the roles' run arrows go in | run 24 Dec 2026 |
 | `migrations/firstInstructionsVersion:addFirstInstructions` | the team instructions' points go in | run 24 Dec 2026 |
 | `migrations/firstInstructionsVersion:redrawForSportmonks` | instructions score only what Sportmonks sends | run 24 Dec 2026 |
+| `migrations/goalPaysFive:add` | a goal pays every outfield man 5 | not run yet |
 | `lineup/highLineDropped:dropHighLine` | Hold a high line goes from every league, and who had it gets a Mail | run 24 Dec 2026 |
 | `migrations/guideEntryTexts:moveTexts` | Guide entries added before their text had its own table move to it | none to move |
 | `leagues/waitingAsksToVotes:everyLeague` | an ask to be commissioner still waiting for the admin becomes a league vote | none waiting |
