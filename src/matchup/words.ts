@@ -63,13 +63,13 @@ export const offWords = "Off";
 /** A side's formation once its manager has edited it off every preset (Craig, 1 Nov 2026, #878:
  *  "only preset formations", a changed one "Custom"). */
 export const customFormationWords = "Custom";
-/** Under each team's name: how many of the men standing for it have played, are on and are still
- *  to play (the approved picture: "2 played, 6 live, 3 to play"). */
-/** A side's tactics, under its standing: what its roles and instructions added or took (S10.28),
- *  and its hover, as the figure is no extra. */
+/** A side's tactics, under its standing: what its roles and instructions added or took (S10.28,
+ *  "Tactics +27"), and its hover, saying the figure is already counted, not extra. */
 export const tacticsWords = (points: number) => `Tactics ${signedWords(points)}`;
 export const tacticsInScoreWords = "Already in the score";
-export const standingWords ={ played: (count: number) => `${count} played`, live: (count: number) => `${count} live`, toPlay: (count: number) => `${count} to play` };
+/** Under each team's name: how many of the men standing for it have played, are on and are still
+ *  to play (the approved picture: "2 played, 6 live, 3 to play"). */
+export const standingWords = { played: (count: number) => `${count} played`, live: (count: number) => `${count} live`, toPlay: (count: number) => `${count} to play` };
 /** The breakdown's head: his slot's role and his team ("Target man, Kroos Control"). */
 export const breakdownRoleWords = (role: string | null, teamName: string) => (role === null ? teamName : `${role}, ${teamName}`);
 
