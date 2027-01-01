@@ -8,7 +8,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { SECOND_MS } from "../../../convex/shared/time";
 import { DRAFT_PATH } from "../../../src/frame/menu";
 import type { DraftState } from "../../../src/draft/seam";
-import { COMMISSIONER_TITLE, draftPlayerWords, PLAYERS_TITLE, pickForWords, selectLabel, undoMyPickWords, waitWords } from "../../../src/draft/words";
+import { COMMISSIONER_TITLE, draftPlayerWords, pickLeftWords, PLAYERS_TITLE, pickForWords, selectLabel, undoMyPickWords, undoStillOpenWords, waitWords } from "../../../src/draft/words";
 import { JUST_CHANGED_MS } from "../../../src/shared/useJustChanged";
 import { draftOrder, emptyBoard, liveDraft, type DraftData } from "../../support/src/draft.harness";
 import { draftButton } from "../../support/src/draftScreen.harness";
@@ -62,6 +62,15 @@ describe("the next manager's Draft button while the last pick can still be undon
     expect(screen.queryByRole("button", { name: /^Undo/ })).toBeNull();
     await wait(JUST_CHANGED_MS);
     expect(draftButton(RICE.name).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("S04.80: the line under it says the last manager can still undo his pick, then gives the clock", async () => {
+    await openDraft(manager, { draft: waiting() });
+    expect(draftButton(RICE.name).textContent).toContain(undoStillOpenWords(draftOrder[0].name));
+
+    await wait(UNDO_LEFT_MS);
+    expect(draftButton(RICE.name).textContent).not.toContain(undoStillOpenWords(draftOrder[0].name));
+    expect(draftButton(RICE.name).textContent).toContain(pickLeftWords("1.02"));
   });
 
   it("S04.60: stands still, off, while the draft is paused", async () => {

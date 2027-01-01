@@ -28,7 +28,7 @@ const PALMER: HeldPlayer = { code: 201, name: "Palmer", fullName: "Cole Palmer",
 /** A striker the admin has also given support striker, SS first (#1790). */
 const JACKSON: HeldPlayer = { code: 202, name: "Jackson", fullName: "Nicolas Jackson", clubCode: CHELSEA.code, positions: ["SS", "ST"] };
 
-const { as, pickAndWait: pick, pick: pickNoWait } = draftSteps(() => ({ t, leagueId }));
+const { as, pickAndWait: pick, pick: pickNoWait, pass } = draftSteps(() => ({ t, leagueId }));
 const board = async (email: string) => (await as(email)).query(api.draft.draftBoard.ofLeague, { leagueId });
 const inMenu = async (email: string) => (await as(email)).query(api.draft.draftBoard.inMenu, { leagueId });
 
@@ -57,6 +57,18 @@ describe("the board", () => {
     expect((await board(BOB)).picks).toEqual([
       { pick: 1, teamId: teams[0], auto: false, player: { code: SAKA.code, name: "Saka", clubShortName: "ARS", position: "W" } },
       { pick: 2, teamId: teams[1], auto: false, player: { code: PALMER.code, name: "Palmer", clubShortName: "CHE", position: "CAM" } },
+    ]);
+  });
+
+  test("S04.79: marks a pick the draft made as its manager's clock ran out 'missed', and none he chose auto-pick for", async () => {
+    await (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
+    await pass(FIRST_PICK_MS);
+    await (await as(BOB)).mutation(api.draft.autoPickSwitch.turnOn, { leagueId });
+    await pass(PICK_GAP_MS);
+
+    expect((await board(BOB)).picks.map(({ auto, missed }) => ({ auto, missed }))).toEqual([
+      { auto: true, missed: true },
+      { auto: true, missed: undefined },
     ]);
   });
 

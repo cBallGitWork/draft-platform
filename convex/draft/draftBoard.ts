@@ -24,7 +24,8 @@ import { fullClockToRun, isOnAutoPick, timeoutCountOf } from "./draftTimeouts";
 // 2026, on #1098).
 
 /** A pick on the board: its number, the team that made it, whether the draft made it (auto-pick,
- *  marked "auto" for the whole league; Craig, 5 Nov 2026, on #1100), and the player it took, with
+ *  marked "auto" for the whole league; Craig, 5 Nov 2026, on #1100), `missed` when it did so as
+ *  its manager's clock ran out, for his missed-pick notice (S04.79), and the player it took, with
  *  `wholeName` where his name shows whole (S04.64), his club's short name and his main position
  *  when he was drafted (cardOpensAt; `S04.27`), or in a classic league his line now (`S22.22`), which a pick doesn't keep; `player` is null for one the football data no
  *  longer holds (#323). */
@@ -32,6 +33,7 @@ const boardPick = v.object({
   pick: v.number(),
   teamId: v.id("teams"),
   auto: v.boolean(),
+  missed: v.optional(v.literal(true)),
   player: v.union(v.object({ code: v.number(), name: v.string(), wholeName: v.optional(v.literal(true)), clubShortName: v.string(), position: v.union(leaguePosition, v.null()) }), v.null()),
 });
 export type BoardPick = Infer<typeof boardPick>;
@@ -92,8 +94,8 @@ export const ofLeague = query({
     const clubs = clubsByCode(ctx);
     const lineOf = await cardLinesIn(ctx, leagueId);
     const picks = await Promise.all(
-      rows.map(async ({ pick, teamId, playerCode, auto, positions }) => {
-        const made = { pick, teamId, auto: auto === true };
+      rows.map(async ({ pick, teamId, playerCode, auto, timeout, positions }) => {
+        const made = { pick, teamId, auto: auto === true, ...(timeout !== undefined && { missed: true as const }) };
         const player = await playerByCode(ctx, playerCode);
         if (player === null) return { ...made, player: null };
         const club = await clubs(player.clubCode);

@@ -1,12 +1,14 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
-import { Panel, PANEL_BODY, Problem } from "../ui/Panel";
+import { CloseButton, Panel, PANEL_BODY, Problem } from "../ui/Panel";
 import { pickInRoundOf, roundOf } from "./board";
 import { DESK_ACTION } from "./deskAction";
-import type { DraftBoard, DraftSeam } from "./seam";
+import type { BoardPick, DraftBoard, DraftSeam } from "./seam";
 import {
   AUTO_PICK_TITLE,
   autoPickAside,
+  closePanelLabel,
+  missedPickWords,
   missedPicksHead,
   missedPicksWords,
   onAutoPickWords,
@@ -58,6 +60,29 @@ export function AutoPickNotice({ leagueId, on, seam }: { leagueId: Id<"leagues">
         {takeControlBackWords}
       </button>
       <Problem problem={change.problem} className="basis-full" />
+    </div>
+  );
+}
+
+/** The reader's missed pick for his notice (S04.79): his last pick, while the draft made it as his
+ *  clock ran out and his next turn hasn't started. Null otherwise, and while he is on auto-pick,
+ *  whose own notice says so instead. */
+export function missedPickOf(board: DraftBoard, yoursNow: boolean, onAutoPick: OnAutoPick | null): BoardPick | null {
+  if (board.yourTeamId === null || yoursNow || onAutoPick !== null) return null;
+  const last = board.picks.filter(({ teamId }) => teamId === board.yourTeamId).at(-1);
+  return last?.missed === true ? last : null;
+}
+
+/** Under the title bar after a missed pick: time's up, whom auto-pick took, his missed picks so far,
+ *  and a cross to close it (S04.79). */
+export function MissedPickNotice({ missed, board, close }: { missed: BoardPick; board: DraftBoard; close: () => void }) {
+  const { lead, rest } = missedPickWords(missed.player?.name ?? null, board.yourAutoPick?.timeouts ?? 0, board.yourAutoPick?.limit ?? null);
+  return (
+    <div role="status" className="alert-strip flex items-center gap-x-3">
+      <p className="grow">
+        <span className="font-bold">{lead}</span> <span className="text-fact">{rest}</span>
+      </p>
+      <CloseButton label={closePanelLabel} close={close} className="lg:min-h-8 lg:min-w-8" />
     </div>
   );
 }

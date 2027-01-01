@@ -61,9 +61,9 @@ describe("Back from a player's card", () => {
     expect(within(await playersPanel()).getByLabelText<HTMLInputElement>(findLabel).value).toBe("Sak");
     expect(within(await playersPanel()).getByLabelText<HTMLSelectElement>(statsLabel).value).toBe(GOALS.stat);
     expect((await nameHead()).getAttribute("aria-sort")).toBe("ascending");
-    const draft = await screen.findByRole("button", { name: draftPlayerWords(CHOSEN.name) });
-    expect(draft).toHaveProperty("disabled", true);
-    expect(within(draft).getByText(takenWords(draftOrder[0].name))).toBeTruthy();
+    // A man drafted since says whose he is, with no Draft button (S04.81).
+    expect(await screen.findByText(takenWords(draftOrder[0].name))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: draftPlayerWords(CHOSEN.name) })).toBeNull();
   });
 });
 
