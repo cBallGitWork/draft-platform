@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { availabilityOf } from "../shared/playerAvailability";
-import { draftIsLive } from "../draft/draftRow";
+import { draftIsLive, stillToDraft } from "../draft/draftRow";
 import { nextDeadline } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
@@ -39,8 +39,10 @@ export const DEADLINE_LETTER_CHECK_EVERY = { minutes: 15 } as const;
 
 /** How the team's lineup in `gameweek` stands (S16.4): its eleven's empty slots, a man the football
  *  sync no longer holds counted as one (S16.9, #3380), and its starters doubtful and out (S12.9).
- *  Null for a team with no squad, before its draft, which has no lineup to set. */
+ *  Null for a team with no squad, and while its league is still to draft, as it has no lineup to set
+ *  (`S05.106`). */
 async function lineupStandingOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, gameweek: number): Promise<LineupStanding | null> {
+  if (await stillToDraft(ctx, leagueId)) return null;
   const { starters, bench } = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
   if (starters.length === 0 && bench.length === 0) return null;
   const flags = await Promise.all(starters.map(async ({ playerCode }) => (await availabilityOf(ctx, playerCode))?.availability));

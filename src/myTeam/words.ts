@@ -207,6 +207,8 @@ export const teamColourNames: Record<TeamColour, string> = {
 
 /** When every gameweek the league plays has begun: Squad's eleven and Tactics say it alike. */
 export const seasonOverWords = lineupRefusals.seasonOver;
+/** Tactics before the draft and during it, in place of the pitch (spec/05 `S05.106`). */
+export const stillToDraftWords = lineupRefusals.stillToDraft;
 
 /** The tag after the name of a man with no minutes in his club's last few finished gameweeks
  *  (spec/05 `S05.83`), and its hover. */

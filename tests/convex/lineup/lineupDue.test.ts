@@ -10,7 +10,7 @@ import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { KICKS_OFF_IN, holdGameweeks, setUsed } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { ADMIN, COMMISSIONER, actingAs, addManager, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
-import { NEXT } from "../../support/convex/lineupSquad.harness";
+import { holdSquad, NEXT, SAKA } from "../../support/convex/lineupSquad.harness";
 
 // Continue's lineup step (#526; spec/12, The frame): "from 24 hours before each gameweek's deadline
 // until the deadline, Continue takes him to his Tactics tab, ... until he opens Tactics that
@@ -21,6 +21,8 @@ let leagueId: Id<"leagues">;
 let annsTeam: Id<"teams">;
 beforeEach(async () => {
   ({ t, leagueId, teams: [annsTeam] } = await freshLeague({ managers: [ANN], before: (t) => holdGameweeks(t, { next: NEXT }) }));
+  // Filled by hand, so the league isn't still to draft (`S05.106`; stillToDraft.test.ts).
+  await holdSquad(t, leagueId, annsTeam, [SAKA]);
 });
 
 /** Whether `email`'s lineup is due now, as the top bar judges the times `isDue` sends at its minute. */

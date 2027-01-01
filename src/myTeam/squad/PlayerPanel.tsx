@@ -79,6 +79,8 @@ export function SquadPlayerPanel({
 }) {
   const { change, problemOf } = numbering;
   useEscapeCloses(onClose);
+  // His role is set on Tactics, shut until the draft is done (S05.106).
+  const setsRoles = scoresRoles && tactics?.kind !== "stillToDraft";
   return (
     <Panel
       title={player.name}
@@ -114,7 +116,7 @@ export function SquadPlayerPanel({
         <Fact term={panelRows.plays}>
           <PositionChipRow positions={player.positions} />
         </Fact>
-        {scoresRoles && (
+        {setsRoles && (
           <Fact term={panelRows.bestRole}>
             <BestRole tactics={tactics} code={player.code} />
           </Fact>
@@ -126,10 +128,10 @@ export function SquadPlayerPanel({
       </dl>
       <LastGameweekBlock lastGameweek={lastGameweek} />
       <div className="flex flex-wrap items-center gap-2 px-3 pb-2">
-        {/* Set his role opens Tactics with him selected (the README, Answered; #1008). */}
+        {/* Set his role opens Tactics with him selected (the README, Answered; #1008), once it is open. */}
         {dropAction(
           player,
-          scoresRoles && (
+          setsRoles && (
             <Link {...tacticsLink(player.code)} className="secondary-action">
               {setRoleWords}
             </Link>

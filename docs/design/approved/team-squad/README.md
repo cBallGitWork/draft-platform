@@ -12,6 +12,9 @@ Route: `/team/squad`, the Squad tab, checked on `/team/squad?preview=manager`.
   the Last GW block in place of "Role last GW": spliced into the approved picture, which has no
   source file, so the left column's foot is blank ground.
 
+Not drawn: until the league's draft is done Your XI, Set his role and the Best role row are left
+out, as Tactics is shut (`spec/05` S05.106; Craig, 1 Jan 2027).
+
 ## Approved
 
 1 Nov 2026: approved with Tactics A8. Craig's "yes a8 looking better" answered "Are Tactics A8 and

@@ -9,12 +9,13 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Cell } from "../../../../convex/lineup/pitch";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
-import { MY_TEAM_PATH } from "../../../../src/frame/menu";
+import { DRAFT_PATH, MY_TEAM_PATH } from "../../../../src/frame/menu";
 import { WINDOW_TITLE } from "../../../../src/myTeam/tactics/formationWindow/words";
 import {
   allFormationsWords,
   BENCH_TITLE,
   closeSelectedLabel,
+  draftRoomLink,
   emptyBenchWords,
   joinedBenchWords,
   pitchLabel,
@@ -73,6 +74,17 @@ describe("reaching it", () => {
     openTacticsTab({ tactics });
     expect(await screen.findByText(words)).toBeTruthy();
     expect(screen.queryByRole("group", { name: pitchLabel })).toBeNull();
+  });
+
+  it("S05.106 before the draft is done says his team comes after it, with the way to the draft room and nothing to set", async () => {
+    const app = openTacticsTab({ tactics: { kind: "stillToDraft" } });
+    expect(await screen.findByText("You'll pick your team once the draft's done.")).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
+    expect(screen.queryByRole("group", { name: pitchLabel })).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("button", { name: new RegExp(allFormationsWords) })).toBeNull();
+    expect(app.myTeam.useTacticsOpened).toHaveBeenLastCalledWith(league.leagueId, null);
+    await userEvent.click(screen.getByRole("link", { name: new RegExp(draftRoomLink) }));
+    expect(app.path()).toBe(DRAFT_PATH);
   });
 
   it("tells someone running no team in the league there's nothing to show, and reads nothing", async () => {

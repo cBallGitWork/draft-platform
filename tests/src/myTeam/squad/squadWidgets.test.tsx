@@ -294,6 +294,19 @@ describe("Your eleven", () => {
   });
 });
 
+describe("before the draft is done (S05.106)", () => {
+  it("S05.106 S12.82 the squad and his panel show, with no eleven, no role and no way to Tactics", async () => {
+    openSquad({ squad: squadOf(players), tactics: { kind: "stillToDraft" }, mail });
+    await screen.findByRole("table", { name: squadTableLabel(league.teamName!) });
+    expect(screen.queryByRole("region", { name: YOUR_ELEVEN_TITLE })).toBeNull();
+    await openPanel("Saka");
+    const panel = within(panelOf("Saka"));
+    expect(panel.queryByText(panelRows.bestRole)).toBeNull();
+    expect(panel.queryByRole("link", { name: setRoleWords })).toBeNull();
+    expect(panel.getByRole("link", { name: replaceWords })).toBeTruthy();
+  });
+});
+
 describe("Mail and news", () => {
   it("lists the newest letters, unread ones marked, with Mail's unread count", async () => {
     openSquad({ squad: squadOf([SAKA]), mail });

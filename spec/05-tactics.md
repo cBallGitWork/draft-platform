@@ -106,6 +106,13 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   that works from our preset list"; #866). If none fits, it takes the first the squad fills with men out
   of position in the slots left over (`S05.103`). Only if none does that does a slot stay empty: it
   scores nothing, and never makes the lineup illegal or switches the auto team on. `S05.49`
+- Tactics stays shut until the league's draft is done: "why are we picking formations before a team is
+  lined up"; "You draft a squad not a formation" (Craig, 1 Jan 2027). Before the draft and during it the
+  tab says "You'll pick your team once the draft's done", with a link to the draft room, no lineup
+  can be saved, and nothing sends a manager there. When the draft ends it opens with the first lineup
+  picked from the squad he drafted (`S05.49`); a formation or instructions saved before then aren't
+  kept. A classic league's is shut the same way. One whose squads were filled by hand, with no draft,
+  has Tactics open. Squad and Settings stay open throughout. `S05.106`
 - A slot the manager saves empty because nobody left could play it follows the same rule: it scores
   nothing, never makes the lineup illegal and never switches the auto team on, at the deadline or on
   Tactics, until a man on the bench can play there; from then on it counts as any other empty slot

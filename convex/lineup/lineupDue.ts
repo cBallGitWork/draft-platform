@@ -3,6 +3,7 @@ import { mutation, query } from "../_generated/server";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { lastPlayedGameweek } from "../gameweeks/usedGameweeks";
+import { stillToDraft } from "../draft/draftRow";
 import { managerOf, ownTeamOrNone } from "../shared/leagueAccess";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { lineupDueTimes } from "./lineupDueAt";
@@ -17,13 +18,14 @@ import { lineupDueTimes } from "./lineupDueAt";
  *  its last gameweek and the gameweek he last opened Tactics in. lineupDueAt.ts's `lineupDueAt`
  *  judges it at the screen's minute; this takes no time, so it runs again only when one of them
  *  changes, never each minute (#2005). Null, never a refusal, for anyone it can't apply to: the top
- *  bar asks it on every page, and one with no team in the league has no lineup step. */
+ *  bar asks it on every page, and one with no team in the league has no lineup step, nor has anyone
+ *  while it is still to draft, its Tactics shut (`S05.106`). */
 export const isDue = query({
   args: { leagueId: v.id("leagues") },
   returns: v.union(v.null(), lineupDueTimes),
   handler: async (ctx, { leagueId }) => {
     const own = await ownTeamOrNone(ctx, leagueId);
-    if (own === null) return null;
+    if (own === null || (await stillToDraft(ctx, leagueId))) return null;
     const { league, team } = own;
     return {
       deadlines: [...(await leagueDeadlines(ctx, leagueId))].map(([gameweek, deadline]) => ({ gameweek, deadline })),

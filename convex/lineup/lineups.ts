@@ -1,9 +1,10 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { stillToDraft } from "../draft/draftRow";
 import { managerOf, refuse } from "../shared/leagueAccess";
 import type { LeagueRules } from "../rules/leagueRulesShape";
-import { saveGameweekOf } from "../gameweeks/saveGameweek";
+import { saveGameweekOf, type SaveGameweek } from "../gameweeks/saveGameweek";
 import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { GAMEWEEKS_MOST } from "../gameweeks/usedGameweeks";
 import { squadAt, squadCodes, squadMovesSince, type MovesSinceOf, type SquadMovesSince } from "../squads/squadPlace";
@@ -122,12 +123,14 @@ async function openSaveGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, now: num
  *  gameweek. Refused, with every reason, if a player isn't in the squad, a squad player is left
  *  out, or the lineup can't stand under the league's rules in force in that gameweek, short of a
  *  starter who lost a position left where he stood, or made from a lineup another Tactics tab has
- *  saved over since (`basedOn`; spec/05 `S05.55`, #2350). */
+ *  saved over since (`basedOn`; spec/05 `S05.55`, #2350). Refused too while the league is still to
+ *  draft (`S05.106`). */
 export const save = mutation({
   args: { leagueId: v.id("leagues"), lineup: sentLineup, basedOn: v.optional(basedOnShape) },
   returns: v.number(),
   handler: async (ctx, { leagueId, lineup, basedOn }) => {
     const { team } = await managerOf(ctx, leagueId);
+    if (await stillToDraft(ctx, leagueId)) refuse(lineupRefusals.stillToDraft);
     const { fromGameweek, rules } = await openSaveGameweek(ctx, leagueId, Date.now());
     const existing = await rowInForce(ctx, leagueId, team._id, fromGameweek);
     if (basedOn !== undefined && changedSince(existing, basedOn)) refuse(lineupRefusals[isTabsEdit(existing?.edit) ? "changedElsewhere" : "changedBySite"]);
@@ -172,28 +175,45 @@ export const save = mutation({
 export async function pickFirstLineupAgain(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">): Promise<void> {
   const next = await saveGameweekOf(ctx, leagueId, Date.now());
   if (next.kind !== "open") return;
-  const { season, gameweek: fromGameweek } = next;
-  const row = await rowInForce(ctx, leagueId, teamId, fromGameweek);
-  if (row !== null && row.firstLineup !== true) return;
+  const row = await rowInForce(ctx, leagueId, teamId, next.gameweek);
+  if (row === null || row.firstLineup === true) await writeFirstLineup(ctx, leagueId, teamId, next, row);
+}
+
+/** The team's first lineup, picked from its squad now and written from the gameweek `next` opens:
+ *  over `row`, the one in force, if it is still its first, keeping what that row keeps. Over one its
+ *  manager saved, nothing of his is kept. */
+async function writeFirstLineup(
+  ctx: MutationCtx,
+  leagueId: Id<"leagues">,
+  teamId: Id<"teams">,
+  { season, gameweek: fromGameweek }: Extract<SaveGameweek, { kind: "open" }>,
+  row: Doc<"lineups"> | null,
+): Promise<void> {
+  const held = row?.firstLineup === true ? row : null;
   const squad = await squadCodes(ctx, teamId);
   const rules = season.inGameweek(fromGameweek);
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, squad);
-  const keptOnBench = row === null ? new Set<number>() : keptOnBenchOf(row, squad, positions);
+  const keptOnBench = held === null ? new Set<number>() : keptOnBenchOf(held, squad, positions);
   const starsOf = await starsLookupIn(ctx, squad, gameModeOf(rules));
-  const first = withDroppedRoles(firstLineup(squad, positions, { ...rules, mode }, keptOnBench), starsOf, positions, row?.starters);
+  const first = withDroppedRoles(firstLineup(squad, positions, { ...rules, mode }, keptOnBench), starsOf, positions, held?.starters);
   const picked = { ...first, starters: withLinesSet(first.starters, mode) };
-  // Replacing its own row, it picks only the players: the rest of that row is left as it was.
+  // Replacing its own first row, it picks only the players: the rest of that row is left as it was.
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, row, (replacing) =>
-    replacing === null
+    replacing === null || held === null
       ? { ...picked, classic: undefined, instructions: undefined, keptOutOfPosition: undefined, firstLineup: true, managersEleven: undefined, savedGaps: undefined, subsShape: undefined, asLeft: undefined }
       : { ...picked, classic: replacing.classic, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: replacing.firstLineup, managersEleven: undefined, savedGaps: undefined, subsShape: replacing.subsShape, asLeft: undefined },
   );
 }
 
 /** When the draft ends (#1040): the team's first lineup, as its picks left it, becomes its saved
- *  lineup, so no later squad change, nor a change to how a first lineup is picked, picks it
- *  again. Returns whether it held a first lineup to save. */
+ *  lineup, so no later squad change, nor a change to how a first lineup is picked, picks it again.
+ *  One its manager saved before the draft ended, as in a league whose squads were once filled by
+ *  hand, makes way for a first lineup of the men he drafted, its formation and instructions with it
+ *  (`S05.106`). Returns whether it held a first lineup to save. */
 export async function saveFirstLineup(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">): Promise<boolean> {
+  const next = await saveGameweekOf(ctx, leagueId, Date.now());
+  const inForce = next.kind === "open" ? await rowInForce(ctx, leagueId, teamId, next.gameweek) : null;
+  if (next.kind === "open" && inForce !== null && inForce.firstLineup !== true) await writeFirstLineup(ctx, leagueId, teamId, next, inForce);
   const rows = await ctx.db
     .query("lineups")
     .withIndex("by_leagueId_and_teamId_and_fromGameweek", (q) => q.eq("leagueId", leagueId).eq("teamId", teamId))
