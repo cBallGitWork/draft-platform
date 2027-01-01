@@ -27,13 +27,11 @@ export const TRADES_TITLE = "Trades";
 export const tradesLoadingWords = "Loading your trades…";
 export const tradeFailedWords = changeFailedWords;
 
-/** Why no trade can be offered or accepted now, the same sentence the refusal gives
- *  (convex/trades/tradeShutWords.ts). */
-export { shutWords };
 /** Before the draft, with picks to swap, the notice says they can be first (S08.7; the second
  *  playtest, #5031: the refusal alone stopped two managers swapping picks). */
 export const picksSwapWords = "You can swap draft picks until the draft starts.";
-/** The Trades screen's notice while trades are shut: the refusal's sentence, after the pick swap's
+/** The Trades screen's notice while trades are shut: the refusal's sentence (`shutWords`, the same
+ *  the server gives), after the pick swap's
  *  while `picksToSwap`. */
 export const shutNoticeWords = (shut: NonNullable<TradesShut>, picksToSwap: boolean) =>
   shut === "beforeDraft" && picksToSwap ? `${picksSwapWords} ${shutWords[shut]}` : shutWords[shut];

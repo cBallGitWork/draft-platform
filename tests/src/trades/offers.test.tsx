@@ -27,7 +27,6 @@ import {
   rejectWords,
   rejectYesWords,
   reviewerWords,
-  shutWords,
   TRADES_TITLE,
   tradesLoadingWords,
   tradeWithTitle,
@@ -35,6 +34,7 @@ import {
   withdrawWords,
   yourOfferToTitle,
 } from "../../../src/trades/words";
+import { shutWords } from "../../../convex/trades/tradeShutWords";
 import { league, manager, openApp, panel } from "../../support/src/shell.harness";
 import {
   MY_TEAM,
