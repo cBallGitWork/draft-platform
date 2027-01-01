@@ -31,7 +31,7 @@ const match = (rolePoints: number, instructionPoints = 0, rest: Partial<MatchBre
   override: null,
   ...rest,
 });
-const played = (name: string, breakdown: MatchBreakdown[], rest: Parameters<typeof slot>[1] = {}) =>
+const scoredMan =(name: string, breakdown: MatchBreakdown[], rest: Parameters<typeof slot>[1] = {}) =>
   slot(name, { status: finished, points: breakdown.reduce((sum, { points }) => sum + (points ?? 0), 0), breakdown, ...rest });
 
 const opponent = teamSide("Team 2", [slot("Beto", { area: "attack" })], []);
@@ -44,7 +44,7 @@ const tacticsIn = (head: HTMLElement) => within(head).queryAllByText(/^Tactics /
 
 describe("the matchup's Tactics figure", () => {
   it("S10.28: adds up a side's roles worth +3 and -1 and an instruction worth -4 to Tactics -2, already in the score, which it leaves alone", async () => {
-    const team = teamSide("Team 1", [played("Havertz", [match(3)], { area: "attack" }), played("Rice", [match(-1, -4)])], [], 18);
+    const team = teamSide("Team 1", [scoredMan("Havertz", [match(3)], { area: "attack" }), scoredMan("Rice", [match(-1, -4)])], [], 18);
     const head = await openHead(team);
     expect(tacticsIn(head)).toEqual([{ words: tacticsWords(-2), hover: tacticsInScoreWords }]);
     expect(within(head).getAllByText(figureWords(18)).length).toBeGreaterThan(0);
@@ -54,40 +54,40 @@ describe("the matchup's Tactics figure", () => {
     const team = teamSide(
       "Team 1",
       [
-        played("Havertz", [match(3), match(5, -2, { counted: false })], { area: "attack" }),
-        played("Rice", [match(0, 0, { role: undefined, instructions: undefined, override: { points: 10, reason: "Stats were wrong" } })]),
-        played("Saka", [], { points: 0, counts: false, autoSub: subbed("off", "Trossard") }),
+        scoredMan("Havertz", [match(3), match(5, -2, { counted: false })], { area: "attack" }),
+        scoredMan("Rice", [match(0, 0, { role: undefined, instructions: undefined, override: { points: 10, reason: "Stats were wrong" } })]),
+        scoredMan("Saka", [], { points: 0, counts: false, autoSub: subbed("off", "Trossard") }),
       ],
-      [played("Trossard", [match(2)], { autoSub: subbed("on", "Saka") }), played("Nwaneri", [match(4, -1)], { counts: false })],
+      [scoredMan("Trossard", [match(2)], { autoSub: subbed("on", "Saka") }), scoredMan("Nwaneri", [match(4, -1)], { counts: false })],
     );
     const head = await openHead(team);
     expect(tacticsIn(head).map(({ words }) => words)).toEqual([tacticsWords(5)]);
   });
 
   it("S10.28: shows Tactics 0 once somebody has played, and nothing before then", async () => {
-    const head = await openHead(teamSide("Team 1", [played("Havertz", [match(0)], { area: "attack" })], []));
+    const head = await openHead(teamSide("Team 1", [scoredMan("Havertz", [match(0)], { area: "attack" })], []));
     // Team 2's Beto is yet to play: no figure for them yet.
     expect(tacticsIn(head).map(({ words }) => words)).toEqual([tacticsWords(0)]);
   });
 
   it("S10.28: a classic league, with no roles or instructions, shows no figure", async () => {
-    const team = teamSide("Team 1", [played("Havertz", [match(3)], { area: "attack" })], []);
+    const team = teamSide("Team 1", [scoredMan("Havertz", [match(3)], { area: "attack" })], []);
     const classic = await openHead(team, { mode: gameModeOf({ format: "headToHead", classic: true }) });
     expect(tacticsIn(classic)).toEqual([]);
   });
 
-  it("S10.28: the league's average has no figure, only the team it meets", async () => {
+  it("S10.28: against the average, only the team has a figure", async () => {
     const average = { kind: LEAGUE_AVERAGE, points: 0, provisional: true } as const;
-    openMatchup({ matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [played("Havertz", [match(3)], { area: "attack" })], []), opponent: average }) });
+    openMatchup({ matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [scoredMan("Havertz", [match(3)], { area: "attack" })], []), opponent: average }) });
     const head = await screen.findByRole("region", { name: SCORE_LABEL });
     expect(tacticsIn(head).map(({ words }) => words)).toEqual([tacticsWords(3)]);
   });
 });
 
 describe("who each sub came on for", () => {
-  const rice = played("Rice", [match(1)], { autoSub: subbed("on", "Saka") });
-  const saka = played("Saka", [], { points: 0, counts: false, autoSub: subbed("off", "Rice") });
-  const subs = teamSide("Team 1", [played("Havertz", [match(0)], { area: "attack" }), saka], [rice]);
+  const rice = scoredMan("Rice", [match(1)], { autoSub: subbed("on", "Saka") });
+  const saka = scoredMan("Saka", [], { points: 0, counts: false, autoSub: subbed("off", "Rice") });
+  const subs = teamSide("Team 1", [scoredMan("Havertz", [match(0)], { area: "attack" }), saka], [rice]);
 
   it("S10.29: a sub's tile says who he came on for, and the man he replaced's says who came on, beside the orange edge", async () => {
     openMatchup({ matchup: headToHead({ kind: "scored", team: subs, opponent }) });
@@ -109,7 +109,7 @@ describe("who each sub came on for", () => {
   });
 
   it("S10.29: a sub who filled a slot saved empty says he came on, for nobody", async () => {
-    const filler = played("Nwaneri", [match(0)], { autoSub: { kind: "on", playerCode: 1, playerName: null } });
+    const filler = scoredMan("Nwaneri", [match(0)], { autoSub: { kind: "on", playerCode: 1, playerName: null } });
     openMatchup({ matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [], [filler]), opponent }) });
     const side = within(await screen.findByRole("region", { name: "Team 1" }));
     expect(within(side.getByRole("button", { name: tileOf("Nwaneri") })).getByText(autoSubWords.on(null))).toBeTruthy();
