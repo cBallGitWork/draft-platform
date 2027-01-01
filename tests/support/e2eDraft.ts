@@ -3,7 +3,7 @@
 
 import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page, type ViewportSize } from "@playwright/test";
 import { MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
-import { BOARD_TITLE, clockHead, draftPlayerWords, onTheClockHead, pickOfHead, selectLabel, startNowWords, yourTeamWords } from "../../src/draft/words";
+import { BOARD_TITLE, draftPlayerWords, onTheClockHead, pickHead, pickOfWords, selectLabel, startNowWords, yourTeamWords } from "../../src/draft/words";
 import { COMMISSIONER_SETTINGS_PATH, DRAFT_PATH } from "../../src/frame/menu";
 import { SETTINGS_DRAFT_HASH } from "../../src/leagueSettings/paths";
 import { pickClockLabel } from "../../src/leagueSettings/words";
@@ -48,13 +48,23 @@ export async function startedDraft(browser: Browser, request: APIRequestContext,
   return seed;
 }
 
-/** The reading under the header's `head`, matched whole, or a head starting `head` and a comma. */
+/** The pick clock, beside the team on it. */
+const CLOCK = /\d+:\d\d/;
+
+/** The reading under the header's `head`, matched whole. */
 const fact = (page: Page, head: string) =>
-  page.locator("dt").filter({ hasText: new RegExp(`^${head}(, .*)?$`) }).locator("xpath=following-sibling::dd[1]");
+  page.locator("dt").filter({ hasText: new RegExp(`^${head}$`) }).locator("xpath=following-sibling::dd[1]");
 
 /** Passes once the header has pick `pick` on the clock, whoever's it is. */
 export const expectOnTheClock = (page: Page, pick: number) =>
-  expect(page.locator("dt").filter({ hasText: new RegExp(`^${pickOfHead(pick, 0).replace(/0$/, "\\d+")}$`) })).toBeVisible({ timeout: WAIT_MS });
+  expect(fact(page, pickHead)).toHaveText(new RegExp(`^${pickOfWords(pick, 0).replace(/0$/, "\\d+")}$`), { timeout: WAIT_MS });
+
+/** How many picks the draft on `page` has, from its header: "1 of 80". */
+export async function picksInDraft(page: Page): Promise<number> {
+  const reading = fact(page, pickHead);
+  await expect(reading).toBeVisible({ timeout: WAIT_MS });
+  return Number((await reading.innerText()).trim().split(" ").at(-1));
+}
 
 /** Passes once `page`, in the room as the last pick's 10 seconds ran out, has been taken to the draft
  *  report on the Table page's Draft tab (S04.84); `timeout` how long the draft may take to end. */
@@ -67,12 +77,12 @@ export async function expectTakenToReport(page: Page, timeout: number) {
 /** Passes once the header has pick `pick` on the clock, the reader's own team's. */
 export async function expectHisPick(page: Page, pick: number) {
   await expectOnTheClock(page, pick);
-  await expect(fact(page, onTheClockHead)).toHaveText(new RegExp(`${yourTeamWords("").replace(/[()]/g, "\\$&")}$`));
+  await expect(fact(page, onTheClockHead)).toHaveText(new RegExp(`${yourTeamWords("").replace(/[()]/g, "\\$&")} ${CLOCK.source}$`));
 }
 
 /** The seconds the header's clock shows the pick on the clock has left. */
 export async function secondsLeft(page: Page): Promise<number> {
-  const [minutes, seconds] = (await fact(page, clockHead).innerText()).trim().split(":").map(Number);
+  const [minutes, seconds] = (await fact(page, onTheClockHead).innerText()).match(CLOCK)![0].split(":").map(Number);
   return (minutes * MINUTE_MS) / SECOND_MS + seconds;
 }
 

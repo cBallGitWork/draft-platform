@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { pickOwner } from "../../convex/draft/snakeOrder";
 import { TeamLink } from "../myTeam/TeamLink";
@@ -10,7 +10,6 @@ import { ManagerName } from "../ui/ManagerName";
 import { boardNamesOf } from "../ui/pitch/plateNames";
 import { pickAt, pickInRoundAt, roundOf, roundsShown, runsLeftToRight } from "./board";
 import { ClockLeft, type OnTheClock } from "./ClockLeft";
-import { DESK_ACTION } from "./deskAction";
 import type { BoardPick, DraftBoard as DraftBoardRead, DraftState, FinishedBoard } from "./seam";
 import {
   BOARD_TITLE,
@@ -21,20 +20,17 @@ import {
   onTheClockSlotWords,
   pickedWords,
   roundHead,
-  roundsShownWords,
   roundWayGlyph,
   roundWayLabel,
   stateWords,
   slotWords,
-  theOrderRoundsWords,
-  wholeBoardWords,
   viaWords,
   yourTeamWords,
 } from "./words";
 
 // The draft board (spec/04, The draft room; the approved draft room pictures): a column a team in
-// the draft order, a row a round, six rounds at a time with the whole board a button away (Craig,
-// 4 Nov 2026). Each pick made shows its player; the pick on the clock is outlined in cyan. A pick
+// the draft order, a row a round, six rounds at a time with the whole board a button away, in the
+// room's title bar (Craig, 4 Nov 2026; 1 Jan 2027). Its column heads are its first row: no title bar. Each pick made shows its player; the pick on the clock is outlined in cyan. A pick
 // traded before the draft names the team holding it, "via" the team it came from (#1096).
 // `finished`, the Table page's Draft tab (S04.55): every round at once, each pick's points that
 // season (S04.71), the team names held in view as it scrolls, and names opening their pages.
@@ -45,6 +41,7 @@ export function DraftBoard({
   tradedPicks,
   yourTeamId,
   onTheClock,
+  whole = false,
   finished,
 }: {
   draft: DraftState;
@@ -52,13 +49,14 @@ export function DraftBoard({
   tradedPicks: DraftBoardRead["tradedPicks"];
   yourTeamId: Id<"teams"> | null;
   onTheClock: OnTheClock | null;
+  /** Whether every round shows, not the six round the one being drafted. */
+  whole?: boolean;
   finished?: FinishedBoard;
 }) {
-  const [whole, setWhole] = useState(false);
   const { order, rounds } = draft;
   if (rounds === null) {
     return (
-      <Panel title={BOARD_TITLE}>
+      <Panel title={BOARD_TITLE} titleShown={false}>
         <PanelNote>{noRoundsWords}</PanelNote>
       </Panel>
     );
@@ -66,23 +64,11 @@ export function DraftBoard({
   const teams = order.length;
   const current = draft.status === "over" || draft.status === "ending" ? rounds : onTheClock === null ? 1 : roundOf(onTheClock.pick, teams);
   const shown = roundsShown(rounds, current, whole || finished !== undefined);
-  const first = shown[0];
-  const last = shown[shown.length - 1];
   const made = new Map(picks.map((pick) => [pick.pick, pick]));
   const plates = pickNamesOf(picks);
   const names = new Map(order.map(({ teamId, name }) => [teamId, name]));
-  const aside = finished ? (
-    <span className="text-soft">{finished.aside}</span>
-  ) : (
-    <span className="flex items-center gap-3">
-      <span className="text-soft">{(draft.status === "waiting" ? theOrderRoundsWords : roundsShownWords)(first, last, rounds)}</span>
-      <button type="button" aria-pressed={whole} onClick={() => setWhole(!whole)} className={`${DESK_ACTION} lg:min-h-bar-control`}>
-        {wholeBoardWords}
-      </button>
-    </span>
-  );
   return (
-    <Panel title={BOARD_TITLE} aside={aside}>
+    <Panel title={BOARD_TITLE} titleShown={finished !== undefined} aside={finished && <span className="text-soft">{finished.aside}</span>}>
       <div className={finished ? "max-h-dvh overflow-auto" : "overflow-x-auto"}>
         <table className={`w-full table-fixed border-collapse ${BOARD_MIN_WIDTH}`} style={{ [BOARD_TEAMS]: teams } as CSSProperties}>
           <thead className={finished ? "sticky top-0 z-1" : undefined}>

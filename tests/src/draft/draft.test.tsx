@@ -14,7 +14,6 @@ import {
   afterBreakWords,
   aPickWords,
   BOARD_TITLE,
-  clockAPickHead,
   DRAFT_TITLE,
   draftOrderHead,
   loadingWords,
@@ -22,11 +21,10 @@ import {
   noDraftWords,
   noStartWords,
   onTheClockHead,
-  roundsShownWords,
+  pickHead,
   setByCommissionerWords,
   startsHead,
   stateWords,
-  theOrderRoundsWords,
   wholeBoardWords,
   youPickHead,
   yourNextHead,
@@ -97,7 +95,8 @@ describe("before the start", () => {
   it("draws the order's empty board, the reader's column named for him", async () => {
     openDraft();
     const shown = await board();
-    expect(within(shown).getByText(theOrderRoundsWords(1, 2, 2))).toBeTruthy();
+    // Its column heads are its first row: the page's title bar holds its button, not a bar of its own.
+    expect(within(shown).getByRole("heading", { name: BOARD_TITLE }).className).toBe("sr-only");
     const heads = within(shown).getAllByRole("columnheader").map((head) => head.textContent);
     expect(heads).toEqual(["Rd", "Team 1", "Team 2 (you)", "Team 3"]);
     const rows = await boardRows();
@@ -114,36 +113,35 @@ describe("before the start", () => {
 });
 
 describe("while it runs", () => {
-  it("shows the pick, whose turn it is, the clock counting down, who is next and the reader's next pick", async () => {
+  it("S04.89 shows the pick, whose turn it is and the clock counting down, who is next and the reader's next pick", async () => {
     openDraft({ draft: liveDraft(), board: { ...emptyBoard, picks: [pickOf(1, 0, "Saka")] } });
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toContain(stateWords.live);
-    expect(fact("Pick 2 of 6")).toBe("Round 1, pick 2");
-    expect(fact(onTheClockHead)).toBe("Team 2 (you)");
-    expect(fact(clockAPickHead(90))).toBe("0:48");
-    expect(fact(nextHead)).toBe("Team 3, then Team 3");
+    expect(fact(pickHead)).toBe("2 of 6");
+    expect(fact(onTheClockHead)).toBe("Team 2 (you) 0:48");
+    expect(fact(nextHead)).toBe("Team 3");
     expect(fact(yourNextHead(true))).toBe("Round 2, pick 2 in 3 picks");
   });
 
-  it("S04.88: cuts only the team names short when the bar is tight, each whole on hover, (you) and \"then\" kept", async () => {
+  it("S04.88: cuts only the team names short when the bar is tight, each whole on hover, (you) and the clock kept", async () => {
     const long = (of: string) => of.repeat(TEAM_NAME_MAX);
     const order = draftOrder.map((team, index) => ({ ...team, name: long("WMQ"[index]) }));
     const live = liveDraft();
     openDraft({ draft: { ...live, order, onTheClock: { ...live.onTheClock, name: long("M") } }, board: { ...emptyBoard, tradedPicks: [{ round: 2, teamId: order[2].teamId, ownerId: order[0].teamId }] } });
     await board();
-    expect(fact(onTheClockHead)).toBe(`${long("M")} (you)`);
-    expect(fact(nextHead)).toBe(`${long("Q")}, then ${long("W")}`);
+    expect(fact(onTheClockHead)).toBe(`${long("M")} (you) 0:48`);
+    expect(fact(nextHead)).toBe(long("Q"));
     const facts = screen.getByText(nextHead).closest("dl")!;
     const cut = [...facts.querySelectorAll(".truncate")];
-    expect(cut.map((name) => name.textContent)).toEqual([long("M"), long("Q"), long("W")]);
-    expect(cut.map((name) => name.getAttribute("title"))).toEqual([long("M"), long("Q"), long("W")]);
+    expect(cut.map((name) => name.textContent)).toEqual([long("M"), long("Q")]);
+    expect(cut.map((name) => name.getAttribute("title"))).toEqual([long("M"), long("Q")]);
   });
 
-  it("S04.44: after an undo, heads the clock with the draft's pick time, not the time the undone pick kept (#4941)", async () => {
+  it("S04.44: after an undo, says no time a pick over the clock, which the undone pick keeps (#4941)", async () => {
     const live = liveDraft();
     // An undone pick keeps the 114.377 seconds its clock had left, of a 2-minute pick time.
     openDraft({ draft: { ...live, clock: { ...live.clock, endsAt: live.clock.startsAt + 114_377 } }, board: { ...emptyBoard, pickSeconds: 120 } });
     await board();
-    expect(screen.getByText(clockAPickHead(120), { selector: "dt" }).textContent).toBe("Clock, 2m a pick");
+    expect(screen.queryByText(/a pick$/, { selector: "dt" })).toBeNull();
   });
 
   it("in a slow draft, says how long the reader's next pick could be, in days or under a day in hours", async () => {
@@ -177,7 +175,7 @@ describe("while it runs", () => {
     expect(within(shown).getByText("Bukayo Saka", { exact: true }).getAttribute("aria-hidden")).toBeNull();
   });
 
-  it("names a traded pick's team on the board, via the team it came from, and in who is next (#1096)", async () => {
+  it("names a traded pick's team on the board, via the team it came from, and who is next (#1096)", async () => {
     // Team 1's round-1 pick for Team 3's round-2 pick: the snake is Team 1, 2, 3, then 3, 2, 1.
     const [one, , three] = draftOrder.map((team) => team.teamId);
     const tradedPicks = [
@@ -188,7 +186,7 @@ describe("while it runs", () => {
     const [first, second] = await boardRows();
     expect(within(first).getAllByRole("cell")[0].textContent).toBe("WSakaARS, 1.01Team 3 via Team 1");
     expect(within(second).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["2.03", "2.02", "Team 1via Team 3"]);
-    expect(fact(nextHead)).toBe("Team 3, then Team 1");
+    expect(fact(nextHead)).toBe("Team 3");
     expect(fact(yourNextHead(true))).toBe("Round 2, pick 2 in 3 picks");
   });
 
@@ -205,7 +203,7 @@ describe("while it runs", () => {
   it("says the draft is paused, and its clock stands still", async () => {
     openDraft({ draft: liveDraft({ picksMade: 0, paused: true }), board: emptyBoard });
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toContain(stateWords.paused);
-    expect(fact(clockAPickHead(90))).toBe("0:48");
+    expect(fact(onTheClockHead)).toBe("Team 1 0:48");
     expect(fact(yourNextHead(false))).toBe("Round 1, pick 2 in 1 pick");
   });
 
@@ -215,7 +213,7 @@ describe("while it runs", () => {
     const onClock = within(first).getAllByRole("cell")[0];
     expect(onClock.textContent).toBe(`${stateWords.paused}1.01, 0:48`);
     expect(within(onClock).getByText(stateWords.paused).className).toContain("text-muted");
-    const clock = screen.getByText(clockAPickHead(90), { selector: "dt" }).nextElementSibling!.firstElementChild!;
+    const clock = screen.getByText("0:48", { selector: "dd *" }).closest(".text-title")!;
     expect(clock.className).toContain("text-muted");
     expect(clock.className).not.toContain("text-derived");
   });
@@ -224,7 +222,7 @@ describe("while it runs", () => {
     openDraft({ draft: liveDraft({ picksMade: 0 }), board: emptyBoard });
     const [first] = await boardRows();
     expect(within(first).getAllByRole("cell")[0].textContent).toBe(`${onTheClockHead}1.01, 0:48`);
-    expect(screen.getByText(clockAPickHead(90), { selector: "dt" }).nextElementSibling!.firstElementChild!.className).toContain("text-derived");
+    expect(screen.getByText("0:48", { selector: "dd *" }).closest(".text-title")!.className).toContain("text-derived");
   });
 
   it("S04.22 says the draft resumed after a break while the pick is back on its full clock after the site was down, and not otherwise", async () => {
@@ -240,8 +238,6 @@ describe("while it runs", () => {
   it("shows six rounds, and every round on the whole board", async () => {
     openDraft({ draft: liveDraft({ picksMade: 9, rounds: 8 }), board: emptyBoard });
     expect(await boardRows()).toHaveLength(6);
-    expect(within(await board()).getByText(roundsShownWords(1, 6, 8))).toBeTruthy();
-
     await userEvent.click(screen.getByRole("button", { name: wholeBoardWords }));
     expect(await boardRows()).toHaveLength(8);
     expect(screen.getByRole("button", { name: wholeBoardWords }).getAttribute("aria-pressed")).toBe("true");
