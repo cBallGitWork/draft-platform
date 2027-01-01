@@ -247,7 +247,7 @@ function PlayerRow({
           }
           case "name":
             return (
-              <th key={column} scope="row" title={player.fullName} className={`${className} font-normal whitespace-nowrap`}>
+              <th key={column} scope="row" className={`${className} font-normal whitespace-nowrap`}>
                 <button
                   type="button"
                   aria-label={selectLabel(player.name)}

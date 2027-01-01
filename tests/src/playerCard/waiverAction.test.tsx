@@ -81,7 +81,7 @@ describe("S08.39: a player whose bids have closed, his run still to be made", ()
 
   it("says bids have closed, with no bid to make and nothing on who bids first", async () => {
     openCard(RICE, withAction(RICE.code, CLOSED));
-    expect((await screen.findByText(bidsClosedWords(RICE.name))).textContent).toBe("Bids on Rice have closed. If nobody gets him, he's a free agent once bids settle."); // one-home-ok: pins the whole line a manager reads
+    expect((await screen.findByText(bidsClosedWords(RICE.name))).textContent).toBe("Bids on Declan Rice have closed. If nobody gets him, he's a free agent once bids settle."); // one-home-ok: pins the whole line a manager reads
     expect(screen.queryByRole("button", { name: claimWords })).toBeNull();
     expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
     expect(screen.queryByText(/bids first/)).toBeNull();
@@ -235,6 +235,6 @@ describe("a free agent", () => {
 
 it("another team's player has no claim, drop or pickup", async () => {
   openCard(SAKA, withAction(SAKA.code, { kind: "none" }));
-  await screen.findByRole("heading", { level: 1, name: SAKA.fullName });
+  await screen.findByRole("heading", { level: 1, name: SAKA.name });
   for (const name of [dropWords, claimWords, pickUpWords]) expect(screen.queryByRole("button", { name })).toBeNull();
 });

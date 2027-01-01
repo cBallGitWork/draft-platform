@@ -29,7 +29,7 @@ test.describe("the player card, on the dev server's preview", { tag: "@dev" }, (
     await page.getByText(availabilityWords.all, { exact: true }).click();
     await page.getByLabel(nameLabel).fill("Palmer");
     await page.getByRole("region", { name: PLAYERS_TITLE }).getByRole("link", { name: "Palmer" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Cole Palmer" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Palmer", exact: true })).toBeVisible();
 
     // Scoring shows the categories that score at CAM; All stats every stat held, big chances among them.
     const season = page.getByRole("region", { name: SEASON_TITLE });

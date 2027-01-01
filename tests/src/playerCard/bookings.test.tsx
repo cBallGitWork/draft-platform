@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { bookingsWords } from "../../../src/playerCard/words";
 import { openCard, SAKA } from "../../support/src/playerCardScreen.harness";
 
-const headOf = async () => screen.findByRole("region", { name: SAKA.fullName });
+const headOf = async () => screen.findByRole("region", { name: SAKA.name });
 const withBookings = (bookings: (typeof SAKA)["bookings"]) => {
   const card = { ...SAKA, bookings };
   openCard(card, { cards: [card] });

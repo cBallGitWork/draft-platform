@@ -10,7 +10,7 @@ import { openCard, SAKA } from "../../support/src/playerCardScreen.harness";
 const PHOTO = "https://cdn.sportmonks.com/images/soccer/players/8/501001.png";
 const WITH_PHOTO = { ...SAKA, photo: PHOTO };
 
-const headOf = async () => screen.findByRole("region", { name: SAKA.fullName });
+const headOf = async () => screen.findByRole("region", { name: SAKA.name });
 
 describe("his portrait", () => {
   it("S12.7: is Sportmonks' photo of him at the shirt's size, in place of the shirt", async () => {

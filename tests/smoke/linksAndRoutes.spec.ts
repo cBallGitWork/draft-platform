@@ -43,7 +43,7 @@ const h1 = (page: Page, name: string) => page.getByRole("heading", { level: 1, n
 async function opensSakasCard(page: Page) {
   await page.getByRole("main").locator(`a[href="${playerCardPath(L1, SAKA.code)}"]`).click();
   await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SAKA.code));
-  await expect(h1(page, SAKA.fullName)).toBeVisible();
+  await expect(h1(page, SAKA.name)).toBeVisible();
 }
 const sakasTeam = otherTeamPath(L1, previewIdOf(SAKA.ownerTeamName!));
 /** Whether the address is Saka's owner's team page's. */
@@ -109,7 +109,7 @@ test.describe("links and routes, on the dev server's preview", { tag: "@dev" }, 
     await page.getByLabel(nameLabel).fill(SAKA.name);
     await page.getByRole("link", { name: SAKA.name, exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SAKA.code));
-    await expect(h1(page, SAKA.fullName)).toBeVisible();
+    await expect(h1(page, SAKA.name)).toBeVisible();
   });
 
   test("UI-099 (flow.md:129-130): a manager on Saka's card clicks his owner's name, then a player's name on that team", async ({ page }) => {

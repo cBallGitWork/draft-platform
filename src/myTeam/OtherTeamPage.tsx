@@ -67,7 +67,7 @@ function OtherSquadTable({ leagueId, squad }: { leagueId: Id<"leagues">; squad: 
               <td className={`${cellClasses("positions")} whitespace-nowrap`}>
                 <PositionChipRow positions={player.positions} />
               </td>
-              <th scope="row" title={player.fullName} className={`${cellClasses("player")} whitespace-nowrap`}>
+              <th scope="row" className={`${cellClasses("player")} whitespace-nowrap`}>
                 <Link to={playerCardPath(leagueId, player.code)} className="inline-flex min-h-tap min-w-tap items-center text-lead font-semibold text-fact lg:min-h-0 lg:min-w-0">
                   {player.name}
                 </Link>{" "}

@@ -76,7 +76,7 @@ describe("Send a scout", () => {
 
   it("isn't there, nor the report panel, for someone who runs no team", async () => {
     openCard(RICE, withScouts({ mine: null, trips: null }));
-    await screen.findByText(RICE.fullName);
+    await screen.findByText(RICE.name);
     expect(screen.queryByRole("button", { name: SEND })).toBeNull();
     expect(screen.queryByRole("region", { name: SCOUT_REPORT_TITLE })).toBeNull();
   });
@@ -84,7 +84,7 @@ describe("Send a scout", () => {
   it("isn't there for a player who has left the Premier League", async () => {
     const gone = { ...RICE, gone: true };
     openCard(gone, { cards: [gone] });
-    await screen.findByText(RICE.fullName);
+    await screen.findByText(RICE.name);
     expect(screen.queryByRole("button", { name: SEND })).toBeNull();
   });
 });

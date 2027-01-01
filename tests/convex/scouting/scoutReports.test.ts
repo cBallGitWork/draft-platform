@@ -139,6 +139,16 @@ test("S19.9: mid-gameweek, a scout's brief counts his club's match read at full 
   expect(await briefPrompt(league, SAKA.code, sunday)).toContain(missedWords(1));
 });
 
+// #5045: the report names him as the lists do, never by the legal name Sportmonks sends beside it.
+test("S19.9: a scout's brief names the man by the name he goes by, never his legal name", async () => {
+  vi.useRealTimers();
+  const league = await scoutingLeague([SAKA]);
+  const prompt = await briefPrompt(league, SAKA.code, PLAYED_FROM);
+  expect(SAKA.fullName).not.toBe(SAKA.name);
+  expect(prompt).toContain(`Player: ${SAKA.name}, ${ARSENAL.name}.`);
+  expect(prompt).not.toContain(SAKA.fullName);
+});
+
 // #4584: a man with no minutes this season may have joined since his club's matches, so they
 // aren't counted against him; one who played and then sat out still has his run counted.
 test("S19.9: a scout's brief on a man with no minutes this season says so, with no count of his club's matches", async () => {
