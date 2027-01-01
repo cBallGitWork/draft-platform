@@ -42,6 +42,7 @@ export const CLEARED_TABLES = [
   "awards",
   "recaps",
   "deadlineStars",
+  "awayGameweeks",
   "teamGameweekStats",
   "teamSeasonStats",
 ] as const satisfies readonly LeagueTable[];

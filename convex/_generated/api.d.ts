@@ -221,6 +221,7 @@ import type * as lineup_autoTeam from "../lineup/autoTeam.js";
 import type * as lineup_autoTeamLineup from "../lineup/autoTeamLineup.js";
 import type * as lineup_autoTeamSwitch from "../lineup/autoTeamSwitch.js";
 import type * as lineup_autoTeamWords from "../lineup/autoTeamWords.js";
+import type * as lineup_awayGameweeks from "../lineup/awayGameweeks.js";
 import type * as lineup_classicFormations from "../lineup/classicFormations.js";
 import type * as lineup_draftPickLineup from "../lineup/draftPickLineup.js";
 import type * as lineup_emptySlots from "../lineup/emptySlots.js";
@@ -825,6 +826,7 @@ declare const fullApi: ApiFromModules<{
   "lineup/autoTeamLineup": typeof lineup_autoTeamLineup;
   "lineup/autoTeamSwitch": typeof lineup_autoTeamSwitch;
   "lineup/autoTeamWords": typeof lineup_autoTeamWords;
+  "lineup/awayGameweeks": typeof lineup_awayGameweeks;
   "lineup/classicFormations": typeof lineup_classicFormations;
   "lineup/draftPickLineup": typeof lineup_draftPickLineup;
   "lineup/emptySlots": typeof lineup_emptySlots;
