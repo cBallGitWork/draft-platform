@@ -57,11 +57,12 @@ export function RoleWords({ role, label = role.name }: { role: RoleLine; label?:
   );
 }
 
-/** A breakdown's last line: his stat points and role points together in the match. */
-export function TotalLine({ points, className = "" }: { points: number; className?: string }) {
+/** A breakdown's last line: his stat points and role points together in the match; `label` names
+ *  another sum drawn the same way, such as his stat points above his role's. */
+export function TotalLine({ points, label = totalWords, className = "" }: { points: number; label?: string; className?: string }) {
   return (
     <p className={`flex items-baseline justify-between gap-3 ${className}`}>
-      <span>{totalWords}</span> <span className="font-bold text-figure">{figureWords(points)}</span>
+      <span>{label}</span> <span className="font-bold text-figure">{figureWords(points)}</span>
     </p>
   );
 }

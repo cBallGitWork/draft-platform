@@ -7,7 +7,8 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { CLASSIC_SET_NAME } from "../../../convex/scoring/scoredUnder";
 import type { PlayedMatch, PlayerCard } from "../../../src/playerCard/seam";
-import { breakdownLabel, RULED_GOALS_LABEL } from "../../../src/playerCard/words";
+import { breakdownLabel, roleLineLabel, RULED_GOALS_LABEL } from "../../../src/playerCard/words";
+import { STAT_POINTS_WORDS, TOTAL_WORDS } from "../../../src/shared/words";
 import { scoredUnderWords } from "../../../src/shared/match/words";
 import { AT_ONE, AT_W, breakdownLines, category, openCard, perAction, type Category, type Why } from "../../support/src/playerCardScreen.harness";
 
@@ -116,5 +117,41 @@ describe("his goals the site ruled the assist of", () => {
     await screen.findByLabelText(breakdownLabel(AT_W.gameweek));
     expect(app.playerCard.useRuledGoals).not.toHaveBeenCalled();
     expect(screen.queryByRole("list", { name: RULED_GOALS_LABEL })).toBeNull();
+  });
+});
+
+// SPEC.md's Glossary, Total: "his base points and role adjustment together in that match" (Craig,
+// 19 Nov 2026), on his card as on the matchup (#5055); his season points stay stat points (S12.52).
+describe("the Total under the breakdown", () => {
+  const role = { name: "Pressing 10", points: -2, sides: [{ points: -2, lines: [{ stat: "fouls", name: "Fouls", actions: 3 }] }] };
+  const instructions = [{ name: "Press high", points: -4, sides: [] }];
+  const started: PlayedMatch = { ...AT_W, points: [{ ...AT_W.points[0], total: 6 }], role, instructions, forTeam: 0 };
+  /** The breakdown's line starting with `words`, as it reads. */
+  const lineOf = (words: string) => screen.getByText(words).parentElement!.textContent;
+
+  async function openWith(match: PlayedMatch) {
+    openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [match] }] });
+    await screen.findByLabelText(breakdownLabel(AT_W.gameweek));
+  }
+
+  it("Glossary Total: a started man's is what his team got, his stat points, role and instructions listed above it", async () => {
+    await openWith(started);
+    expect(lineOf(STAT_POINTS_WORDS)).toBe(`${STAT_POINTS_WORDS} 6`);
+    expect(screen.getByLabelText(roleLineLabel("Pressing 10")).textContent).toBe("Role points, Pressing 10: −2 (−2: 3 fouls)");
+    expect(screen.getByLabelText("Press high").textContent).toBe("Press high: −4");
+    expect(lineOf(TOTAL_WORDS)).toBe(`${TOTAL_WORDS} 0`);
+  });
+
+  it("S12.52: a benched man's has no Stat points line and totals his stat points", async () => {
+    await openWith(AT_W);
+    expect(screen.queryByText(STAT_POINTS_WORDS)).toBeNull();
+    expect(lineOf(TOTAL_WORDS)).toBe(`${TOTAL_WORDS} 11`);
+  });
+
+  it("S12.52: an overridden match shows the override alone, the lot replaced", async () => {
+    await openWith({ ...started, forTeam: 9, override: { points: 9, reason: "A goal the feed gave someone else" } });
+    expect(screen.queryByText(STAT_POINTS_WORDS)).toBeNull();
+    expect(screen.queryByLabelText("Press high")).toBeNull();
+    expect(screen.queryByText(TOTAL_WORDS)).toBeNull();
   });
 });

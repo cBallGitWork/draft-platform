@@ -78,7 +78,7 @@ const playedMatch = v.object({
    *  Shown beside his base points, never in them. */
   role: v.optional(roleLine),
   /** His team's instructions' lines (spec/05, Team instructions), when they moved his points there;
-   *  shown only in the override's form, as they aren't his base points either. */
+   *  shown above the breakdown's Total and in the override's form, never in his base points. */
   instructions: v.optional(instructionLines),
   /** What his team gets from him in the match: his base points, his role's and instructions' in,
    *  or the league's override; absent where no team of this league counted him there. The override's

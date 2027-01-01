@@ -168,5 +168,8 @@ export const waiverFailedWords = "That couldn't be done. Try again.";
 
 /** The role line, after his stats' lines, and its name for screen readers (Craig, 18 Nov 2026). */
 export { roleLineLabel } from "../shared/words";
+/** Above the role line where his team started him, his stat points alone, so the lines add to the
+ *  Total under them (#5055). */
+export { STAT_POINTS_WORDS } from "../shared/words";
 /** Under the role line, what role points are, always shown (Craig, 19 Nov 2026, on #2655). */
 export { rolePointsExplained } from "../shared/match/words";
