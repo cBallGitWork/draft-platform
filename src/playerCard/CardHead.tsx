@@ -201,18 +201,21 @@ function Actions({ league, card, seam }: { league: LeagueSummary; card: PlayerCa
   const action = seam.useCardAction(league.leagueId, card.code);
   // Before the draft is over, an owned man with an action is the manager's own: its line stands alone in Drop's place (S08.1).
   const own = action?.kind === "drop" || (action?.kind === "notDrafted" && card.ownerTeamId !== null);
-  if (own) return <WaiverAction leagueId={league.leagueId} card={card} seam={seam} />;
   return (
     <>
-      <ShortlistAction leagueId={league.leagueId} playerCode={card.code} gone={card.gone} seam={seam} />
-      <ScoutAction leagueId={league.leagueId} playerCode={card.code} gone={card.gone} seam={seam} showsStars={card.mode.showsStars} explainedOnPress />
-      {card.ownerTeamId !== null ? (
-        <Link {...offerForLink(card.ownerTeamId, card.code)} className="secondary-action">
-          {offerTradeWords}
-        </Link>
-      ) : (
-        <WaiverAction leagueId={league.leagueId} card={card} seam={seam} />
+      {!own && (
+        <>
+          <ShortlistAction leagueId={league.leagueId} playerCode={card.code} gone={card.gone} seam={seam} />
+          <ScoutAction leagueId={league.leagueId} playerCode={card.code} gone={card.gone} seam={seam} showsStars={card.mode.showsStars} explainedOnPress />
+          {card.ownerTeamId !== null && (
+            <Link {...offerForLink(card.ownerTeamId, card.code)} className="secondary-action">
+              {offerTradeWords}
+            </Link>
+          )}
+        </>
       )}
+      {/* In one place whoever holds him, so signing him, which makes him the manager's own, keeps its line (S08.60). */}
+      <WaiverAction leagueId={league.leagueId} card={card} seam={seam} />
     </>
   );
 }

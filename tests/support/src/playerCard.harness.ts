@@ -54,7 +54,11 @@ export function fakePlayerCard({ cards = [], loading = false, shortlist, scouts,
       if (waiverRefusal === null) for (const playerCode of heldActions.get().keys()) changeBids(playerCode, (bids) => bids.filter((bid) => bid.claimId !== claimId));
       return answer();
     }),
-    pickUp: vi.fn<WaiverChanges["pickUp"]>(answer),
+    // As the server does: he is then the manager's own, to drop.
+    pickUp: vi.fn<WaiverChanges["pickUp"]>((_leagueId, playerCode) => {
+      if (waiverRefusal === null) heldActions.set(new Map([...heldActions.get(), [playerCode, { kind: "drop", goes: "freeAgent" }]]));
+      return answer();
+    }),
   };
   const removeOverride = vi.fn<ReturnType<PlayerCardSeam["useRemoveOverride"]>>(() => Promise.resolve(overrideRefusal));
   return {
