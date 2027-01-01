@@ -135,7 +135,7 @@ describe("the matchup's heads", () => {
 describe("what the manager needs, by the score", () => {
   const finished = { kind: "finished" as const, fixtureCode: SLOT_MATCH };
   const men = (toPlay: number, rest: Parameters<typeof slot>[1][] = []) => [
-    ...Array.from({ length: toPlay }, (_, at) => slot(`To play ${at}`)),
+    ...Array.from({ length: toPlay }, (_, at) => slot(`Waiting ${at}`)),
     ...rest.map((each, at) => slot(`Other ${at}`, each)),
   ];
   const openHead = async (team: MatchupSide, opponent: MatchupSide) => {
@@ -147,9 +147,9 @@ describe("what the manager needs, by the score", () => {
     [{ margin: -7, mine: 2, theirs: 4 }, "7 behind. You've 2 to play, they've 4."],
     [{ margin: 2.5, mine: 0, theirs: 4 }, "2.5 ahead. You've none to play, they've 4."],
     [{ margin: 0, mine: 1, theirs: 0 }, "Level. You've 1 to play, they've none."],
-    [{ margin: -7, mine: 0, theirs: 0 }, "7 behind. Nobody else to play."],
+    [{ margin: -7, mine: 0, theirs: 0 }, "7 behind. Nobody else to play."], // one-home-ok: pins the exact words a manager reads
     [{ margin: 3, mine: 2, theirs: null }, "3 ahead. You've 2 to play."],
-    [{ margin: 3, mine: 0, theirs: null }, "3 ahead. Nobody else to play."],
+    [{ margin: 3, mine: 0, theirs: null }, "3 ahead. Nobody else to play."], // one-home-ok: pins the exact words a manager reads
   ])("S10.34: says %o in words", (need, words) => {
     expect(needWords(need)).toBe(words);
   });
