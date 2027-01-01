@@ -111,6 +111,8 @@ export interface TeamInGameweek {
   /** The number each wore, as the deadline kept it (spec/10 `S10.27`), null for none; a man whose
    *  number wasn't kept isn't in it. */
   numberOf: Map<PlayerCode, number | null>;
+  /** Each player's positions, read as below: a bench man's chip on the matchup is his first (#5056). */
+  positionsOf: Map<PlayerCode, Position[]>;
   /** The preset its lineup stands in, named as the league's presets in force in the gameweek name
    *  it; null once its manager has edited the shape off every preset (presets.ts `presetNameOf`).
    *  Read from the lineup as it locked, a slot left empty by a man gone from the squad included:
@@ -189,7 +191,7 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
     team: scoring,
     ...(mode.classic && { lines }),
   });
-  return { team, autoSubs: subs, matchesOf, clubOf, numberOf, formation, instructions: instructionsOf(rules), scoring };
+  return { team, autoSubs: subs, matchesOf, clubOf, numberOf, positionsOf: positions, formation, instructions: instructionsOf(rules), scoring };
 }
 
 /** Him as he is now, with the club a record of his in the gameweek's matches says he played for,

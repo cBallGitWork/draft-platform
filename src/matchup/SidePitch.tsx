@@ -19,19 +19,20 @@ import { benchLabel, BENCH_TITLE, sidePitchLabel } from "./words";
 
 export type TeamSide = Extract<MatchupSide, { kind: "team" }>;
 /** A man on the pitch: a starter, or a bench player once he has come on. */
-export type OnPitch = (MatchupStarter | MatchupBenchSlot) & Pick<MatchupStarter, "place">;
+export type OnPitch = MatchupStarter | CameOn;
+type CameOn = MatchupBenchSlot & Pick<MatchupStarter, "place">;
 
 /** Who stands on the pitch: every starter but one subbed off (one no one could replace keeps his
  *  slot, scoring nothing), and every bench player who came on, in his slot. */
 export function onPitch({ lineup: { starters, bench } }: TeamSide): OnPitch[] {
-  const cameOn = bench.filter((slot): slot is OnPitch => slot.place !== null);
+  const cameOn = bench.filter((slot): slot is CameOn => slot.place !== null);
   return [...starters.filter((starter) => starter.autoSub?.kind !== "off"), ...cameOn];
 }
 
 /** The bench row, in bench order: each bench player not on, and in a sub's place the starter he
  *  came on for, "Off" (the approved picture); no one, where that starter has left the squad. */
 export function offPitch({ lineup: { starters, bench } }: TeamSide): TileMan[] {
-  return bench.flatMap((slot) => {
+  return bench.flatMap((slot): TileMan[] => {
     if (slot.autoSub?.kind !== "on") return [slot];
     const { playerCode } = slot.autoSub;
     return starters.filter((starter) => starter.playerCode === playerCode && starter.autoSub?.kind === "off");

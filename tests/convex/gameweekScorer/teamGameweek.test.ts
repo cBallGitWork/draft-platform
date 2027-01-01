@@ -51,6 +51,7 @@ const scored: TeamInGameweek = {
   ]),
   clubOf: new Map(),
   numberOf: new Map(),
+  positionsOf: new Map(),
 };
 
 test("a man with two matches has each match's own points, by its order in his matches", () => {

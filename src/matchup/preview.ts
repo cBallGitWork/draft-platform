@@ -41,7 +41,7 @@ const [MINE] = previewTeamNames;
 /** The manager's men: My team's first lineup (../myTeam/tactics/preview.ts), each in his cell. */
 function myMan(playerCode: number, cell: Cell | null): Man {
   const { name, clubCode, number, positions } = previewSquad.find((each) => each.playerCode === playerCode)!;
-  return { code: playerCode, name, clubCode, number, area: cell?.area ?? areasOf(positions)[0], cell, line: previewLineOf(positions) };
+  return { code: playerCode, name, clubCode, number, area: cell?.area ?? areasOf(positions)[0], position: positions[0] ?? null, cell, line: previewLineOf(positions) };
 }
 const MY_MEN: Men = {
   starters: previewFirstLineup.starters.map(({ playerCode, area, lane }) => myMan(playerCode, { area, lane })),
@@ -57,6 +57,7 @@ const THEIR_MEN: Men = (() => {
       clubCode: club.code,
       number: index + 1,
       area: THEIR_AREAS[index] ?? areasOf(ownPositions)[0],
+      position: ownPositions[0] ?? null,
       cell: null,
       line: previewLineOf(ownPositions),
     }));
@@ -158,7 +159,7 @@ function startersAt(men: Man[], at: GameweekAt): MatchupStarter[] {
  *  counting men's points, the table's score for it (#2450, #2478). */
 function sideAt(teamName: string, men: Men, at: GameweekAt): MatchupSide {
   const starters = startersAt(men.starters, at);
-  const bench: MatchupBenchSlot[] = men.bench.map((man) => ({ ...slotAt(man, at, true), role: null, place: null }));
+  const bench: MatchupBenchSlot[] = men.bench.map((man) => ({ ...slotAt(man, at, true), role: null, place: null, position: man.position }));
   const slots = [...starters, ...bench];
   const off = starters.find((slot) => slot.autoSub?.kind === "off");
   if (off !== undefined) {

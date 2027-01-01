@@ -1,6 +1,5 @@
 import type { MatchupBenchSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
 import { shownPosition } from "../../convex/positions/positionTables";
-import { positionOfSlot } from "../../convex/lineup/pitch";
 import { LineRule } from "../ui/pitch/LinePitch";
 import { Shirt } from "../ui/pitch/Shirt";
 import { chipColoursOf } from "../ui/PositionChip";
@@ -20,8 +19,8 @@ import { autoSubWords, badgeText, figureWords, noFigureWords, notCountingLabel, 
 export type TileMan = MatchupStarter | MatchupBenchSlot;
 
 /** The position his chip shows: in a classic league his line, or none with none, else the slot he
- *  stands in, or on the bench his area's. */
-export const chipPositionOf = ({ line, place, area }: TileMan) => (line === undefined ? (place?.label ?? positionOfSlot({ area, lane: "centre" })) : line);
+ *  stands in, or on the bench his own, as Tactics' bench shows him (#5056). */
+export const chipPositionOf = (man: TileMan) => (man.line !== undefined ? man.line : (man.place?.label ?? ("position" in man ? man.position : null)));
 
 /** Which man's breakdown is open, if any, and opening another's. */
 export type Picking = { picked: number | null; pick(playerCode: number): void };

@@ -3,7 +3,7 @@ import { gameModeShape } from "../rules/gameMode";
 import { playingState } from "../football/matches/matchScores";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
 import { areaShape, laneShape, slotLabel } from "../lineup/pitchShape";
-import { line, scoreRead } from "../schema";
+import { line, position, scoreRead } from "../schema";
 import { instructionLines, namedCategories, roleLine } from "../scoring/breakdownShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
 import { teamColours } from "../shared/teamColours";
@@ -140,8 +140,8 @@ export type MatchupStarter = Infer<typeof starter>;
 /** A bench player: a slot, and once he has come on the role he plays (spec/05 Auto-subs), the
  *  empty slot's or in his own area his best-star one at the deadline (#11), and the slot he came on
  *  in, whose label and run are then his, not the man's he replaced (Craig, 6 Nov 2026; #850). Both
- *  null until then, and his role always in a classic league. */
-const benchSlot = slot.extend({ role: v.union(role, v.null()), place: v.union(place, v.null()) });
+ *  null until then, and his role always in a classic league; `position`, his first, is his chip's till then (#5056). */
+const benchSlot = slot.extend({ role: v.union(role, v.null()), place: v.union(place, v.null()), position: v.union(position, v.null()) });
 export type MatchupBenchSlot = Infer<typeof benchSlot>;
 
 const side = v.union(

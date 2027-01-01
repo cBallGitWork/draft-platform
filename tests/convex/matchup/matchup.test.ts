@@ -28,6 +28,7 @@ import {
   BOBS_FIRST_POINTS,
   EVERTON_BENCH_CENTRE_BACK,
   GREALISH,
+  HULL_BENCH_STRIKER,
 } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, liveRecords, lockMatch, scoreRead, storeLeague, WRITTEN_OVER, writeOverAnns } from "../../support/convex/gameweekScoresMatch.harness";
 import { holdTypoRule, TYPO_STAT } from "../../support/convex/gameweekScoresFixes.harness";
@@ -201,6 +202,13 @@ test("a side on the lineup it got after the draft shows it and scores from it (#
   expect(lineupOf(bob).starters).toHaveLength(EVERTON_STARTERS.length);
   expect(lineupOf(bob).starters.map(({ playerCode }) => playerCode)).toContain(GREALISH);
   expect(lineupOf(bob).bench.find(({ playerCode }) => playerCode === EVERTON_BENCH_CENTRE_BACK)).toMatchObject({ counts: false });
+});
+
+test("S10.17: a bench man not on carries the position he is listed at, for his chip, never his area's centre slot (#5056)", async () => {
+  const league = await scoresLeague();
+  const { team, opponent } = await annsScoredGame(league, GAMEWEEK);
+  expect(slotOf(opponent, EVERTON_BENCH_CENTRE_BACK)).toMatchObject({ place: null, position: "CB" });
+  expect(slotOf(team, HULL_BENCH_STRIKER)).toMatchObject({ place: null, position: "ST" });
 });
 
 test("the team left over meets the league's average, every team counted once in it", async () => {
