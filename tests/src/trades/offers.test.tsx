@@ -22,6 +22,7 @@ import {
   noOffersWords,
   offersTableLabel,
   offerToYouTitle,
+  picksSwapWords,
   rejectQuestion,
   rejectWords,
   rejectYesWords,
@@ -272,5 +273,19 @@ describe("when trades are shut", () => {
 
     openOffers({ view: { ...quietTrades, shut: "beforeDraft", offers: [pickSwap] } });
     expect(await screen.findByRole("button", { name: acceptWords })).toBeTruthy();
+  });
+
+  // The second playtest (#5031): the player trades line alone stopped two managers swapping picks.
+  it("S08.7: before the draft, with picks to swap, says first that picks can be swapped", async () => {
+    const [mine, theirs] = quietTrades.teams;
+    const withPicks = [{ ...mine, picks: [{ round: 1, teamId: MY_TEAM, teamName: "Team 1", held: null }] }, theirs];
+    openOffers({ view: { ...quietTrades, shut: "beforeDraft", teams: withPicks } });
+    expect(await screen.findByText(`${picksSwapWords} ${shutWords.beforeDraft}`)).toBeTruthy();
+  });
+
+  it("S08.7: before the draft, with no picks to swap, says only that player trades open after it", async () => {
+    openOffers({ view: { ...quietTrades, shut: "beforeDraft" } });
+    expect(await screen.findByText(shutWords.beforeDraft)).toBeTruthy();
+    expect(screen.queryByText(new RegExp(picksSwapWords))).toBeNull();
   });
 });
