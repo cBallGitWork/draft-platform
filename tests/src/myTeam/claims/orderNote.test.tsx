@@ -33,7 +33,7 @@ it("S08.18 between gameweeks, reads as before, naming no table", async () => {
   expect(note).not.toMatch(/Table/);
 });
 
-it("S08.18 with every team still on 0, says whoever drafted last bids first, never the bottom of the table", async () => {
+it("S08.18 with every team still on 0, says the last team in the draft order bids first, never the bottom of the table", async () => {
   const note = await orderNote({ ...NO_WAIVERS, resetsAfter: 1, tableAfter: null });
   expect(note?.startsWith(`${levelBidsFirstWords} `)).toBe(true);
   expect(note).not.toMatch(/Bottom of the table/);

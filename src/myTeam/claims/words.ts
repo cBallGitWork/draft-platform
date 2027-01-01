@@ -98,7 +98,7 @@ export const orderTableWords = (tableAfter: number | null) =>
   tableAfter === null ? "Table before the first gameweek." : `Table after ${gameweekShort(tableAfter)}.`;
 /** The table order's first sentence while every team is still on 0: level teams go by the reverse
  *  of the draft order (S08.18; the second playtest, #5031). */
-export const levelBidsFirstWords = "Every team's level on 0, so whoever drafted last bids first.";
+export const levelBidsFirstWords = "Every team is level on 0, so the last team in the draft order bids first.";
 /** Under the waiver order: how it works now, naming the gameweek whose end resets it (the one under
  *  way in the lock, else the next deadline's); while a gameweek is on, `tableAfter` names the table
  *  first (`orderTableWords`), and between gameweeks it is undefined. `level` is whether every team
