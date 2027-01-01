@@ -4,7 +4,7 @@
 // (S04.29, S04.45); and while the draft is live, which areas his squad is still short in (S04.48),
 // which the selected player's Your squad line says he'd fill.
 
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { DraftBoard } from "../../../src/draft/seam";
@@ -17,6 +17,7 @@ import {
   stillNeedWords,
   takeControlBackWords,
   emptySquadWords,
+  notAMidfielderWords,
   yourSquadHead,
   type OnAutoPick,
 } from "../../../src/draft/words";
@@ -148,9 +149,40 @@ describe("what he still needs (S04.48)", () => {
     expect(within(panel).getByText(yourSquadHead).nextElementSibling?.textContent).not.toContain("counts as");
   });
 
-  it("S04.76 once every minimum is met, it names the positions he lacks for eleven", async () => {
-    openPickingRoom({ draft: draftAt(true), board: { ...emptyBoard, stillNeedForEleven: [{ position: "CB", count: 2 }, { position: "CM", count: 1 }] }, figures: FIGURES });
+  const forEleven = (board: Partial<DraftBoard>) => openPickingRoom({ draft: draftAt(true), board: { ...emptyBoard, ...board }, figures: FIGURES });
+
+  it("S04.76 S04.82 once every minimum is met, it names the positions he lacks for eleven, as the players list does", async () => {
+    forEleven({ stillNeedForEleven: [{ position: "CB", count: 2 }, { position: "CM", count: 1 }] });
     await screen.findByText(stillNeedHead);
-    expect(fact(stillNeedHead)).toBe("2 centre-backs, a central midfielder"); // one-home-ok: pins the spec's words
+    expect(fact(stillNeedHead)).toBe("2 CB, CM"); // one-home-ok: pins the spec's words
+  });
+
+  it("S04.82 the eleven first, then what the minimums need beyond it, in one fact", async () => {
+    forEleven({
+      stillNeed: [{ area: "goalkeeper", count: 1 }, { area: "defence", count: 3 }],
+      stillNeedForEleven: [{ position: "GK", count: 1 }, { position: "CB", count: 2 }, { position: "CM", count: 1 }, { position: "ST", count: 1 }],
+      stillNeedBeyondEleven: [{ area: "defence", count: 1 }],
+    });
+    await screen.findByText(stillNeedHead);
+    expect(screen.getAllByText(stillNeedHead)).toHaveLength(1);
+    expect(fact(stillNeedHead)).toBe("GK, 2 CB, CM, ST, then 1 defender"); // one-home-ok: pins the spec's words
+  });
+
+  it("S04.83 an attacking midfielder's panel says he isn't a midfielder while one is needed, and not after", async () => {
+    const app = forEleven({ stillNeedForEleven: [{ position: "CM", count: 1 }] });
+    await selectPlayer(PALMER.name);
+    const panel = screen.getByRole("region", { name: `${PALMER.name}${CHELSEA.shortName}` });
+    const squadLine = () => within(panel).getByText(yourSquadHead).nextElementSibling?.textContent;
+    expect(squadLine()).toBe(`${emptySquadWords}${notAMidfielderWords}`);
+    expect(notAMidfielderWords).toBe(", doesn't count as a midfielder"); // one-home-ok: pins the spec's words
+    app.draft.boardHolds({ ...emptyBoard, stillNeedForEleven: [{ position: "ST", count: 1 }] });
+    await waitFor(() => expect(squadLine()).toBe(emptySquadWords));
+  });
+
+  it("S04.83 a midfielder's panel never says it", async () => {
+    forEleven({ stillNeed: [{ area: "midfield", count: 1 }] });
+    await selectPlayer(SAKA.name);
+    const panel = screen.getByRole("region", { name: `${SAKA.name}${ARSENAL.shortName}` });
+    expect(within(panel).getByText(yourSquadHead).nextElementSibling?.textContent).not.toContain(notAMidfielderWords);
   });
 });

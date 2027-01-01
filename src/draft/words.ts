@@ -5,7 +5,7 @@ import { shownPosition } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import type { Area, SlotPosition } from "../../convex/lineup/pitch";
 import { AREA_ONE_PLAYER_WORDS } from "../../convex/lineup/pitchWords";
-import { AREA_PLAYER_WORDS, autoWords, POSITION_NAMES, failedWords, listSeparator, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
+import { AREA_PLAYER_WORDS, autoWords, failedWords, listSeparator, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
 import { timeOfDayWords, weekdayTimeWords, whenWords } from "../shared/when/words";
 import type { DraftList } from "./seam";
 
@@ -74,15 +74,12 @@ export const yourNextHead = (onTheClock: boolean) => (onTheClock ? "Your next pi
 export const stillNeedHead = "You still need";
 export const stillNeedWords = (needs: readonly { area: Area; count: number }[]) =>
   needs.map(({ area, count }) => `${count} ${count === 1 ? AREA_ONE_PLAYER_WORDS[area] : AREA_PLAYER_WORDS[area]}`).join(listSeparator);
-/** Once every minimum is met, each position his squad lacks to field eleven (S04.76): "a central
- *  midfielder", "2 centre-backs, a striker". */
-export const stillNeedForElevenWords = (needs: readonly { position: SlotPosition; count: number }[]) =>
-  needs
-    .map(({ position, count }) => {
-      const named = POSITION_NAMES[position].toLowerCase();
-      return count === 1 ? aWords(named) : `${count} ${named}s`;
-    })
-    .join(listSeparator);
+/** From the first round, each position his squad lacks to field eleven (S04.76), as the players list
+ *  names them, then any minimum the eleven leaves over (S04.82): "GK, 2 CB, CM, ST, then 1 defender". */
+export const stillNeedForElevenWords = (needs: readonly { position: SlotPosition; count: number }[], beyond: readonly { area: Area; count: number }[]) =>
+  [needs.map(({ position, count }) => `${count === 1 ? "" : `${count} `}${shownPosition(position)}`).join(listSeparator), ...(beyond.length > 0 ? [stillNeedWords(beyond)] : [])].join(
+    ", then ",
+  );
 /** "a forward", "an attacking midfielder". */
 const aWords = (named: string) => `${/^[aeiou]/.test(named) ? "an" : "a"} ${named}`;
 export const inPicksWords = (picks: number) => (picks === 1 ? "in 1 pick" : `in ${picks} picks`);
@@ -257,6 +254,8 @@ export const yourSquadWords = (position: string, atPosition: number, club: strin
 export function countsAsWords(areas: readonly Area[]): string {
   return `, counts as ${aWords(areas.map((area) => AREA_ONE_PLAYER_WORDS[area]).join(" or "))}`;
 }
+/** After it, for an attacking midfielder while the squad is short of midfielders (S04.83). */
+export const notAMidfielderWords = `, doesn't count as ${aWords(AREA_ONE_PLAYER_WORDS.midfield)}`;
 /** While the reader's squad is empty. */
 export const emptySquadWords = "No players yet";
 export { playerCardWords } from "../shared/words";

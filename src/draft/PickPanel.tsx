@@ -20,6 +20,7 @@ import {
   addToQueueWords,
   closePanelLabel,
   countsAsWords,
+  notAMidfielderWords,
   DO_NOT_DRAFT_TITLE,
   draftPlayerWords,
   emptySquadWords,
@@ -67,8 +68,9 @@ export type YourTurn = { kind: "yours"; slot: string; onTheClock: OnTheClock } |
 
 /** How many players the reader's squad holds, of the player's main position and of his club
  *  too, the most of one club it may (null for no limit), and the areas it is still short in that
- *  he'd fill (S04.48); null for a reader who runs no team. */
-export type YourSquad = { size: number; atPosition: number; atClub: number; maxPerClub: number | null; countsAs: readonly Area[] } | null;
+ *  he'd fill (S04.48), and whether he's an attacking midfielder it can't count as one it needs
+ *  (S04.83); null for a reader who runs no team. */
+export type YourSquad = { size: number; atPosition: number; atClub: number; maxPerClub: number | null; countsAs: readonly Area[]; notAMidfielder: boolean } | null;
 
 const LIST_BUTTONS: readonly { list: DraftList; words: string }[] = [
   { list: "queue", words: addToQueueWords },
@@ -219,6 +221,7 @@ export function PickPanel({
               <dd>
                 {squad.size === 0 ? emptySquadWords : yourSquadWords(main, squad.atPosition, player.club.shortName, squad.atClub, squad.maxPerClub)}
                 {squad.countsAs.length > 0 && countsAsWords(squad.countsAs)}
+                {squad.notAMidfielder && notAMidfielderWords}
               </dd>
             </>
           )}
