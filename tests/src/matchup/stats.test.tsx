@@ -81,7 +81,7 @@ describe("the matchup's Stats view", () => {
       [position.short, player.short, minutes.short, howHeScored.short, points.short],
       ["ST", "Haaland MCI", "90", "2 goals, role +3", "11"],
       [statsBenchWords],
-      // His minutes alone: How he scored stays empty.
+      // His minutes alone: Points from stays empty.
       ["CB", "Sanchez", "90", "", "2"],
     ]);
     expect(rowsOf("Kroos Control").slice(1)).toEqual([["ST", "Wood", "67", "Assist", "3"]]);

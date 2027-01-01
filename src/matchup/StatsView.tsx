@@ -157,7 +157,7 @@ function minutesOf({ status, breakdown }: TileMan): { words: string; live: boole
 }
 
 /** Each stat besides his minutes that earned or cost him points in the matches his points count, in
- *  his breakdown's order, with how many times he did it (the lean view's How he scored). */
+ *  his breakdown's order, with how many times he did it (the lean view's Points from column). */
 function scoredStatsOf(man: TileMan) {
   const found = new Map<string, { stat: string; name: string; count: number; points: number }>();
   for (const match of man.breakdown) {
@@ -176,7 +176,7 @@ function scoredStatsOf(man: TileMan) {
 const blankAtNothing = (value: number, words: (value: number) => string) => (value === 0 ? "" : words(value));
 
 /** A man's row: the full table's stat columns, the instructions' only where any man has points from
- *  them (`instructed`), or with `stats` null the lean view's How he scored. */
+ *  them (`instructed`), or with `stats` null the lean view's Points from column. */
 function ManRow({ man, stats, scoresRoles, instructed, picking }: { man: TileMan; stats: readonly StatColumn[] | null; scoresRoles: boolean; instructed: boolean; picking: Picking }) {
   const { playerCode, name, club, points, counts, overridden, status } = man;
   const position = chipPositionOf(man);

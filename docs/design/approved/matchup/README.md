@@ -95,7 +95,7 @@ and are still to play. Their organisation, never their colours.
 - Vidiprinter | Stats, the centre column's tabs: the vidiprinter opens first while anyone is still
   to finish, Stats once the gameweek is over (`spec/10`, S10.15).
 - The Stats view: per team, its name and total, then Pos, Player with his club, Min (a live
-  player's minute in cyan), How he scored and Pts; then "Bench, not counted", greyed. How he scored
+  player's minute in cyan), Points from and Pts; then "Bench, not counted", greyed. Points from
   lists in words what earned or cost him points, his role's points last ("Goal, assist, conceded 1,
   role +1"); minutes alone leave it empty, since Min shows them. A player yet to play shows his day
   and "–". Players run in pitch order while anyone is still to finish, highest points first once

@@ -52,7 +52,7 @@ export const tableTabsLabel = "Table tabs";
 export const draftedWords = (at: number, beforeGameweek: number | null) =>
   `Drafted ${dateWords(at)}${beforeGameweek === null ? "" : `, before ${gameweekShort(beforeGameweek)}`}`;
 export const pointsSeasonHead = "Points";
-export const pointsSeasonLabel = "Points from";
+export const pointsSeasonLabel = "Points from"; // one-home-ok: the draft board's season label, a different heading from Matchup's stats column
 export const draftBoardSizeWords = (picks: number, rounds: number) => `${picks} picks, ${rounds} rounds`;
 export { draftLoadingWords } from "../shared/words";
 
