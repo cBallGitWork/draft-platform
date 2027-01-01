@@ -18,6 +18,10 @@ const FIGURES: readonly Column[] = ["gameweek", "season"];
 /** Each column's width on the desk, as the picture draws them; one with none takes the rest. */
 const DESK_WIDTHS: Record<Column, string> = { position: "lg:w-20", player: "lg:w-48", next: "lg:w-20", gameweek: "lg:w-13", season: "lg:w-14", roleFit: "lg:w-20", role: "" };
 
+/** His name and every tag after it: on the desk as wide as they need up to what the table has room
+ *  for at 1440, then the tags drop to a second line, so a man with several never widens it (S06.27). */
+const NAME_AND_TAGS = "lg:w-max lg:max-w-52 lg:whitespace-normal";
+
 /** Which columns a table shows, in its order; `deskOnly` are left out on a phone, for room, and
  *  `takesTheRest` is the one as wide as the others leave. */
 export interface TableColumns {
@@ -109,23 +113,25 @@ export function SelectionRow({
         )}
       </td>
       <th scope="row" className={`${cellClasses("player")} font-normal whitespace-nowrap`}>
-        <button
-          type="button"
-          {...(benchIndex !== null ? markOf("player", player.playerCode) : {})}
-          aria-pressed={swapsWith ? undefined : moving.selected === player.playerCode}
-          aria-label={swapsWith ? swapInTableLabel(picked.name, player.name) : undefined}
-          onClick={() => (swapsWith ? moving.onSwap(player.playerCode) : moving.onSelect(player.playerCode))}
-          className={`inline-flex min-h-tap min-w-tap items-center text-lead font-semibold lg:min-h-0 lg:min-w-0 ${player.unheld ? "max-w-error-name text-event lg:max-w-none" : benchIndex !== null ? "text-muted" : ""}`}
-        >
-          {player.name}
-        </button>
-        {besideName}
-        {/* A phone leaves out the club, for the role's room (plate.md, The phone), never who is out. */}
-        {player.clubShortName !== null && <span className="ml-1 text-muted max-sm:hidden">{player.clubShortName}</span>}
-        <StatusChip flag={player} className="ml-1 size-3 align-middle" />
-        <NotPlayingTag player={player} />
-        <GoneWords player={player} className="ml-1" />
-        {marks}
+        <div className={NAME_AND_TAGS}>
+          <button
+            type="button"
+            {...(benchIndex !== null ? markOf("player", player.playerCode) : {})}
+            aria-pressed={swapsWith ? undefined : moving.selected === player.playerCode}
+            aria-label={swapsWith ? swapInTableLabel(picked.name, player.name) : undefined}
+            onClick={() => (swapsWith ? moving.onSwap(player.playerCode) : moving.onSelect(player.playerCode))}
+            className={`inline-flex min-h-tap min-w-tap items-center text-lead font-semibold lg:min-h-0 lg:min-w-0 ${player.unheld ? "max-w-error-name text-event lg:max-w-none" : benchIndex !== null ? "text-muted" : ""}`}
+          >
+            {player.name}
+          </button>
+          {besideName}
+          {/* A phone leaves out the club, for the role's room (plate.md, The phone), never who is out. */}
+          {player.clubShortName !== null && <span className="ml-1 text-muted max-sm:hidden">{player.clubShortName}</span>}
+          <StatusChip flag={player} className="ml-1 size-3 align-middle" />
+          <NotPlayingTag player={player} />
+          <GoneWords player={player} className="ml-1" />
+          {marks}
+        </div>
       </th>
       <td className={`${cellClasses("next")} lg:p-0 lg:pr-px`}>
         {season != null && <NextMatches matches={matchesIn(season, gameweek)} none={blankWeekWords} fills="left" />}

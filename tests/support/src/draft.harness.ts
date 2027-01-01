@@ -53,7 +53,7 @@ export const draftListed = (code: number, name: string): DraftLists["queue"][num
 });
 
 /** What the commissioner panel reads: 90 seconds a pick, and Team 3 with no manager. */
-export const commissionerView: CommissionerView = { pickSeconds: 90, unmanaged: [{ teamId: draftOrder[2].teamId, name: draftOrder[2].name, marked: false }], onAutoPick: [] };
+export const commissionerView: CommissionerView = { pickSeconds: 90, unmanaged: [{ teamId: draftOrder[2].teamId, name: draftOrder[2].name, marked: false }], onAutoPick: [], onTheClockNeeds: { stillNeed: [], stillNeedForEleven: [] } };
 
 /** What the fake server holds: the draft, its board and whether the room is in the menu (not, unless
  *  a test says, so the other screens' menus stay as they are), or nothing yet while it loads; the

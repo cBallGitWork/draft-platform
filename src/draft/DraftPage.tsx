@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { SECOND_MS } from "../../convex/shared/time";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
@@ -28,7 +28,6 @@ import {
   loadingWords,
   nextHead,
   noDraftWords,
-  nextWords,
   noStartWords,
   onTheClockHead,
   pickOfHead,
@@ -40,10 +39,11 @@ import {
   stillNeedForElevenWords,
   stillNeedHead,
   stillNeedWords,
+  thenWords,
   youPickHead,
   youPickWords,
   yourNextHead,
-  yourTeamWords,
+  youTagWords,
 } from "./words";
 
 // The draft room (spec/04, The draft room; #1098), built to the approved pictures
@@ -157,20 +157,31 @@ function EmailsOffNotice({ backAt }: { backAt: number }) {
   );
 }
 
-/** One reading of the header: its head over it, ruled off from the one before. */
+/** One reading of the header: its head over it, ruled off from the one before. One that `shortens`
+ *  holds team names (TeamName), which give way from 1440 so every other stays whole (S04.88). */
 function Fact({ head, underlined = false, shortens = false, children }: { head: string; underlined?: boolean; shortens?: boolean; children: ReactNode }) {
   return (
-    <div className={`border-l border-plate-rule px-3 py-1 lg:flex lg:flex-col lg:justify-center lg:px-4 ${underlined ? "shadow-event-under" : ""} ${shortens ? "min-w-0" : ""}`}>
+    <div className={`border-l border-plate-rule px-3 py-1 lg:flex lg:flex-col lg:justify-center lg:px-4 ${underlined ? "shadow-event-under" : ""} ${shortens ? "min-w-0" : WIDE_WHOLE}`}>
       <dt className="text-soft">{head}</dt>
-      <dd className={`text-lead font-bold ${shortens ? "truncate" : ""}`}>{children}</dd>
+      <dd className={`text-lead font-bold ${shortens ? "flex whitespace-pre" : ""}`}>{children}</dd>
     </div>
   );
 }
 
+/** A team's name in the header, cut short where the bar is tight, whole on hover (S04.88). */
+function TeamName({ name }: { name: string }) {
+  return (
+    <span title={name} className="min-w-0 truncate">
+      {name}
+    </span>
+  );
+}
+
 /** The header's readings; on the desk they fill the title plate to its right edge, over its padding.
- *  From 1440 they keep to one line, the fact that `shortens` cut short when it is tight (the
- *  approved draft room README); narrower, they wrap. */
-const WIDE_ONE_LINE = "min-[90rem]:flex-1 min-[90rem]:flex-nowrap min-[90rem]:justify-end";
+ *  From 1440 they keep to one line, the team names cut short when it is tight (S04.88);
+ *  narrower, they wrap. */
+const WIDE_ONE_LINE = "min-[90rem]:ml-4 min-[90rem]:flex-1 min-[90rem]:flex-nowrap min-[90rem]:justify-end";
+const WIDE_WHOLE = "min-[90rem]:shrink-0 min-[90rem]:whitespace-nowrap";
 function Facts({ children }: { children: ReactNode }) {
   return <dl className={`flex min-w-0 flex-wrap items-stretch lg:-mr-4 ${WIDE_ONE_LINE}`}>{children}</dl>;
 }
@@ -197,8 +208,11 @@ function LiveFacts({ draft, board, onTheClock, paused }: { draft: Live; board: B
   return (
     <Facts>
       <Fact head={pickOfHead(pick, teams * rounds)}>{roundPickWords(draft.onTheClock.round, pickInRoundOf(pick, teams))}</Fact>
-      <Fact head={onTheClockHead} underlined={yours}>
-        <span className="display-face">{yours ? yourTeamWords(name) : name}</span>
+      <Fact head={onTheClockHead} underlined={yours} shortens>
+        <span className="flex min-w-0 display-face">
+          <TeamName name={name} />
+          {yours && <span className="shrink-0">{youTagWords}</span>}
+        </span>
       </Fact>
       {/* The draft's pick time, never the clock's length: an undone pick's clock keeps what it had left (S04.44; #4941). */}
       <Fact head={clockAPickHead(pickSeconds)}>
@@ -206,7 +220,16 @@ function LiveFacts({ draft, board, onTheClock, paused }: { draft: Live; board: B
           <ClockLeft onTheClock={onTheClock} />
         </span>
       </Fact>
-      {upcoming.length > 0 && <Fact head={nextHead} shortens>{nextWords(upcoming)}</Fact>}
+      {upcoming.length > 0 && (
+        <Fact head={nextHead} shortens>
+          {upcoming.map((team, index) => (
+            <Fragment key={index}>
+              {index > 0 && <span className="shrink-0">{thenWords}</span>}
+              <TeamName name={team} />
+            </Fragment>
+          ))}
+        </Fact>
+      )}
       {yourNext !== undefined && (
         <Fact head={yourNextHead(yours)}>
           {roundPickWords(roundOf(yourNext, teams), pickInRoundOf(yourNext, teams))} <span className="text-derived">{inWordsTo(yourNext - pick)}</span>

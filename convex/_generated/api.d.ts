@@ -65,6 +65,7 @@ import type * as draft_notDrafting from "../draft/notDrafting.js";
 import type * as draft_pickWindow from "../draft/pickWindow.js";
 import type * as draft_rankingFile from "../draft/rankingFile.js";
 import type * as draft_snakeOrder from "../draft/snakeOrder.js";
+import type * as draft_stillNeed from "../draft/stillNeed.js";
 import type * as draft_undrafted from "../draft/undrafted.js";
 import type * as e2e_clockChange from "../e2e/clockChange.js";
 import type * as e2e_draftedLeague from "../e2e/draftedLeague.js";
@@ -671,6 +672,7 @@ declare const fullApi: ApiFromModules<{
   "draft/pickWindow": typeof draft_pickWindow;
   "draft/rankingFile": typeof draft_rankingFile;
   "draft/snakeOrder": typeof draft_snakeOrder;
+  "draft/stillNeed": typeof draft_stillNeed;
   "draft/undrafted": typeof draft_undrafted;
   "e2e/clockChange": typeof e2e_clockChange;
   "e2e/draftedLeague": typeof e2e_draftedLeague;

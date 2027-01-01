@@ -11,6 +11,10 @@ Every manager reads the league's rules on its **Rules** page, read-only, in the 
 the commissioner edits the same rules on League settings, in the Commissioner section (`S01.10`)
 (Craig, 10 Dec 2026, on #2747 and #2865). `S03.12`
 
+On Rules, Draft order is the order alone, with no Up, Down, Draw at random, "I'll pick" ticks or
+"Saved": nobody changes it there, and greyed buttons never said why (Craig, 1 Jan 2027: "Yes, build
+the six draft fixes and merge it"). The commissioner changes it on League settings. `S03.17`
+
 A league's rules can change many times a season: the most changes a league can hold is set much
 higher than 200 (Craig, 1 Nov 2026: "limit much higher"; #894).
 

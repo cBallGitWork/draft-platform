@@ -1,6 +1,5 @@
-import { leftLeagueWords, type HisFlag } from "../shared/words";
+import { leftLeagueWords } from "../shared/words";
 import { DIFFICULTY_CELL } from "../ui/difficultyCell";
-import { StatusChip } from "../ui/StatusChip";
 import type { TeamSquad } from "./seam";
 import {
   difficultyNotRatedWords,
@@ -13,28 +12,12 @@ import {
   notPlayingLabel,
   notPlayingWords,
   shortThenLongName,
-  statusLineWords,
   whenWords,
 } from "./words";
 
 // The cells the Squad and Tactics tabs' tables and panels both draw, written once (#1042).
 
 type Row = TeamSquad["players"][number];
-
-/** A player panel's line on a man out, doubtful or with no game, his chips and his mark's words, or
- *  his bookings' where the yellow card is his only chip (S12.8, S05.58, S05.60); none for one with
- *  no chip. */
-export function StatusLine({ player }: { player: HisFlag }) {
-  const words = statusLineWords(player);
-  if (words === null) return null;
-  return (
-    <p className="flex items-center gap-2 px-3 py-1">
-      {/* A doubt's chip is a word, so it needs the room; a cross or a card is square. */}
-      <StatusChip flag={player} className={`h-5 shrink-0 ${player.availability === "doubtful" ? "w-10" : "w-5"}`} />
-      <span>{words}</span>
-    </p>
-  );
-}
 
 /** The tag after the name of a man with no recent minutes (spec/05 `S05.83`): a square solid chip
  *  in the no-game grey, its long words on hover and for screen readers; none for one playing. */

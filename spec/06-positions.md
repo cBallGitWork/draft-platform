@@ -139,6 +139,11 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - A position change counts from each league's own deadline, never FPL's: "stop caring about fpl
   deadline, thats not improtant to us, we never use fpl deadline, thats their game" (Craig, 1 Nov
   2026; #895).
+- The warning after his name on Tactics and Squad never looks like "out of position": a position he
+  could lose is orange words, "ST?", reading "Could lose ST: his last 4 starts were elsewhere" on
+  hover; one he stands out of position at stays the orange chip, "No role bonus" (`S05.104`). On the
+  desk a man with several tags carries them on a second line, so the table never runs under the box
+  beside it (Craig, 1 Jan 2027: "Yes, build the six draft fixes and merge it"). `S06.27`
 - Losing a position never makes a squad illegal. The player stays in his slot for the gameweek
   and the manager is warned.
 - Left where he stands, he doesn't stop the manager saving other changes: "Other changes still

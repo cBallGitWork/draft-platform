@@ -14,10 +14,12 @@ import {
   moveDownLabel,
   moveUpLabel,
   orderSavedWords,
+  RULES_TITLE,
   teamOrderTitle,
 } from "../../../src/leagueSettings/words";
 import { TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
-import { openedOn } from "../../support/src/leagueSettingsScreen.harness";
+import { openedOn, openTab, RULES_PAGE } from "../../support/src/leagueSettingsScreen.harness";
+import { manager, openApp } from "../../support/src/shell.harness";
 
 const orderPanel = () => screen.queryByRole("region", { name: teamOrderTitle });
 
@@ -124,6 +126,17 @@ describe("the commissioner's draft order (#1087)", () => {
     expect(within(orderPanel()!).getByText(draftOverOrderWords)).toBeTruthy();
     expect(within(orderPanel()!).queryByText(draftStartedWords)).toBeNull();
     expect(within(orderPanel()!).queryByRole("button")).toBeNull();
+  });
+
+  it("S03.17: on Rules, where nobody changes it, shows the order with no buttons, ticks or \"Saved\"", async () => {
+    openApp(RULES_PAGE, manager);
+    await screen.findByRole("heading", { level: 1, name: RULES_TITLE });
+    await openTab("draftOrder");
+
+    expect(bodyRows().map((row) => row.textContent)).toEqual([`1${saka.name}`, `2${kroos.name}`, `3${pique.name}`]);
+    expect(within(orderPanel()!).queryByRole("button")).toBeNull();
+    expect(within(orderPanel()!).queryByRole("checkbox")).toBeNull();
+    expect(within(orderPanel()!).queryByText(orderSavedWords)).toBeNull();
   });
 
   it("offers no draw with one team or none", async () => {

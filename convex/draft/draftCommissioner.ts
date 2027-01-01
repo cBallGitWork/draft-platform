@@ -1,16 +1,19 @@
 import { v, type Infer } from "convex/values";
-import { mutation, query } from "../_generated/server";
+import type { Doc } from "../_generated/dataModel";
+import { mutation, query, type QueryCtx } from "../_generated/server";
 import { draftRulesOf } from "../rules/firstRules";
 import { changeLatest } from "../rules/leagueRules";
+import type { LeagueRules } from "../rules/leagueRulesShape";
 import { historyOf, newestRow } from "../rules/rulesHistory";
 import { refuse, runnerOf, teamIn, teamsOf } from "../shared/leagueAccess";
 import { tellPicker, tellPutOnAutoPick, tellUndone, tellUpNext } from "./draftLetters";
 import { liveClock } from "./draftPause";
 import { pickSecondsOf, pickTimeRefusals } from "./draftPickTime";
 import { pickRefusals } from "./draftPicks";
-import { draftHasStarted, draftOf, isLive, isOver, lastPickIn } from "./draftRow";
+import { draftHasStarted, draftOf, isLive, isOver, lastPickIn, turnAfter } from "./draftRow";
 import { afterPuttingOn, afterUndoneTimeout, isOnAutoPick } from "./draftTimeouts";
 import { putBackOnClock, takeBackPick } from "./pickWindow";
+import { needsOf, NO_NEEDS, teamNeeds, type TeamNeeds } from "./stillNeed";
 
 // The commissioner running the draft (spec/04, The commissioner and Auto-pick; #1095), besides
 // pausing it (draftPause.ts) and picking for a team (draftPicks.ts `pickFor`):
@@ -133,11 +136,14 @@ const commissionerView = v.object({
   unmanaged: v.array(v.object({ teamId: v.id("teams"), name: v.string(), marked: v.boolean() })),
   /** The teams on auto-pick, so "Put <team> on auto-pick" shows only for one that isn't (S04.45). */
   onAutoPick: v.array(v.id("teams")),
+  /** What the team on the clock must still draft, for why Pick for is refused (S04.86): empty with
+   *  no team on it. */
+  onTheClockNeeds: teamNeeds,
 });
 export type CommissionerView = Infer<typeof commissionerView>;
 
 /** What the draft room's commissioner panel reads (#1101), for whoever runs the league: the pick
- *  time its box shows, the teams with no manager and those on auto-pick. It takes no minute, as the box shows the
+ *  time its box shows, the teams with no manager, those on auto-pick and what the team on the clock must still draft. It takes no minute, as the box shows the
  *  draft's own pick time (#1572), so the panel doesn't reload as the minute turns (#1531). */
 export const panel = query({
   args: { leagueId: v.id("leagues") },
@@ -145,14 +151,26 @@ export const panel = query({
   handler: async (ctx, { leagueId }) => {
     await runnerOf(ctx, leagueId);
     const [draft, teams, history] = await Promise.all([draftOf(ctx, leagueId), teamsOf(ctx, leagueId), historyOf(ctx, leagueId)]);
+    const { rules } = newestRow(history, leagueId);
     // The draft's pick time once it has started, as its clock runs on (draftPickTime.ts; #1572).
     const started = draft?.started !== undefined ? draft : null;
-    const pickSeconds = pickSecondsOf(started, draftRulesOf(newestRow(history, leagueId).rules));
+    const pickSeconds = pickSecondsOf(started, draftRulesOf(rules));
     const unmanaged = teams
       .filter((team) => team.managerEmail === undefined)
       .map((team) => ({ teamId: team._id, name: team.name, marked: team.commissionerPicks === true }))
       .sort((a, b) => a.name.localeCompare(b.name));
     const onAutoPick = teams.filter((team) => isOnAutoPick(draft?.timeouts, team._id)).map((team) => team._id);
-    return { pickSeconds, unmanaged, onAutoPick };
+    return { pickSeconds, unmanaged, onAutoPick, onTheClockNeeds: await onTheClockNeedsOf(ctx, draft, rules) };
   },
 });
+
+/** What the team on `draft`'s clock must still draft; nothing with no team on it. */
+async function onTheClockNeedsOf(ctx: QueryCtx, draft: Doc<"drafts"> | null, rules: LeagueRules): Promise<TeamNeeds> {
+  if (draft?.started === undefined) return NO_NEEDS;
+  const picks = await ctx.db
+    .query("draftPicks")
+    .withIndex("by_leagueId_and_pick", (q) => q.eq("leagueId", draft.leagueId))
+    .collect();
+  const turn = turnAfter(draft, picks.length);
+  return turn === null ? NO_NEEDS : needsOf(picks.filter(({ teamId }) => teamId === turn.team), rules, draft.started);
+}

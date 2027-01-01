@@ -8,7 +8,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { SECOND_MS } from "../../../convex/shared/time";
 import { DRAFT_PATH } from "../../../src/frame/menu";
 import type { DraftState } from "../../../src/draft/seam";
-import { COMMISSIONER_TITLE, draftPlayerWords, pickLeftWords, PLAYERS_TITLE, pickForWords, selectLabel, undoMyPickWords, undoStillOpenWords, waitWords } from "../../../src/draft/words";
+import { COMMISSIONER_TITLE, draftPlayerWords, notLegalWords, pickLeftWords, PLAYERS_TITLE, pickForWords, selectLabel, undoMyPickWords, undoStillOpenWords, waitWords, yourUndoOpenWords } from "../../../src/draft/words";
 import { JUST_CHANGED_MS } from "../../../src/shared/useJustChanged";
 import { draftOrder, emptyBoard, liveDraft, type DraftData } from "../../support/src/draft.harness";
 import { draftButton } from "../../support/src/draftScreen.harness";
@@ -55,13 +55,34 @@ describe("the next manager's Draft button while the last pick can still be undon
     const team3 = draftOrder[2].teamId;
     await openDraft(manager, { draft: waiting({ picksMade: 3, ownPickBy: team3 }), board: { ...emptyBoard, yourTeamId: team3, picks: lastPick(3, team3) } });
     expect(screen.getByRole("button", { name: /^Undo Guéhi/ }).textContent).toBe(`${undoMyPickWords("Guéhi")}0:07 left`);
-    expect(screen.queryByRole("button", { name: draftPlayerWords(RICE.name) })).toBeNull();
+    expect(draftButton(RICE.name).hasAttribute("disabled")).toBe(true);
 
     // Undo goes on the clock's next tick, and Draft holds off a moment as it takes its place.
     await wait(UNDO_LEFT_MS + SECOND_MS);
     expect(screen.queryByRole("button", { name: /^Undo/ })).toBeNull();
     await wait(JUST_CHANGED_MS);
     expect(draftButton(RICE.name).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("S04.87: with two picks in a row, his second player's Draft waits with its countdown beside the Undo, and only the Undo works", async () => {
+    const team3 = draftOrder[2].teamId;
+    const app = await openDraft(manager, { draft: waiting({ picksMade: 3, ownPickBy: team3 }), board: { ...emptyBoard, yourTeamId: team3, picks: lastPick(3, team3) } });
+    expect(draftButton(RICE.name).textContent).toBe(`${waitWords(draftPlayerWords(RICE.name), UNDO_LEFT_MS)}${yourUndoOpenWords}`);
+    fireEvent.click(draftButton(RICE.name));
+    expect(app.draft.changes.makePick).not.toHaveBeenCalled();
+    const undo = screen.getByRole("button", { name: /^Undo Guéhi/ });
+    // Each button is described by its own line.
+    expect(document.getElementById(undo.getAttribute("aria-describedby")!)?.closest("button")).toBe(undo);
+    expect(document.getElementById(draftButton(RICE.name).getAttribute("aria-describedby")!)?.closest("button")).toBe(draftButton(RICE.name));
+    fireEvent.click(undo);
+    expect(app.draft.changes.undoMyPick).toHaveBeenCalledOnce();
+  });
+
+  it("S04.87: says why he can't draft the second player, beside the Undo, where his squad can't take him", async () => {
+    const team3 = draftOrder[2].teamId;
+    await openDraft(manager, { draft: waiting({ picksMade: 3, ownPickBy: team3 }), board: { ...emptyBoard, yourTeamId: team3, picks: lastPick(3, team3) }, greyed: [{ code: RICE.code, reason: "clubFull" }] });
+    expect(draftButton(RICE.name).textContent).toContain(notLegalWords.clubFull);
+    expect(screen.getByRole("button", { name: /^Undo Guéhi/ })).toBeTruthy();
   });
 
   it("S04.80: the line under it says the last manager can still undo his pick, then gives the clock", async () => {

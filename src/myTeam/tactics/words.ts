@@ -188,8 +188,10 @@ export const downLabel = (name: string) => `Move ${name} down the bench`;
 export const playerCardLabel = (name: string) => `${name}'s player card`;
 
 /** The mark after a player's name while one of his positions is at stake (#23; Craig, 6 Nov 2026),
- *  read on hover and by screen readers. */
-export const flaggedMarkLabel = (position: string, startsElsewhere: number) => `${shownPosition(position)} at risk: his last ${startsElsewhere} starts were elsewhere`;
+ *  read on hover and by screen readers: "Could lose ST: his last 4 starts were elsewhere" (S06.27). */
+export const flaggedMarkLabel = (position: string, startsElsewhere: number) => `Could lose ${shownPosition(position)}: his last ${startsElsewhere} starts were elsewhere`;
+/** What that mark shows: "ST?". */
+export const flaggedMarkWords = (position: string) => `${shownPosition(position)}?`;
 export const outOfPositionMarkLabel = (position: string) => `${noRoleBonusWords}: out of position at ${shownPosition(position)}`;
 
 /** The toolbar's alert while the eleven can't stand as it is: "No keeper", "Two men short, no

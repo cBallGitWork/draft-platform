@@ -54,6 +54,8 @@ colours.
 - Drop, in his panel: asks "Drop Saka?" with Drop and Keep him, then he goes (`spec/08` S08.45).
 - Replace him, in his panel: opens Scouting on his position, with him named as the man who goes.
 - Player card, in his panel: opens his player card.
+- After a name, a position he could lose is orange words, "ST?", and one he stands out of position
+  at is an orange chip (`S06.27`; Craig, 1 Jan 2027).
 - Your XI: the lineup's pitch and bench, each with his season points. Set lineup opens the
   Tactics tab.
 - Mail and news: a letter opens it in Mail; All mail opens Mail.

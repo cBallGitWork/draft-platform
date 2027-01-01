@@ -3,8 +3,9 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { SECOND_MS } from "../../../convex/shared/time";
-import { changeEveryRules, changeRules, HELD_FIRST_RULES, holdGameweeks, rulesWith } from "../../support/convex/leagueRules.harness";
-import { draftSteps, SHORT_PICK_SECONDS } from "../../support/convex/draft.harness";
+import { ARSENAL, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
+import { changeEveryRules, changeRules, HELD_FIRST_RULES, holdGameweeks, NO_AREA_MINIMUMS, rulesWith } from "../../support/convex/leagueRules.harness";
+import { draftSteps, midfielder, SHORT_PICK_SECONDS } from "../../support/convex/draft.harness";
 import { COMMISSIONER, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
@@ -16,11 +17,14 @@ let t: TestConvex;
 let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
-const { as, read, start, pause } = draftSteps(() => ({ t, leagueId }));
+const { as, read, start, pause, pickAndWait: pick } = draftSteps(() => ({ t, leagueId }));
 const readPanel = async (email = COMMISSIONER) => (await as(email)).query(api.draft.draftCommissioner.panel, { leagueId });
 const setPickTime = async (pickSeconds: number) => (await as(COMMISSIONER)).mutation(api.draft.draftCommissioner.setPickTime, { leagueId, pickSeconds });
 const mark = async (teamId: Id<"teams">) => (await as(COMMISSIONER)).mutation(api.draft.draftCommissioner.markForCommissioner, { leagueId, teamId, marked: true });
 const leaveTeam = (teamId: Id<"teams">) => t.run((ctx) => ctx.db.patch("teams", teamId, { managerEmail: undefined }));
+
+const [SPARE, OTHER_SPARE] = [midfielder(2), midfielder(3)];
+const ONLY_KEEPER: HeldPlayer = { ...midfielder(1), positions: ["GK"] };
 
 beforeEach(async () => {
   ({ t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5 }));
@@ -46,6 +50,24 @@ describe("the commissioner panel's read", () => {
     await pause();
     await setPickTime(60);
     expect(await readPanel()).toMatchObject({ pickSeconds: 60 });
+  });
+
+  test("S04.86: says what the team on the clock must still draft, and nothing before the start", async () => {
+    await changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: { ...NO_AREA_MINIMUMS, goalkeeper: 1 } } }));
+    await t.run(async (ctx) => {
+      await insertClubs(ctx, [ARSENAL]);
+      await insertPlayers(ctx, [ONLY_KEEPER, SPARE, OTHER_SPARE]);
+    });
+    expect((await readPanel()).onTheClockNeeds).toEqual({ stillNeed: [], stillNeedForEleven: [] });
+    await start();
+    // Ann is on the clock; once she has her keeper, Bob is, twice, then Ann.
+    const nowNeeded = async () => (await readPanel()).onTheClockNeeds.stillNeed;
+    expect(await nowNeeded()).toEqual([{ area: "goalkeeper", count: 1 }]);
+    await pick(ANN, ONLY_KEEPER.code);
+    expect(await nowNeeded()).toEqual([{ area: "goalkeeper", count: 1 }]);
+    await pick(BOB, SPARE.code);
+    await pick(BOB, OTHER_SPARE.code);
+    expect(await nowNeeded()).toEqual([]);
   });
 
   test("is refused to anyone who doesn't run the league", async () => {

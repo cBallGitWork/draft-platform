@@ -72,6 +72,14 @@ const LONG_NAMED_BACK: readonly PreviewPlayer[] = [
   [7, "Van Dijk", "LIV", ["CB"], { area: "defence", lane: "rightCentre" }],
 ];
 
+/** Latibeaudiere with every tag a name can carry at once (S06.27), as wide as the Selection table's
+ *  player column gets: no minutes, and two positions he could lose. */
+const LONG_NAMED_AT_RISK = 12;
+const AT_RISK: Extract<Tactics, { kind: "open" }>["squad"][number]["flagged"] = [
+  { position: "CB", startsElsewhere: 4 },
+  { position: "CDM", startsElsewhere: 4 },
+];
+
 /** The player with no match yet, so his role card and his season say so: Watkins. */
 export const PREVIEW_UNPLAYED = 18;
 /** The player with no match to rate, so his stars all say so: Murillo. */
@@ -146,12 +154,12 @@ const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) 
   gone: false,
   positions,
   ...(previewGameMode.classic && { line: lineOfPosition(positions[0]) }),
-  flagged: [],
+  flagged: previewLongNames && playerCode === LONG_NAMED_AT_RISK ? AT_RISK : [],
   number: playerCode === PREVIEW_UNPLAYED ? null : index + 1,
   stars: previewStars(playerCode, positions),
   ...previewFlagOf(playerCode),
   // Watkins has played nothing yet, so he carries the no-minutes tag (spec/05 `S05.83`).
-  notPlaying: playerCode === PREVIEW_UNPLAYED,
+  notPlaying: playerCode === PREVIEW_UNPLAYED || (previewLongNames && playerCode === LONG_NAMED_AT_RISK),
 }));
 /** The squad, for the Squad tab's preview (../preview.ts), so both tabs show the same players. */
 export const previewSquad = squad;

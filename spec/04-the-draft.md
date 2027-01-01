@@ -295,12 +295,19 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   all"). `S04.60`
 - While it is off, the button says why: the last manager can still undo his pick
   (Craig, 1 Jan 2027: "Yep keep building"). `S04.80`
+- With two picks in a row, the second player's Draft button waits beside the first's Undo, off and
+  counting down to when he can press it (`S04.60`), and says "You can still undo your last pick".
+  When he may draft, and the clock, don't change (Craig, 1 Jan 2027: "Yes, build the six draft fixes
+  and merge it"). `S04.87`
 - The draft room never offers a manager a man who is already on a team. The panel of the man he has
   just drafted closes when his 10 seconds to undo are up; any other drafted man's panel says whose he
   is, with no Draft button (Craig, 1 Jan 2027: "Yep keep building"). `S04.81`
 - On the desk, the clock and whose turn it is stay at the top of the window as a manager scrolls, with
   the players list's tabs, Find and column heads under them, and the selected player's Draft button
   stays in reach beside the list (Craig, 29 Dec 2026: "Yes, build it"). `S04.47`
+- On the desk the title bar's facts about the picks are never cut off: when it is tight, the team
+  names on the clock and next give way, each whole on hover (Craig, 1 Jan 2027: "Yes, build the six
+  draft fixes and merge it"). `S04.88`
 - While the draft is live, the draft room tells a manager which areas his squad is still short of the
   league's minimum in, and by how many: "You still need 2 goalkeepers, 3 defenders". It counts under
   the squad rules the draft started under, each drafted player at the positions he had then
@@ -317,6 +324,16 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   doesn't count as one (Craig, 1 Jan 2027: "Yep keep building"). `S04.83`
 - A player's panel in the draft room says so too when he would fill a position the squad is short
   of: "counts as a forward" (Craig, 30 Dec 2026, on #4783: "Keep it"). `S04.56`
+- An injured, suspended or doubtful player's panel in the draft room says so by the Draft button, as
+  his player card does: his mark, what's wrong and when he's due back, where the site holds it. It
+  warns and never blocks. A tester drafted three injured men and found out afterwards (Craig, 1 Jan
+  2027: "Yes, build the six draft fixes and merge it"). `S04.85`
+- A player refused because he'd leave the squad short says what the manager must still draft, on his
+  row and his Draft button: "You still need 1 goalkeeper, 2 forwards", as the title bar names it
+  (`S04.48`, `S04.76`). Where the minimums alone wouldn't explain it, it names the positions the
+  eleven lacks too: a full-back is refused for "a centre-back", not "1 defender". The commissioner's
+  Pick for says the same of the team on the clock: "Saka Potatoes still needs 1 goalkeeper" (Craig,
+  1 Jan 2027: "Yes, build the six draft fixes and merge it"). `S04.86`
 - Its player list is Scouting's players list (`spec/19`). It opens on a short overview, with a way
   into the other stats: "dont overblow it, maybe a easy to see view first, and section to allow
   user to deepdive, dont want it overwhelming on launch" (Craig, 4 Nov 2026). It shows no upcoming

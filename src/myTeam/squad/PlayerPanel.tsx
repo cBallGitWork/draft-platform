@@ -18,7 +18,8 @@ import { tacticsLink } from "../tactics/paths";
 import type { Tactics } from "../tactics/seam";
 import { SquadNumberBox, type Numbering } from "./SquadNumberBox";
 import { PositionChipRow } from "../../ui/PositionChip";
-import { Figure, GoneWords, NextMatches, StatusLine } from "../SquadCells";
+import { StatusLine } from "../../ui/StatusLine";
+import { Figure, GoneWords, NextMatches } from "../SquadCells";
 import type { Row } from "./SquadTable";
 import { replaceLink } from "../../scouting/paths";
 import {

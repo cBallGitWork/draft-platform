@@ -8,6 +8,7 @@ import { AREA_ONE_PLAYER_WORDS } from "../../convex/lineup/pitchWords";
 import { AREA_PLAYER_WORDS, autoWords, failedWords, listSeparator, POSITION_NAMES, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
 import { timeOfDayWords, weekdayTimeWords, whenWords } from "../shared/when/words";
 import type { DraftList } from "./seam";
+import type { Need } from "./stillToDraft";
 
 /** The page's title, its menu tab's too, and the state beside it. */
 export { DRAFT_TITLE, readDraftReportLink, stateWords, draftLoadingWords as loadingWords } from "../shared/words";
@@ -64,16 +65,17 @@ export const inWords = (left: number) => `in ${timeLeftWords(left)}`;
 export const pickOfHead = (pick: number, picks: number) => `Pick ${pick} of ${picks}`;
 export const roundPickWords = (round: number, pickInRound: number) => `Round ${round}, pick ${pickInRound}`;
 export const onTheClockHead = "On the clock";
-export { teamAndYouWords as yourTeamWords } from "../shared/words";
+export { teamAndYouWords as yourTeamWords, youTagWords } from "../shared/words";
 export const clockAPickHead = (seconds: number) => `${clockHead}, ${aPickWords(seconds)}`;
 export const nextHead = "Next";
-export const nextWords = (names: readonly string[]) => names.join(", then ");
+/** Between the next two teams: "Xhaka Laka, then Havertz Rent". */
+export const thenWords = ", then ";
 export const yourNextHead = (onTheClock: boolean) => (onTheClock ? "Your next pick after this" : "Your next pick");
 /** The title bar's last fact while the draft is live (S04.48): each area his squad is short in, back
  *  to front, "2 goalkeepers, 1 midfielder". */
 export const stillNeedHead = "You still need";
-export const stillNeedWords = (needs: readonly { area: Area; count: number }[]) =>
-  needs.map(({ area, count }) => `${count} ${count === 1 ? AREA_ONE_PLAYER_WORDS[area] : AREA_PLAYER_WORDS[area]}`).join(listSeparator);
+const areaCountWords = ({ area, count }: { area: Area; count: number }) => `${count} ${count === 1 ? AREA_ONE_PLAYER_WORDS[area] : AREA_PLAYER_WORDS[area]}`;
+export const stillNeedWords = (needs: readonly { area: Area; count: number }[]) => needs.map(areaCountWords).join(listSeparator);
 /** Once every minimum is met, each position his squad lacks to field eleven (S04.76): "a central
  *  midfielder", "2 centre-backs, a striker". */
 export const stillNeedForElevenWords = (needs: readonly { position: SlotPosition; count: number }[]) =>
@@ -83,6 +85,18 @@ export const stillNeedForElevenWords = (needs: readonly { position: SlotPosition
       return count === 1 ? aWords(named) : `${count} ${named}s`;
     })
     .join(listSeparator);
+/** What a team must still draft, positions alone as above, and with an area among them all by
+ *  number: "1 goalkeeper, 2 centre-backs". */
+const needsWords = (needs: readonly Need[]) => {
+  const positions = needs.filter((need) => "position" in need);
+  if (positions.length === needs.length) return stillNeedForElevenWords(positions);
+  return needs
+    .map((need) => ("area" in need ? areaCountWords(need) : `${need.count} ${POSITION_NAMES[need.position].toLowerCase()}${need.count === 1 ? "" : "s"}`))
+    .join(listSeparator);
+};
+/** Why a man who'd leave the reader's squad short can't be drafted (S04.86): "You still need 1
+ *  goalkeeper, 2 centre-backs". */
+export const leavesShortWords = (needs: readonly Need[]) => (needs.length === 0 ? notLegalWords.areasShort : `${stillNeedHead} ${needsWords(needs)}`);
 /** "a forward", "an attacking midfielder". */
 const aWords = (named: string) => `${/^[aeiou]/.test(named) ? "an" : "a"} ${named}`;
 export const inPicksWords = (picks: number) => (picks === 1 ? "in 1 pick" : `in ${picks} picks`);
@@ -240,6 +254,8 @@ export const undoMyPickWords = (name: string | null) => (name === null ? "Undo" 
 export { DRAFT_PAUSED_SUBJECT as pausedPickWords } from "../../convex/mail/draftLetterWords";
 /** Under a Draft button that waits (S04.80): the last manager can still undo his pick. */
 export const undoStillOpenWords = (teamName: string) => `${teamName} can still undo their pick`;
+/** Under it when the last pick was the reader's own, his next one straight after (S04.87). */
+export const yourUndoOpenWords = "You can still undo your last pick";
 export const takenWords = (teamName: string) => `On ${teamName}`;
 export const playsHead = "Plays";
 export const rankHead = "Rank";
@@ -289,8 +305,11 @@ export const chooseTeamWords = "Choose a team";
 export const onAutoPickTeamsWords = (teams: string[]) => `On auto-pick: ${teams.join(", ")}`;
 /** Why the team on the clock can't take the selected player, as a sentence: the team he is already
  *  on, or the squad rule the pick would break: "Rice is already on Gaffer Gareth FC" (#4941). */
-export const pickForWhyNotWords = (player: string, team: string, why: { on: string } | keyof typeof notLegalWords) =>
-  typeof why === "object" ? `${player} is already on ${why.on}` : pickForNotLegalWords[why](player, team);
+export const pickForWhyNotWords = (player: string, team: string, why: { on: string } | keyof typeof notLegalWords, needs: readonly Need[]) => {
+  if (typeof why === "object") return `${player} is already on ${why.on}`;
+  // What the team must still draft, as the manager's own refusal names it (S04.86).
+  return why === "areasShort" && needs.length > 0 ? `${team} still needs ${needsWords(needs)}` : pickForNotLegalWords[why](player, team);
+};
 const pickForNotLegalWords: Record<keyof typeof notLegalWords, (player: string, team: string) => string> = {
   squadFull: (_player, team) => `${team} has a full squad`,
   clubFull: (player, team) => `${team} can't take another player from ${player}'s club`,

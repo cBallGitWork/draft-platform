@@ -78,11 +78,15 @@ FPL Draft: a column a team, a row a round. Their organisation, never their colou
   short in, back to front, named by its players: "2 goalkeepers, 3 defenders, 1 midfielder, 2
   forwards". Once you are short in none it names the positions you lack for eleven, if your squad can't
   field one in any of the league's formations (`S04.76`), never before then (Craig, 1 Jan 2027: "You
-  draft a squad not a formation"). Otherwise it goes, and it isn't there with no team. The bar keeps to one line at 1440: when it is tight, Next is the fact that shortens. In a
+  draft a squad not a formation"). Otherwise it goes, and it isn't there with no team. The bar keeps to one line at 1440: when it is tight, the team names on the clock and next are cut short, whole on hover, and everything else stays whole (`S04.88`; Craig, 1 Jan 2027). In a
   narrower window the facts wrap, as they do now.
 - Your squad, in the selected player's panel, ends with what he'd count as while you are short there:
   "counts as a forward", or "counts as a defender or midfielder" for one who could fill either. With
   neither short, it says nothing more.
+- Under the Draft button, for an injured, suspended or doubtful player: his mark and why, "Out: Knee
+  Injury - Expected back 22 Nov" (`S04.85`; Craig, 1 Jan 2027). He can still be drafted. Not drawn.
+- A player who'd leave the squad short says what to draft, "You still need 1 goalkeeper", on his row
+  and his Draft button (`S04.86`; Craig, 1 Jan 2027). Not drawn.
 - Board: six rounds show, the pick on the clock outlined in cyan; All rounds shows the lot.
   A traded pick sits in the column of the team it came from, where that team's turn comes, named
   for the team that owns it now "via" that team (`S04.33`).
@@ -100,7 +104,8 @@ FPL Draft: a column a team, a row a round. Their organisation, never their colou
 - A row: opens his panel on top of the right column. A row greyed with "Club full" can't be drafted
   and stays in its place.
 - Draft <name>, the big button in his panel, only while you are on the clock: makes the pick. For
-  10 seconds after, the button becomes Undo with the seconds left (not drawn).
+  10 seconds after, the button becomes Undo with the seconds left (not drawn). With the next pick his too, the next
+  man's Draft waits beside it, counting down (`S04.87`; Craig, 1 Jan 2027).
 - Add to queue, Do not draft, in his panel: add him to either list. Player card opens his card.
 - Your queue: drag a row to reorder it; the cross takes him off. Add from your Scouting shortlist
   opens Scouting's shortlist.
