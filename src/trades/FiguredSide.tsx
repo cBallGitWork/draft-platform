@@ -11,7 +11,8 @@ type Column = (typeof COLUMNS)[number];
 const CELL_CLASSES: Record<Column, string> = {
   player: "w-full pl-3 pr-2 text-left",
   points: "px-2 text-right",
-  form: `pl-2 pr-3 text-left ${DESK_ONLY_CELL}`,
+  // Beside the offers table the panel is too narrow for his form until the window is wider.
+  form: `pl-2 pr-3 text-left ${DESK_ONLY_CELL} lg:max-xl:hidden`,
 };
 
 /** One side of an offer opened on Trades (spec/08 `S08.53`): its label over its players, each with
