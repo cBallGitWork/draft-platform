@@ -1,5 +1,4 @@
 import { Fragment, useState, type ReactNode } from "react";
-import { inTenths } from "../../convex/scoring/values";
 import { AREAS, LANES } from "../../convex/lineup/pitch";
 import type { MatchupSide } from "../../convex/matchup/matchupShape";
 import { signedWords } from "../../convex/shared/numberWords";
@@ -11,8 +10,9 @@ import { PositionChip } from "../ui/PositionChip";
 import { TickBox } from "../ui/TickBox";
 import { TeamLink } from "../myTeam/TeamLink";
 import { FILLS_COLUMN, FILLS_PANEL } from "./Vidiprinter";
-import { chipPositionOf, figureInk, type Picking, type TileMan } from "./PlayerTile";
+import { chipPositionOf, figureInk, subLineOf, type Picking, type TileMan } from "./PlayerTile";
 import { offPitch, onPitch } from "./SidePitch";
+import { countedSum, instructionsOf, roleOf } from "./tactics";
 import {
   badgeText,
   everyStatWords,
@@ -64,17 +64,12 @@ const headClassOf = (column: string) =>
 /** A stat column: its key, and its head's short code and full name. */
 type StatColumn = { stat: string; shortCode: string; name: string };
 
-/** What the matches his points count make of a stat, or of his role. */
-const countedSum = (man: TileMan, of: (match: TileMan["breakdown"][number]) => number) => man.breakdown.reduce((sum, match) => sum + (match.counted ? of(match) : 0), 0);
 /** How many times he did a stat in the matches his points count, where it is priced for him. */
 const actionsOf = (man: TileMan, stat: string) =>
   countedSum(man, ({ categories }) => {
     const category = categories.find((each) => each.stat === stat);
     return category === undefined || category.points === null ? 0 : category.why.actions;
   });
-const roleOf = (man: TileMan) => countedSum(man, (match) => match.role?.points ?? 0);
-/** What his team's instructions added or took, so a row's figures add up to his points. */
-const instructionsOf = (man: TileMan) => countedSum(man, ({ instructions = [] }) => inTenths(instructions.reduce((sum, { points }) => sum + points, 0)));
 
 /** The starters as the pitch shows them, top to bottom (front to back), then left to right (S10.19;
  *  the approved picture). */
@@ -187,6 +182,7 @@ function ManRow({ man, stats, scoresRoles, instructed, picking }: { man: TileMan
   const minutes = minutesOf(man);
   const role = roleOf(man);
   const instructions = instructionsOf(man);
+  const subLine = subLineOf(man);
   // A man yet to play with no points yet is greyed but for his chip (the approved picture); one with
   // points from a double gameweek's first match has them counting, as his tile shows.
   const greyed = !counts || (status.kind === "yetToPlay" && points === null);
@@ -205,6 +201,13 @@ function ManRow({ man, stats, scoresRoles, instructed, picking }: { man: TileMan
           <>
             {" "}
             <ClubShort club={club} className={greyed ? "" : "text-muted"} />
+          </>
+        )}
+        {/* Who he came on for, or who came on for him, under his name (S10.29). */}
+        {subLine !== null && (
+          <>
+            {" "}
+            <span className="block text-small font-semibold text-event">{subLine}</span>
           </>
         )}
       </th>

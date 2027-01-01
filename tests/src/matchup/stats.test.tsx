@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
-import { badgeText, closeBreakdownLabel, everyStatWords, figureWords, overriddenLabel, statsBenchWords, statsColumnWords, statsTableLabel, STATS_TITLE, VIDIPRINTER_TITLE } from "../../../src/matchup/words";
+import { autoSubWords, badgeText, closeBreakdownLabel, everyStatWords, figureWords, overriddenLabel, statsBenchWords, statsColumnWords, statsTableLabel, STATS_TITLE, VIDIPRINTER_TITLE } from "../../../src/matchup/words";
 import { otherTeamPath } from "../../../src/myTeam/paths";
 import { finished, harnessTeamId, headToHead, slot, teamSide } from "../../support/src/matchup.harness";
 import { openMatchup } from "../../support/src/matchupScreen.harness";
@@ -149,8 +149,9 @@ describe("the matchup's Stats view", () => {
     });
     await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
     const listed = rowsOf("Saka Potatoes").slice(1).map((cells) => cells[1] ?? cells[0]);
-    expect(listed.slice(0, 3)).toEqual(["Haaland MCI", "Wood", statsBenchWords]);
-    expect(listed.slice(3).toSorted()).toEqual(["Saka", "Sanchez"]);
+    // Each sub says who for under his name (S10.29).
+    expect(listed.slice(0, 3)).toEqual(["Haaland MCI", `Wood ${autoSubWords.on("Saka")}`, statsBenchWords]);
+    expect(listed.slice(3).toSorted()).toEqual([`Saka ${autoSubWords.cameOn("Wood")}`, "Sanchez"]);
   });
 
   it("S10.14: a sub on for a man who has left the squad is listed once, with the men who count", async () => {
@@ -165,7 +166,7 @@ describe("the matchup's Stats view", () => {
     });
     await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
     const listed = rowsOf("Saka Potatoes").slice(1).map((cells) => cells[1] ?? cells[0]);
-    expect(listed).toEqual(["Haaland MCI", "Wood", statsBenchWords, "Sanchez"]);
+    expect(listed).toEqual(["Haaland MCI", `Wood ${autoSubWords.on("Gone")}`, statsBenchWords, "Sanchez"]);
   });
 
   it("S10.17: the Every stat switch shows the full table, a column per stat with his role's points", async () => {
