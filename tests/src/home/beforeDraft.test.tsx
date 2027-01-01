@@ -2,9 +2,12 @@
 // over, and for a manager, what to do first, each line opening where it is done.
 
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { DRAFT_PATH, MY_TEAM_SETTINGS_PATH } from "../../../src/frame/menu";
-import { GUIDE_PATH } from "../../../src/guide/paths";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { DRAFT_PATH, HOME_PATH, MY_TEAM_SETTINGS_PATH } from "../../../src/frame/menu";
+import { BASICS_ENTRIES, GUIDE_PATH } from "../../../src/guide/paths";
+import { sectionsTitle } from "../../../src/guide/words";
 import type { LeagueHome } from "../../../src/home/seam";
 import {
   BEFORE_DRAFT_TITLE,
@@ -23,9 +26,9 @@ import {
   TABLE_TITLE,
   THIS_GAMEWEEK_TITLE,
 } from "../../../src/home/words";
-import { gameweekOneRecap, homeFixture, quietYours } from "../../support/src/home.harness";
+import { gameweekOneRecap, homeFixture, quietHome, quietYours } from "../../support/src/home.harness";
 import { withHome } from "../../support/src/homeScreen.harness";
-import { panel } from "../../support/src/shell.harness";
+import { manager, openApp, panel } from "../../support/src/shell.harness";
 
 /** Gameweek 1 drawn with a recap and a line-up not set: what a season shows. */
 const seasonBoxes: Partial<LeagueHome> = {
@@ -85,6 +88,23 @@ describe("S12.80 what to do before the draft", () => {
   it("S12.80 a team with its own name isn't asked for one, and a queue with anyone in it drops its line", async () => {
     withHome({ ...draftToCome, beforeDraft: { nameToSet: false, queueEmpty: false } });
     expect(await lines()).toEqual([[howDraftWorksWords, GUIDE_PATH]]);
+  });
+
+  it("S12.80 how a draft works opens the Guide's The draft entry, with its section open, by its key whatever the admin titles it", async () => {
+    const drafting = "draft-entry" as Id<"guideEntries">;
+    const guide = {
+      sections: [
+        { sectionId: "section-tactics" as Id<"guideSections">, title: "Tactics", entries: [{ formation: { kind: "preset" as const, name: "4-4-2" }, title: "4-4-2" }] },
+        { sectionId: "section-basics" as Id<"guideSections">, title: "The basics", entries: [{ entryId: drafting, title: "How drafting works", term: BASICS_ENTRIES.draft }] },
+      ],
+      texts: { "How drafting works": "The teams take turns." },
+    };
+    const app = openApp(HOME_PATH, manager, { home: { leagueHome: { ...quietHome, ...draftToCome, beforeDraft: { nameToSet: false, queueEmpty: false } } }, guide });
+    await userEvent.click(await screen.findByRole("link", { name: howDraftWorksWords }));
+    expect(app.path()).toBe(GUIDE_PATH);
+    expect(app.search()).toBe(`?entry=${drafting}`);
+    expect(within(await screen.findByRole("region", { name: /How drafting works$/ })).getByText("The teams take turns.")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: sectionsTitle })).getByRole("link", { name: "How drafting works" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("S12.80 someone running no team sees no list", async () => {
