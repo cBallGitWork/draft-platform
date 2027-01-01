@@ -50,7 +50,7 @@ export function FiguredSide({
                 <TradedPlayer player={player} withMark leagueId={leagueId} />
               </th>
               <PointsFigure as="td" points={figures && (his?.seasonPoints ?? null)} why={noPointsWords} className={CELL_CLASSES.points} />
-              <td className={CELL_CLASSES.form}>{figures === undefined ? <FormPoints form={undefined} label={formLabel(player.name)} /> : his !== undefined && <FormPoints form={his.form} label={formLabel(player.name)} />}</td>
+              <td className={CELL_CLASSES.form}><FormPoints form={figures && (his?.form ?? [])} label={formLabel(player.name)} /></td>
             </tr>
           );
         })}

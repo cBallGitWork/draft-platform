@@ -2,7 +2,7 @@
 // on both sides, as New offer's squads do (spec/08 S08.53, replacing S08.41's last line there): an
 // offer to him, one he sent and a trade he reviews. A pick for a pick has no figures and reads none.
 
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TRADES_PATH } from "../../../src/frame/menu";
 import { figureLoadingWords } from "../../../src/shared/words";
@@ -111,6 +111,25 @@ describe("an opened offer's figures (S08.53)", () => {
     const saka = await sideRowOf(title, youGiveWords, SAKA.name);
     expect(within(saka).getByText("88")).toBeTruthy();
     expect(within(saka).queryByText(figureLoadingWords)).toBeNull();
+  });
+
+  it.each<[string, PlayerFigures[]]>([
+    ["no gameweek has finished", [{ code: PALMER.code, seasonPoints: null, form: [] }]],
+    ["one gameweek has finished", [{ code: PALMER.code, seasonPoints: 9, form: [9] }]],
+    ["five have", [{ code: PALMER.code, seasonPoints: 31, form: [9, 1, 6, 12, 3] }]],
+    ["he has left the squad", []],
+  ])("S12.95: his form takes the room it was given while loading when %s", async (_, figures) => {
+    const title = offerToYouTitle("Team 2");
+    const formRoom = async (landed: PlayerFigures[] | undefined) => {
+      openOffers({ view: withOffers([screenOffer()]), figures: landed });
+      const cells = within(await sideRowOf(title, youGetWords, PALMER.name)).getAllByRole("cell");
+      const room = [...(cells.at(-1)?.firstElementChild?.classList ?? [])].filter((name) => name.startsWith("min-w-"));
+      cleanup();
+      return room;
+    };
+    const loading = await formRoom(undefined);
+    expect(loading).toHaveLength(1);
+    expect(await formRoom(figures)).toEqual(loading);
   });
 
   it("S08.53: a pick for a pick shows no figures and reads nobody's", async () => {

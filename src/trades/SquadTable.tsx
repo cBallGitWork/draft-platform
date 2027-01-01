@@ -96,7 +96,7 @@ export function SquadTable({
                 </span>
               </th>
               <PointsFigure as="td" points={figures && (his?.seasonPoints ?? null)} why={noPointsWords} className={HEAD_CLASSES.points} />
-              <td className={HEAD_CLASSES.form}>{figures === undefined ? <FormPoints form={undefined} label={formLabel(player.name)} /> : his !== undefined && <FormPoints form={his.form} label={formLabel(player.name)} />}</td>
+              <td className={HEAD_CLASSES.form}><FormPoints form={figures && (his?.form ?? [])} label={formLabel(player.name)} /></td>
             </tr>
           );
         })}
