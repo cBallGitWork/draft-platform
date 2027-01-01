@@ -7,6 +7,11 @@ from the moment the league is set up (`spec/04`, Starting it).
 [The Football Manager idea](#the-football-manager-idea) · [Interaction notes](#interaction-notes) ·
 [Placeholders](#placeholders) · [Canvas](#canvas)
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: while the draft is live the title bar leaves out the round and
+pick, the seconds a pick and the team after next, and holds All rounds and the scoring notice (`S04.89`). The board and
+the players list have no title of their own (`S04.90`).
+
 ## The pictures
 
 Six are drawn from one board, `DraftRoom.dc.html`, whose `state` switch picks the state; the

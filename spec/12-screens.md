@@ -11,9 +11,8 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
 - Desk designed first; the phone is a second design of the same data.
 - Dark only.
 - Navigation follows modern design standards: a top menu of one row, and a page's own tabs in its
-  title bar; League settings' own second set sits under it, and My team's stay straight under the
-  team's header until its header is redrawn (Craig, 1 Jan 2027, on the drawing of every page before
-  and after: "Yes, build the fewer rows and merge it"). `S12.47`
+  title bar; League settings' own second set sits under it (Craig, 1 Jan 2027, on the drawing of
+  every page before and after: "Yes, build the fewer rows and merge it"). `S12.47`
 - Each page keeps the bars above its football to as few as it can: a title, its tabs, the scoring
   notice and the season or gameweek share one bar, filters share one row, and a panel whose title
   only says what the page or tab already does has no title bar (Craig, 1 Jan 2027, on the same
@@ -215,6 +214,12 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
 - Until the league's draft is done Tactics is shut, so Continue has no lineup step, and Squad has no
   Your XI, Best role or Set his role; My team's header keeps the deadline and next opponent
   (`spec/05` S05.106; Craig, 1 Jan 2027: "You draft a squad not a formation"). `S12.82`
+- My team's title bar holds the team's name, the tabs, the scoring notice, the next deadline with its
+  countdown, and the opponent then with its place, beside any awards won (`S09.8`). It leaves out the
+  team's own form, place and last result, and the opponent's points and form. Away mode is switched
+  on and off on My team's Settings; while it is on, the bar says so and until when, on every My team
+  tab, and pressing it opens Settings (Craig, 1 Jan 2027: "Yes, build the fewer rows and merge it").
+  `S12.85`
 - My team's other tabs, after the Tactics tab (25 Oct 2026):
   - **Squad**: every player in the squad in one table, with his position, club, next fixture,
     season points and last gameweek's points. His season points are his total, the figure his

@@ -6,8 +6,8 @@ It redraws the Transactions picture in [`waivers`](../waivers/README.md), which 
 commissioner's Every team view and League settings' Waivers tab.
 
 1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
-older picture: the bids have no title bar; each group says "Bids, settle Thu 7 Jan, 6pm". My team's header and
-tabs wait for the second half.
+older picture: the bids have no title bar; each group says "Bids, settle Thu 7 Jan, 6pm". My team's title bar holds the tabs,
+the scoring notice, the deadline and the opponent (`S12.85`).
 
 ## The picture
 

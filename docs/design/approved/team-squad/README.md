@@ -3,8 +3,8 @@
 Route: `/team/squad`, the Squad tab, checked on `/team/squad?preview=manager`.
 
 1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
-older picture: the table's panel has no title of its own: Stats, Schedule and Rules head it. My team's header and
-tabs wait for the second half.
+older picture: the table's panel has no title of its own: Stats, Schedule and Rules head it. My team's title bar holds the tabs,
+the scoring notice, the deadline and the opponent (`S12.85`).
 
 ## The pictures
 
