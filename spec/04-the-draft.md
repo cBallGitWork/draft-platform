@@ -305,6 +305,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - On the desk, the clock and whose turn it is stay at the top of the window as a manager scrolls, with
   the players list's tabs, Find and column heads under them, and the selected player's Draft button
   stays in reach beside the list (Craig, 29 Dec 2026: "Yes, build it"). `S04.47`
+- On the desk the title bar's facts about the picks are never cut off: when it is tight, the team
+  names on the clock and next give way, each whole on hover (Craig, 1 Jan 2027: "Yes, build the six
+  draft fixes and merge it"). `S04.88`
 - While the draft is live, the draft room tells a manager which areas his squad is still short of the
   league's minimum in, and by how many: "You still need 2 goalkeepers, 3 defenders". It counts under
   the squad rules the draft started under, each drafted player at the positions he had then

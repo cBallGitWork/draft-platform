@@ -65,10 +65,11 @@ export const inWords = (left: number) => `in ${timeLeftWords(left)}`;
 export const pickOfHead = (pick: number, picks: number) => `Pick ${pick} of ${picks}`;
 export const roundPickWords = (round: number, pickInRound: number) => `Round ${round}, pick ${pickInRound}`;
 export const onTheClockHead = "On the clock";
-export { teamAndYouWords as yourTeamWords } from "../shared/words";
+export { teamAndYouWords as yourTeamWords, youTagWords } from "../shared/words";
 export const clockAPickHead = (seconds: number) => `${clockHead}, ${aPickWords(seconds)}`;
 export const nextHead = "Next";
-export const nextWords = (names: readonly string[]) => names.join(", then ");
+/** Between the next two teams: "Xhaka Laka, then Havertz Rent". */
+export const thenWords = ", then ";
 export const yourNextHead = (onTheClock: boolean) => (onTheClock ? "Your next pick after this" : "Your next pick");
 /** The title bar's last fact while the draft is live (S04.48): each area his squad is short in, back
  *  to front, "2 goalkeepers, 1 midfielder". */

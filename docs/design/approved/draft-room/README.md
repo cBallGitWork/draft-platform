@@ -78,7 +78,7 @@ FPL Draft: a column a team, a row a round. Their organisation, never their colou
   short in, back to front, named by its players: "2 goalkeepers, 3 defenders, 1 midfielder, 2
   forwards". Once you are short in none it names the positions you lack for eleven, if your squad can't
   field one in any of the league's formations (`S04.76`), never before then (Craig, 1 Jan 2027: "You
-  draft a squad not a formation"). Otherwise it goes, and it isn't there with no team. The bar keeps to one line at 1440: when it is tight, Next is the fact that shortens. In a
+  draft a squad not a formation"). Otherwise it goes, and it isn't there with no team. The bar keeps to one line at 1440: when it is tight, the team names on the clock and next are cut short, whole on hover, and everything else stays whole (`S04.88`; Craig, 1 Jan 2027). In a
   narrower window the facts wrap, as they do now.
 - Your squad, in the selected player's panel, ends with what he'd count as while you are short there:
   "counts as a forward", or "counts as a defender or midfielder" for one who could fill either. With

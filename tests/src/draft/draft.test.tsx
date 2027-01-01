@@ -5,6 +5,7 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { TEAM_NAME_MAX } from "../../../convex/leagues/leagueLimits";
 import { DRAFT_PATH, MY_TEAM_PATH } from "../../../src/frame/menu";
 import { mainMenuLabel } from "../../../src/frame/words";
 import { menuWords } from "../../../src/shared/words";
@@ -121,6 +122,20 @@ describe("while it runs", () => {
     expect(fact(clockAPickHead(90))).toBe("0:48");
     expect(fact(nextHead)).toBe("Team 3, then Team 3");
     expect(fact(yourNextHead(true))).toBe("Round 2, pick 2 in 3 picks");
+  });
+
+  it("S04.88: cuts only the team names short when the bar is tight, each whole on hover, (you) and \"then\" kept", async () => {
+    const long = (of: string) => of.repeat(TEAM_NAME_MAX);
+    const order = draftOrder.map((team, index) => ({ ...team, name: long("WMQ"[index]) }));
+    const live = liveDraft();
+    openDraft({ draft: { ...live, order, onTheClock: { ...live.onTheClock, name: long("M") } }, board: { ...emptyBoard, tradedPicks: [{ round: 2, teamId: order[2].teamId, ownerId: order[0].teamId }] } });
+    await board();
+    expect(fact(onTheClockHead)).toBe(`${long("M")} (you)`);
+    expect(fact(nextHead)).toBe(`${long("Q")}, then ${long("W")}`);
+    const facts = screen.getByText(nextHead).closest("dl")!;
+    const cut = [...facts.querySelectorAll(".truncate")];
+    expect(cut.map((name) => name.textContent)).toEqual([long("M"), long("Q"), long("W")]);
+    expect(cut.map((name) => name.getAttribute("title"))).toEqual([long("M"), long("Q"), long("W")]);
   });
 
   it("S04.44: after an undo, heads the clock with the draft's pick time, not the time the undone pick kept (#4941)", async () => {
