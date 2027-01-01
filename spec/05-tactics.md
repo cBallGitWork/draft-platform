@@ -41,8 +41,9 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   same back two and middle three, two central attacking midfielders and three central forwards
   (Craig, 4 Nov 2026: "yes").
 - A starter leaves the pitch only by swapping with a bench player, so the eleven stay eleven. A
-  refused move says why in the toolbar's row (Craig, 4 Nov 2026, "yes" to Claude's
-  recommendation; its place from the picture he approved, 2 Dec 2026). `S05.74`
+  refused move says why, beside the squad list on the desk and under the pitch on a phone (Craig,
+  4 Nov 2026, "yes" to Claude's recommendation; its place, 1 Jan 2027: "Yes, build the fewer rows and
+  merge it"). `S05.74`
 - Classic formations are famous sides' formations, each a league rule like a preset, which the ready-made
   rules carry. A classic formation sets its shape, every slot's role and its team instructions, which
   Claude drafts and Craig edits (Craig, 1 Nov 2026). They include Keegan's Newcastle
@@ -70,7 +71,7 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   an auto-sub who plays the slot, then one in his own area, come before him (the same day). `S05.103`
 - A man standing out of position is marked "No role bonus" on Tactics, in the eleven and in a
   formation's preview, before it is used, so he is never a surprise after the deadline (the same
-  day). On the matchup his tile says it where his role would be. `S05.104`
+  day); on the pitch the mark sits under his next match. On the matchup his tile says it where his role would be. `S05.104`
 - Then the bench fills the new shape's empty slots: each bench player, in bench order, takes a
   free slot he plays ("yes", Craig, 1 Nov 2026, #1025, asked whether the bench fills the empty
   slots it plays, in bench order).
@@ -163,9 +164,9 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
   by stars. A pick in the draft goes into a slot of his own position first. A change of formation
   leaves a starter where he stands if the new shape keeps his slot; anyone it moves, or brings on,
   goes to his own position first. A manager can still play a centre-back at full-back. `S05.89`
-- After Best XI, a line under the toolbar lists who came in and who dropped out until the next move,
-  "In: Saka, Rice. Out: Bogle, Palmer.", or says nobody did (Craig, 24 Dec 2026: "Yes, build and
-  ship"). `S05.77`
+- After Best XI, a line where a refused move says why (`S05.74`) lists who came in and who dropped out
+  until the next move, "In: Saka, Rice. Out: Bogle, Palmer.", or says nobody did (Craig, 24 Dec 2026:
+  "Yes, build and ship"). `S05.77`
 - Best XI pressed again straight after Best XI, when nothing changes, leaves that line as it was,
   still saying who came in and who dropped out (Craig, 29 Dec 2026: "Yes file all", to "the second
   press wipes the line saying who came in and who went out, and just says 'No changes'. I'd keep the
@@ -195,14 +196,14 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
 
 - Each starter's shirt, a little bigger than today's, as on FM's, CM's, FPL's and Draft Fantasy's
   pitches.
-- Under it, his position and name, then his role's short name on a chip in his area's colour
-  (goalkeeper, defence, midfield, attack). His stars and his next opponent are in the Selection
-  table, not on the pitch: both opponents in a double gameweek, none in a blank one (the picture
-  Craig approved, 2 Dec 2026: "Yes, save it"). `S05.63`
-- The pitch shows a role's short name ("Poacher", "No. 10"), held with the role, on two lines
-  if it needs them, then cut to fit with its full name on hover; a role has no code. The squad list and the role card show the full name
-  (Craig, 18 Nov 2026, #2649; 19 Nov 2026, #2687: "Reword it, drop the code", "Cut the full name
-  to fit", "Drop it"). `S05.62`
+- Under it, his position and name, then his next match in the gameweek, "BRE (H)", in place of his
+  role: both in a double gameweek, a dash in a blank one (Craig, 1 Jan 2027: "Yes, build the fewer
+  rows and merge it"). His role and his stars are in the squad list, not on the pitch. In classic mode
+  he keeps his position's colour under his name, with no match. `S05.63`
+- The squad list and the role card show a role's full name, and the pitch none (Craig, 1 Jan 2027:
+  "Yes, build the fewer rows and merge it"). A role has no code; the short name managers say, "No. 10",
+  stays held with it (Craig, 18 Nov 2026, #2649; 19 Nov 2026, #2687: "Reword it, drop the code").
+  `S05.62`
 - Each slot shows its position label, which names the position, never its side: `spec/06`'s
   labels. "We don't need side specific, that's the game getting in the
   way."
@@ -302,7 +303,7 @@ and how they score from Craig, 4 Nov 2026.
   to block it from certain formations". Each formation has a default attacking and a default
   defensive instruction.
 - Changing formation keeps an instruction the new shape allows. One it blocks switches to the new
-  formation's default for that side, and the line under the toolbar says so ("Park the bus needs 5
+  formation's default for that side, and the line beside the squad list says so ("Park the bus needs 5
   at the back: switched to Keep it tight early"): "if you change formation, yuour invlaid tactic
   auto gets changed to a vlaid one". Loading a plan or picking a classic formation sets both instructions
   itself. `S05.41`
@@ -325,11 +326,11 @@ and how they score from Craig, 4 Nov 2026.
   and punsih goals conceded ... clean sheets is 3, every goal conceded -1" (Craig, 4 Nov 2026). It
   is held with the formation as a league rule, never in the code.
 - Each instruction shows what it can gain you and what it can cost you in points, read from the
-  scoring in force: in the toolbar's two menus before it is picked, and in the Instructions panel
-  after. Craig, asked whether to show the cost before you pick one: "Yes, build it" (24 Dec 2026,
+  scoring in force: in its menu before it is picked, and under the menu after. Craig, asked whether to show the cost before you pick one: "Yes, build it" (24 Dec 2026,
   on #3795); the menus' part is replaced by S05.93's names only. `S05.84`
 - What the team instructions score shows once on the Tactics tab, in the Instructions panel. The
-  toolbar's two menus stay as the pickers, showing names only, and the open player's panel no
+  two menus they are picked from sit in that panel too (Craig, 1 Jan 2027: "Yes, build the fewer rows
+  and merge it"), showing names only, and the open player's panel no
   longer says what each instruction scores him; his own role and its points stay there. Craig,
   asked whether to show them once, in their own panel: "Yes" (29 Dec 2026, on #4291). `S05.93`
 - Two at the back replaces the base values for its keeper and defence slots rather than adding a
@@ -350,7 +351,9 @@ From Craig, 1 Nov 2026.
 - Plans are built before team instructions: a plan holds the formation and every slot's role,
   and the two instructions join it when they are built. Plans live in the formation window as
   drawn, called "preset" on screen: saved from its "Save preset…" tile, loaded by picking one
-  (Craig, 6 Nov 2026, #992). `S05.12`
+  (Craig, 6 Nov 2026, #992). The list of formations over the pitch holds every formation, his presets,
+  All formations… and Save preset… too (Craig, 1 Jan 2027: "Yes, build the fewer rows and merge it").
+  `S05.12`
 - Each plan has a delete (×). Saving under a name he has asks "Replace 'Press 4-3-3'?"; a sixth
   new name says "You keep up to 5 presets: delete one first". A name is 1 to 30 characters
   (Craig, 6 Nov 2026, #992). `S05.13`
@@ -488,8 +491,8 @@ From Craig, 1 Nov 2026.
 - Roles stack with team instructions: a pressing forward under a high press earns both
   adjustments, and a sweeper keeper suits a high defensive line.
 - A player dropped into a slot starts on the role he has the most stars for. The manager can
-  change his slot and his role; the pitch shows
-  each starter's role under his name (26 Oct 2026). Tapping the role on the pitch or in
+  change his slot and his role; the squad list shows
+  each starter's role (`S05.63`). Tapping the role in
   the squad list drops a menu of his slot's roles with his stars, where one press plays him in it
   (Craig, 28 Dec 2026: "or a dropdown for the role selection?", then "Yes, build and ship"); so does
   one press on the role in his side panel (Craig, 27 Dec 2026: "I'd do it all"). More about roles,

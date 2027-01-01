@@ -305,6 +305,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - On the desk, the clock and whose turn it is stay at the top of the window as a manager scrolls, with
   the players list's tabs, Find and column heads under them, and the selected player's Draft button
   stays in reach beside the list (Craig, 29 Dec 2026: "Yes, build it"). `S04.47`
+- While the draft is live its title bar says the pick out of how many, the team on the clock with the
+  time left, the team next, the manager's next pick and what he still needs, with All rounds and the
+  scoring notice after them. The round and pick, the seconds a pick and the team after next are off it
+  (Craig, 1 Jan 2027: "Yes, build the fewer rows and merge it"). `S04.89`
 - On the desk the title bar's facts about the picks are never cut off: when it is tight, the team
   names on the clock and next give way, each whole on hover (Craig, 1 Jan 2027: "Yes, build the six
   draft fixes and merge it"). `S04.88`
@@ -343,7 +347,8 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - Players already drafted drop out of the list, and Scouting's owner filter shows them (Craig,
   4 Nov 2026, on #1099: "rec yes").
 - The board shows six rounds at a time, with the whole board a button away (Craig, 4 Nov 2026,
-  "ok" to Claude's recommendation).
+  "ok" to Claude's recommendation), in the page's title bar; the board and the players list have no
+  title of their own (Craig, 1 Jan 2027: "Yes, build the fewer rows and merge it"). `S04.90`
 - No pick, the manager's or an auto-pick, files a Mail letter: "we dont need mail for that and each
   pick" (Craig, 4 Nov 2026, on #1091).
 - A letter is a Mail inbox item (`spec/16`), not an email. Craig chose "Up next + draft over"

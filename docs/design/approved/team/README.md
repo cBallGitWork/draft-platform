@@ -6,6 +6,15 @@
 
 Route: `/team`, the Tactics tab, checked on `/team?preview=manager`.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: My team's title bar holds the tabs,
+the scoring notice, the deadline and the opponent, and says when Away mode is on (`S12.85`); its switch is on
+Settings. The toolbar is gone: the pitch's own bar has the list of formations, Undo, Best XI and Show movement, and
+Attacking and Defending are picked in Instructions (`S05.93`). The squad list has no title. Each man on the pitch
+shows his next match, not his role (`S05.63`), and his role menu opens from the squad list alone. A refused move,
+who came in and who dropped out, and what happens if he does nothing sit at the top of the right-hand column, and
+under the pitch on a phone. Classic mode keeps its strip of positions and limits.
+
 ## The pictures
 
 - `1440.png`: the Tactics tab at rest, nobody tapped (source `TacticsA9a.dc.html`).

@@ -3,6 +3,10 @@
 Route: `/team/fixtures`, My team's Fixtures tab, checked on `/team/fixtures?preview=manager`.
 For #1031.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: My team's title bar holds the tabs,
+the scoring notice, the deadline and the opponent (`S12.85`).
+
 ## The picture
 
 - `1440.png`: Saka Potatoes after GW9. Fixtures to come on the left, the next game (GW10 v
