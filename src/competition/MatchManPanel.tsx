@@ -7,7 +7,7 @@ import { ColumnHeads } from "../ui/ColumnHeads";
 import { OwnerName } from "../ui/OwnerName";
 import { CloseButton, Panel } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
-import { MatchMarks } from "./MatchMarks";
+import { MatchMarks } from "../ui/match/MatchMarks";
 import { PointsCell, StatPointsCell } from "./MatchPlayerStats";
 import type { MatchMan } from "./seam";
 import { TALL_PLATE } from "./tallPlate";

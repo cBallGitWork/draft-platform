@@ -6,14 +6,14 @@
 // first while anyone is still to finish, Stats once the gameweek is over; a row opening his
 // breakdown as his tile does.
 
-import { screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
-import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { MatchBreakdown, TeamsCommentary } from "../../../convex/matchup/matchupShape";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
-import { autoSubWords, badgeText, closeBreakdownLabel, everyStatWords, figureWords, overriddenLabel, statsBenchWords, statsColumnWords, statsTableLabel, STATS_TITLE, VIDIPRINTER_TITLE } from "../../../src/matchup/words";
+import { autoSubWords, badgeText, closeBreakdownLabel, everyStatWords, figureWords, overriddenLabel, statsBenchWords, statsColumnWords, statsTableLabel, STATS_TITLE, unreadCommentaryWords, VIDIPRINTER_TITLE } from "../../../src/matchup/words";
 import { otherTeamPath } from "../../../src/myTeam/paths";
-import { finished, harnessTeamId, headToHead, slot, teamSide } from "../../support/src/matchup.harness";
+import { commentaryLine, finished, harnessTeamId, headToHead, liveMatchup, slot, teamSide } from "../../support/src/matchup.harness";
 import { openMatchup } from "../../support/src/matchupScreen.harness";
 import { league } from "../../support/src/shell.harness";
 
@@ -47,13 +47,21 @@ const WOOD = slot("Wood", { area: "attack", status: finished, points: 3, breakdo
 /** A stat the league scores that nobody in the matchup did. */
 const SAVES = { stat: "saves", shortCode: "S", name: "Saves" };
 
-const scored = (overrides: { wood?: typeof WOOD; starters?: (typeof HAALAND)[] } = {}) =>
+const scored = (overrides: { wood?: typeof WOOD; starters?: (typeof HAALAND)[]; lines?: ReturnType<typeof commentaryLine>[]; commentary?: TeamsCommentary } = {}) =>
   headToHead({
     kind: "scored",
     team: teamSide("Saka Potatoes", overrides.starters ?? [HAALAND], [SANCHEZ], 11),
     opponent: teamSide("Kroos Control", [overrides.wood ?? WOOD], [], 3),
     stats: [GOALS, ASSISTS, SAVES],
+    commentary: overrides.commentary ?? { kind: "read", lines: overrides.lines ?? [], delayed: false },
   });
+
+/** The window the desk's width for the rest of the test, where the test setup's is a phone's. */
+function onTheDesk() {
+  const phone = window.matchMedia;
+  vi.spyOn(window, "matchMedia").mockImplementation((media) => ({ ...phone(media), matches: true }));
+}
+afterEach(() => vi.restoreAllMocks());
 
 const rowsOf = (teamName: string) =>
   within(screen.getByRole("table", { name: statsTableLabel(teamName) }))
@@ -246,17 +254,55 @@ describe("the matchup's Stats view", () => {
     expect(rowsOf("Saka Potatoes")[0].at(-1)).toBe(statsColumnWords.points.short);
   });
 
+  const YET_TO_PLAY = { ...WOOD, status: { kind: "yetToPlay", fixtureCode: 1, kickoff: null } } as const;
+  const LINE = commentaryLine("1", "KO MCI v BRE");
+  const beforeTheEnd = (lines: (typeof LINE)[]) => scored({ wood: YET_TO_PLAY, lines });
+  const pressed = async (name: string) => (await screen.findByRole("button", { name })).getAttribute("aria-pressed");
+
   it("S10.15: opens on the vidiprinter while anyone is still to finish, Stats a tap away", async () => {
-    openMatchup({ matchup: scored({ wood: { ...WOOD, status: { kind: "yetToPlay", fixtureCode: 1, kickoff: null } } }) });
-    expect((await screen.findByRole("button", { name: VIDIPRINTER_TITLE })).getAttribute("aria-pressed")).toBe("true");
+    openMatchup({ matchup: beforeTheEnd([LINE]) });
+    expect(await pressed(VIDIPRINTER_TITLE)).toBe("true");
     expect(screen.queryByRole("table", { name: statsTableLabel("Saka Potatoes") })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: STATS_TITLE }));
     expect(screen.getByRole("table", { name: statsTableLabel("Saka Potatoes") })).toBeTruthy();
   });
 
   it("S10.15: opens on Stats once the gameweek is over", async () => {
-    openMatchup({ matchup: scored() });
-    expect((await screen.findByRole("button", { name: STATS_TITLE })).getAttribute("aria-pressed")).toBe("true");
+    openMatchup({ matchup: scored({ lines: [LINE] }) });
+    expect(await pressed(STATS_TITLE)).toBe("true");
+  });
+
+  it("S10.33: opens on Stats while the feed has no lines, and a feed that can't be read opens to say why", async () => {
+    openMatchup({ matchup: beforeTheEnd([]) });
+    expect(await pressed(STATS_TITLE)).toBe("true");
+    cleanup();
+    const reason = "the feed is down";
+    openMatchup({ matchup: scored({ wood: YET_TO_PLAY, commentary: { kind: "unread", reason } }) });
+    expect(await screen.findByText(unreadCommentaryWords(reason))).toBeTruthy();
+  });
+
+  it("S10.33: the first line brings the feed up on the desk, but not over a view he picked himself", async () => {
+    onTheDesk();
+    const untouched = liveMatchup(beforeTheEnd([]));
+    openMatchup({ live: untouched });
+    expect(await pressed(STATS_TITLE)).toBe("true");
+    act(() => untouched.play(beforeTheEnd([LINE])));
+    expect(await pressed(VIDIPRINTER_TITLE)).toBe("true");
+    cleanup();
+
+    const picked = liveMatchup(beforeTheEnd([]));
+    openMatchup({ live: picked });
+    await userEvent.click(await screen.findByRole("button", { name: STATS_TITLE }));
+    act(() => picked.play(beforeTheEnd([LINE])));
+    expect(await pressed(STATS_TITLE)).toBe("true");
+  });
+
+  it("S10.33: on a phone, where the swap would move the page under him, the first line leaves him on Stats", async () => {
+    const live = liveMatchup(beforeTheEnd([]));
+    openMatchup({ live });
+    expect(await pressed(STATS_TITLE)).toBe("true");
+    act(() => live.play(beforeTheEnd([LINE])));
+    expect(await pressed(STATS_TITLE)).toBe("true");
   });
 
   it("S10.16: tapping a player's row opens his breakdown, as tapping his tile does", async () => {

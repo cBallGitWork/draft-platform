@@ -14,6 +14,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { LINE_CELL, areasOf, type Area, type Cell, type Lane } from "../../convex/lineup/pitch";
 import { namedRole, roleIn, starterLabelOf } from "../../convex/lineup/roles";
+import { marksInOrder, marksOf } from "../../convex/match/matchMarks";
+import type { MatchStats } from "../../convex/scoring/values";
 import { signedWords } from "../../convex/shared/numberWords";
 import type { HomeCommentary, MatchBreakdown, MatchupSide, MatchupBenchSlot, MatchupSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
 import type { LastGameweek } from "../../convex/matchup/lastGameweek";
@@ -97,15 +99,22 @@ function gameweekAt(gameweek: number, clock: Clock) {
 }
 type GameweekAt = ReturnType<typeof gameweekAt>;
 
+/** His goals, assists and cards in a match, as the server sends them (slotParts.ts): absent for none. */
+const marked = (stats: MatchStats | null): Pick<MatchBreakdown, "marks"> => {
+  const marks = marksOf(stats ?? undefined);
+  return marksInOrder(marks).length > 0 ? { marks } : {};
+};
+
 /** A man's points and breakdown `played` minutes into his match at `at`, his player card's (#2478):
  *  none before kickoff; his card's match as Football stands now, or at the replay's full time,
  *  nothing where he sits it out; in the replay before then, his card's full-time record so far,
  *  his goals at their lines' minutes. */
-function cardScoreAt(code: number, match: GameweekMatch, played: number, at: GameweekAt): Pick<MatchBreakdown, "points" | "categories" | "override"> {
+function cardScoreAt(code: number, match: GameweekMatch, played: number, at: GameweekAt): Pick<MatchBreakdown, "points" | "categories" | "override" | "marks"> {
   if (played < 0) return previewCardPriced(code, null);
   const card = previewCardMatchIn(code, at.gameweek, at.clock.kind === "replay");
-  if (at.clock.kind === "now" || played > MATCH_MINUTES) return card === null ? previewCardPriced(code, SAT_OUT) : previewCardScore(card);
-  return previewCardPriced(code, recordAt(card?.stats ?? SAT_OUT, played, at.goalsIn(match), code));
+  if (at.clock.kind === "now" || played > MATCH_MINUTES) return card === null ? previewCardPriced(code, SAT_OUT) : { ...previewCardScore(card), ...marked(card.stats) };
+  const soFar = recordAt(card?.stats ?? SAT_OUT, played, at.goalsIn(match), code);
+  return { ...previewCardPriced(code, soFar), ...marked(soFar) };
 }
 
 /** A man in his club's match at `at`. */

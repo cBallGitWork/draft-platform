@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import type { Cell } from "../../../convex/lineup/pitch";
 import { everyRoleOf } from "../../../convex/lineup/roles";
+import { marksOf } from "../../../convex/match/matchMarks";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { DAY_MS } from "../../../convex/shared/time";
 import { MINUTES_STAT } from "../../../convex/stats/matchRecords";
@@ -11,7 +12,7 @@ import { actingAs, ADMIN, CAT } from "../../support/convex/leagues.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
 import { matchLeague } from "../../support/convex/matchPage.harness";
 import { api } from "../../../convex/_generated/api";
-import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
+import { HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
 import { pricedRole } from "../../support/convex/scoring.example";
 import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
 
@@ -75,6 +76,21 @@ test("S14.31 a man the league overrode is marked overridden on the matchup, his 
   const { team } = await annsScoredGame(league, GAMEWEEK);
   expect(slotOf(team, HULL_SCORER)).toMatchObject({ overridden: true, points: 20 });
   expect(slotOf(team, HULL_STRIKER).overridden).toBe(false);
+});
+
+test("S10.35 a man's goals, assists and cards are sent with each match as the match page counts them, overridden or not, and nothing for a man with none", async () => {
+  const league = await scoresLeague();
+  await fullTimeRecords(league);
+  await league.t.run((ctx) =>
+    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, points: 20, reason: "A goal the feed gave someone else", by: CAT, at: 0 }),
+  );
+
+  const { team } = await annsScoredGame(league, GAMEWEEK);
+  const expected = Object.fromEntries(mergedHullEverton().map(({ playerCode, stats }) => [playerCode, marksOf(stats)]));
+  expect(slotOf(team, HULL_SCORER).breakdown[0]).toMatchObject({ override: { points: 20 }, marks: expected[HULL_SCORER] });
+  expect(expected[HULL_SCORER].goals).toBeGreaterThan(0);
+  const unmarked = HULL_STARTERS.find(({ playerCode }) => Object.values(expected[playerCode] ?? { none: 0 }).every((count) => count === 0))!;
+  expect(slotOf(team, unmarked.playerCode).breakdown[0]).not.toHaveProperty("marks");
 });
 
 // spec/05, Team instructions (#990): "It shows as its own line under his role's line on the matchup

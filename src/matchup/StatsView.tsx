@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { AREAS, LANES } from "../../convex/lineup/pitch";
-import type { MatchupSide } from "../../convex/matchup/matchupShape";
+import type { MatchupSide, TeamsCommentary } from "../../convex/matchup/matchupShape";
 import { signedWords } from "../../convex/shared/numberWords";
 import { MINUTES_STAT } from "../../convex/stats/matchRecords";
 import { ClubShort } from "../ui/ClubName";
@@ -43,11 +43,13 @@ const anyToFinish = (sides: readonly MatchupSide[]) =>
   sides.some((side) => side.kind === "team" && [...side.lineup.starters, ...side.lineup.bench].some(({ status }) => status.kind === "yetToPlay" || status.kind === "playing"));
 
 /** The centre column's views, and which opens first: the vidiprinter while any of the matchup's
- *  men is still to finish, Stats once the gameweek is over (S10.15). */
+ *  men is still to finish, Stats once the gameweek is over (S10.15), or while the feed has no line
+ *  yet (S10.33). A feed that can't be read opens, as it says why. */
 export const CENTRE_VIEWS = ["vidiprinter", "stats"] as const;
 export type CentreView = (typeof CENTRE_VIEWS)[number];
-export function openingView(sides: readonly MatchupSide[]): CentreView {
-  return anyToFinish(sides) ? "vidiprinter" : "stats";
+export const feedEmpty = (commentary: TeamsCommentary) => commentary.kind === "read" && commentary.lines.length === 0;
+export function openingView(sides: readonly MatchupSide[], commentary: TeamsCommentary): CentreView {
+  return anyToFinish(sides) && !feedEmpty(commentary) ? "vidiprinter" : "stats";
 }
 
 /** A stat's cells, narrower than the table's others, so more of the league's set fits beside Role +

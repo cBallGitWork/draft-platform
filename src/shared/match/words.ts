@@ -10,7 +10,7 @@ import { figureWords } from "../../../convex/shared/numberWords";
 import { STARS_WINDOW } from "../../../convex/stars/stars";
 import { MINUTES_STAT } from "../../../convex/stats/matchRecords";
 import type { Result } from "../../../convex/table/standings";
-import { AREA_PLAYER_WORDS, listSeparator, notYetWords, signedWords } from "../words";
+import { AREA_PLAYER_WORDS, listSeparator, matchEventWords, notYetWords, signedWords } from "../words";
 import { weekdayTimeWords } from "../when/words";
 
 /** Between the two sides of a match or a fixture: "Hull City v Everton". */
@@ -25,6 +25,13 @@ export const difficultyNotRatedWords = `difficulty ${notYetWords}`;
 /** A match's or a fixture's score, the first side's then the other's: "2–1", or a matchup's
  *  points, which can fall below 0: "−2–5". */
 export const scoreWords = (first: number, second: number) => `${figureWords(first)}–${figureWords(second)}`;
+/** Each mark after a man's name, read out (spec/10 S10.9): one a goal, an assist or a card. */
+export const markLabels = {
+  goals: matchEventWords.goal,
+  assists: matchEventWords.assist,
+  yellowCards: matchEventWords.yellowCard,
+  redCards: matchEventWords.redCard,
+} as const;
 /** After an own goal, which counts for the other side (S10.7). */
 export const ownGoalWords = "(og)";
 /** A match's score as the Premier League pages and Home show it, "2–1", once it has kicked off and

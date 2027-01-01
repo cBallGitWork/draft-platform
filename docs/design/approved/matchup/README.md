@@ -68,6 +68,15 @@ and are still to play. Their organisation, never their colours.
 - The formation beside a team's name is the one drawn once auto-subs are made (`spec/10` S10.31), and a
   man who never got on says so at the top of his breakdown, "He didn't play, so Rice came on" (S10.32)
   (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them").
+- While the live feed has no lines the centre column opens on Stats, and on the feed once it has one
+  (Craig, 1 Jan 2027: "Yes"; `spec/10` S10.33). On a phone a matchup that opened on Stats stays there, as the
+  swap would move the page under him.
+- Beside "Not final", in the manager's own matchup, "7 behind. You've 2 to play, they've 4." On a phone it
+  has its own row under the names. While it shows, the line under each name drops its "to play" count
+  (Craig, 1 Jan 2027: "Yes"; `spec/10` S10.34). The picture was drawn before it.
+- At the foot of each shirt, bench included, the match page's ball, boot and cards, one for each goal,
+  assist and booking: two in the left corner, two in the right. More than four are one of each kind with its count
+  (Craig, 1 Jan 2027: "Yes, add the icons to the Matchup shirts"; `spec/10` S10.35). The picture was drawn before it.
 - ◄ GW9 ►: the gameweek before or after. The game switch under the score picks the game, in a league
   with more than one a gameweek; opened without one, the first game drawn (`spec/10`, S10.2).
 - A team's name, at the top or in the Stats view: opens that team's page (`spec/12`, S12.68; Craig,

@@ -8,11 +8,11 @@ import { TeamOverrides } from "../ui/TeamOverride";
 import { Loading, PAGE_STACK, PageSection, PanelNote, PlatelessNote } from "../ui/Panel";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
-import { useRevealOnPhone } from "../shared/useRevealOnPhone";
+import { useDesk, useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { Fixture, GameSwitch, ScoredHead, Stepper, type HeadToHead } from "./MatchupHead";
 import { SidePanel } from "./SidePanel";
 import { Vidiprinter } from "./Vidiprinter";
-import { CENTRE_VIEWS, openingView, StatsView, type CentreView } from "./StatsView";
+import { CENTRE_VIEWS, feedEmpty, openingView, StatsView, type CentreView } from "./StatsView";
 import { PlateTabs } from "../ui/PlateTabs";
 import { useTermHover } from "../ui/GuideTerm";
 import { TERM_ENTRIES } from "../guide/paths";
@@ -94,7 +94,7 @@ function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; s
           />
         )
       : null;
-    return <ScoredMatchup leagueId={league.leagueId} mode={matchup.mode} game={game} stepper={stepper} gameSwitch={gameSwitch} overrides={overrides} />;
+    return <ScoredMatchup leagueId={league.leagueId} myTeamName={league.teamName} shownKey={`${matchup.teamId}/${gameweek}/${matchup.gameNumber}`} mode={matchup.mode} game={game} stepper={stepper} gameSwitch={gameSwitch} overrides={overrides} />;
   }
   return (
     <>
@@ -132,8 +132,22 @@ function pickedMan(sides: readonly MatchupSide[], picked: number | null) {
   return undefined;
 }
 
+/** The view the centre column opens on, until the manager picks one (S10.15, S10.33). The feed's first
+ *  line brings the feed up on the desk, where the column keeps its size; on a phone, where the
+ *  pitch under it would jump, a matchup that opened on Stats for want of a line stays there. */
+function useOpeningView(shownKey: string, sides: readonly MatchupSide[], commentary: Scored["commentary"]): CentreView {
+  const desk = useDesk();
+  const empty = feedEmpty(commentary);
+  const [opened, setOpened] = useState({ shownKey, empty });
+  if (opened.shownKey !== shownKey) setOpened({ shownKey, empty });
+  return !desk && opened.empty ? "stats" : openingView(sides, commentary);
+}
+
+/** `myTeamName` is the viewer's own team, null with none; `shownKey` says which matchup this is. */
 function ScoredMatchup({
   leagueId,
+  myTeamName,
+  shownKey,
   mode,
   game: { team, opponent, commentary, version, pointsDelayed, stats },
   stepper,
@@ -141,6 +155,8 @@ function ScoredMatchup({
   overrides,
 }: {
   leagueId: string;
+  myTeamName: string | null;
+  shownKey: string;
   mode: HeadToHead["mode"];
   game: Scored;
   stepper: ReactNode;
@@ -157,9 +173,9 @@ function ScoredMatchup({
   };
   const picking = { picked, pick };
   const open = pickedMan([team, opponent], picked);
-  // The view opening first follows the gameweek until the manager picks one (S10.15).
   const [view, setView] = useState<CentreView | null>(null);
-  const shown = view ?? openingView([team, opponent]);
+  const opening = useOpeningView(shownKey, [team, opponent], commentary);
+  const shown = view ?? opening;
   // A tab is a button, so the Live feed's Guide entry is its hover alone (#3196).
   const feedHover = useTermHover(TERM_ENTRIES.liveFeed);
   const tabs = (
@@ -170,7 +186,7 @@ function ScoredMatchup({
   );
   return (
     <>
-      <ScoredHead leagueId={leagueId} stepper={stepper} team={team} opponent={opponent} gameSwitch={gameSwitch} overrides={overrides} pointsDelayed={pointsDelayed} scoresRoles={mode.scoresRoles} />
+      <ScoredHead leagueId={leagueId} myTeamName={myTeamName} stepper={stepper} team={team} opponent={opponent} gameSwitch={gameSwitch} overrides={overrides} pointsDelayed={pointsDelayed} scoresRoles={mode.scoresRoles} />
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-matchup">
         <SidePanel leagueId={leagueId} side={team} classic={mode.classic} picking={picking} />
         {/* On the desk it runs to the foot of the pitches beside it, whatever it holds, its lines

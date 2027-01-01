@@ -9,7 +9,6 @@ import { HOUR_MS } from "../../../convex/shared/time";
 import {
   manPanelLabel,
   cameOnWords,
-  markLabels,
   matchColumns,
   MOVED_TITLE,
   noFigureWords,
@@ -27,6 +26,7 @@ import {
   teamStatsLabel,
   unusedLabel,
 } from "../../../src/competition/words";
+import { markLabels } from "../../../src/shared/match/words";
 import { freeAgentWords, waiversWords } from "../../../src/shared/words";
 import { expectColumnHeads, expectUnseenHead } from "../../support/src/columnHeads";
 import { man, matchOf, MEN, openMatch } from "../../support/src/matchPage.harness";
