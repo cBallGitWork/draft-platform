@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { Id } from "../../../../convex/_generated/dataModel";
-import { positionOfSlot } from "../../../../convex/lineup/pitch";
+import { isOutOfPosition, positionOfSlot } from "../../../../convex/lineup/pitch";
 import { everyRoleOf, roleIn, rolesFor, starterLabelOf, takesRole } from "../../../../convex/lineup/roles";
 import { roleStatsWords } from "../../../shared/words";
 import { PANEL_LIST_ROW } from "../../../ui/Panel";
@@ -31,7 +31,7 @@ type PanelPlace = NonNullable<ReturnType<typeof placeOf>>;
 /** The selected player's panel, on top of the right-hand column (plate.md, Tables and panels; the
  *  approved Tactics picture, selected): his club, his status, the roles his slot offers (a bench
  *  player's, his main position's) with what each rewards and costs and the one he plays marked, a
- *  press on a starter's giving him it (`S05.45`), More about roles (his role card), his positions,
+ *  press on a starter's giving him it (`S05.45`), none for a starter out of position, More about roles (his role card), his positions,
  *  the two gameweeks after this one, his Last GW block (S12.44), and what can be done to him: Up and
  *  Down on the bench, and his player card. What the team instructions score is the Instructions
  *  panel's alone (`S05.93`). The tap that opened it picked him up, so there is no
@@ -65,7 +65,9 @@ export function TacticsPlayerPanel({
   const titleId = useId();
   const starter = "starter" in place ? place.starter : null;
   const slot = starter === null ? (benchBestRole(player)?.cell ?? null) : starter;
-  const label = starter !== null ? starterLabelOf(starter) : slot === null ? null : positionOfSlot(slot);
+  // Out of position he takes no role, so none is offered (spec/06 `S06.20`).
+  const outOfPosition = starter !== null && isOutOfPosition(player.positions, starter);
+  const label = outOfPosition ? null : starter !== null ? starterLabelOf(starter) : slot === null ? null : positionOfSlot(slot);
   // A bench player stands in no formation, so his main position's every role he may take shows.
   const roles =
     slot === null ? [] : "starter" in place ? rolesFor(slot, place.formation, player.positions) : everyRoleOf(slot).filter(({ key }) => takesRole(player.positions, key));
@@ -109,7 +111,7 @@ export function TacticsPlayerPanel({
           </ul>
         </>
       )}
-      {starter !== null && (
+      {starter !== null && !outOfPosition && (
         <button type="button" aria-haspopup="dialog" onClick={() => onRoleCard(player.playerCode)} className="flex min-h-tap w-full items-center border-b border-panel-rule px-3 text-left font-semibold lg:min-h-row">
           {moreAboutRolesWords}
         </button>

@@ -95,7 +95,7 @@ test("his base points come at each of his card's positions in its order, the fir
 });
 
 test("with no position a slot prices, his base points come once, at his best", () => {
-  expect(basePoints(GOAL_AND_ASSIST, EXAMPLE_SET, ["SS"])).toMatchObject([{ position: "W", total: 11 }]);
+  expect(basePoints(GOAL_AND_ASSIST, EXAMPLE_SET, ["SS"])).toMatchObject([{ position: "CAM", total: 11 }]);
   expect(basePoints(GOAL_AND_ASSIST, EXAMPLE_SET, [])).toMatchObject([{ position: null, total: null }]);
 });
 

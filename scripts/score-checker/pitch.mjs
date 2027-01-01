@@ -20,10 +20,24 @@ const POSITION_OF_SLOT = {
 
 export const positionOf = ({ area, lane }) => POSITION_OF_SLOT[area][WIDE.includes(lane) ? "wide" : "centre"];
 
-/** The lanes each position plays in each area (spec/06 S06.6), a forward behind the striker in the
- *  middle and never the wide slots (S06.18), a central midfielder in the middle of the rows either
- *  side of his (S06.19). */
+/** The lanes each position plays in each area: its own slots and those of a job nearly the same
+ *  (spec/06 S06.6, S06.23, S06.25). */
 const PLAYS = {
+  GK: { goalkeeper: ANY },
+  CB: { defence: ANY },
+  FB: { defence: ANY, defensiveMidfield: WIDE },
+  WB: { defence: ANY, defensiveMidfield: WIDE },
+  CDM: { defensiveMidfield: CENTRE, midfield: CENTRE },
+  CM: { midfield: CENTRE },
+  WM: { midfield: WIDE, attackingMidfield: WIDE },
+  CAM: { attackingMidfield: CENTRE, attack: CENTRE },
+  W: { midfield: WIDE, attackingMidfield: WIDE },
+  SS: { attackingMidfield: CENTRE, attack: ANY },
+  ST: { attack: ANY },
+};
+
+/** The same for a gameweek whose deadline passed before men could play out of position. */
+const PLAYED = {
   GK: { goalkeeper: ANY },
   CB: { defence: ANY },
   FB: { defence: ANY },
@@ -32,19 +46,40 @@ const PLAYS = {
   CM: { midfield: ANY, defensiveMidfield: CENTRE, attackingMidfield: CENTRE },
   WM: { midfield: ANY, attackingMidfield: WIDE },
   CAM: { attackingMidfield: ANY, attack: ANY },
-  W: { attackingMidfield: ANY, midfield: WIDE },
+  W: { midfield: WIDE, attackingMidfield: ANY },
   SS: { attackingMidfield: ANY, attack: ANY },
   ST: { attack: ANY, attackingMidfield: CENTRE },
 };
 
-export const canPlay = (positions, { area, lane }) => positions.some((position) => PLAYS[position]?.[area]?.includes(lane));
+/** Whether one of his positions plays the slot; `since` is whether the gameweek's deadline passed with
+ *  men allowed out of position. */
+export const canPlay = (positions, { area, lane }, since) => positions.some((position) => (since ? PLAYS : PLAYED)[position]?.[area]?.includes(lane));
 
-/** The areas a position only fills in: a forward's behind the striker, a central midfielder's either
- *  side of his own row (S06.18, S06.19). */
-const FILLS_IN = { ST: ["attackingMidfield"], CM: ["defensiveMidfield", "attackingMidfield"] };
+/** Each outfield position's own row, back to front (S06.26). A striker has none to fill in from: he
+ *  plays up front or not at all (S06.20). */
+const ROW_OF = { CB: 1, FB: 1, CDM: 2, WB: 2, CM: 3, WM: 3, CAM: 4, W: 4, SS: 4 };
+
+/** Whether an outfield man may stand in the slot out of position: never in defence or goal (S06.20),
+ *  and at most one row from a row of his own (S06.26). */
+export const mayFillIn = (positions, { area }) =>
+  !positions.includes("GK") && ![KEEPER_AREA, DEFENCE_AREA].includes(area) && positions.some((position) => Math.abs(AREAS.indexOf(area) - ROW_OF[position]) <= 1);
+
+/** A slot of each of his own positions, where he's priced out of position (S06.21). A support striker
+ *  has no slot of his own: he plays behind the striker and up front (S06.9). */
+export function ownSlots(positions) {
+  const own = positions.flatMap((position) => (position === "SS" ? ["CAM", "ST"] : [position]));
+  return AREAS.flatMap((area) => LANES.map((lane) => ({ area, lane }))).filter((slot) => own.includes(positionOf(slot)));
+}
+
+/** The areas a position only fills in, which come after his own: a full-back's at wing back (S06.23),
+ *  and for an earlier gameweek a forward's behind the striker and a central midfielder's either side
+ *  of his own row. */
+const FILLS_IN = { FB: ["defensiveMidfield"] };
+const FILLED_IN = { ST: ["attackingMidfield"], CM: ["defensiveMidfield", "attackingMidfield"] };
 
 /** Whether none of his positions has the slot's area for its own: he only fills in there. */
-export const onlyFillsIn = (positions, { area }) => positions.every((position) => !PLAYS[position]?.[area] || FILLS_IN[position]?.includes(area));
+export const onlyFillsIn = (positions, { area }, since) =>
+  positions.every((position) => !(since ? PLAYS : PLAYED)[position]?.[area] || (since ? FILLS_IN : FILLED_IN)[position]?.includes(area));
 
 /** Each slot's roles, its first the one a starter with none saved plays (spec/05, Roles). */
 const ROLES = {

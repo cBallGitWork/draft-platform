@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
-import { cellKey, positionOfSlot, sameCell } from "../../../../convex/lineup/pitch";
+import { cellKey, isOutOfPosition, positionOfSlot, sameCell } from "../../../../convex/lineup/pitch";
 import type { BackLineScoring } from "../../../../convex/lineup/presets";
 import { roleIn } from "../../../../convex/lineup/roles";
-import { PositionChip } from "../../../ui/PositionChip";
+import { MARK_COLOURS, PositionChip } from "../../../ui/PositionChip";
 import { standingIn, type EditedLineup, type ReshapeRules, type PresetShape as Shape, type RatingsOf } from "../lineupEdits";
 import { reshaped } from "../reshape";
 import { PitchLines } from "../../../ui/pitch/PitchLines";
 import { cellGridOf, rowLayoutOf } from "../../../ui/pitch/rowLayout";
+import { noRoleBonusWords } from "../words";
 import { cellsDrawn } from "./FormationTile";
 import {
   appliesHead,
@@ -23,16 +24,19 @@ import {
 } from "./words";
 
 // The formation window's preview (the approved formation window): the picked formation on a pitch,
-// each slot's chip over the role it would play once used, and its lines in the picture's order:
+// each slot's chip over the role it would play once used, or "No role bonus" where its man would stand
+// out of position (`S05.104`), and its lines in the picture's order:
 // Applies, Gains, Loses, Unlocks, Costs. Gains and Loses name the roles it brings in and those the
 // eleven have now that it leaves out, Unlocks the two team instructions the team would play on, and
 // Costs what its back line scores in place of the site's values (spec/05 S05.19).
 
-/** The roles `one` plays more of than `other`, by name, each with how many more. */
-function rolesBesides(one: EditedLineup, other: EditedLineup): ReadonlyMap<string, number> {
+/** The roles `one` plays more of than `other`, by name, each with how many more: none for a man out of
+ *  position, who takes none. */
+function rolesBesides(one: EditedLineup, other: EditedLineup, { positionsOf }: ReshapeRules): ReadonlyMap<string, number> {
   const more = new Map<string, number>();
   const add = (lineup: EditedLineup, by: number) => {
     for (const starter of lineup.starters) {
+      if (isOutOfPosition(positionsOf(starter.playerCode), starter)) continue;
       const { name } = roleIn(starter, starter.role);
       more.set(name, (more.get(name) ?? 0) + by);
     }
@@ -76,8 +80,8 @@ export function FormationPreview({
   const short = shape.cells.filter((cell) => standingIn(after, cell) === undefined).length;
   const lines: [string, ReactNode][] = [
     [appliesHead, applies],
-    [gainsHead, rolesChangedWords(rolesBesides(after, draft))],
-    [losesHead, rolesChangedWords(rolesBesides(draft, after))],
+    [gainsHead, rolesChangedWords(rolesBesides(after, draft, rules))],
+    [losesHead, rolesChangedWords(rolesBesides(draft, after, rules))],
     [unlocksHead, instructions.map((name) => <p key={name}>{name}</p>)],
     [costsHead, costsWords(backLine)],
   ];
@@ -100,6 +104,8 @@ export function FormationPreview({
                     <PositionChip label={positionOfSlot(cell)} />
                     {standing === undefined ? (
                       <span className="bg-name-plate text-small text-event">{emptyInPreviewWords}</span>
+                    ) : isOutOfPosition(rules.positionsOf(standing.playerCode), cell) ? (
+                      <span className={`text-small ${MARK_COLOURS}`}>{noRoleBonusWords}</span>
                     ) : (
                       <span className="bg-name-plate text-small">{roleIn(cell, standing.role).name}</span>
                     )}

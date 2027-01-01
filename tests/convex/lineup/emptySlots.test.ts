@@ -62,7 +62,7 @@ describe("in a classic league", () => {
 });
 
 // The third playtest's squad (#5050): a 4-3-3 with its central midfield slot empty, two central
-// midfielders either side of it, and nobody on the bench who plays CM, but a CAM who fits a shape
+// midfielders either side of it, and nobody on the bench who plays CM, but a second striker who fits a shape
 // the ten stand in with a slot in attacking midfield.
 describe("a slot the lineup names empty", () => {
   const { lineup: fourThreeThree, positions: fourThreeThreePositions } = filledLineup(presetNamed("4-3-3"));
@@ -78,7 +78,7 @@ describe("a slot the lineup names empty", () => {
       positions: wingers.reduce((held, { playerCode }) => withPositions(held, playerCode, ["W"]), positions),
     };
   };
-  const NO_CM: Position[] = ["W", "ST", "CAM", "GK", "CB", "FB"];
+  const NO_CM: Position[] = ["W", "ST", "SS", "GK", "CB", "FB"];
 
   test("S05.94 stands when no sub plays it, though one fits another formation's slot", () => {
     const { lineup, positions } = tenWith(NO_CM);

@@ -30727,6 +30727,13 @@
             },
             "optional": false
           },
+          "outOfPosition": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
+          },
           "bench": {
             "fieldType": {
               "type": "array",

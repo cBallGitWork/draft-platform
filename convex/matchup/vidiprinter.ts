@@ -148,7 +148,13 @@ export function vidiprinter(
 /** A stored commentary line's key, the one the screens key its row on, priced or not. */
 export const storedLineKey = (fixtureCode: number, sourceId: number) => `${fixtureCode}:${sourceId}`;
 
-function placedOf(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, VidiprinterPlayer>, set: ScoringSet): Placed[] {
+/** The men as this match prices them: one out of position at his own position's slot in it, which his
+ *  slot's points used (spec/06 `S06.21`). */
+const pricedIn = (fixtureCode: number, players: ReadonlyMap<PlayerCode, VidiprinterPlayer>): ReadonlyMap<PlayerCode, VidiprinterPlayer> =>
+  new Map([...players].map(([playerCode, player]) => [playerCode, { ...player, cell: player.inMatch.get(fixtureCode)?.pricedCell ?? player.cell }]));
+
+function placedOf(match: VidiprinterMatch, standing: ReadonlyMap<PlayerCode, VidiprinterPlayer>, set: ScoringSet): Placed[] {
+  const players = pricedIn(match.fixtureCode, standing);
   const kickoff = match.kickoff ?? 0;
   const placed: Placed[] = [];
   // Oldest first, so each goal or card is counted in turn, and each line sorts no earlier than the

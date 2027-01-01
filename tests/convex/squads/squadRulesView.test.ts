@@ -13,9 +13,9 @@ import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 const player = (code: number, club: LimitPlayer["club"], ...positions: Position[]): LimitPlayer => ({ code, club, positions });
 const KEEPER = player(1, ARSENAL, "GK");
 const WING_BACK = player(2, ARSENAL, "WB");
-const CENTRE_MID = player(3, CHELSEA, "CM");
+const HOLDING_MID = player(3, CHELSEA, "CDM");
 const CENTRE_BACK = player(4, ARSENAL, "CB");
-const squad = [KEEPER, WING_BACK, CENTRE_MID, CENTRE_BACK];
+const squad = [KEEPER, WING_BACK, HOLDING_MID, CENTRE_BACK];
 const NO_LIMITS = { size: null, minimumByArea: null, maxPerClub: null };
 
 describe("the rows", () => {
@@ -29,12 +29,12 @@ describe("the rows", () => {
   });
 
   test("one row per area with a minimum, back to front, a two-area player named once where he helps", () => {
-    // The wing back fills midfield's second place: the centre back already fills defence's one.
-    const minimums = { ...NO_AREA_MINIMUMS, goalkeeper: 1, defence: 1, midfield: 2 };
+    // The wing back fills defensive midfield's second place: the centre back already fills defence's one.
+    const minimums = { ...NO_AREA_MINIMUMS, goalkeeper: 1, defence: 1, defensiveMidfield: 2 };
     expect(squadLimits(squad, 0, { ...NO_LIMITS, minimumByArea: minimums })).toEqual([
       { kind: "area", area: "goalkeeper", players: [1], minimum: 1 },
       { kind: "area", area: "defence", players: [4], minimum: 1 },
-      { kind: "area", area: "midfield", players: [2, 3], minimum: 2 },
+      { kind: "area", area: "defensiveMidfield", players: [2, 3], minimum: 2 },
     ]);
   });
 
@@ -57,6 +57,6 @@ describe("the rows", () => {
 describe("the minimums each player fills", () => {
   test("one area each at most, as many places filled as can be", () => {
     const areas = squad.map(({ positions }) => areasOf(positions));
-    expect(minimumsFilled(areas, { ...NO_AREA_MINIMUMS, defence: 1, midfield: 2 })).toEqual([null, "midfield", "midfield", "defence"]);
+    expect(minimumsFilled(areas, { ...NO_AREA_MINIMUMS, defence: 1, defensiveMidfield: 2 })).toEqual([null, "defensiveMidfield", "defensiveMidfield", "defence"]);
   });
 });

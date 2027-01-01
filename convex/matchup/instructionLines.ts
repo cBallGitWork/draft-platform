@@ -15,9 +15,10 @@ import type { TeamInGameweek } from "../gameweekScorer/teamGameweek";
 import type { PricedLine, VidiprinterPlayer, VidiprinterTeam } from "./vidiprinter";
 
 
-/** A lineup's instructions as its men's lines price them: undefined for a team with none. */
-export function vidiprinterTeam({ scoring, instructions }: Pick<TeamInGameweek, "scoring" | "instructions">): VidiprinterTeam | undefined {
-  return scoring === undefined ? undefined : { scoring, instructions };
+/** A lineup's instructions as its men's lines price them: undefined for a team with none,
+ *  and for a man out of position, whom none scores (spec/06 `S06.21`), as his slot's points have it. */
+export function vidiprinterTeam({ scoring, instructions }: Pick<TeamInGameweek, "scoring" | "instructions">, outOfPosition: boolean): VidiprinterTeam | undefined {
+  return scoring === undefined || outOfPosition ? undefined : { scoring, instructions };
 }
 
 /** Where an instruction's lines go: the line that moved it, by its key, and its minute. */

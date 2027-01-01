@@ -8,6 +8,9 @@ import { LEAGUE_POSITION_NAMES, LINE_WORDS, noPositionWords } from "../shared/wo
 // Tailwind finds them. A slot's chip is the position it stands for; a sweeper is a centre-back's
 // role, with no label of its own (spec/05 The pitch).
 
+/** The colours of a mark that a position is at stake, or he is out of it: the event colour, solid (plate.md, Marks). */
+export const MARK_COLOURS = "bg-event text-ground";
+
 /** Each area's chip: its fill, and the ink that reads on it; `text` is the area's colour as words on
  *  a panel where it reads at 4.5:1 there (goalkeeper 11.2, midfield 5.2, attacking midfield 7.6:1),
  *  null where it wouldn't (defence 3.5, defensive midfield 2.7, attack 3.6:1). */

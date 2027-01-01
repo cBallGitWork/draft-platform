@@ -12,8 +12,8 @@ import {
   ARRIZABALAGA,
   HAVERTZ,
   HAVERTZS_CELL,
-  RICE,
   SALIBA,
+  SALIBAS_CELL,
   SAVED,
   SQUAD,
   STARTERS,
@@ -54,7 +54,7 @@ describe("a refused drop says why, in the line under the toolbar (spec/05; Craig
 
   it("a starter onto the bench: he leaves the pitch only by a swap, and there is no button to bench him", async () => {
     const app = await openedPitch();
-    await pickUp(RICE);
+    await pickUp(SALIBA);
     expect(screen.queryByRole("button", { name: /on the bench$/ })).toBeNull();
     drag(blockOf(HAVERTZ, HAVERTZS_CELL), screen.getByText(BENCH_TITLE));
     expect(said()).toBe(refusalWords({ kind: "offThePitch" }, nameOf));
@@ -63,10 +63,11 @@ describe("a refused drop says why, in the line under the toolbar (spec/05; Craig
   });
 
   it("a starter onto a bench player who doesn't play his cell, naming him and the cell", async () => {
-    await openedPitch();
-    drag(blockOf(HAVERTZ, HAVERTZS_CELL), rowOf(WHITE));
-    expect(said()).toBe(`${WHITE.name} doesn't play centre in attack.`);
-    expect(benchOrder()).toEqual([ARRIZABALAGA.name, WHITE.name]);
+    const jesus = member(7, "Jesus", ["ST"]);
+    await openedPitch({ tactics: openTactics({ ...SAVED, squad: [...SQUAD, jesus], lineup: { ...SAVED.lineup, bench: [...SAVED.lineup.bench, jesus.playerCode] } }) });
+    drag(blockOf(SALIBA, SALIBAS_CELL), rowOf(jesus));
+    expect(said()).toBe(`${jesus.name} doesn't play left-centre in defence.`);
+    expect(benchOrder()).toEqual([ARRIZABALAGA.name, WHITE.name, jesus.name]);
   });
 
   it("an outfield player onto the keeper", async () => {

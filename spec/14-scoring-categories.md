@@ -40,7 +40,8 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
 ## How a rule scores
 
 - A player is scored by the **slot he starts in** for that team (`spec/05`), never by his own
-  positions: a centre-back played at full-back scores as a full-back.
+  positions: a centre-back played at full-back scores as a full-back. The one exception is a man out
+  of position, who scores as his own (`spec/06` `S06.21`; Craig, 1 Jan 2027). `S14.49`
 - Each rule chooses how finely it is priced: the same for all, by area, or by position. A slot's
   position comes from its area and lane, left and right alike:
 
@@ -245,8 +246,8 @@ change is good".
   values, and every position takes its area's.
 - It doesn't score FPL's defensive contribution: "we arent using the combined stat, we have no need
   to", "Drop it from scoring" (Craig, 4 Nov 2026). The stat stays in the catalogue.
-- Since then a goal pays every outfield man 5, wherever he stands, and a keeper 10. FPL's 4 up front
-  and 6 at the back paid more the further back a man stood, which "always leads to playing a player
+- Since then a goal is worth 5 for every outfield man, wherever he stands, and 10 for a keeper. FPL's 4 up front
+  and 6 at the back gave more the further back a man stood, which "always leads to playing a player
   as far back as possible" (Craig, 1 Jan 2027, then "Yes, change it"). Over 9,961 real starts since
   2025/26 (worked out 1 Jan 2027 from the playtest's saved match stats) it lifts strikers from 3.95
   points a start to 4.28 and costs defenders about 0.05. `S14.50`

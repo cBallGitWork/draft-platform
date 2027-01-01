@@ -13,8 +13,8 @@ const CENTRE_BACK = areas("CB");
 const CENTRE_MID = areas("CM");
 
 describe("a player's areas", () => {
-  test("a wing back's are defence and both midfield rows his wide lanes reach", () => {
-    expect(WING_BACK).toEqual(["defence", "defensiveMidfield", "midfield"]);
+  test("S06.6: a wing back's are defence and defensive midfield, whose wide lanes he plays", () => {
+    expect(WING_BACK).toEqual(["defence", "defensiveMidfield"]);
   });
 
   test("a shadow striker's are attacking midfield and attack; a player with no positions has none", () => {
@@ -30,7 +30,7 @@ describe("a player no feed has placed (#911, spec/06 `S06.1`)", () => {
   });
 
   test("once he has positions, they count and the admin's area no longer does", () => {
-    expect(minimumAreas(["ST"], "defence")).toEqual(["attack", "attackingMidfield"]);
+    expect(minimumAreas(["ST"], "defence")).toEqual(["attack"]);
   });
 });
 
@@ -39,16 +39,16 @@ describe("the minimums", () => {
     expect(areasShort([CENTRE_BACK, CENTRE_MID], { ...NO_AREA_MINIMUMS, defence: 2, midfield: 1 })).toEqual([{ area: "defence", players: 1, minimum: 2 }]);
   });
 
-  test("a wing back fills the one minimum that helps: midfield, once a centre back fills defence", () => {
+  test("a wing back fills the one minimum that helps: defensive midfield, once a centre back fills defence", () => {
     // Taken first, the wing back would fill defence; the centre back, who can fill only defence,
-    // moves him on to midfield.
-    expect(areasShort([WING_BACK, CENTRE_BACK], { ...NO_AREA_MINIMUMS, defence: 1, midfield: 1 })).toEqual([]);
+    // moves him on to defensive midfield.
+    expect(areasShort([WING_BACK, CENTRE_BACK], { ...NO_AREA_MINIMUMS, defence: 1, defensiveMidfield: 1 })).toEqual([]);
   });
 
-  test("S06.18: a forward completes a squad short of an attacking midfielder, and fills one minimum, never two", () => {
+  test("S06.18: a forward is no attacking midfielder: two leave a squad as short of one as it was", () => {
     const minimums = { ...NO_AREA_MINIMUMS, attackingMidfield: 1, attack: 1 };
-    expect(areasShort([areas("ST"), areas("ST")], minimums)).toEqual([]);
-    expect(areasShort([areas("ST")], minimums)).toEqual([{ area: "attackingMidfield", players: 0, minimum: 1 }]);
+    expect(areasShort([areas("ST"), areas("CAM")], minimums)).toEqual([]);
+    expect(areasShort([areas("ST"), areas("ST")], minimums)).toEqual([{ area: "attackingMidfield", players: 0, minimum: 1 }]);
   });
 
   test("S06.18: a forward fills his own minimum up front while an attacking midfielder fills his, whoever is read first", () => {
@@ -57,8 +57,13 @@ describe("the minimums", () => {
     expect(minimumsFilled([areas("CAM"), areas("ST")], minimums)).toEqual(["attackingMidfield", "attack"]);
   });
 
-  test("one wing back can't fill both defence and midfield", () => {
-    expect(areasShort([WING_BACK], { ...NO_AREA_MINIMUMS, defence: 1, midfield: 1 })).toEqual([{ area: "midfield", players: 0, minimum: 1 }]);
+  test("S06.24: being allowed to stand there out of position fills nothing: a forward is no midfielder, and a winger no forward", () => {
+    expect(areasShort([areas("ST")], { ...NO_AREA_MINIMUMS, midfield: 1 })).toEqual([{ area: "midfield", players: 0, minimum: 1 }]);
+    expect(areasShort([areas("W")], { ...NO_AREA_MINIMUMS, attack: 1 })).toEqual([{ area: "attack", players: 0, minimum: 1 }]);
+  });
+
+  test("one wing back can't fill both defence and defensive midfield", () => {
+    expect(areasShort([WING_BACK], { ...NO_AREA_MINIMUMS, defence: 1, defensiveMidfield: 1 })).toEqual([{ area: "defensiveMidfield", players: 0, minimum: 1 }]);
   });
 
   test("a player with no positions fills nothing", () => {

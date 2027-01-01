@@ -29,6 +29,9 @@ export interface Cell {
 /** The two flanks, in every area. */
 export const WIDE_LANES: readonly Lane[] = ["left", "right"];
 
+/** The lanes between the wide ones. */
+const MIDDLE_LANES: readonly Lane[] = LANES.filter((lane) => !WIDE_LANES.includes(lane));
+
 /** The keeper's area of the pitch, and the position that plays it. */
 export const GOALKEEPER_AREA = "goalkeeper" satisfies Area;
 export const KEEPER_POSITION = "GK" satisfies Position;
@@ -85,38 +88,52 @@ export function heldCell(placement: { area: string; lane: string }): Cell {
   return cell;
 }
 
-/** The usual case: anyone who plays an area fills any of its cells. */
 const wholeArea = (area: Area): Cell[] => cellsOf(area, LANES);
 
-const PLAYABLE_CELLS: Record<Position, readonly Cell[]> = {
+type Spots = Record<Position, readonly Cell[]>;
+type FillIns = Partial<Spots>;
+
+/** Each position's natural spots: its own slots, and only those of a job nearly the same (spec/06
+ *  `S06.6`; Craig, 1 Jan 2027: "It's also what makes players unique"). A man who plays more has more
+ *  positions on his list. Attack's wide lanes are strikers' slots (`positionOfSlot`). */
+const PLAYABLE_CELLS: Spots = {
   GK: wholeArea("goalkeeper"),
   CB: wholeArea("defence"),
   FB: wholeArea("defence"),
-  // There is no wing-back row: a wing back also plays the wide lanes of the two midfield rows.
-  WB: [
-    ...wholeArea("defence"),
-    ...cellsOf("defensiveMidfield", WIDE_LANES),
-    ...cellsOf("midfield", WIDE_LANES),
-  ],
+  // There is no wing-back row: a wing back's own slots are the wide lanes of defensive midfield.
+  WB: [...wholeArea("defence"), ...cellsOf("defensiveMidfield", WIDE_LANES)],
   // A holding midfielder also plays the midfield row: "every CDM can play CM" (Craig, 1 Nov 2026).
+  CDM: [...cellsOf("defensiveMidfield", MIDDLE_LANES), ...cellsOf("midfield", MIDDLE_LANES)],
+  CM: cellsOf("midfield", MIDDLE_LANES),
+  // The two wide midfield rows share their wide men: "any winger can play WM" (Craig, 1 Jan 2027).
+  WM: [...cellsOf("midfield", WIDE_LANES), ...cellsOf("attackingMidfield", WIDE_LANES)],
+  W: [...cellsOf("midfield", WIDE_LANES), ...cellsOf("attackingMidfield", WIDE_LANES)],
+  // Up front as false 9 only (roles.ts's takesRole): "any AM" (Craig, 9 Nov 2026, on #1196).
+  CAM: [...cellsOf("attackingMidfield", MIDDLE_LANES), ...cellsOf("attack", MIDDLE_LANES)],
+  SS: [...cellsOf("attackingMidfield", MIDDLE_LANES), ...wholeArea("attack")],
+  ST: wholeArea("attack"),
+};
+
+/** The spots that come after a position's own area, as an auto-sub and in his stars: a full-back's
+ *  at wing back (`S06.23`). */
+const FILL_IN_CELLS: FillIns = { FB: cellsOf("defensiveMidfield", WIDE_LANES) };
+
+/** The spots as they were until men could play out of position, for a gameweek whose deadline passed
+ *  before then, so its points never move (`playedCellBefore`). Never changed. */
+const PLAYABLE_CELLS_BEFORE: Spots = {
+  GK: wholeArea("goalkeeper"),
+  CB: wholeArea("defence"),
+  FB: wholeArea("defence"),
+  WB: [...wholeArea("defence"), ...cellsOf("defensiveMidfield", WIDE_LANES), ...cellsOf("midfield", WIDE_LANES)],
   CDM: [...wholeArea("defensiveMidfield"), ...wholeArea("midfield")],
   CM: wholeArea("midfield"),
-  // The two wide midfield rows share their wide men: "yes" (Craig, 1 Nov 2026; #1025).
   WM: [...wholeArea("midfield"), ...cellsOf("attackingMidfield", WIDE_LANES)],
-  // Up front as false 9 only (spec/06 `S06.6`; roles.ts's takesRole): "any AM" (Craig, 9 Nov 2026, on #1196).
   CAM: [...wholeArea("attackingMidfield"), ...wholeArea("attack")],
   W: [...cellsOf("midfield", WIDE_LANES), ...wholeArea("attackingMidfield")],
   SS: [...wholeArea("attackingMidfield"), ...wholeArea("attack")],
   ST: wholeArea("attack"),
 };
-
-/** The lanes between the wide ones. */
-const MIDDLE_LANES: readonly Lane[] = LANES.filter((lane) => !WIDE_LANES.includes(lane));
-
-/** The slots a position plays outside its own areas, the middle ones and never the wide: a forward's
- *  behind the striker (spec/06 `S06.18`; Craig, 30 Dec 2026: "Yes, and counts as both"), and a
- *  central midfielder's in the rows either side of his own (`S06.19`; Craig, 1 Jan 2027). */
-const FILL_IN_CELLS: Partial<Record<Position, readonly Cell[]>> = {
+const FILL_IN_CELLS_BEFORE: FillIns = {
   CM: [...cellsOf("defensiveMidfield", MIDDLE_LANES), ...cellsOf("attackingMidfield", MIDDLE_LANES)],
   ST: cellsOf("attackingMidfield", MIDDLE_LANES),
 };
@@ -164,14 +181,19 @@ export const AREA_OF_POSITION: Readonly<Record<SlotPosition, Area>> = Object.fro
 
 const reaches = (cells: readonly Cell[], area: Area) => cells.some((cell) => cell.area === area);
 
-/** Whether these positions play the area only by filling in there (`FILL_IN_CELLS`), as a forward
- *  does behind the striker. */
-export const onlyFillsIn = (positions: readonly Position[], area: Area): boolean =>
-  positions.some((position) => reaches(FILL_IN_CELLS[position] ?? [], area)) && !positions.some((position) => reaches(PLAYABLE_CELLS[position], area));
+const onlyFillsInWith = (spots: Spots, fillIns: FillIns, positions: readonly Position[], area: Area): boolean =>
+  positions.some((position) => reaches(fillIns[position] ?? [], area)) && !positions.some((position) => reaches(spots[position], area));
+
+/** Whether these positions play the area only by filling in there (`FILL_IN_CELLS`), as a full-back
+ *  does at wing back. */
+export const onlyFillsIn = (positions: readonly Position[], area: Area): boolean => onlyFillsInWith(PLAYABLE_CELLS, FILL_IN_CELLS, positions, area);
+
+/** `onlyFillsIn` for a gameweek whose deadline passed before men could play out of position. */
+export const onlyFilledInBefore = (positions: readonly Position[], area: Area): boolean =>
+  onlyFillsInWith(PLAYABLE_CELLS_BEFORE, FILL_IN_CELLS_BEFORE, positions, area);
 
 /** The areas a player with these positions plays any cell of, back to front: a wing back's are
- *  defence and both midfield rows his wide lanes reach. One he only fills in comes last, so a
- *  forward's first is still attack. */
+ *  defence and defensive midfield. One he only fills in comes last. */
 export function areasOf(positions: readonly Position[]): Area[] {
   return [
     ...AREAS.filter((area) => positions.some((position) => reaches(PLAYABLE_CELLS[position], area))),
@@ -179,13 +201,47 @@ export function areasOf(positions: readonly Position[]): Area[] {
   ];
 }
 
-/** Whether a player with these positions may stand in this cell. Any one of them is enough, and
- *  one still unconfirmed counts the same (spec/06, New signings). */
-export function playsCell(positions: readonly Position[], cell: Cell): boolean {
-  return positions.some((position) =>
-    [...PLAYABLE_CELLS[position], ...(FILL_IN_CELLS[position] ?? [])].some((playable) => sameCell(playable, cell)),
-  );
-}
+const playsWith = (spots: Spots, fillIns: FillIns, positions: readonly Position[], cell: Cell): boolean =>
+  positions.some((position) => [...spots[position], ...(fillIns[position] ?? [])].some((playable) => sameCell(playable, cell)));
+
+/** Whether a player with these positions plays this cell: a natural spot of his, where he has its
+ *  roles, its stars and its points. Any one position is enough, and one still unconfirmed counts
+ *  the same (spec/06, New signings). Where he may stand besides is `mayStand`. */
+export const playsCell = (positions: readonly Position[], cell: Cell): boolean => playsWith(PLAYABLE_CELLS, FILL_IN_CELLS, positions, cell);
+
+/** `playsCell` as it was before men could play out of position, for a gameweek whose deadline passed
+ *  then. */
+export const playedCellBefore = (positions: readonly Position[], cell: Cell): boolean =>
+  playsWith(PLAYABLE_CELLS_BEFORE, FILL_IN_CELLS_BEFORE, positions, cell);
+
+/** The areas nobody stands in out of position (spec/06 `S06.20`): only keepers play in goal, and only
+ *  defenders in defence. */
+const NATURAL_ONLY_AREAS: readonly Area[] = [GOALKEEPER_AREA, "defence"];
+
+/** The furthest row from his own a man fills in at (spec/06 `S06.26`; Craig, 1 Jan 2027). */
+const MOST_ROWS_AWAY = 1;
+
+/** Who never fills in: "haaland should just be a FWD never played anywhere else" (`S06.20`; Craig, 1
+ *  Jan 2027). A man with another position fills in from that one. */
+const NEVER_FILLS_IN: Position = "ST";
+
+/** How many rows this area is from a position's own: a second striker's, who has no slot of his own,
+ *  is the attacking midfield row (`S06.26`). */
+const rowsFromOwn = (position: Position, area: Area): number =>
+  Math.abs(AREAS.indexOf(area) - AREAS.indexOf(position === "SS" ? "attackingMidfield" : AREA_OF_POSITION[position]));
+
+/** Whether he may stand in this cell at all (spec/06 `S06.20`): one he plays, or, for an outfield man,
+ *  out of position, one in midfield or attack no more than a row from any of his own (`S06.26`), a
+ *  striker's apart. A man with no position stands nowhere. */
+export const mayStand = (positions: readonly Position[], cell: Cell): boolean =>
+  playsCell(positions, cell) ||
+  (!NATURAL_ONLY_AREAS.includes(cell.area) && !positions.includes(KEEPER_POSITION) && positions.some((position) => position !== NEVER_FILLS_IN && rowsFromOwn(position, cell.area) <= MOST_ROWS_AWAY));
+
+/** Whether he stands in this cell out of position: he takes no role there and scores as his own
+ *  position (spec/06 `S06.21`). A man with no position isn't: he plays nothing to be out of. `plays` is
+ *  `playedCellBefore` for a gameweek from before then. */
+export const isOutOfPosition = (positions: readonly Position[], cell: Cell, plays: typeof playsCell = playsCell): boolean =>
+  positions.length > 0 && !plays(positions, cell);
 
 /** Whether this cell's slot is one of his own positions, not only one he can fill in (spec/05
  *  `S05.89`): a centre-back's is a centre-back's slot, never a full-back's. A second striker has no
@@ -193,6 +249,15 @@ export function playsCell(positions: readonly Position[], cell: Cell): boolean {
 export function playsOwnPosition(positions: readonly Position[], cell: Cell): boolean {
   return positions.some((position) => (position === "SS" ? playsCell([position], cell) : position === positionOfSlot(cell)));
 }
+
+/** The first cell of the pitch whose slot is this position's. */
+const slotCellOf = (position: SlotPosition): Cell => ALL_CELLS.find((cell) => positionOfSlot(cell) === position)!;
+
+/** Where a man out of position is priced (spec/06 `S06.21`): a slot of each of his own positions, in
+ *  their order. A second striker, who has no slot of his own, scores as the two he plays: behind the
+ *  striker and up front (`S06.9`). */
+export const ownCellsOf = (positions: readonly Position[]): Cell[] =>
+  [...new Set(positions.flatMap((position): SlotPosition[] => (position === "SS" ? ["CAM", "ST"] : [position])))].map(slotCellOf);
 
 /** Where a player is priced in a classic league: his line's own area, in its centre lane. */
 export const LINE_CELL: Readonly<Record<Line, Cell>> = {

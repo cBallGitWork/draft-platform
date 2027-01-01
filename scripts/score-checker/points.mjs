@@ -1,7 +1,7 @@
 // One player's points in one match, worked out from spec/14 (How a rule scores) and spec/05 (Roles,
 // Team instructions), importing nothing of the site's (values.mjs says why).
 
-import { DEFENCE_AREA, KEEPER_AREA, positionOf } from "./pitch.mjs";
+import { DEFENCE_AREA, KEEPER_AREA, ownSlots, positionOf } from "./pitch.mjs";
 import { STAT } from "./values.mjs";
 
 /** Goes by the club's half-time score, for men who started the match only (S05.16; Craig's answer on
@@ -76,6 +76,11 @@ function instructionPoints({ lines }, slot, count) {
     return sum + Math.max(Math.min(times * points, most ?? Infinity), -(most ?? Infinity));
   }, 0);
 }
+
+/** His points in one match out of position: as whichever of his own positions pays him most, with no
+ *  role and none of his team's instructions or back line (S06.21). */
+export const outOfPositionPoints = (record, set, positions) =>
+  Math.max(...ownSlots(positions).map((slot) => matchPoints(record, set, { slot })));
 
 /**
  * His points in one match he played. `slot` is where he stands, `role` what he plays there,

@@ -3,14 +3,14 @@
 // (#4401). Pure functions; lineups.ts and draftPickLineup.ts store what they pick.
 
 import { FIRST_PRESETS, type Preset } from "./presets";
-import { ALL_CELLS, byPitchOrder, cellKey, LINE_OF_AREA, playsCell, playsOwnPosition, sameCell, withinShape, type Cell } from "./pitch";
+import { ALL_CELLS, byPitchOrder, cellKey, LINE_OF_AREA, mayStand, playsCell, playsOwnPosition, sameCell, withinShape, type Cell } from "./pitch";
 import type { Position } from "../positions/positionTables";
 import { lineupProblems, STARTER_COUNT, type ClassicLineup, type PlayerPositions, type RulesInMode } from "./lineup";
 import { LINE_NAMES, type Line } from "../shared/lineNames";
 import { isRole, offersRole } from "./roles";
 import { droppedStarter } from "../shared/bestRole";
 import type { RoleStars } from "../shared/starsShape";
-import { matched } from "../shared/matching";
+import { matched, mostValuePairs } from "../shared/matching";
 
 /** The formation spec/05 gives every first lineup, whatever presets the league has. */
 const FIRST_FORMATION = "4-4-2";
@@ -39,7 +39,8 @@ export interface FirstLineupRules extends RulesInMode {
  *  If that leaves a slot empty, or the league's limits refuse it, it is the first of the league's
  *  presets the squad fills completely within them instead; in classic mode, which has no presets,
  *  the most men filled in pick order within the line limits (spec/22 `S22.8`), every empty slot
- *  one the short lines need. If none does, the 4-4-2 stands as it is: an empty slot scores
+ *  one the short lines need. If none does, it is the first preset the squad fills with men out of
+ *  position in the slots it can't fill naturally (`filledOutOfPosition`). If none does that either, the 4-4-2 stands as it is: an empty slot scores
  *  nothing. `rules` is null for a league with no rules yet, which has only the
  *  4-4-2. In classic mode each eleven is judged on its lines, and a player with none stays on the
  *  bench (spec/22 `S22.21`). Until the draft is built, the order players joined the squad stands in
@@ -65,6 +66,10 @@ export function firstLineup(
   // Classic has no formations to hold men to (`S22.8`): short of eleven, it starts the most the
   // line limits allow, never the 4-4-2 by real positions, which no limit checks (#4795).
   if (mode?.classic) return filledInLines(pickOrder, positions, mode, benched);
+  for (const { cells } of rules.presets) {
+    const filled = filledOutOfPosition(cells, pickOrder, positions, benched);
+    if (filled !== null && stands(filled)) return filled;
+  }
   return fourFourTwo;
 }
 
@@ -137,6 +142,27 @@ function filledInPickOrder(
   const stillFillable = (open: readonly Cell[], laterPicks: readonly number[]) =>
     canFill(open, laterPicks.filter((playerCode) => playable.includes(playerCode)), positions);
   return placedInPickOrder(cells, pickOrder, positions, keptOnBench, stillFillable);
+}
+
+/** The shape filled by as many men who play their slots as can be, the rest out of position in slots
+ *  that would otherwise stand empty (spec/05 `S05.49`, `S05.103`); of those ways, the one starting
+ *  the earliest picks, then the most in their own position. Null when the squad can't fill it even so. */
+function filledOutOfPosition(cells: readonly Cell[], pickOrder: readonly number[], positions: PlayerPositions, keptOnBench: ReadonlySet<number>): FirstLineup | null {
+  // Each step outweighs all below it over a whole eleven.
+  const ownWorth = 1;
+  const pickWorth = ownWorth * (cells.length + 1);
+  const playsWorth = pickWorth * pickOrder.length * (cells.length + 1);
+  const filledWorth = playsWorth * (cells.length + 1);
+  const worth = (playerCode: number, cell: Cell): number | null => {
+    const his = positions.get(playerCode) ?? [];
+    if (keptOnBench.has(playerCode) || !mayStand(his, cell)) return null;
+    const picked = pickOrder.length - pickOrder.indexOf(playerCode);
+    return filledWorth + (playsCell(his, cell) ? playsWorth : 0) + picked * pickWorth + (playsOwnPosition(his, cell) ? ownWorth : 0);
+  };
+  const { pairs } = mostValuePairs(pickOrder, cells.toSorted(byPitchOrder), worth);
+  if (pairs.length < cells.length) return null;
+  const starters = pairs.map(([playerCode, { area, lane }]) => ({ playerCode, area, lane }));
+  return { starters: starters.toSorted(byPitchOrder), bench: pickOrder.filter((playerCode) => !starters.some((starter) => starter.playerCode === playerCode)) };
 }
 
 /** A classic squad's eleven in pick order (spec/22 `S22.8`): each pick starts while the picks after

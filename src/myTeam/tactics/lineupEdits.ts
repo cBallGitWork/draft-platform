@@ -1,17 +1,16 @@
 // The lineup a manager is setting on the Tactics tab (#14), as each move leaves it: who stands in
 // which cell, and the bench in order. Pure, so the screen only says what was asked. Whether it may
 // stand is the server's (convex/lineup/lineup.ts), told as each move saves; in ./swaps.ts a player is only
-// ever offered a swap in which each plays the cell he lands in (spec/05: "a player fills only slots
-// in the areas his positions play") and the league's area limits hold (spec/05, Moving players:
+// ever offered a swap in which each may stand in the cell he lands in (spec/06 `S06.20`) and the league's area limits hold (spec/05, Moving players:
 // "Anything that would break the area limits stays unlit"). Presets only: the shape comes from a
 // preset, never a player moved into an empty cell (Craig, 1 Nov 2026; #1022).
 
-import { ALL_CELLS, byPitchOrder, cellKey, positionOfSlot, sameCell, sameShape, type Cell } from "../../../convex/lineup/pitch";
+import { ALL_CELLS, byPitchOrder, cellKey, isOutOfPosition, positionOfSlot, sameCell, sameShape, type Cell } from "../../../convex/lineup/pitch";
 import { reconciled, slotsSetIn, type LineupRules } from "../../../convex/lineup/lineup";
 import type { Position } from "../../../convex/positions/positionTables";
 import type { OpenTactics } from "../../../convex/lineup/tactics";
 import type { Preset } from "../../../convex/lineup/presets";
-import { everyRoleOf, offersRole, roleIn, takesRole, type Formation, type Role } from "../../../convex/lineup/roles";
+import { everyRoleOf, offersRole, roleIn, takesRole, takesRoleAt, type Formation, type Role } from "../../../convex/lineup/roles";
 import { bestRoleIn, droppedStarter, starsIn } from "../../../convex/shared/bestRole";
 import type { InstructionPair, Side } from "../../../convex/lineup/instructions";
 import type { RoleStars, Stars } from "../../../convex/shared/starsShape";
@@ -66,7 +65,7 @@ export const onStandingCells = (starters: readonly Starter[], ratingsOf: Ratings
  *  may take it (spec/05 `S05.29`), else dropped into the slot on his best-star role, as one with no
  *  role set there is. */
 export const onSetRole = (starter: Starter, role: string | undefined, formation: Formation, ratingsOf: RatingsOf, positionsOf: PositionsOf): Starter =>
-  role !== undefined && takesRole(positionsOf(starter.playerCode), role) ? { ...starter, role } : droppedInto(starter.playerCode, starter, formation, ratingsOf, positionsOf);
+  role !== undefined && takesRoleAt(positionsOf(starter.playerCode), starter, role) ? { ...starter, role } : droppedInto(starter.playerCode, starter, formation, ratingsOf, positionsOf);
 
 /** The lineup the screen opens on: the one held for the gameweek, its first until the manager
  *  saves one (spec/05), with its instructions in force, on its classic formation while the league
@@ -109,15 +108,20 @@ export const starts = (draft: EditedLineup, playerCode: number) => draft.starter
 
 /** Two players swapped (spec/05, Moving players): starter for starter, each in the other's cell, or
  *  a bench player for a starter, the starter taking his place in the bench order. Each lands on the
- *  role he has the most stars for in his new slot, among those his positions take. Two on the
+ *  role he has the most stars for in his new slot, among those his positions take and the men
+ *  standing allow. Two on the
  *  bench throws: the bench is put in order, not swapped. */
 export function swapped(draft: EditedLineup, one: number, other: number, ratingsOf: RatingsOf, positionsOf: PositionsOf): EditedLineup {
   if (!starts(draft, one) && !starts(draft, other)) throw new Error(`Players ${one} and ${other} are both on the bench: a swap takes a starter`);
   const swap = (playerCode: number) => (playerCode === one ? other : playerCode === other ? one : playerCode);
   return {
     ...draft,
-    starters: draft.starters.map((starter) =>
-      swap(starter.playerCode) === starter.playerCode ? starter : droppedInto(swap(starter.playerCode), starter, slotsSetIn(draft), ratingsOf, positionsOf),
+    starters: onStandingCells(
+      draft.starters.map((starter) =>
+        swap(starter.playerCode) === starter.playerCode ? starter : droppedInto(swap(starter.playerCode), starter, slotsSetIn(draft), ratingsOf, positionsOf),
+      ),
+      ratingsOf,
+      positionsOf,
     ),
     bench: draft.bench.map(swap),
   };
@@ -128,9 +132,12 @@ export function swapped(draft: EditedLineup, one: number, other: number, ratings
 export interface MoveRules extends LineupRules {
   positionsOf(playerCode: number): readonly Position[];
   isOut?(playerCode: number): boolean;
+  /** His points this season, as the Selection table shows them, which pick who a change of formation
+   *  drops (`S05.102`); null or absent while there are none to weigh. */
+  seasonPointsOf?(playerCode: number): number | null | undefined;
 }
 /** What reshaping the pitch reads of them. */
-export type ReshapeRules = Pick<MoveRules, "positionsOf" | "isOut">;
+export type ReshapeRules = Pick<MoveRules, "positionsOf" | "isOut" | "seasonPointsOf">;
 
 /** Out, so the site picks him only where no fit player can stand: one the football sync doesn't
  *  hold is too, as nothing says he can play, one with no recent minutes (spec/05 `S05.82`), and one
@@ -138,12 +145,9 @@ export type ReshapeRules = Pick<MoveRules, "positionsOf" | "isOut">;
 export const isOut = ({ availability, unheld, gone, notPlaying }: Pick<SquadMember, "availability" | "unheld" | "gone" | "notPlaying">): boolean =>
   unheld || gone || notPlaying || availability === "out";
 
-/** Who comes onto the pitch in a swap, the role he lands on there and his stars for it. */
-export interface Landing {
-  playerCode: number;
-  role: Role;
-  stars: Stars;
-}
+/** Who comes onto the pitch in a swap, the role he lands on there and his stars for it; no role out
+ *  of position (spec/06 `S06.20`). */
+export type Landing = { playerCode: number } & ({ role: Role; stars: Stars } | { role: null; stars: null });
 
 /** The swap of the player picked up with `other` as its lit player shows it (spec/05, Moving
  *  players: "with his stars there"; Craig, 7 Nov 2026, #11): the picked-up player in a lit
@@ -153,6 +157,7 @@ export function landingOf(draft: EditedLineup, picked: number, other: number, ra
   const lander = starts(draft, other) ? picked : starts(draft, picked) ? other : null;
   if (lander === null) return null;
   const landed = swapped(draft, picked, other, ratingsOf, positionsOf).starters.find((starter) => starter.playerCode === lander)!;
+  if (isOutOfPosition(positionsOf(lander), landed)) return { playerCode: lander, role: null, stars: null };
   const role = roleIn(landed, landed.role);
   return { playerCode: lander, role, stars: starsIn(landed, role.key, ratingsOf(lander)) };
 }

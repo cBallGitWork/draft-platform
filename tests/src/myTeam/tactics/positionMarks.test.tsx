@@ -1,7 +1,7 @@
 // A player's positions at stake, marked on My team's Tactics and Squad tabs (#23; spec/06, When
 // positions change), as Craig answered on #23 (6 Nov 2026): a square orange chip after his name
-// reading the position, named "Flagged at FB: 3 starts in a row elsewhere" or "Out of position: no
-// longer plays FB"; both tabs show both, out of position read from the lineup the next save is
+// reading the position, named "Flagged at FB: 3 starts in a row elsewhere" or "No role bonus: out
+// of position at FB" (`S05.104`); both tabs show both, out of position read from the lineup the next save is
 // for.
 
 import { screen, within } from "@testing-library/react";
@@ -48,7 +48,7 @@ describe("on the Tactics tab", () => {
     expect(chip.className).toContain("bg-event");
     expect(within(chip).getByText("CB").getAttribute("aria-hidden")).toBe("true");
     expect(within(chip).getByText(flaggedMarkLabel("CB", 3))).toBeTruthy();
-    expect(within(rowOf(RICE)).queryByTitle(/Flagged|Out of position/)).toBeNull();
+    expect(within(rowOf(RICE)).queryByTitle(/Flagged|out of position/)).toBeNull();
   });
 
   it("a starter who lost his slot's position stays in it, marked out of position", async () => {
@@ -60,7 +60,7 @@ describe("on the Tactics tab", () => {
   it("a bench player who no longer plays a position is never out of position", async () => {
     openTacticsTab({ tactics: tacticsWithSaliba(flaggedSaliba) });
     await screen.findByRole("table", { name: /squad/i });
-    expect(within(rowOf(WHITE)).queryByTitle(/Out of position/)).toBeNull();
+    expect(within(rowOf(WHITE)).queryByTitle(/out of position/)).toBeNull();
   });
 });
 

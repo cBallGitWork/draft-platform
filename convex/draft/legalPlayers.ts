@@ -183,14 +183,21 @@ export function whyNotLegal(
     // The room he takes at his club is `finishes`' to check.
     return spareWith([], minimumByArea).has(kind) || spareWith(player.areas, minimumByArea).has(kind);
   };
-  const fields = fieldsEleven(squad, picksLeft - 1, minimumByArea, undrafted, formations);
   // Each kind of player undrafted, for the checks after the first that ask whether any pick passes.
   const undraftedKinds = () => [...alikeOf(undrafted, wholeKey).values()].map(({ player }) => player);
   let anyFinish: boolean | undefined;
+  const fieldsWith = (teams: number) => fieldsEleven(squad, picksLeft - 1, minimumByArea, undrafted, formations, teams);
+  const passes = (fieldsHim: (player: DraftPlayer) => boolean) => undraftedKinds().some((each) => bySquad(each) && finishes(each) && fieldsHim(each));
+  // A man who does two jobs is counted on only while there is one for every team; where that leaves
+  // nobody to pick, one of him left is enough.
+  const safely = fieldsWith(others.length + 1);
+  const atAll = fieldsWith(1);
+  let anySafely: boolean | undefined;
   let anyFields: boolean | undefined;
+  const fields = (player: DraftPlayer): boolean => safely(player) || (!(anySafely ??= passes(safely)) && atAll(player));
   let anyLeavesEnough: boolean | undefined;
   /** Whether the eleven is asked: only while a pick the checks before it allow can field one. */
-  const elevenAsked = (): boolean => (anyFields ??= undraftedKinds().some((each) => bySquad(each) && finishes(each) && fields(each)));
+  const elevenAsked = (): boolean => (anyFields ??= passes(fields));
 
   return (player) => {
     const bySquadAlone = whyBySquad(player);

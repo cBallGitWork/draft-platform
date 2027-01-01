@@ -1,11 +1,12 @@
 // The lineup reshaped to a preset's cells (spec/05; Craig, 26 Oct, 1 Nov and 10 Nov 2026; #1025):
-// own area first, and best fit where that leaves a starter out or a slot empty. Pure; a preset,
+// own area first, and best fit where that leaves a starter out or a slot empty, out of position
+// before anyone is benched and the weakest going if someone must (`S05.102`). Pure; a preset,
 // a classic formation and a saved plan all reshape the pitch through it.
 
-import { AREAS, byPitchOrder, LANES, playsCell, playsOwnPosition, sameCell, type Cell } from "../../../convex/lineup/pitch";
-import { offersRole, roleIn, rolesOfSlot, takesRole } from "../../../convex/lineup/roles";
+import { AREAS, byPitchOrder, isOutOfPosition, LANES, mayStand, playsCell, playsOwnPosition, sameCell, type Cell } from "../../../convex/lineup/pitch";
+import { offersRole, roleIn, rolesOfSlot, takesRoleAt } from "../../../convex/lineup/roles";
 import { droppedInto, onStandingCells, starts, startersInOrder, type EditedLineup, type ReshapeRules, type PositionsOf, type RatingsOf, type Starter } from "./lineupEdits";
-import { matchedCells } from "./matching";
+import { mostValuePairs } from "../../../convex/shared/matching";
 
 /** The lineup reshaped to a preset's cells (spec/05; Craig, 26 Oct and 1 Nov 2026): each starter,
  *  back to front, moves to a free cell of the shape he plays in his own area: the one he stands in,
@@ -13,9 +14,8 @@ import { matchedCells } from "./matching";
  *  nearest area, the deeper on a tie; anyone left over goes to the front of the bench, in that
  *  order. Then each bench player, in bench order, takes the first free cell he plays, back to
  *  front (Craig, 1 Nov 2026; #1025), one who is out only where no fit one can (`S05.90`); cells still empty are the shape's slots to fill. Only when
- *  that leaves a starter out or a slot empty does it place everyone by best fit instead, taken
- *  where it starts more of the eleven or fills more of the shape (`bestFit`; Craig, 10 Nov 2026,
- *  on #1025). One whose new slot doesn't offer his role starts on his best-star role there (Craig,
+ *  that leaves a starter out or a slot empty does it place everyone by best fit instead (`bestFit`;
+ *  Craig, 10 Nov 2026, on #1025), taken where it starts other men. One whose new slot doesn't offer his role starts on his best-star role there (Craig,
  *  1 Nov 2026), unless his slot offers again the role remembered for him (`remembered`, `S05.85`).
  *  A cell nobody fits stays in the shape, empty (`vacated`), as the server keeps it (`S05.49`). */
 export function reshaped(draft: EditedLineup, cells: readonly Cell[], rules: ReshapeRules, ratingsOf: RatingsOf, remembered: RememberedRoles = new Map()): EditedLineup {
@@ -32,7 +32,7 @@ export type RememberedRoles = ReadonlyMap<number, string>;
  *  it (`S05.85`), the slot's first given as none, as `movedInto` gives it. */
 function givenBack(starter: Starter, cells: readonly Cell[], remembered: RememberedRoles, positionsOf: PositionsOf): Starter {
   const role = remembered.get(starter.playerCode);
-  if (role === undefined || !offersRole(starter, role, cells) || !takesRole(positionsOf(starter.playerCode), role)) return starter;
+  if (role === undefined || !offersRole(starter, role, cells) || !takesRoleAt(positionsOf(starter.playerCode), starter, role)) return starter;
   const { playerCode, area, lane } = starter;
   return { playerCode, area, lane, ...(role !== rolesOfSlot(starter, cells)[0].key && { role }) };
 }
@@ -45,7 +45,8 @@ function placedOn(draft: EditedLineup, cells: readonly Cell[], rules: ReshapeRul
   const kept = (shaped: EditedLineup) => draft.starters.filter(({ playerCode }) => starts(shaped, playerCode)).length;
   if (first.starters.length === cells.length && kept(first) === draft.starters.length) return first;
   const fit = bestFit(draft, cells, rules, ratingsOf);
-  return fit.starters.length > first.starters.length || kept(fit) > kept(first) ? fit : first;
+  const sameMen = fit.starters.length === first.starters.length && fit.starters.every(({ playerCode }) => starts(first, playerCode));
+  return sameMen ? first : fit;
 }
 
 /** Cells by how near they are to the starter's own: his area first, then the nearest, the deeper of
@@ -58,10 +59,11 @@ const byNearness = (starter: Cell) => (one: Cell, other: Cell) => {
 
 /** A starter moved into `cell` of `cells`: he keeps the role he plays where the new slot offers it
  *  too and he may take it (S05.29), given or his old slot's first, and starts on his best-star role
- *  there among those he may take where not. */
+ *  there among those he may take where not, or where he stood out of position, on no role. */
 function movedInto(starter: Starter, cell: Cell, cells: readonly Cell[], ratingsOf: RatingsOf, positionsOf: PositionsOf): Starter {
   const playing = roleIn(starter, starter.role).key;
-  if (!offersRole(cell, playing, cells) || !takesRole(positionsOf(starter.playerCode), playing)) return droppedInto(starter.playerCode, cell, cells, ratingsOf, positionsOf);
+  const positions = positionsOf(starter.playerCode);
+  if (isOutOfPosition(positions, starter) || !offersRole(cell, playing, cells) || !takesRoleAt(positions, cell, playing)) return droppedInto(starter.playerCode, cell, cells, ratingsOf, positionsOf);
   const role = starter.role ?? (playing === rolesOfSlot(cell, cells)[0].key ? undefined : playing);
   return { playerCode: starter.playerCode, area: cell.area, lane: cell.lane, ...(role !== undefined && { role }) };
 }
@@ -78,23 +80,50 @@ const byChoice = (starter: Starter, positionsOf: PositionsOf) => (one: Cell, oth
   );
 };
 
-/** The lineup on a preset's cells by best fit (Craig, 10 Nov 2026; #1025): the most cells filled,
- *  the starters whose cell the shape keeps and then the rest, each back to front, surest of a
- *  place, each the cell he'd rather have (`byChoice`), the fewest moved where some must,
- *  then the bench in bench order, the fit first, each the first free cell he plays, back to front. Anyone left
- *  over goes to the bench, starters first, back to front, then the bench as it was. */
-function bestFit(draft: EditedLineup, cells: readonly Cell[], { positionsOf, isOut = nobody }: ReshapeRules, ratingsOf: RatingsOf): EditedLineup {
-  const plays = (playerCode: number) => cells.filter((cell) => playsCell(positionsOf(playerCode), cell));
+/** What a man in a cell is worth to the reshaped eleven (`S05.102`), each step outweighing all below
+ *  it over a whole side: a slot filled; a starter kept, by his place in the order they go in; a man who
+ *  plays his slot; then, off the bench, a fit one, and his place in the bench order; and least, which
+ *  of his cells a starter would rather have. */
+const FILLED = 1e12;
+const KEPT = 1e10;
+const PLAYS_IT = 1e8;
+const FIT = 1e6;
+const BENCH_ORDER = 1e3;
+
+/** The starters by how sure each is of a place when the shape can't keep them all (`S05.102`), the
+ *  surest first: the fit before the out, then the most points this season, then as before: those
+ *  whose cell the shape keeps, back to front. */
+function surestFirst(draft: EditedLineup, cells: readonly Cell[], { isOut = nobody, seasonPointsOf }: ReshapeRules): Starter[] {
+  const points = ({ playerCode }: Starter) => seasonPointsOf?.(playerCode) ?? 0;
+  const moves = (starter: Starter) => Number(!cells.some((cell) => sameCell(cell, starter)));
+  return startersInOrder(draft).toSorted(
+    (one, other) => Number(isOut(one.playerCode)) - Number(isOut(other.playerCode)) || points(other) - points(one) || moves(one) - moves(other),
+  );
+}
+
+/** The lineup on a preset's cells by best fit (Craig, 10 Nov 2026; #1025): the most cells filled, by
+ *  as many of the starters as may stand in them, out of position before one is benched, the surest
+ *  of them where some must go (`surestFirst`; `S05.102`). Of those, as many as can be in cells they
+ *  play, each in the cell he'd rather have (`byChoice`). Then the bench, one who plays the cell
+ *  before one out of position, the fit first, in bench order. Anyone left over goes to the bench,
+ *  starters first, back to front, then the bench as it was. */
+function bestFit(draft: EditedLineup, cells: readonly Cell[], rules: ReshapeRules, ratingsOf: RatingsOf): EditedLineup {
+  const { positionsOf, isOut = nobody } = rules;
+  const surest = surestFirst(draft, cells, rules);
   const players: { playerCode: number; starter?: Starter }[] = [
     ...startersInOrder(draft).map((starter) => ({ playerCode: starter.playerCode, starter })),
     ...draft.bench.map((playerCode) => ({ playerCode })),
   ];
-  // A starter whose cell the shape keeps goes first, so he holds it unless moving him starts more
-  // (`S05.89`; #4204); the bench's men who are out come last, so one comes on only where no fit one can.
-  const last = ({ playerCode, starter }: (typeof players)[number]) =>
-    starter === undefined ? 1 + Number(isOut(playerCode)) : Number(!cells.some((cell) => sameCell(cell, starter)));
-  const byFitness = players.toSorted((one, other) => last(one) - last(other));
-  const cellOf = matchedCells(byFitness, ({ playerCode, starter }) => plays(playerCode).toSorted(starter === undefined ? byPitchOrder : byChoice(starter, positionsOf)));
+  /** Each starter's cells, the one he'd rather have first. */
+  const choices = new Map(surest.map((starter) => [starter, cells.toSorted(byChoice(starter, positionsOf))]));
+  const worth = ({ playerCode, starter }: (typeof players)[number], cell: Cell): number | null => {
+    if (!mayStand(positionsOf(playerCode), cell)) return null;
+    const placed = FILLED + (playsCell(positionsOf(playerCode), cell) ? PLAYS_IT : 0);
+    if (starter === undefined) return placed + (isOut(playerCode) ? 0 : FIT) + (draft.bench.length - draft.bench.indexOf(playerCode)) * BENCH_ORDER;
+    const stays = sameCell(cell, starter) ? cells.length : 0;
+    return placed + (surest.length - surest.indexOf(starter)) * KEPT + stays + cells.length - choices.get(starter)!.indexOf(cell);
+  };
+  const cellOf = new Map(mostValuePairs(players, cells.toSorted(byPitchOrder), worth).pairs);
   const starters = players.flatMap((player) => {
     const cell = cellOf.get(player);
     if (cell === undefined) return [];

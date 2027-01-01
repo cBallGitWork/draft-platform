@@ -15,8 +15,8 @@ type MinimumByArea = LeagueRules["squad"]["minimumByArea"];
  *  fill every area's minimum, together: a second keeper fills a minimum but no place in the
  *  eleven. A flow: each cell to a kind who plays it, and each kind to an area whose minimum it
  *  fills, so one player counts for both; each cell and minimum place left takes a new player, or
- *  one does a cell and a place where `pairs` says a player still undrafted can. How many are
- *  undrafted, and at which clubs, isn't counted here: legalPlayers.ts's `canFinish` counts that for
+ *  one does a cell and a place where `pairs` says players still undrafted can. Which clubs they are
+ *  at isn't counted here: legalPlayers.ts's `canFinish` counts that for
  *  the minimums. */
 function shortOfEleven(kinds: readonly Alike[], cells: readonly Cell[], minimumByArea: MinimumByArea, pairs: (cell: Cell, area: Area) => boolean): number {
   const minimumOf = (area: Area) => minimumByArea?.[area] ?? 0;
@@ -46,16 +46,19 @@ function shortOfEleven(kinds: readonly Alike[], cells: readonly Cell[], minimumB
 
 /** Whether `squad`, picking a player, still has enough of its `picksAfter` him to field eleven in
  *  one of `formations` and fill `minimumByArea` together; always, with no formations (a classic
- *  league). Players with the same areas and positions are worked out once. */
+ *  league). One player is counted on to do two jobs only while at least `teams` undrafted can, so the
+ *  only man who plays both, soon another team's, never leaves a squad a man short. Players with the
+ *  same areas and positions are worked out once. */
 export function fieldsEleven(
   squad: readonly DraftPlayer[],
   picksAfter: number,
   minimumByArea: MinimumByArea,
   undrafted: readonly DraftPlayer[],
   formations: readonly (readonly Cell[])[],
+  teams = 1,
 ): (player: DraftPlayer) => boolean {
   if (formations.length === 0) return () => true;
-  const shortWith = shortOf(minimumByArea, undrafted, formations);
+  const shortWith = shortOf(minimumByArea, undrafted, formations, teams);
   // A pick stands in one cell and fills one minimum place at most, so he cuts what the squad is
   // short by two at most: most picks are settled without a flow of their own.
   const shortNow = shortWith(squad);
@@ -103,16 +106,17 @@ export function positionsShort(squad: readonly { positions: readonly Position[] 
 }
 
 /** The fewest more players a squad needs for an eleven and `minimumByArea` together, in its best
- *  of `formations`; for the minimums alone with none. Whether a player still undrafted can stand in
- *  a cell and fill an area's minimum is worked out once for each pair. */
-function shortOf(minimumByArea: MinimumByArea, undrafted: readonly DraftPlayer[], formations: readonly (readonly Cell[])[]): (players: readonly DraftPlayer[]) => number {
+ *  of `formations`; for the minimums alone with none. Whether enough still undrafted, `atLeast`, can
+ *  stand in a cell and fill an area's minimum is worked out once for each pair. */
+function shortOf(minimumByArea: MinimumByArea, undrafted: readonly DraftPlayer[], formations: readonly (readonly Cell[])[], atLeast = 1): (players: readonly DraftPlayer[]) => number {
   const playing = [...alikeOf(undrafted, playingKey).values()];
   const pairing = new Map<string, boolean>();
   const pairs = (cell: Cell, area: Area): boolean => {
     const key = `${cellKey(cell)}:${area}`;
     let can = pairing.get(key);
     if (can === undefined) {
-      can = playing.some(({ player }) => player.areas.includes(area) && playsCell(player.positions, cell));
+      const both = playing.filter(({ player }) => player.areas.includes(area) && playsCell(player.positions, cell));
+      can = both.reduce((total, { count }) => total + count, 0) >= atLeast;
       pairing.set(key, can);
     }
     return can;

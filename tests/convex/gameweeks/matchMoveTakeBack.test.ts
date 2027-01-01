@@ -167,7 +167,8 @@ test("S07.9 a line-up saved while 14 was wrongly locked is in force in 14 once t
 test("S07.9 a man signed for a starter while 14 was wrongly locked starts in 14 once the move is undone, and a save in 14 then carries on into 15", async () => {
   const team = await savesGoingToAfter();
   await team.save(FOUR_FOUR_TWO);
-  const dropped = FOUR_FOUR_TWO.starters[5].playerCode;
+  // A central midfielder, as the man signed is.
+  const dropped = FOUR_FOUR_TWO.starters[6].playerCode;
   await holdPlayers(t, [FREE_AGENT]);
   await t.run(async (ctx) => {
     const held = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", team.leagueId).eq("playerCode", dropped)).unique();

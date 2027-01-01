@@ -8,12 +8,20 @@ import type { Start } from "../../../convex/positions/positions";
 import { DAY_MS } from "../../../convex/shared/time";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { movedToFullBack } from "../../support/convex/positionStarts.harness";
-import { asAdmin, heldPositions, newcastleMen, synced, syncPositionsWith } from "../../support/convex/positionsSync.harness";
+import { asAdmin, heldPositions, newcastleMen, startsWaitForApproval, synced, syncPositionsWith } from "../../support/convex/positionsSync.harness";
 import { BRENTFORD_CODE, NEWCASTLE, PLAYER, recordedPositions, SHEET } from "../../support/recorded/positions.payloads";
 import { expectRefused, freshConvex } from "../../support/convex/test.harness";
 
+test("S06.22 positions from real starts count at once, unconfirmed, until the admin turns it off", async () => {
+  const t = await synced();
+  expect(await heldPositions(t, PLAYER.barnes)).toEqual({ W: "starts?" });
+  await startsWaitForApproval(t);
+  expect(await heldPositions(t, PLAYER.barnes)).toEqual({ W: "label?" });
+});
+
 test("until the admin approves them, a player's starts are proposals and he plays on his label, unconfirmed", async () => {
   const t = await synced();
+  await startsWaitForApproval(t);
 
   const barnes = await (await asAdmin(t)).query(api.positions.playerPositions.ofPlayer, { code: PLAYER.barnes });
 
@@ -173,6 +181,7 @@ describe("the admin's queue (#87)", () => {
 
   test("a man whose starts wait for approval is in it with what they'd give him, until approved", async () => {
     const t = await synced();
+    await startsWaitForApproval(t);
     const admin = await asAdmin(t);
     expect((await admin.query(api.positions.playerPositions.queue, {})).waiting).toContainEqual(
       expect.objectContaining({ code: PLAYER.barnes, proposals: [{ position: "W", starts: expect.any(Number) }] }),
@@ -231,6 +240,7 @@ test("everything here is the admin's alone: anyone else signed in is refused", a
   vi.stubEnv("ADMIN_EMAIL", ADMIN);
   const someone = await actingAs(t, "someone@example.com");
   const code = PLAYER.barnes;
+  const before = await heldPositions(t, code);
   for (const call of [
     () => someone.query(api.positions.playerPositions.ofPlayer, { code }),
     () => someone.query(api.positions.playerPositions.queue, {}),
@@ -245,7 +255,7 @@ test("everything here is the admin's alone: anyone else signed in is refused", a
     await expectRefused(call(), refusals.notAdmin);
   }
   await expectRefused(t.query(api.positions.playerPositions.queue, {}), refusals.signedOut);
-  expect(await heldPositions(t, code)).toEqual({ W: "label?" });
+  expect(await heldPositions(t, code)).toEqual(before);
 });
 
 describe("finding a player to correct (#87)", () => {
@@ -292,9 +302,9 @@ describe("finding a player to correct (#87)", () => {
         { code: BRENTFORD_CODE, name: "Brentford" },
         { code: NEWCASTLE.code, name: "Newcastle" },
       ],
-      approveMode: "proposals",
+      approveMode: "countAtOnce",
     });
-    await admin.mutation(api.positions.positionSettings.setApproveMode, { approveMode: "countAtOnce" });
-    expect((await admin.query(api.positions.playerPositions.queue, {})).approveMode).toBe("countAtOnce");
+    await startsWaitForApproval(t);
+    expect((await admin.query(api.positions.playerPositions.queue, {})).approveMode).toBe("proposals");
   });
 });

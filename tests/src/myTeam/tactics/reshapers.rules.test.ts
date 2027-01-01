@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { lineupProblems, namedCodes, NOT_CLASSIC, STARTER_COUNT, type AreaLimit, type LineupProblem, type RulesInMode } from "../../../../convex/lineup/lineup";
 import { problemWords } from "../../../../convex/lineup/lineupWords";
-import { AREAS, areasOf, cellsOf, LANES, playsCell, positionOfSlot, type Area, type Cell } from "../../../../convex/lineup/pitch";
+import { AREAS, areasOf, cellsOf, isOutOfPosition, LANES, mayStand, playsCell, positionOfSlot, type Area, type Cell } from "../../../../convex/lineup/pitch";
 import { everyRoleOf } from "../../../../convex/lineup/roles";
 import { FIRST_PRESETS, type Preset } from "../../../../convex/lineup/presets";
 import { FIRST_CLASSIC_FORMATIONS, inClassicFormationShape } from "../../../../convex/lineup/classicFormations";
@@ -69,13 +69,14 @@ function drawnSquad(draw: Draw): PickedFrom[] {
   });
 }
 
-/** Whether the squad can fill every cell, each player in a cell he plays: the matching worked out
+/** Whether the squad can fill every cell, each player in a cell he may stand in, or, by `plays`, one
+ *  he plays: the matching worked out
  *  here, apart from the reshapers' own (convex/shared/matching.ts). */
-function canFill(cells: readonly Cell[], squad: readonly PickedFrom[]): boolean {
+function canFill(cells: readonly Cell[], squad: readonly PickedFrom[], plays = mayStand): boolean {
   const holderOf = new Map<number, number>();
   const place = (player: number, tried: Set<number>): boolean =>
     cells.some((cell, index) => {
-      if (tried.has(index) || !playsCell(squad[player].positions, cell)) return false;
+      if (tried.has(index) || !plays(squad[player].positions, cell)) return false;
       tried.add(index);
       const holder = holderOf.get(index);
       if (holder !== undefined && !place(holder, tried)) return false;
@@ -160,12 +161,19 @@ describe("every reshaper's lineup stands under the league's rules, or its refusa
 
   // As the screen asks it (LineupEditor.tsx): on the preset last picked, the lineup reshaped to it.
   test("Quick Pick, on one of the league's presets just picked", () => {
+    let naturally = 0;
     eachSeed((drawnCase, seed) => {
       const { draw, rules, opening, squad, positionsOf, ratingsOf } = drawnCase;
       const preset = draw.oneOf(rules.presets);
       const picked = reshaped(opening, preset.cells, { positionsOf }, ratingsOf);
-      expectStands(quickPick(picked, preset.cells, squad), preset.cells, drawnCase, `seed ${seed}, Quick Pick on ${preset.name}`);
+      const best = quickPick(picked, preset.cells, squad);
+      expectStands(best, preset.cells, drawnCase, `seed ${seed}, Quick Pick on ${preset.name}`);
+      // Nobody stands out of position where the squad has a man who plays every slot (S05.103).
+      if (!canFill(preset.cells, squad, playsCell)) return;
+      naturally += 1;
+      expect(best.starters.filter((starter) => isOutOfPosition(positionsOf(starter.playerCode), starter)), `seed ${seed}`).toEqual([]);
     });
+    expect(naturally).toBeGreaterThan(0);
   });
 
   test("drags and bench reorders, one after another: each swap the drop allows, and each bench move", () => {

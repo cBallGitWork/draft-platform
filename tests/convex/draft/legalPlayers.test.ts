@@ -20,6 +20,7 @@ const player = (clubCode: number, ...positions: Position[]): DraftPlayer => ({ c
 const KEEPER = player(ARSENAL, "GK");
 const CENTRE_BACK = player(ARSENAL, "CB");
 const CENTRE_MID = player(ARSENAL, "CM");
+const HOLDING_MID = player(ARSENAL, "CDM");
 const STRIKER = player(ARSENAL, "ST");
 const WING_BACK = player(ARSENAL, "WB");
 
@@ -90,7 +91,7 @@ describe("the area minimums", () => {
 });
 
 describe("positions with two areas", () => {
-  const rules = squadRules({ minimumByArea: { ...NO_AREA_MINIMUMS, defence: 1, midfield: 1 } });
+  const rules = squadRules({ minimumByArea: { ...NO_AREA_MINIMUMS, defence: 1, defensiveMidfield: 1 } });
 
   test("a wing back fills one short area, so with one pick left after him he is legal", () => {
     expect(mayPick([], 2, rules, PLENTY)(WING_BACK)).toBe(true);
@@ -101,7 +102,7 @@ describe("positions with two areas", () => {
   });
 
   test("a wing back moves to midfield when a centre back fills defence, so the last pick can be him", () => {
-    // The squad's wing back fills defence until the centre back comes, then midfield.
+    // The squad's wing back fills defence until the centre back comes, then defensive midfield.
     expect(mayPick([WING_BACK], 1, rules, PLENTY)(CENTRE_BACK)).toBe(true);
   });
 
@@ -180,11 +181,11 @@ describe("what the other teams still need", () => {
   });
 
   test("S04.35: a player who plays two areas is needed when he is the last for either", () => {
-    const rules = squadRules({ minimumByArea: { ...NO_AREA_MINIMUMS, defence: 1, midfield: 1 } });
-    const ann = [CENTRE_BACK, CENTRE_MID];
+    const rules = squadRules({ minimumByArea: { ...NO_AREA_MINIMUMS, defence: 1, defensiveMidfield: 1 } });
+    const ann = [CENTRE_BACK, HOLDING_MID];
     expect(whyNotLegal(ann, 1, rules, [WING_BACK, CENTRE_BACK, STRIKER], [[]])(CENTRE_BACK)).toBe("othersShort");
     expect(whyNotLegal(ann, 1, rules, [WING_BACK, CENTRE_BACK, STRIKER], [[]])(WING_BACK)).toBe("othersShort");
-    expect(whyNotLegal(ann, 1, rules, [WING_BACK, CENTRE_BACK, CENTRE_MID], [[]])(CENTRE_BACK)).toBeNull();
+    expect(whyNotLegal(ann, 1, rules, [WING_BACK, CENTRE_BACK, HOLDING_MID], [[]])(CENTRE_BACK)).toBeNull();
   });
 
   test("S04.35: when the players left can't meet every team's minimums whoever is picked, it greys out no one", () => {
@@ -200,9 +201,9 @@ describe("what the other teams still need", () => {
 // Whole drafts from a pool with only a few players over what the teams need, every pick drawn from
 // those the rule allows: each always has one, and every squad ends legal.
 describe("a draft from a tight pool", () => {
-  const MINIMUMS = { ...NO_AREA_MINIMUMS, goalkeeper: 1, defence: 1, midfield: 1 };
+  const MINIMUMS = { ...NO_AREA_MINIMUMS, goalkeeper: 1, defence: 1, defensiveMidfield: 1 };
   const ROUNDS = 5;
-  const KINDS: Position[] = ["GK", "CB", "CM", "WB", "ST"];
+  const KINDS: Position[] = ["GK", "CB", "CDM", "WB", "ST"];
   const CLUBS = 6;
 
   test.each([null, 2])("S04.35: at most %s from a club, no team is ever left without a legal pick or a legal squad", (maxPerClub) => {
@@ -213,7 +214,7 @@ describe("a draft from a tight pool", () => {
       const teams = random.between(2, 5);
       // Each team's own legal squad, at clubs of its own, and three to spare: a legal finish for all.
       const pool = Array.from({ length: teams }, (_, team) =>
-        (["GK", "CB", random.oneOf(["CM", "WB"] as const), "ST", "ST"] as const).map((position, index) => player(((team + index) % CLUBS) + 1, position)),
+        (["GK", "CB", random.oneOf(["CDM", "WB"] as const), "ST", "ST"] as const).map((position, index) => player(((team + index) % CLUBS) + 1, position)),
       ).flat();
       for (let extra = 0; extra < 3; extra++) pool.push(player(random.between(1, CLUBS), random.oneOf(KINDS)));
       const squads: DraftPlayer[][] = Array.from({ length: teams }, () => []);

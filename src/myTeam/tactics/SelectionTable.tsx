@@ -1,3 +1,4 @@
+import { isOutOfPosition, positionOfSlot } from "../../../convex/lineup/pitch";
 import { slotsSetIn } from "../../../convex/lineup/lineup";
 import { roleIn, starterLabelOf, type Formation } from "../../../convex/lineup/roles";
 import { menuGlyph } from "../../shared/controls/words";
@@ -20,6 +21,7 @@ import {
   emptyBenchWords,
   gameweekPointsColumn,
   landingSubject,
+  noRoleBonusWords,
   ROLE_FIT_SUBJECT,
   roleLabel,
   selectionColumns,
@@ -91,7 +93,7 @@ export function SelectionTable({
         columns={COLUMNS}
         chip={<SlotChip player={player} starter={starter} />}
         besideName={
-          landing !== null && landing.stars !== null && (
+          landing !== null && landing.role !== null && (
             <span className="ml-2 inline-flex align-middle">
               <StarRating stars={landing.stars} subject={landingSubject(player.name, landing.role.name)} />
             </span>
@@ -106,7 +108,13 @@ export function SelectionTable({
           <RoleFit player={player} place={place} />
         </td>
         <td className={cellClasses("role")}>
-          {starter !== null ? <RoleButton player={player} starter={starter} moving={moving} /> : <span className="text-muted">{benchBestRole(player)?.role.name}</span>}
+          {starter !== null && isOutOfPosition(player.positions, starter) ? (
+            <span className="text-muted">{noRoleBonusWords}</span>
+          ) : starter !== null ? (
+            <RoleButton player={player} starter={starter} moving={moving} />
+          ) : (
+            <span className="text-muted">{benchBestRole(player)?.role.name}</span>
+          )}
         </td>
       </SelectionRow>
     );
@@ -145,15 +153,17 @@ export function SelectionTable({
 
 /** His stars for the role he plays in his slot; on the bench, for his best role at his main
  *  position's slot, the role the Best role column names (spec/05 Roles; the approved Tactics
- *  picture). Nothing for a bench player with no position that has a slot. */
+ *  picture). Nothing for a bench player with no position that has a slot, nor a starter out of
+ *  position, who plays no role. */
 function RoleFit({ player, place }: { player: SquadMember; place: StarterPlace | { benchIndex: number } }) {
+  if ("starter" in place && isOutOfPosition(player.positions, place.starter)) return null;
   const rated = "starter" in place ? { cell: place.starter, role: roleIn(place.starter, place.starter.role) } : benchBestRole(player);
   return rated === undefined ? null : <StarRating stars={starsIn(rated.cell, rated.role.key, player.stars)} subject={ROLE_FIT_SUBJECT} />;
 }
 
 /** A starter's slot chip; a bench player's main position's, none for one with no position. */
 function SlotChip({ player, starter }: { player: SquadMember; starter: Starter | null }) {
-  const label = starter === null ? player.positions[0] : starterLabelOf(starter);
+  const label = starter === null ? player.positions[0] : isOutOfPosition(player.positions, starter) ? positionOfSlot(starter) : starterLabelOf(starter);
   return label === undefined ? null : <PositionChip label={label} />;
 }
 

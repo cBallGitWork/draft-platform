@@ -1,8 +1,9 @@
 import type { MatchupBenchSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
 import { shownPosition } from "../../convex/positions/positionTables";
+import { noRoleBonusWords } from "../shared/words";
 import { LineRule } from "../ui/pitch/LinePitch";
 import { Shirt } from "../ui/pitch/Shirt";
-import { chipColoursOf } from "../ui/PositionChip";
+import { chipColoursOf, MARK_COLOURS } from "../ui/PositionChip";
 import { autoSubWords, badgeText, figureWords, noFigureWords, notCountingLabel, offWords, overriddenLabel, pitchPlayerLabel, statusLabels, statusText, tileButtonLabel } from "./words";
 
 // A man on the matchup as FPL's points pitch draws him (the approved picture; Craig, 8 Nov 2026:
@@ -35,7 +36,7 @@ function tileLabel(man: TileMan): string {
   const { name, place, role, points, counts, overridden, status, autoSub } = man;
   const position = chipPositionOf(man);
   const figure = points === null ? noFigureWords : figureWords(points);
-  const head = place !== null && position !== null ? pitchPlayerLabel(name, position, role?.name ?? null, figure) : `${name}, ${figure}`;
+  const head = place !== null && position !== null ? pitchPlayerLabel(name, position, role?.name ?? (man.line === undefined ? noRoleBonusWords : null), figure) : `${name}, ${figure}`;
   const atHalfTime = status.kind === "playing" && status.state === "halfTime";
   const parts = [head, `${atHalfTime ? statusLabels.halfTime : statusLabels[status.kind]} ${statusText(status)}`];
   if (overridden) parts.push(overriddenLabel);
@@ -61,7 +62,13 @@ export function PlayerTile({ man, plateName, picking, strip, className }: { man:
   const colours = place === null ? null : chipColoursOf(place.label);
   const badge = strip || wentOff ? (wentOff ? offWords : badgeText(status)) : null;
   const figure = points === null ? noFigureWords : figureWords(points);
-  const roleStrip = strip && colours !== null && role !== null && place !== null ? { colours, label: shownPosition(place.label), role: role.name } : null;
+  // Out of position he has no role, and the strip says so as Tactics does (`S05.104`); a classic
+  // league, whose men have a line, has no roles at all.
+  const noRole = role === null && line === undefined;
+  const roleStrip =
+    strip && colours !== null && place !== null && (role !== null || noRole)
+      ? { colours: noRole ? MARK_COLOURS : `${colours.fill} ${colours.ink}`, label: shownPosition(place.label), role: role?.name ?? noRoleBonusWords }
+      : null;
   const subLine = subLineOf(man);
   // Every bit of text the tile shows, in its order, starts its button's name (WCAG 2.5.3; S12.14).
   const shown = [badge, number, figure, plateName, subLine, roleStrip?.label, roleStrip?.role].filter((bit) => bit !== null && bit !== undefined).join(" ");
@@ -101,7 +108,7 @@ export function PlayerTile({ man, plateName, picking, strip, className }: { man:
         )}{" "}
         {strip && line !== undefined && <LineRule line={line} />}
         {roleStrip !== null && (
-          <span aria-hidden="true" className={`flex min-h-7 items-center justify-center px-0.5 text-center text-small leading-pitch-chip font-semibold wrap-anywhere ${roleStrip.colours.fill} ${roleStrip.colours.ink}`}>
+          <span aria-hidden="true" className={`flex min-h-7 items-center justify-center px-0.5 text-center text-small leading-pitch-chip font-semibold wrap-anywhere ${roleStrip.colours}`}>
             <span>
               <span data-slot-label className="font-bold">
                 {roleStrip.label}

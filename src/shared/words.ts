@@ -32,6 +32,9 @@ export const pickUndoneWords = "Pick undone";
 /** The pitch's areas, as the rules screens name them: the server's refusals name them too. */
 export { AREA_PLAYER_WORDS, AREA_WORDS };
 
+/** In a starter's role's place while he stands out of position, on Tactics and the matchup (spec/05 `S05.104`). */
+export const noRoleBonusWords = "No role bonus";
+
 /** Each position by name, for a short code's hover (positionTables.ts has the codes). */
 export const POSITION_NAMES: Record<Position, string> = {
   GK: "Goalkeeper",

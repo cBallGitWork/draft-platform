@@ -2,7 +2,7 @@
 // lineupEdits.ts, which makes the moves; this judges them. Whether a lineup may stand is still the
 // server's (convex/lineup/lineup.ts), told as each move saves.
 
-import { AREAS, GOALKEEPER_AREA, KEEPER_POSITION, playsCell, type Area, type Cell } from "../../../convex/lineup/pitch";
+import { AREAS, GOALKEEPER_AREA, KEEPER_POSITION, mayStand, type Area, type Cell } from "../../../convex/lineup/pitch";
 import { namedCodes, type LineupRules } from "../../../convex/lineup/lineup";
 import { limitsBreached } from "../../../convex/lineup/pitchLimits";
 import type { Position } from "../../../convex/positions/positionTables";
@@ -29,8 +29,8 @@ function keepsLimits(before: EditedLineup, after: EditedLineup, rules: LineupRul
 
 /** Why a move is refused, which the line under the toolbar says (spec/05, The pitch; Craig,
  *  4 Nov 2026). Presets only, so nobody moves into an empty cell or leaves the pitch but by a swap;
- *  only a keeper plays in goal, and a keeper only there; each plays only the cells his positions
- *  play; and the area limits hold. */
+ *  only a keeper plays in goal, and a keeper only there; only a defender plays in defence, and any
+ *  outfield man anywhere else, out of position where he doesn't play (spec/06 `S06.20`); and the area limits hold. */
 export type MoveRefusal =
   | { kind: "emptyCell" }
   | { kind: "offThePitch" }
@@ -40,13 +40,13 @@ export type MoveRefusal =
 
 const isKeeper = (positions: readonly Position[]) => positions.includes(KEEPER_POSITION);
 
-/** Why the two may not swap, null where they may: each plays the cell he lands in, and the limits
+/** Why the two may not swap, null where they may: each may stand in the cell he lands in, and the limits
  *  hold. Two on the bench, or a player and himself, are no swap: the screen never asks. */
 function swapRefusal(draft: EditedLineup, one: number, other: number, rules: MoveRules): MoveRefusal | null {
   const after = swapped(draft, one, other, NO_STARS, rules.positionsOf);
   for (const starter of after.starters.filter(({ playerCode }) => playerCode === one || playerCode === other)) {
     const positions = rules.positionsOf(starter.playerCode);
-    if (playsCell(positions, starter)) continue;
+    if (mayStand(positions, starter)) continue;
     if (starter.area === GOALKEEPER_AREA || isKeeper(positions)) return { kind: "goal" };
     return { kind: "doesNotPlay", playerCode: starter.playerCode, cell: { area: starter.area, lane: starter.lane } };
   }

@@ -59,8 +59,18 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   4-4-2 turned 4-2-3-1 benched its midfield: "it just put players on the bench, left half the
   team out").
 - Everyone takes a slot in his own area before anyone moves across, and of two areas as near, a
-  player moving across takes the deeper (Craig, 1 Nov 2026). A plain CM takes a
-  4-2-3-1's DM or AM slot (`S06.19`). `S05.100`
+  player moving across takes the deeper (Craig, 1 Nov 2026). A plain CM has no slot of his own in a
+  4-2-3-1, so he fills in at DM or AM (`S06.19`, `S05.102`). `S05.100`
+- A change of formation keeps on as many of the eleven as it can: in slots they play first, then out
+  of position (`S06.20`) before one is dropped for a man who plays there. If someone has to go, it is
+  the weakest: a man who is out before a fit one, then the fewest points this season, and on level
+  points as the site chose before. It once dropped Palmer for Saka, who had fewer (Craig, 1 Jan 2027:
+  "Yes, build it"). `S05.102`
+- Best XI, auto-subs and the first lineup field men out of position only for a slot that would otherwise stand empty:
+  an auto-sub who plays the slot, then one in his own area, come before him (the same day). `S05.103`
+- A man standing out of position is marked "No role bonus" on Tactics, in the eleven and in a
+  formation's preview, before it is used, so he is never a surprise after the deadline (the same
+  day). On the matchup his tile says it where his role would be. `S05.104`
 - Then the bench fills the new shape's empty slots: each bench player, in bench order, takes a
   free slot he plays ("yes", Craig, 1 Nov 2026, #1025, asked whether the bench fills the empty
   slots it plays, in bench order).
@@ -73,11 +83,10 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - Each formation's and classic side's description is held with it and shows in the formation
   window and the Guide. Claude drafts each from the formation's or side's real history, and
   Craig's edits win (Craig, 18 Nov 2026: "Claude drafts, you edit"). `S05.61`
-- Any player who plays in an area can fill any slot in it: the game should not get in the way of
-  managers. A centre-back can fill a full-back's cell.
-- For now that is the hard rule: a player fills only slots in the areas his positions play (Craig,
-  25 Oct 2026: "for now im happy to just do hard rules on poisitons while we build the rest").
-  Makeshift play comes later (SPEC.md, Later).
+- The game should not get in the way of managers: a defender can fill any slot in defence, so a
+  centre-back can fill a full-back's cell. Further up, a wide slot is natural only for a man who
+  plays wide (`S06.25`), and a man up to a row away may fill in there out of position, never a plain
+  striker (`S06.20`, `S06.26`). `S05.105`
 - Only a keeper plays in goal, and a keeper plays only in goal, always: "only keeper goes keeper"
   (25 Oct 2026).
 - Each area's minimum and maximum are league rules. There are no defaults yet: leagues get a lot
@@ -94,7 +103,8 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   4-4-2 leaves a slot empty, the first lineup takes the first formation the squad fills completely
   within the league's area limits, from the league's presets in order (Craig, 31 Oct 2026:
   "or find a legal formatin with 2 defenders"; then, 1 Nov 2026, on which shapes: "just the first
-  that works from our preset list"; #866). Only if none fits does a slot stay empty: it
+  that works from our preset list"; #866). If none fits, it takes the first the squad fills with men out
+  of position in the slots left over (`S05.103`). Only if none does that does a slot stay empty: it
   scores nothing, and never makes the lineup illegal or switches the auto team on. `S05.49`
 - A slot the manager saves empty because nobody left could play it follows the same rule: it scores
   nothing, never makes the lineup illegal and never switches the auto team on, at the deadline or on
@@ -484,7 +494,8 @@ From Craig, 1 Nov 2026.
   like 'this is a league, round robin'; explaining game mechanics is highly encouraged" (Craig,
   31 Oct 2026).
 - Being better suited to a role comes out of the scoring: a full-back makes more of an
-  attacking full-back slot's role adjustment. There is no out-of-position penalty.
+  attacking full-back slot's role adjustment. Out of position he scores as what he is, with no role
+  bonus (`S06.21`); nobody is docked points for it. `S05.101`
 - Stars: a player's rating for a role ranks him against the other players in that area, on his
   stats scored under that role over the last 38 matches he played (last season counts until this
   one fills in). Five stars is the top 5%, in half-star steps below that; the exact cut points

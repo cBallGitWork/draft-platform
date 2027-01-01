@@ -21,11 +21,14 @@ export const starsTables = {
    *  begun gameweek reads, so a later change of either never re-works its auto-subs. A row kept
    *  before #1540 has none. In a classic league each man's line then too (spec/22), none while
    *  he had none or in a row kept before #2637. His shirt's number then too (spec/10 `S10.27`), null
-   *  while he wore none; absent from a row kept before #4894. */
+   *  while he wore none; absent from a row kept before #4894. `outOfPosition` says the
+   *  gameweek scores men out of position as their own (spec/06 `S06.21`): absent from a row kept before
+   *  the rule, so a gameweek already played never moves. */
   deadlineStars: defineTable({
     leagueId: v.id("leagues"),
     gameweek: v.number(),
     teamId: v.id("teams"),
+    outOfPosition: v.optional(v.literal(true)),
     bench: v.array(v.object({ playerCode: v.number(), stars: v.array(roleStarsShape) })),
     players: v.optional(
       v.array(v.object({ playerCode: v.number(), clubCode: v.union(v.number(), v.null()), positions: v.array(position), line: v.optional(line), number: v.optional(v.union(v.number(), v.null())) })),

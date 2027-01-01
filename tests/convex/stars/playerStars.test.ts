@@ -17,8 +17,8 @@ import { BLANK, NEWCOMER, SCORER, STEADY, UNUSED, holdStarsPlayers, refreshEvery
 // now scouts exist, only for the manager's own squad, those his team held this season, and those
 // his scouts reported on this season (spec/19, Role stars; #375).
 
-/** Up front, then behind the striker, where he fills in (spec/06 `S06.18`), never on the wing. */
-const STRIKER_ROLES = [...DEFAULT_ROLES.ST.map(({ key }) => ({ area: "attack", role: key })), ...DEFAULT_ROLES.CAM.map(({ key }) => ({ area: "attackingMidfield", role: key }))];
+/** Up front and nowhere else (spec/06 `S06.18`). */
+const STRIKER_ROLES = DEFAULT_ROLES.ST.map(({ key }) => ({ area: "attack", role: key }));
 const everyStrikerRole = (stars: Stars) => STRIKER_ROLES.map((role) => ({ ...role, stars }));
 
 let t: TestConvex;

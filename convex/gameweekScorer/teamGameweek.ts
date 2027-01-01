@@ -5,7 +5,7 @@ import { playsIn } from "../football/matches/fixtures";
 import { autoSubs, gameweekPlay, type AutoSubs, type GameweekPlay } from "../lineup/autoSubs";
 import { lineupModeOf, namedCodes, slotsSetIn } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
-import { ALL_CELLS, areasOf, playsCell, type Cell } from "../lineup/pitch";
+import { ALL_CELLS, areasOf, playedCellBefore, playsCell, type Cell } from "../lineup/pitch";
 import { keptOrSwitched, type Instruction } from "../lineup/instructions";
 import { backLineOf, presetNameOf } from "../lineup/presets";
 import { instructionsOf } from "../rules/firstRules";
@@ -164,9 +164,11 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
     playerMatches.set(code, hisMatches.map((match) => forPoints(match, code)));
     plays.set(code, gameweekPlay(hisMatches.map((match) => forPlay(match, code))));
   }
+  // A gameweek whose deadline passed before men could play out of position stays as it was scored.
+  const outOfPosition = kept?.outOfPosition === true;
   const lines = await linesAtDeadline(rules, kept, reads.player, [...codes, ...held.vacated.map(({ playerCode }) => playerCode)]);
   const mode = lineupModeOf(rules, lines);
-  const subs = autoSubs(lineup, positions, plays, { areaLimits: rules.areaLimits, mode }, held.vacated, (code) => kept?.stars.get(code) ?? []);
+  const subs = autoSubs(lineup, positions, plays, { areaLimits: rules.areaLimits, mode }, held.vacated, (code) => kept?.stars.get(code) ?? [], outOfPosition);
   const departed = new Set(held.vacated.map(({ playerCode }) => playerCode));
   const formation = presetNameOf(slotsSetIn(held), rules.presets);
   // A classic league plays no roles or team instructions (spec/22 `S22.8`): each man scores by his
@@ -187,9 +189,9 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
     })),
     positionless: subs.positionless,
     unfilled: subs.unfilled,
-    benchCells: new Map(lineup.bench.map((code) => [code, benchCell(positions.get(code)!)])),
+    benchCells: new Map(lineup.bench.map((code) => [code, benchCell(positions.get(code)!, outOfPosition ? playsCell : playedCellBefore)])),
     team: scoring,
-    ...(mode.classic && { lines }),
+    ...(mode.classic ? { lines } : outOfPosition && { positions }),
   });
   return { team, autoSubs: subs, matchesOf, clubOf, numberOf, positionsOf: positions, formation, instructions: instructionsOf(rules), scoring };
 }
@@ -224,12 +226,14 @@ interface ScoredInMatch {
   match: HeldMatch;
   points: MatchPoints;
   counted: boolean;
+  /** Where it was priced: his slot, or his own position's out of position (teamPoints.ts `pricedCells`). */
+  pricedCell: Cell;
 }
 
 /** Each of his matches as his slot scored it. scoreTeam scores a man's matches in the order
  *  matchesOf holds them, so this is the one place that pairs a match with its points. */
 export function scoredByMatch(slot: SlotPoints, matches: readonly HeldMatch[]): ScoredInMatch[] {
-  return matches.map((match, index) => ({ match, points: slot.matches[index], counted: slot.matchesCounted[index] }));
+  return matches.map((match, index) => ({ match, points: slot.matches[index], counted: slot.matchesCounted[index], pricedCell: slot.pricedCells?.[index] ?? slot.cell }));
 }
 
 /** Each of his matches with his points in it. */
@@ -255,17 +259,18 @@ export function pointsInMatch(scored: TeamInGameweek, playerCode: PlayerCode, fi
   return { slot: found.slot, points: found.inMatch.points.total, categories: found.inMatch.points.categories };
 }
 
-/** A man's part in each match he has a record in, by match code. */
-export type InMatch = ReadonlyMap<number, { stats: MatchStats | null; played: boolean; points: number | null }>;
+/** A man's part in each match he has a record in, by match code; `pricedCell` only out of position,
+ *  where it may differ from match to match (spec/06 `S06.21`). */
+export type InMatch = ReadonlyMap<number, { stats: MatchStats | null; played: boolean; points: number | null; pricedCell?: Cell }>;
 
 /** His record once whole, whether he played and his points there, as the commentary prices it
  *  (vidiprinter.ts) on the matchup and the match page. */
 export function inMatchOf(slot: SlotPoints, matches: readonly HeldMatch[]): InMatch {
   return new Map(
-    pointsByMatch(slot, matches).flatMap(({ match, points }) => {
+    scoredByMatch(slot, matches).flatMap(({ match, points, pricedCell }) => {
       const record = match.records.get(slot.playerCode);
       if (record === undefined) return [];
-      return [[match.fixture.code, { stats: statsIfWhole(record), played: record.played === true, points }] as const];
+      return [[match.fixture.code, { stats: statsIfWhole(record), played: record.played === true, points: points.total, ...(slot.pricedCells !== undefined && { pricedCell }) }] as const];
     }),
   );
 }
@@ -303,7 +308,7 @@ function forPlay(match: HeldMatch, code: PlayerCode) {
 /** Where a bench player's greyed points are priced while he hasn't come on: the first cell he plays
  *  of his first area (`areasOf`: a forward's is up front), or the first cell of all for a man with no position yet. The table reads only
  *  totals, which those points never reach; the matchup and the Squad tab show them. */
-function benchCell(positions: readonly Position[]): Cell {
+function benchCell(positions: readonly Position[], plays: typeof playsCell): Cell {
   const [area] = areasOf(positions);
-  return ALL_CELLS.find((cell) => cell.area === area && playsCell(positions, cell)) ?? ALL_CELLS[0];
+  return ALL_CELLS.find((cell) => cell.area === area && plays(positions, cell)) ?? ALL_CELLS[0];
 }

@@ -138,7 +138,7 @@ async function teamGameweeks(ctx: QueryCtx, league: Doc<"leagues">, teamId: Id<"
 }
 
 /** His match in the team's gameweek: whether his slot counted, whether his slot's points count the
- *  match, its points at the cell he was scored in, labelled not counted where his slot's points
+ *  match, its points at the cell he was priced at, labelled not counted where his slot's points
  *  leave it out, and whether they may still move; null when the lineup doesn't name him. */
 function asScored(scored: TeamInGameweek, playerCode: number, fixtureCode: number) {
   const found = slotInMatch(scored, playerCode, fixtureCode);
@@ -146,7 +146,7 @@ function asScored(scored: TeamInGameweek, playerCode: number, fixtureCode: numbe
   const { slot, inMatch } = found;
   // teamInGameweek takes every match he has a record in, so one missing is data gone wrong.
   if (inMatch === null) throw new Error(`Player ${playerCode}'s match ${fixtureCode} isn't among his team's matches that gameweek`);
-  const points: CardPoints = { scoredAs: inMatch.counted ? "slot" : "notCounted", position: positionOfSlot(slot.cell), ...inMatch.points };
+  const points: CardPoints = { scoredAs: inMatch.counted ? "slot" : "notCounted", position: positionOfSlot(inMatch.pricedCell), ...inMatch.points };
   // A man's points are final once his matches lock (teamPoints.ts), but who counts only once every man's are.
   const { team } = scored;
   return { counts: slot.counts, counted: inMatch.counted, inGameweek: inMatch.counted || points.total === null ? points.total : 0, points, provisional: [...team.starters, ...team.bench].some((each) => each.provisional) };

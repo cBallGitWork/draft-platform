@@ -7,7 +7,7 @@ import type { Position } from "../positions/positionTables";
 import { hasPosition } from "../positions/lines";
 import { STARTER_COUNT, type ClassicLineup, type Lineup, type LineupMode, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
 import { isWorse, linesHeLeft, standingProblems } from "./standing";
-import { ALL_CELLS, AREAS, byPitchOrder, cellKey, GOALKEEPER_AREA, heldCell, LANES, LINE_OF_AREA, onlyFillsIn, playsCell, type Area, type Cell, type Lane } from "./pitch";
+import { ALL_CELLS, AREAS, byPitchOrder, cellKey, GOALKEEPER_AREA, heldCell, LANES, LINE_OF_AREA, isOutOfPosition, mayStand, onlyFilledInBefore, onlyFillsIn, playedCellBefore, playsCell, type Area, type Cell, type Lane } from "./pitch";
 import { roleIn, takesRole } from "./roles";
 import { droppedStarter } from "../shared/bestRole";
 import type { RoleStars } from "../shared/starsShape";
@@ -41,7 +41,7 @@ interface AutoSub {
   on: PlayerCode;
   area: Area;
   lane: Lane;
-  /** "theSlot": he took the empty slot and its role. "hisOwnArea": no one on the bench could play
+  /** "theSlot": he took the empty slot and its role, or no role out of position there (`S05.103`). "hisOwnArea": no one on the bench could play
    *  the slot, so he came on elsewhere, on the role he had the most stars for there at the
    *  deadline, and the formation changed. */
   into: "theSlot" | "hisOwnArea";
@@ -92,6 +92,9 @@ export function autoSubs(
   rules: RulesInMode,
   vacated: readonly Placement[],
   ratingsOf: DeadlineRatings = NO_DEADLINE_STARS,
+  /** False for a gameweek whose deadline passed before a man could play out of position (spec/06
+   *  `S06.20`, `S06.23`): its subs are found as they were then. */
+  outOfPosition = true,
 ): AutoSubs {
   const { mode } = rules;
   // Each who left stands in his slot again, on 0 minutes, so it is filled and the limits weighed
@@ -132,7 +135,7 @@ export function autoSubs(
   for (const absentee of absentees) {
     // A sub who hasn't played yet may still: he comes on provisionally, and keeps the bench's order.
     const available = current.bench.filter((playerCode) => placed.has(playerCode) && playOf(playerCode) !== "didNotPlay");
-    const sub = firstSubFor(current, absentee, available, weighed, rules, ratingsOf);
+    const sub = firstSubFor(current, absentee, available, weighed, rules, ratingsOf, outOfPosition);
     if (sub === undefined) unfilled.push(absentee.playerCode);
     else {
       substitutions.push(sub.substitution);
@@ -162,8 +165,9 @@ export function firstSubFor(
   positions: PlayerPositions,
   rules: RulesInMode,
   ratingsOf: DeadlineRatings,
+  outOfPosition = true,
 ): { substitution: AutoSub; lineup: Lineup } | undefined {
-  return rules.mode.classic ? firstValidSub(lineup, absentee, available, positions, rules, rules.mode) : firstLegalSub(lineup, absentee, available, positions, rules, ratingsOf);
+  return rules.mode.classic ? firstValidSub(lineup, absentee, available, positions, rules, rules.mode) : firstLegalSub(lineup, absentee, available, positions, rules, ratingsOf, outOfPosition);
 }
 
 /** Classic mode's (spec/22): the first on the bench, in bench order, who keeps the lineup valid
@@ -187,7 +191,8 @@ function firstValidSub(lineup: Lineup, absentee: Placement, available: readonly 
 const KEEPERS_LINE = LINE_OF_AREA[GOALKEEPER_AREA];
 
 /** The first on the bench who can play the slot takes it. If none can, the first who keeps the
- *  area limits legal comes on in his own area. */
+ *  area limits legal comes on in his own area; if nobody can do that either, the first who may stand
+ *  in the slot out of position takes it rather than leave it empty, with no role (`S05.103`). */
 function firstLegalSub(
   lineup: Lineup,
   absentee: Placement,
@@ -195,18 +200,23 @@ function firstLegalSub(
   positions: PlayerPositions,
   rules: RulesInMode,
   ratingsOf: DeadlineRatings,
+  outOfPosition: boolean,
 ): { substitution: AutoSub; lineup: Lineup } | undefined {
+  const plays = outOfPosition ? playsCell : playedCellBefore;
+  const fillsInOnly = outOfPosition ? onlyFillsIn : onlyFilledInBefore;
   const slot = heldCell(absentee);
   // The hard rule (spec/05): a wing back plays only the wide lanes of a midfield row, so "can play
   // the slot's area" means can stand in the slot's own cell.
   const formationNow = lineup.starters.map(heldCell);
+  const roleless = outOfPosition && isOutOfPosition(positionsOf(positions, absentee.playerCode), slot);
   for (const playerCode of available) {
     const playerPositions = positionsOf(positions, playerCode);
-    if (!playsCell(playerPositions, slot)) continue;
-    // He takes the slot's role, or, one he can't take (a striker's for a CAM, spec/05 `S05.29`), the one he'd be dropped on.
-    const sub = takesRole(playerPositions, roleIn(slot, absentee.role).key)
+    if (!plays(playerPositions, slot)) continue;
+    // He takes the slot's role, or, where he can't take it (a striker's for a CAM, spec/05 `S05.29`) or
+    // it has none, its man out of position, the one he'd be dropped on.
+    const sub = !roleless && takesRole(playerPositions, roleIn(slot, absentee.role).key)
       ? { playerCode, ...slot, ...(absentee.role !== undefined && { role: absentee.role }) }
-      : droppedStarter(playerCode, slot, formationNow, ratingsOf(playerCode), playerPositions);
+      : droppedStarter(playerCode, slot, formationNow, ratingsOf(playerCode), playerPositions, plays);
     const tried = legalSubstitution(lineup, absentee, sub, "theSlot", positions, rules);
     if (tried) return tried;
   }
@@ -217,14 +227,21 @@ function firstLegalSub(
   const freeCells = freeCellsNearest(lineup, absentee);
   for (const playerCode of available) {
     const playerPositions = positionsOf(positions, playerCode);
-    const his = freeCells.filter((free) => playsCell(playerPositions, free));
-    const fillsIn = ({ area }: Cell) => onlyFillsIn(playerPositions, area);
-    // His own areas first, however near one he only fills in is (spec/06 `S06.18`, `S06.19`).
+    const his = freeCells.filter((free) => plays(playerPositions, free));
+    const fillsIn = ({ area }: Cell) => fillsInOnly(playerPositions, area);
+    // His own areas first, however near one he only fills in is (spec/06 `S06.23`).
     for (const cell of [...his.filter((free) => !fillsIn(free)), ...his.filter(fillsIn)]) {
       const formation = [...lineup.starters.filter((starter) => starter !== absentee).map(heldCell), cell];
-      const tried = legalSubstitution(lineup, absentee, droppedStarter(playerCode, cell, formation, ratingsOf(playerCode), playerPositions), "hisOwnArea", positions, rules);
+      const tried = legalSubstitution(lineup, absentee, droppedStarter(playerCode, cell, formation, ratingsOf(playerCode), playerPositions, plays), "hisOwnArea", positions, rules);
       if (tried) return tried;
     }
+  }
+
+  if (!outOfPosition) return undefined;
+  for (const playerCode of available) {
+    if (!mayStand(positionsOf(positions, playerCode), slot)) continue;
+    const tried = legalSubstitution(lineup, absentee, { playerCode, ...slot }, "theSlot", positions, rules);
+    if (tried) return tried;
   }
   return undefined;
 }

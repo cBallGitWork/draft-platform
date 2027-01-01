@@ -5,7 +5,7 @@ import type { Area, Lane } from "../../../convex/lineup/pitch";
 import type { Side } from "../../../convex/lineup/instructions";
 import type { AreaLimit } from "../../../convex/lineup/lineup";
 import { AREA_IN_WORDS, AREA_WORDS, LANE_WORDS } from "../../../convex/lineup/pitchWords";
-import { failedWords, menShortWords, menuWords } from "../../shared/words";
+import { failedWords, menShortWords, menuWords, noRoleBonusWords } from "../../shared/words";
 import { shownPosition, shownPositions } from "../../../convex/positions/positionTables";
 import { bestRoleExplained, roleFitExplained } from "../../shared/match/words";
 import { timeOfDayWords } from "../../shared/when/words";
@@ -14,7 +14,7 @@ import { benchShort, lastGameweekLong, lastPointsLong } from "../words";
 import type { MoveRefusal } from "./swaps";
 
 export const TACTICS_TITLE = menuWords.tactics;
-export { BENCH_TITLE } from "../../shared/words";
+export { BENCH_TITLE, noRoleBonusWords } from "../../shared/words";
 
 export const tacticsLoadingWords = "Loading your line-up…";
 export { seasonOverWords } from "../words";
@@ -188,7 +188,7 @@ export const playerCardLabel = (name: string) => `${name}'s player card`;
 /** The mark after a player's name while one of his positions is at stake (#23; Craig, 6 Nov 2026),
  *  read on hover and by screen readers. */
 export const flaggedMarkLabel = (position: string, startsElsewhere: number) => `${shownPosition(position)} at risk: his last ${startsElsewhere} starts were elsewhere`;
-export const outOfPositionMarkLabel = (position: string) => `Out of position: no longer plays ${shownPosition(position)}`;
+export const outOfPositionMarkLabel = (position: string) => `${noRoleBonusWords}: out of position at ${shownPosition(position)}`;
 
 /** The toolbar's alert while the eleven can't stand as it is: "No keeper", "Two men short, no
  *  keeper", then each area outside the league's limits; null while there is nothing to say. */

@@ -4,6 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { keptAtDeadline, keptBench } from "../../../convex/stars/deadlineStars";
 import { LEAGUE_JOB_FAILED } from "../../../convex/football/feed/feedSchedule";
 import { UNSURE, type Stars } from "../../../convex/shared/starsShape";
+import { playableRatings } from "../../../convex/stars/stars";
 import { bestRoleIn } from "../../../convex/shared/bestRole";
 import { everyRoleOf, roleIn } from "../../../convex/lineup/roles";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
@@ -14,7 +15,7 @@ import { lockedRecord, refreshEveryone, starsRows } from "../../support/convex/s
 import { insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { actingAs, addManager, type TestConvex, ANN, BOB, freshLeague, teamName } from "../../support/convex/leagues.harness";
-import { breakHistory, FOUR_FOUR_TWO, holdSquad, NEXT, passNextDeadline } from "../../support/convex/lineupSquad.harness";
+import { BENCH_POSITION, breakHistory, FOUR_FOUR_TWO, holdSquad, NEXT, passNextDeadline } from "../../support/convex/lineupSquad.harness";
 import { ADMIN, type SentEmail } from "../../support/convex/signIn.harness";
 import { elapse, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
 
@@ -250,7 +251,7 @@ test("S05.66: stars that failed to be kept are worked out again from the stats h
   await t.mutation(internal.stars.deadlineStars.rebuildLeague, { leagueId, gameweek: NEXT, cursor: null, priced: [] });
 
   const rebuilt = (await kept()).get(annsTeam)!.get(FIRST_ON)!;
-  expect(rebuilt).toEqual(atDeadline);
+  expect(rebuilt).toEqual(playableRatings([BENCH_POSITION], atDeadline));
   const centre = { area: "midfield" as const, lane: "centre" as const };
   expect(roleIn(centre, undefined)).not.toBe("ballWinner");
   expect(bestRoleIn(centre, everyRoleOf(centre), rebuilt).key).toBe("ballWinner");

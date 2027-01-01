@@ -63,7 +63,7 @@ const STILL_TWINNED: string[] = [
   "tests/convex/lineup/instructions.test.ts defines ALL",
   "tests/convex/lineup/lineup.test.ts defines RIGHT_BACK",
   "tests/convex/lineup/lineups.classic.test.ts defines save",
-  "tests/convex/lineup/lineups.lostPosition.test.ts defines OTHER_STRIKER, STRIKER, save",
+  "tests/convex/lineup/lineups.lostPosition.test.ts defines save",
   "tests/convex/lineup/lineups.storedFirstLineup.test.ts defines lineupRows",
   "tests/convex/lineup/lineups.test.ts defines lineupRows",
   "tests/convex/lineup/lineupWords.test.ts defines nameOf",

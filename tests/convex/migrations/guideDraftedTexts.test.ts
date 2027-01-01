@@ -114,6 +114,7 @@ test("S23.12: the admin's own words stay, even one word off the old draft, and t
   expect(await did()).toEqual({
     "Table tie-breaks": "changed",
     Roles: "left as the admin wrote it",
+    "Auto-subs": "changed",
     [STAT_POINTS_WORDS]: "changed",
     "Trades and trade review": "changed",
     Leaders: "changed",
@@ -131,6 +132,7 @@ test("S23.12: a Guide loaded with today's words is left alone, and an entry it d
   expect(await did()).toEqual({
     "Table tie-breaks": "up to date already",
     Roles: "up to date already",
+    "Auto-subs": "up to date already",
     [STAT_POINTS_WORDS]: "no entry with this title",
     "Trades and trade review": "up to date already",
     Leaders: "up to date already",

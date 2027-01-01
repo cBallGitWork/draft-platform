@@ -21,7 +21,7 @@ describe("the report's figures (S04.69, S04.72)", () => {
   // but for the tweaks below. Four teams draft other positions:
   // team 2 its CBs as FBs, team 4 rounds 7, 8, 9 and 14 as FBs, team 6 its STs as CBs, team 8 its
   // FBs as CBs. Measured in a 4-4-2, a squad's best eleven is its best GK, best four of CB and FB,
-  // best four of CM and WM, and best two STs.
+  // best two CMs and two WMs (`S06.25`), and best two STs.
   const ROUNDS: Position[] = ["GK", "CB", "CB", "FB", "FB", "CM", "CM", "WM", "WM", "ST", "ST", "GK", "CB", "CM", "ST", "FB"];
   const TWEAKS = new Map<number, number | null>([
     [140, 998], // team 4's round-16 FB: rank 1, a steal by 139
@@ -63,8 +63,8 @@ describe("the report's figures (S04.69, S04.72)", () => {
       { ...untweaked(8), bestEleven: 7775, keeper: 500, wholeSquad: 9445 },
       // Team 1: its GK at pick 2 (100) loses to pick 107's (465); 10200 - 990 + 100 - 285 for the dash.
       { ...untweaked(1), bestEleven: 7740, keeper: 465, wholeSquad: 9025 },
-      // Team 6: no ST, so no attack; its CM at pick 120 (898) with picks 48, 61, 66 (760, 695, 670).
-      { ...untweaked(6), bestEleven: 7438, midfield: 3023, attack: 0, wholeSquad: 10698 },
+      // Team 6: no ST, so no attack; its CM at pick 120 (898) with pick 48 (760), and its WMs, picks 66 and 79 (670, 605).
+      { ...untweaked(6), bestEleven: 7348, midfield: 2933, attack: 0, wholeSquad: 10698 },
       // Team 4: GK pick 104 (480); defence pick 140 (998) with picks 14, 23, 32 (930, 885, 840);
       // midfield its one CM, pick 50 (750); 10200 - 975 + 150 - 300 + 998.
       { ...untweaked(4), bestEleven: 5978, keeper: 480, defence: 3653, midfield: 750, wholeSquad: 10073 },
@@ -90,11 +90,11 @@ describe("the report's figures (S04.69, S04.72)", () => {
   });
 
   test("S04.69: the best eleven is the best of the league's formations", () => {
-    // GK 10, four CBs at 10, three CMs at 10, STs at 30, 20 and 10. A 4-4-2 leaves a midfield slot
-    // and the third ST out (130); a 4-3-1-2 stands the third ST behind the other two (140).
+    // GK 10, four CBs at 10, three CMs at 10, STs at 30 and 20 and an AM at 10. A 4-4-2 leaves a midfield
+    // slot and the AM out (130); a 4-3-1-2 stands him behind the two strikers (140).
     const squad: WeighedPick[] = [
       ...(["GK", "CB", "CB", "CB", "CB", "CM", "CM", "CM"] as const).map((position, index) => ({ position, points: 10, index })),
-      ...[30, 20, 10].map((points, index) => ({ position: "ST" as const, points, index: 8 + index })),
+      ...[30, 20, 10].map((points, index) => ({ position: index < 2 ? ("ST" as const) : ("CAM" as const), points, index: 8 + index })),
       // Neither a dash nor a minus adds to it.
       { position: "GK" as const, points: null, index: 11 },
       { position: "CB" as const, points: -5, index: 12 },

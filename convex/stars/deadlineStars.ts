@@ -71,6 +71,7 @@ export const storeLeague = internalMutation({
       const playerNow = playerReader(ctx, await playerPositionsNow(ctx, leagueId));
       const mode = gameModeOf((await seasonRules(ctx, leagueId)).inGameweek(gameweek));
       return async (held, teamId) => ({
+        outOfPosition: true,
         bench: keptBench(held.bench, mode.showsStars ? await starsOfPlayers(ctx, held.bench) : new Map(), mode),
         players: await Promise.all(
           namedCodes(held).map(async (playerCode) => {
@@ -93,7 +94,7 @@ async function keepTeams(
   ctx: MutationCtx,
   leagueId: Id<"leagues">,
   gameweek: number,
-  reader: (deadline: number) => Promise<((held: HeldLineup, teamId: Id<"teams">) => Promise<Pick<Doc<"deadlineStars">, "bench" | "players">>) | null>,
+  reader: (deadline: number) => Promise<((held: HeldLineup, teamId: Id<"teams">) => Promise<Pick<Doc<"deadlineStars">, "bench" | "players" | "outOfPosition">>) | null>,
 ): Promise<void> {
   const league = await ctx.db.get("leagues", leagueId);
   const deadline = await passedDeadlineOf(ctx, leagueId, gameweek);
@@ -195,7 +196,7 @@ export const rebuildLeague = internalMutation({
       const starsOf = new Map(all.map(({ playerCode }, index) => [playerCode, ranked[index].map(({ area, role, stars }) => ({ area, role, stars }))]));
       const mode = gameModeOf((await seasonRules(ctx, leagueId)).inGameweek(gameweek));
       // A bench man with no rated matches by the deadline had no stars then either, so none are kept.
-      return async ({ bench }) => ({ bench: keptBench(bench, new Map(bench.map((playerCode) => [playerCode, starsOf.get(playerCode) ?? []])), mode) });
+      return async ({ bench }) => ({ outOfPosition: true, bench: keptBench(bench, new Map(bench.map((playerCode) => [playerCode, starsOf.get(playerCode) ?? []])), mode) });
     });
     return null;
   },
@@ -273,6 +274,9 @@ export async function linesAtDeadline(
 /** What a team's row keeps from the deadline: its bench players' stars, and each man its lineup
  *  named as he stood then (none in a row kept before #1540). */
 export interface KeptAtDeadline {
+  /** Whether men out of position scored as their own position from this deadline (spec/06 `S06.21`);
+   *  false for a row kept before they did, whose gameweek stays as it was scored. */
+  outOfPosition: boolean;
   stars: ReadonlyMap<number, RoleStars[]>;
   players: ReadonlyMap<number, KeptPlayer>;
 }
@@ -290,6 +294,7 @@ export async function keptAtDeadline(
     rows.map((row) => [
       row.teamId,
       {
+        outOfPosition: row.outOfPosition === true,
         stars: new Map(row.bench.map(({ playerCode, stars }) => [playerCode, stars])),
         players: new Map((row.players ?? []).map(({ playerCode, ...then }) => [playerCode, then])),
       },

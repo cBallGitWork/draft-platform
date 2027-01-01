@@ -75,9 +75,9 @@ describe("a change of formation and back", () => {
   });
 });
 
-/** A side in a 4-4-2 whose strikers play only up front, with a winger who also plays striker first on
- *  the bench: 4-3-3's one striker slot and two wings bring Player 12 on for Player 11, and going back by
- *  the rules alone keeps Player 12 up front, as he is now on the pitch, so it leaves another side. */
+/** A side in a 4-4-2 whose strikers play only up front, with a fifth defender on the bench: a 5-3-2
+ *  brings Player 14 on for one of the midfield or attack, who can't play at the back (`S06.20`), and
+ *  going back by the rules alone has a defender over, so it leaves another side. */
 const LEAVES_ANOTHER_SIDE = (() => {
   const cells = FIRST_RULES.presets.find(({ name }) => name === "4-4-2")!.cells;
   const starters = cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));
@@ -86,8 +86,9 @@ const LEAVES_ANOTHER_SIDE = (() => {
     ...starters.map(({ playerCode, area }) => member(playerCode, `Player ${playerCode}`, playing[area])),
     member(12, "Player 12", ["W", "ST"]),
     member(13, "Player 13", ["W", "WM"]),
+    member(14, "Player 14", ["CB"]),
   ];
-  return { tactics: openTactics({ squad, lineup: { ...SAVED.lineup, starters, bench: [12, 13] } }) };
+  return { tactics: openTactics({ squad, lineup: { ...SAVED.lineup, starters, bench: [12, 13, 14] } }) };
 })();
 /** Who stands where in what was last saved, the bench order and the instructions. */
 const teamOf = (app: Awaited<ReturnType<typeof openedPitch>>) => {
@@ -100,7 +101,7 @@ describe("going back to a formation", () => {
     const app = await openedPitch(LEAVES_ANOTHER_SIDE);
     await pickRole("Player 7", "Ball-winner");
     const before = teamOf(app);
-    await pickFormation("4-3-3");
+    await pickFormation("5-3-2");
     expect(teamOf(app).eleven).not.toEqual(before.eleven);
     expect(teamOf(app).bench).not.toEqual(before.bench);
     await pickFormation("4-4-2");
@@ -184,13 +185,13 @@ describe("going back to a formation", () => {
 });
 
 describe("a change of formation", () => {
-  // The 4-4-2's side has four at the back who play centre-back or full-back and four midfielders who
-  // play centre or wide midfield: nobody plays wing back, so a 3-5-2's two wing back slots stay empty.
+  // The 4-4-2's side has four defenders and nobody else may stand at the back (`S06.20`), so a 5-3-2's
+  // fifth defence slot stays empty and one of the rest drops out.
   it("S05.80 says who dropped out under the toolbar, and Undo takes the line away", async () => {
     const app = await openedPitch(IN_A_442);
-    await pickFormation("3-5-2");
+    await pickFormation("5-3-2");
     const benched = savedOf(app).bench;
-    expect(benched).toHaveLength(2);
+    expect(benched).toHaveLength(1);
     // IN_A_442 names each player by his code.
     const said = inOutWords({ cameIn: [], droppedOut: benched.map((code) => `Player ${code}`) })!;
     expect(screen.getByText(said)).toBeTruthy();
@@ -201,20 +202,20 @@ describe("a change of formation", () => {
 
   it("S05.98 its line says nothing of stars, as a formation doesn't pick by them", async () => {
     await openedPitch(IN_A_442);
-    await pickFormation("3-5-2");
+    await pickFormation("5-3-2");
     expect(screen.queryByText(/Picked on stars/)).toBeNull();
   });
 
   it("S05.81 marks each slot the squad can't fill in the preview, and says how many men short", async () => {
     await openedPitch(IN_A_442);
-    const window = await previewed("3-5-2");
-    expect(window.getByText(shortInPreviewWords(2))).toBeTruthy();
-    expect(window.getAllByText(emptyInPreviewWords)).toHaveLength(2);
+    const window = await previewed("5-3-2");
+    expect(window.getByText(shortInPreviewWords(1))).toBeTruthy();
+    expect(window.getAllByText(emptyInPreviewWords)).toHaveLength(1);
   });
 
   it("S05.81 leaves the eleven the preview showed once it is used", async () => {
     const app = await openedPitch(IN_A_442);
-    const window = await previewed("3-5-2");
+    const window = await previewed("5-3-2");
     const filled = 11 - window.getAllByText(emptyInPreviewWords).length;
     await userEvent.click(window.getByRole("button", { name: applyWords }));
     expect(savedOf(app).starters).toHaveLength(filled);
