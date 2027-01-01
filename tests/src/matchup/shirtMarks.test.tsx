@@ -53,3 +53,14 @@ it("S10.35: adds up a double gameweek's two matches, and leaves out one his poin
   expect(tileIn(sidePitchLabel("Team 1"), "Saka").getAttribute("aria-label")).toContain(marksWords({ ...NONE, goals: 2 }));
   expect(marksOn(tileIn(sidePitchLabel("Team 2"), "Palmer"))).toEqual({ left: [markLabels.goals] });
 });
+
+it("S10.35: more than four marks are one of each kind with its count, in one row", async () => {
+  const haaland = playedMan("Haaland", [match({ goals: 4, assists: 2, yellowCards: 1, redCards: 1 })]);
+  const saka = playedMan("Saka", [match({ goals: 5 })]);
+  openMatchup({ matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [haaland], []), opponent: teamSide("Team 2", [saka], []) }) });
+  await screen.findByRole("list", { name: sidePitchLabel("Team 1") });
+  const cornersOf = (tile: HTMLElement) =>
+    Object.fromEntries([...tile.querySelectorAll<HTMLElement>("[data-marks]")].map((corner) => [corner.dataset.marks, [...corner.children].map((mark) => mark.getAttribute("aria-label") ?? mark.textContent)]));
+  expect(cornersOf(tileIn(sidePitchLabel("Team 1"), "Haaland"))).toEqual({ left: [markLabels.goals, "4", markLabels.yellowCards], right: [markLabels.assists, "2", markLabels.redCards] });
+  expect(cornersOf(tileIn(sidePitchLabel("Team 2"), "Saka"))).toEqual({ left: [markLabels.goals, "5"] });
+});

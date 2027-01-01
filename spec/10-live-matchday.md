@@ -75,7 +75,7 @@ commentary` (16 Oct 2026).
   (Craig, 1 Jan 2027: "Yes", to the "what you need" line; "Less "banter" as you might not know people"). `S10.34`
 - Each man's shirt on the matchup, both sides and the bench, carries the match page's marks: a ball for
   each goal, a boot for each assist and a card for each booking, clear of his name, his points and his
-  match's status (Craig, 1 Jan 2027: "Yes, add the icons to the Matchup shirts"). `S10.35`
+  match's status. More than four show as one of each kind with its count (Craig, 1 Jan 2027: "Yes, add the icons to the Matchup shirts"). `S10.35`
 
 ## The match page
 

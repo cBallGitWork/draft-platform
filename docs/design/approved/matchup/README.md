@@ -75,7 +75,7 @@ and are still to play. Their organisation, never their colours.
   has its own row under the names. While it shows, the line under each name drops its "to play" count
   (Craig, 1 Jan 2027: "Yes"; `spec/10` S10.34). The picture was drawn before it.
 - At the foot of each shirt, bench included, the match page's ball, boot and cards, one for each goal,
-  assist and booking: two in the left corner, two in the right, then a second row
+  assist and booking: two in the left corner, two in the right. More than four are one of each kind with its count
   (Craig, 1 Jan 2027: "Yes, add the icons to the Matchup shirts"; `spec/10` S10.35). The picture was drawn before it.
 - ◄ GW9 ►: the gameweek before or after. The game switch under the score picks the game, in a league
   with more than one a gameweek; opened without one, the first game drawn (`spec/10`, S10.2).

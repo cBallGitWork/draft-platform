@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { marksInOrder, type MatchMarks as Marks } from "../../convex/match/matchMarks";
 import type { MatchupBenchSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
 import { shownPosition } from "../../convex/positions/positionTables";
@@ -37,23 +38,32 @@ const marksOn = (man: TileMan): Marks => {
   return { goals: count("goals"), assists: count("assists"), yellowCards: count("yellowCards"), redCards: count("redCards") };
 };
 
-/** His marks at the foot of his shirt, two in each corner, then two more over each, so none covers
- *  his number, and his name, points and match's badge stay clear. A small shirt's are smaller. */
+/** His marks in one row at the foot of his shirt, two in each corner, so his number, name, points
+ *  and match's badge stay clear. More than four are one of each kind with its count, goals and
+ *  assists in a corner each and a card beside them (S10.35). A small shirt's are smaller. */
 const CORNERS = ["left", "right"] as const;
-const A_CORNER_ROW = 2;
+const A_CORNER = 2;
+function cornerMarks(marks: Marks): { kind: keyof Marks; count: number }[][] {
+  const each = marksInOrder(marks);
+  if (each.length <= CORNERS.length * A_CORNER) return CORNERS.map((_, side) => each.slice(side * A_CORNER, (side + 1) * A_CORNER).map((kind) => ({ kind, count: 1 })));
+  const kinds = [["goals", "yellowCards"], ["assists", "redCards"]] as const;
+  return kinds.map((corner) => corner.map((kind) => ({ kind, count: marks[kind] })).filter(({ count }) => count > 0));
+}
 function ShirtMarks({ marks, small }: { marks: Marks; small: boolean }) {
-  const drawn = marksInOrder(marks).map((kind, at) => ({ kind, at }));
-  return CORNERS.map((corner, side) => {
-    const here = drawn.filter(({ at }) => Math.floor(at / A_CORNER_ROW) % CORNERS.length === side);
+  return cornerMarks(marks).map((here, side) => {
     if (here.length === 0) return null;
+    const corner = CORNERS[side];
     return (
       <span
         key={corner}
         data-marks={corner}
-        className={`absolute bottom-0 flex flex-wrap-reverse items-center gap-x-px bg-name-plate px-px ${corner === "left" ? "left-0" : "right-0"} ${small ? "max-w-6 [&>*]:h-2.5 [&>svg]:w-2.5" : "max-w-8 max-lg:max-w-6 max-lg:[&>*]:h-2.5 max-lg:[&>svg]:w-2.5"}`}
+        className={`absolute bottom-0 flex items-center gap-x-px bg-name-plate px-px ${corner === "left" ? "left-0" : "right-0"} ${small ? "[&>[role=img]]:h-2.5 [&>svg]:w-2.5" : "max-lg:[&>[role=img]]:h-2.5 max-lg:[&>svg]:w-2.5"}`}
       >
-        {here.map(({ kind, at }) => (
-          <Mark key={at} kind={kind} />
+        {here.map(({ kind, count }, at) => (
+          <Fragment key={at}>
+            <Mark kind={kind} />
+            {count > 1 && <span className="text-small leading-none font-bold text-fact">{count}</span>}
+          </Fragment>
         ))}
       </span>
     );
