@@ -163,7 +163,7 @@ function Editor({
   editable: boolean;
   foot: ReactNode;
 }) {
-  const { rulesEdits, start, edits, forDraft, formatFrom, savedFromWords } = useSettingsEdits(league.leagueId, seam, view, blankRefusal);
+  const { rulesEdits, start, edits, forDraft, formatFrom, savedFromWords, savedHere } = useSettingsEdits(league.leagueId, seam, view, blankRefusal, tab);
   const { draft, edit } = rulesEdits;
   const leagueDraft = useLeagueDraft();
   // Read-only, every setting shows with nothing to edit, its controls muted (S03.12; Craig, 10 Dec
@@ -178,7 +178,7 @@ function Editor({
       forDraft={forDraft}
       formatFrom={formatFrom}
       savedWords={savedFromWords}
-      savedNote={start.saved && edits.unchanged ? draftStartSavedWords : null}
+      savedNote={savedHere && start.saved && edits.unchanged ? draftStartSavedWords : null}
     />
   );
   return (

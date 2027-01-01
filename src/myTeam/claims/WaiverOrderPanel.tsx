@@ -41,7 +41,7 @@ export function WaiverOrderPanel({ waivers, type = waivers.type }: { waivers: Wa
           </li>
         ))}
       </ol>
-      <p className="border-t border-panel-rule px-3 py-2 text-muted">{waiverOrderNote(type, waivers.resetsAfter, waivers.locked ? waivers.tableAfter : undefined)}</p>
+      <p className="border-t border-panel-rule px-3 py-2 text-muted">{waiverOrderNote(type, waivers.resetsAfter, waivers.locked ? waivers.tableAfter : undefined, waivers.tableAfter === null)}</p>
     </Panel>
   );
 }

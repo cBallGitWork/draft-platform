@@ -6,6 +6,7 @@ import { NOTE_MOST, noteTooLongWords } from "../../convex/trades/tradeLimits";
 import { changeFailedWords, leagueVoteWords, seasonPointsHead } from "../shared/words";
 import { youGetWords, youGiveWords, closesWords, nobodyWords } from "../shared/trade/words";
 import type { Id } from "../../convex/_generated/dataModel";
+import { shutWords, type TradesShut } from "../../convex/trades/tradeShutWords";
 import type { ClosedOffer, Reviewer } from "./seam";
 
 export { dateWords, whenWords } from "../shared/when/words";
@@ -26,9 +27,14 @@ export const TRADES_TITLE = "Trades";
 export const tradesLoadingWords = "Loading your trades…";
 export const tradeFailedWords = changeFailedWords;
 
-/** Why no trade can be offered or accepted now, the same sentence the refusal gives
- *  (convex/trades/tradeShutWords.ts). */
-export { shutWords } from "../../convex/trades/tradeShutWords";
+/** Before the draft, with picks to swap, the notice says they can be first (S08.7; the second
+ *  playtest, #5031: the refusal alone stopped two managers swapping picks). */
+export const picksSwapWords = "You can swap draft picks until the draft starts.";
+/** The Trades screen's notice while trades are shut: the refusal's sentence (`shutWords`, the same
+ *  the server gives), after the pick swap's
+ *  while `picksToSwap`. */
+export const shutNoticeWords = (shut: NonNullable<TradesShut>, picksToSwap: boolean) =>
+  shut === "beforeDraft" && picksToSwap ? `${picksSwapWords} ${shutWords[shut]}` : shutWords[shut];
 
 // The Offers tab.
 export const OFFERS_TITLE = "Offers";

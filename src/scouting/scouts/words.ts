@@ -12,11 +12,13 @@ export const sendScoutWords = "Get a scout report";
 /** The same on Compare, whose two players each could be meant. */
 export const scoutNamedWords = (name: string) => `Scout ${name}`;
 export const freeScoutsWords = (free: number, scouts: number) => `${free} of ${scouts} left`;
-/** Under the action, what a scout gets you, always shown (Craig, 18 Nov 2026, on #2655; spec/19,
- *  The report and Role stars). */
-export const scoutExplained = "A scout writes you a report on him and shows you his role stars for the rest of the season.";
+/** Under the action, what a scout gets you and when, always shown (Craig, 18 Nov 2026, on #2655;
+ *  spec/19, The report and Role stars), the wait said before he is sent (the second playtest,
+ *  #5031): convex/scouting/scouts.ts's `SCOUT_TRIP_MS`, which tests/src/playerCard/scouts.test.tsx
+ *  holds these to. */
+export const scoutExplained = "A scout writes you a report on him in 24 hours and shows you his role stars for the rest of the season.";
 /** The same in a classic league, which has no role stars (spec/22 `S22.8`). */
-export const scoutReportOnlyExplained = "A scout writes you a report on him.";
+export const scoutReportOnlyExplained = "A scout writes you a report on him in 24 hours.";
 export const sendScoutFailedWords = "Couldn't get a scout report. Try again.";
 
 /** The card's report panel (spec/19, The report; Craig, 6 Nov 2026, on #375): his newest report,

@@ -96,14 +96,21 @@ export const tablePlaceWords = (place: number) => `${placeWords(place)}, `;
  *  last finished gameweek left, or, with none of the league's finished, the one before the first. */
 export const orderTableWords = (tableAfter: number | null) =>
   tableAfter === null ? "Table before the first gameweek." : `Table after ${gameweekShort(tableAfter)}.`;
+/** The table order's first sentence while every team is still on 0: level teams go by the reverse
+ *  of the draft order (S08.18; the second playtest, #5031). */
+export const levelBidsFirstWords = "Every team is level on 0, so the last team in the draft order bids first.";
 /** Under the waiver order: how it works now, naming the gameweek whose end resets it (the one under
  *  way in the lock, else the next deadline's); while a gameweek is on, `tableAfter` names the table
- *  first (`orderTableWords`), and between gameweeks it is undefined. */
-export const waiverOrderNote = (type: WaiverOrderType, resetsAfter: number | null, tableAfter?: number | null) => {
+ *  first (`orderTableWords`), and between gameweeks it is undefined. `level` is whether every team
+ *  is still on 0, none of the league's gameweeks ended (`WaiversView.tableAfter` null). */
+export const waiverOrderNote = (type: WaiverOrderType, resetsAfter: number | null, tableAfter?: number | null, level = false) => {
+  const backUntil = `A successful bid sends you to the back until ${resetsAfter === null ? "the gameweek" : gameweekShort(resetsAfter)} ends.`;
   const how =
     type === "rotating"
       ? "A successful bid sends a team to the back, and the order never resets."
-      : `${bottomBidsFirstWords} A successful bid sends you to the back until ${resetsAfter === null ? "the gameweek" : gameweekShort(resetsAfter)} ends. Teams level on points go by the table's tie-breaks.`;
+      : level
+        ? `${levelBidsFirstWords} ${backUntil}`
+        : `${bottomBidsFirstWords} ${backUntil} Teams level on points go by the table's tie-breaks.`;
   return tableAfter === undefined ? how : `${orderTableWords(tableAfter)} ${how}`;
 };
 export const waiverOrderLoadingWords = "Loading the bid order…";

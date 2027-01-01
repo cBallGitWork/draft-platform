@@ -40,7 +40,7 @@ import {
   youAreAwayWords,
   sendCounterWords,
   sendOfferWords,
-  shutWords,
+  shutNoticeWords,
   squadCountWords,
   theirSquadWords,
   tickToOfferWords,
@@ -188,7 +188,7 @@ function NewOffer({
     ticked && partner !== null && !shutTo(view.shut, ticks.terms.picks !== undefined) && !mine.onAutoTeam && noteFits(note);
   return (
     <PageSection title={TRADES_TITLE} className={PAGE_STACK}>
-      {view.shut !== null && <Notice>{shutWords[view.shut]}</Notice>}
+      {view.shut !== null && <Notice>{shutNoticeWords(view.shut, mine.picks.length > 0)}</Notice>}
       {!shutTo(view.shut, true) && mine.onAutoTeam &&<Notice>{youAreAwayWords}</Notice>}
       <div className="grid items-start gap-2 lg:grid-cols-new-offer">
         <Panel
