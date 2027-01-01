@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { SECOND_MS } from "../../convex/shared/time";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { useMinute } from "../shared/useMinute";
 import { Loading, PAGE_STACK, PageSection } from "../ui/Panel";
 import { isSlowDraft, pickMakers, picksOf, pickInRoundOf, roundOf } from "./board";
-import { AutoPickNotice, onAutoPickOf } from "./AutoPickPanel";
+import { AutoPickNotice, MissedPickNotice, missedPickOf, onAutoPickOf } from "./AutoPickPanel";
 import { ClockLeft, pausedAtOf, type OnTheClock } from "./ClockLeft";
 import { CommissionerPanel } from "./CommissionerPanel";
 import { DraftBoard } from "./DraftBoard";
@@ -64,6 +64,8 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
   const pinnedHead = usePinnedHead();
   const draft = seam.useDraft(league.leagueId);
   const board = seam.useBoard(league.leagueId);
+  // The missed pick whose notice the reader closed (S04.79).
+  const [closedMiss, closeMiss] = useState<number | null>(null);
   // An old link to the room of a league that said "We're not drafting" (S04.68).
   const noDraft = draft?.status === "waiting" && draft.notDrafting === true;
   if (draft === undefined || board === undefined || noDraft) {
@@ -95,10 +97,14 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
   const onAutoPick = draft.status === "over" ? null : onAutoPickOf(board, draft.order.length, yoursNow);
   // While "you're up next" emails are off for the day, its notice under that one (S11.3): gone at midnight UTC, or as the draft ends.
   const emailsBackAt = draft.status === "live" && draft.emailsBackAt !== undefined && now < draft.emailsBackAt ? draft.emailsBackAt : null;
+  // After a missed pick, its notice there too till his next turn or he closes it (S04.79).
+  const missed = draft.status === "live" ? missedPickOf(board, yoursNow, onAutoPick) : null;
+  const missedShown = missed !== null && missed.pick !== closedMiss ? missed : null;
   const notice =
-    onAutoPick === null && emailsBackAt === null ? null : (
+    onAutoPick === null && missedShown === null && emailsBackAt === null ? null : (
       <>
         {onAutoPick !== null && <AutoPickNotice leagueId={league.leagueId} on={onAutoPick} seam={seam} />}
+        {missedShown !== null && <MissedPickNotice missed={missedShown} board={board} close={() => closeMiss(missedShown.pick)} />}
         {emailsBackAt !== null && <EmailsOffNotice backAt={emailsBackAt} />}
       </>
     );

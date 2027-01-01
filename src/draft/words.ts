@@ -182,6 +182,13 @@ export const emailsOffWords = (backAt: number) => ({
   lead: `Up-next emails are off until ${weekdayTimeWords(backAt)}.`,
   rest: "The site has used up today's emails. You'll still get a letter in Mail when you're up. Keep an eye on the draft room.",
 });
+/** The notice after a missed pick (S04.79), its first sentence in orange: who auto-pick took for
+ *  him ("your pick" when the football data has lost him), then his missed picks so far. */
+export const missedPickWords = (name: string | null, missed: number, limit: number | null) => ({
+  lead: "Time's up.",
+  rest: `Auto-pick took ${name ?? "your pick"} for you. ${missedPicksHead} ${missed}${limit === null ? "" : ` of ${limit}`}.`,
+});
+export const closeMissedPickLabel = "Close";
 export const turnOnAutoPickWords = "Turn auto-pick on";
 export const takeControlBackWords = "Take control back";
 
@@ -231,6 +238,8 @@ export const leftSuffixWords = " left";
  *  football data has lost him (#4521). */
 export const undoMyPickWords = (name: string | null) => (name === null ? "Undo" : `Undo ${name}`);
 export { DRAFT_PAUSED_SUBJECT as pausedPickWords } from "../../convex/mail/draftLetterWords";
+/** Under a Draft button that waits (S04.80): the last manager can still undo his pick. */
+export const undoStillOpenWords = (teamName: string) => `${teamName} can still undo their pick`;
 export const takenWords = (teamName: string) => `On ${teamName}`;
 export const playsHead = "Plays";
 export const rankHead = "Rank";

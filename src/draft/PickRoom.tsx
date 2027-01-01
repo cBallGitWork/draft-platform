@@ -55,6 +55,13 @@ function yourUndo(draft: DraftState, board: DraftBoard): YourUndo | null {
   return { ...clockStartOf(draft.clock), name };
 }
 
+/** The team whose manager made the last pick himself, so can still undo it while the next clock
+ *  waits (S04.80); null for none. */
+function waitOnOf(draft: DraftState): string | null {
+  if (draft.status !== "live" || draft.ownPickBy === null) return null;
+  return draft.order.find(({ teamId }) => teamId === draft.ownPickBy)?.name ?? null;
+}
+
 /** How many players the reader's picks so far hold, of `player`'s main position and of his club too,
  *  and which of the areas his squad still needs `player` plays (S04.48), a classic league's lines
  *  none, as it has no minimums. */
@@ -147,6 +154,7 @@ export function PickRoom({
               whyNot={whyNot.get(selected.code)}
               turn={yourTurn(draft, board, onTheClock)}
               undo={yourUndo(draft, board)}
+              waitOn={waitOnOf(draft)}
               changes={changes}
               lists={draft.status === "over" ? null : lists}
               listChanges={listChanges}

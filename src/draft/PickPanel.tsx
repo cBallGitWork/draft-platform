@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { Area } from "../../convex/lineup/pitch";
 import { cardOpensAt } from "../../convex/playerCard/cardPoints";
@@ -37,6 +37,7 @@ import {
   takenWords,
   timeLeftWords,
   undoMyPickWords,
+  undoStillOpenWords,
   waitWords,
   yourSquadHead,
   yourSquadWords,
@@ -53,7 +54,9 @@ import {
 // picture's interaction notes; spec/04, The draft room; #1458), so the panel stays open once he
 // picks. As either button takes the other's place it can't be pressed for a moment, so a second
 // press on Draft never undoes the pick. While another's last pick can still be undone, the reader's
-// Draft is off and counts down to his clock's start (S04.60).
+// Draft is off and counts down to his clock's start (S04.60), the line under it saying whose undo
+// it waits on (S04.80). Once his own undo is up, a drafted man's panel closes, and one opened on a
+// man already drafted says whose he is with no Draft button, on the clock too (S04.81).
 
 /** The reader's 10 seconds to undo his own last pick, and the man it takes back (null when the
  *  football data has lost him). */
@@ -83,6 +86,7 @@ export function PickPanel({
   whyNot,
   turn,
   undo,
+  waitOn,
   changes,
   lists,
   listChanges,
@@ -103,6 +107,9 @@ export function PickPanel({
   /** The 10 seconds to undo the reader's own last pick, and the man it takes back (null when the
    *  football data has lost him); null when he has none to undo. */
   undo: YourUndo | null;
+  /** The team whose manager can still undo the last pick while the next clock waits (S04.80);
+   *  null when no one can. */
+  waitOn: string | null;
   changes: DraftChanges;
   /** The reader's queue and do-not-draft list; null for no buttons (no team, or the draft over),
    *  undefined while they load. */
@@ -119,6 +126,7 @@ export function PickPanel({
   // Until the next clock starts, his Draft is off and counts down to it (S04.60).
   const waitLeft = useCountdown(turn === null ? null : clockStartOf(turn.onTheClock.clock));
   const swapped = useJustChanged(undoLeft !== null);
+  useClosedAfterUndo(undo !== null && undoLeft === null, player.ownerTeamName !== null, close);
   const held = change.busy || swapped;
   const canPick = turn?.kind === "yours" && blocked === null && waitLeft === null && !held;
   const main = cardOpensAt(player.positions);
@@ -150,7 +158,7 @@ export function PickPanel({
               {leftSuffixWords}
             </span>
           </button>
-        ) : turn === null ? (
+        ) : turn === null || player.ownerTeamName !== null ? (
           player.ownerTeamName !== null && <p className="text-soft">{takenWords(player.ownerTeamName)}</p>
         ) : (
           <button
@@ -166,7 +174,9 @@ export function PickPanel({
             </span>
             <span id={lineId} className="font-normal">
               {blocked ??
-                (turn.kind === "yours" ? (
+                (waitLeft !== null && waitOn !== null ? (
+                  undoStillOpenWords(waitOn)
+                ) : turn.kind === "yours" ? (
                   <>
                     {pickLeftWords(turn.slot)}
                     <ClockLeft onTheClock={turn.onTheClock} />
@@ -237,6 +247,17 @@ export function PickPanel({
       </div>
     </Panel>
   );
+}
+
+/** Closes the panel of a drafted man as the reader's own undo runs out (S04.81): once `undoUp`
+ *  turns true, never when he undoes the pick, which takes his undo away instead. */
+function useClosedAfterUndo(undoUp: boolean, drafted: boolean, close: () => void) {
+  const wasUp = useRef(undoUp);
+  useEffect(() => {
+    const turnedUp = undoUp && !wasUp.current;
+    wasUp.current = undoUp;
+    if (turnedUp && drafted) close();
+  }, [undoUp, drafted, close]);
 }
 
 /** A season's points in the panel, under its head: "164 in 36 games", the games left off where they

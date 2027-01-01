@@ -2,7 +2,7 @@
 // the selected player's panel's button, which makes the pick only while the reader is on the
 // clock, never for a player his team can't take or another team has since drafted, nor while paused.
 
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { addToQueueWords, draftPlayerWords, notLegalWords, pausedPickWords, takenWords } from "../../../src/draft/words";
@@ -61,13 +61,13 @@ describe("the Draft button", () => {
     expect(screen.getByText(pausedPickWords)).toBeTruthy();
   });
 
-  it("can't be pressed for a selected player another team has since drafted, saying which (#1560)", async () => {
+  it("S04.81: is gone on his clock for a selected player another team has since drafted, the panel saying whose he is (#1560)", async () => {
     // The list still holds the row Saka was selected from; the board has Team 1 taking him since.
     const board = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: SAKA.code, name: SAKA.name, clubShortName: "ARS", position: "W" as const } }] };
     openPickingRoom({ draft: draftAt(true), board });
     await selectPlayer(SAKA.name);
-    expect(draftButton(SAKA.name)).toHaveProperty("disabled", true);
-    expect(within(draftButton(SAKA.name)).getByText(takenWords(draftOrder[0].name))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: draftPlayerWords(SAKA.name) })).toBeNull();
+    expect(screen.getByText(takenWords(draftOrder[0].name))).toBeTruthy();
   });
 
   it("says why the server refused the pick", async () => {
