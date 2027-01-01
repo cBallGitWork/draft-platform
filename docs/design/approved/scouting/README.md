@@ -2,6 +2,9 @@
 
 Route: `/scouting`, checked on `/scouting?preview=manager`.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: every filter is on one row with no labels, and Released's line about bids is under the list.
+
 ## The pictures
 
 - `1440.png`: the Players tab, opened on free agents, sorted by key passes over the last 6

@@ -278,8 +278,6 @@
   /* the formation window's tile names, and its preview's title (the approved formation window) */
   --text-tile: 14px;
   --text-tile--line-height: 20px;
-  --text-league: 17px; /* the league's name on Home's plate (approved/home) */
-  --text-league--line-height: 24px;
   --text-heading: 20px;
   --text-heading--line-height: 24px;
   --text-title: 26px;

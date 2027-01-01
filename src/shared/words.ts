@@ -318,8 +318,10 @@ export const MAIL_TABS = ["all", "needsYou", "unread"] as const;
 export type MailTab = (typeof MAIL_TABS)[number];
 export const allWords = "All";
 export const needsYouWords = "Needs you";
-export const needsYouCountWords = (count: number) => `${needsYouWords} (${count})`;
-export const unreadCountWords = (unread: number) => `Unread (${unreadFigure(unread)})`;
+/** A tab with how many it holds: "Needs you (2)", "Offers (4)". */
+export const countedTabWords = (tab: string, count: number | string) => `${tab} (${count})`;
+export const needsYouCountWords = (count: number) => countedTabWords(needsYouWords, count);
+export const unreadCountWords = (unread: number) => countedTabWords("Unread", unreadFigure(unread));
 export const mailTabWords = (unread: number, needsYou: number): Record<MailTab, string> => ({
   all: allWords,
   needsYou: needsYouCountWords(needsYou),

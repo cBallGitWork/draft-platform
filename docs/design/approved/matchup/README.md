@@ -4,6 +4,10 @@ Route: `/matchup`, checked on `/matchup?preview=manager`.
 
 **Contents:** [The pictures](#the-pictures) · [Approved](#approved) · [The Football Manager idea](#the-football-manager-idea) · [Interaction notes](#interaction-notes) · [What each tile says](#what-each-tile-says) · [Placeholders](#placeholders) · [Builds it unblocks](#builds-it-unblocks) · [Canvas](#canvas)
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: manager, who has played and Tactics share one line under each name, the side panels drop
+"Line-up", and the scoring notice sits under the gameweek.
+
 ## The pictures
 
 - `1440.png`: a live Saturday in GW9 as Saka Potatoes' manager sees it, with the opponent's Wood

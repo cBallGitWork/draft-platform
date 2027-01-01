@@ -9,11 +9,12 @@ const NO_STAT = "";
 
 const STAT_BY_KEY = new Map(STAT_CATALOGUE.map((each) => [each.stat, each]));
 
-/** How the stat box is drawn: Scouting's own, its label beside a box to pick from; or, in a
+/** How the stat box is drawn: Scouting's own, a box to pick from, its label for screen readers alone
+ *  as its filters' are (Craig, 1 Jan 2027); or, in a
  *  panel's title bar, one dark button holding both ("Stats: Overview ▾", the approved draft room
  *  picture), at the bar's height on the desk and the tap size on a phone. */
 const STAT_BOX_LOOKS = {
-  box: { frame: "flex items-center gap-2", label: "text-soft", select: "text-box" },
+  box: { frame: "flex items-center gap-2", label: "sr-only", select: "text-box" },
   button: {
     frame: "secondary-action relative gap-1 px-2 lg:min-h-bar-control",
     label: "",

@@ -116,20 +116,16 @@ export function MailPage({
     reveal();
     void navigate({ to: MAIL_PATH, search: {}, replace: true, resetScroll: false });
   };
-  const plate = (
-    <>
-      <PlateTabs label={mailTabsLabel} tabs={MAIL_TABS} words={mailTabWords(unread, waiting)} chosen={tab} choose={choose} />
-      {writableLeagues.length > 0 && (
-        <button type="button" aria-pressed={reading === "writing"} onClick={write} className="secondary-action self-center aria-pressed:bg-stepper lg:min-h-bar-control">
-          {WRITE_TITLE}
-        </button>
-      )}
-    </>
+  const tabs = <PlateTabs label={mailTabsLabel} tabs={MAIL_TABS} words={mailTabWords(unread, waiting)} chosen={tab} choose={choose} />;
+  const writeButton = writableLeagues.length > 0 && (
+    <button type="button" aria-pressed={reading === "writing"} onClick={write} className="secondary-action self-center aria-pressed:bg-stepper lg:min-h-bar-control">
+      {WRITE_TITLE}
+    </button>
   );
   return (
-    <PageSection title={MAIL_TITLE} aside={plate} className={PAGE_STACK}>
+    <PageSection title={MAIL_TITLE} tabs={tabs} aside={writeButton} className={PAGE_STACK}>
       <div className="grid items-start gap-2 lg:grid-cols-mail">
-        <Panel title={LETTERS_TITLE} className="min-w-0">
+        <Panel title={LETTERS_TITLE} titleShown={false} className="min-w-0">
           {pages === undefined ? (
             <Loading className="px-3 py-2">{loadingWords}</Loading>
           ) : (

@@ -91,7 +91,7 @@ export function NewLeaguePage({ createLeague }: { createLeague: LeaguesSeam["cre
   return (
     <PageSection
       title={NEW_LEAGUE_TITLE}
-      aside={<PlateTabs label={newLeagueTabsLabel} tabs={NEW_LEAGUE_TABS} words={newLeagueTabWords} chosen={tab} choose={setTab} />}
+      tabs={<PlateTabs label={newLeagueTabsLabel} tabs={NEW_LEAGUE_TABS} words={newLeagueTabWords} chosen={tab} choose={setTab} />}
       className={PAGE_STACK}
     >
       <div className="grid items-start gap-2 lg:grid-cols-table">

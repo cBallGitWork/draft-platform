@@ -48,9 +48,12 @@ describe("Send a scout", () => {
   });
 
   // The second playtest (#5031): the wait was only said once a scout had gone.
-  it("says beside the button, before a scout is sent, that his report takes the trip's 24 hours (spec/19, Scouts)", async () => {
+  it("says on the button, before a scout is sent, that his report takes the trip's 24 hours, and under it once it is pressed (spec/19, Scouts)", async () => {
     openCard(RICE, withScouts({ mine: NO_SCOUTS_OUT }));
-    await screen.findByRole("button", { name: SEND });
+    const send = await screen.findByRole("button", { name: SEND });
+    expect(send.getAttribute("title")).toBe(scoutExplained);
+    expect(screen.queryByText(scoutExplained)).toBeNull();
+    await userEvent.click(send);
     expect(screen.getByText(scoutExplained)).toBeTruthy();
     expect(scoutExplained).toContain(`in ${SCOUT_TRIP_MS / HOUR_MS} hours`);
     expect(scoutReportOnlyExplained).toContain(`in ${SCOUT_TRIP_MS / HOUR_MS} hours`);

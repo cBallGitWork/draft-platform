@@ -7,7 +7,7 @@ import { expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { FIRST_GUIDE } from "../../../convex/guide/firstEntries";
 import { MATCHUP_PATH, MY_TEAM_FIXTURES_PATH, MY_TEAM_PATH, MY_TEAM_TRANSACTIONS_PATH, PREMIER_LEAGUE_PATH, TABLE_PATH } from "../../../src/frame/menu";
-import { PENDING_CLAIMS_TITLE } from "../../../src/myTeam/claims/words";
+import { noClaimsWords, teamsWithoutClaimsWords } from "../../../src/myTeam/claims/words";
 import { BASICS_ENTRIES, GUIDE_PATH, TERM_ENTRIES, type TermEntry } from "../../../src/guide/paths";
 import type { GuideSection } from "../../../src/guide/seam";
 import { BEST_ROLE_HEAD, bestRoleExplained } from "../../../src/myTeam/tactics/words";
@@ -20,7 +20,7 @@ import { leagueTableOf, teamFixturesOf } from "../../../src/table/drawnTable";
 import { FIXTURE, matchOf } from "../../support/src/matchPage.harness";
 import { headToHead, teamSide } from "../../support/src/matchup.harness";
 import { AT_ONE, AT_W } from "../../support/src/playerCardScreen.harness";
-import { league, manager, openApp, type AppSetUp } from "../../support/src/shell.harness";
+import { league, manager, managerIn, openApp, type AppSetUp } from "../../support/src/shell.harness";
 import { roleButton, SALIBA, SAVED } from "../../support/src/tacticsScreen.harness";
 import { centreViewWords } from "../../../src/matchup/words";
 import { quickPickWords, runsWords } from "../../../src/myTeam/tactics/words";
@@ -53,17 +53,25 @@ it("S23.11: a term whose entry the Guide doesn't hold keeps its own hover and op
   expect(chip.closest("a")).toBeNull();
 });
 
-it("S23.11: the Bids panel's title opens its Guide entry, its hover the entry's held text", async () => {
+it("S23.11: the Bids panel's own words open its Guide entry, its hover the entry's held text", async () => {
   const bidsEntry = "entry-bids" as Id<"guideEntries">;
   const bids: GuideSection[] = [
     { sectionId: "section-waivers" as Id<"guideSections">, title: "Waivers and trades", entries: [{ entryId: bidsEntry, title: "Released players and bids", term: TERM_ENTRIES.bids }] },
   ];
   const app = openApp(MY_TEAM_TRANSACTIONS_PATH, manager, { guide: { sections: bids, texts: { "Released players and bids": BIDS_TEXT } } });
-  const title = await screen.findByRole("link", { name: PENDING_CLAIMS_TITLE });
+  const title = await screen.findByRole("link", { name: noClaimsWords });
   expect(title.getAttribute("title")).toBe(BIDS_TEXT);
   await userEvent.click(title);
   expect(app.path()).toBe(GUIDE_PATH);
   expect(app.search()).toContain(bidsEntry);
+});
+
+it("S23.11: the commissioner's every-team bids open the same Guide entry", async () => {
+  const commissioner = managerIn({ ...league, roles: ["commissioner", "manager"], powers: { names: true, runs: true } });
+  openApp(`${MY_TEAM_TRANSACTIONS_PATH}?claims=everyTeam`, commissioner, { guide: guideOf(TERM_ENTRIES.bids) });
+  const title = await screen.findByRole("link", { name: teamsWithoutClaimsWords(0) });
+  expect(title.getAttribute("title")).toBe(TERM_TEXT);
+  expect(title.getAttribute("href")).toContain(termEntry);
 });
 
 const TERM_TEXT = "What the Guide says of the term.";

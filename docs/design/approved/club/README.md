@@ -3,6 +3,9 @@
 Route: `/premier-league/club/$clubCode`, checked on `/premier-league/club/$clubCode?preview=manager`.
 For #1935.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: the scoring notice is a tag in the club's title bar.
+
 ## The picture
 
 - `1440.png`: Arsenal's Squad tab after GW10: every current player, grouped GK, DEF, MID, AM, FWD

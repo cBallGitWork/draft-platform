@@ -12,7 +12,7 @@ import type { GameweekMatch } from "../../../src/competition/seam";
 import {
   competitionsLabel,
   dayWords,
-  FIXTURES_TITLE,
+  fixturesTitle,
   FOOTBALL_TITLE,
   kickoffWords,
   liveWords,
@@ -21,7 +21,6 @@ import {
   matchesListLabel,
   noDateWords,
   noMatchesWords,
-  PREMIER_LEAGUE_TITLE,
   scoreWords,
   versusWords,
 } from "../../../src/competition/words";
@@ -53,27 +52,29 @@ async function matchLines(gameweek: number) {
     .map((row) => [...row.children].map((cell, index) => (index === 1 || index === 3 ? within(cell as HTMLElement).getByRole("link").firstElementChild!.textContent : cell.textContent)));
 }
 
+/** The fixtures panel's title, which names the competition while it has no tab. */
+const FIXTURES_HEADING = fixturesTitle("premierLeague");
+
 describe("reaching it", () => {
-  it("is the menu's Football section, opened by anyone in a league, its plate a tab for each competition the league plays", async () => {
+  it("is the menu's Football section, opened by anyone in a league, with no tab bar while there is one competition (S18.14)", async () => {
     const app = openApp(MY_TEAM_PATH, manager, { competition: { firstKickoffs: kickoffsTo10 } });
     await userEvent.click(await screen.findByRole("link", { name: menuWords.football }));
 
     expect(await screen.findByRole("heading", { level: 1, name: FOOTBALL_TITLE })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: FIXTURES_TITLE })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: FIXTURES_HEADING })).toBeTruthy();
     expect(app.path()).toBe(PREMIER_LEAGUE_PATH);
-    const tabs = within(screen.getByRole("group", { name: competitionsLabel })).getAllByRole("button");
-    expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("aria-pressed")])).toEqual([[PREMIER_LEAGUE_TITLE, "true"]]);
+    expect(screen.queryByRole("group", { name: competitionsLabel })).toBeNull();
   });
 
   it("says so while the gameweeks load", async () => {
     openSection({ loading: true });
-    expect(within(await screen.findByRole("region", { name: FIXTURES_TITLE })).getByRole("status").textContent).toBe(loadingWords);
+    expect(within(await screen.findByRole("region", { name: FIXTURES_HEADING })).getByRole("status").textContent).toBe(loadingWords);
   });
 
   it("says so while a gameweek's matches load", async () => {
     const app = openSection({ firstKickoffs: kickoffsTo10 });
     app.competition.send(9, undefined);
-    expect(within(await screen.findByRole("region", { name: FIXTURES_TITLE })).getByRole("status").textContent).toBe(loadingGameweekWords(9));
+    expect(within(await screen.findByRole("region", { name: FIXTURES_HEADING })).getByRole("status").textContent).toBe(loadingGameweekWords(9));
   });
 });
 
@@ -286,9 +287,9 @@ describe("live scores", () => {
   it("the Fixtures plate says Live while one of the gameweek's matches is being played, and not once they are over", async () => {
     const app = openSection({ firstKickoffs: kickoffsTo10, matches: { 9: [plMatch(1, ARSENAL, CHELSEA, begun, { state: "halfTime", homeGoals: 0, awayGoals: 0, minutes: 45 })] } });
     await matchLines(9);
-    expect(screen.getByRole("heading", { level: 2, name: `${FIXTURES_TITLE}${liveWords}` })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: `${FIXTURES_HEADING}${liveWords}` })).toBeTruthy();
 
     app.competition.send(9, [plMatch(1, ARSENAL, CHELSEA, begun, { state: "fullTime", homeGoals: 1, awayGoals: 0, minutes: 90 })]);
-    expect(await screen.findByRole("heading", { level: 2, name: FIXTURES_TITLE })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: FIXTURES_HEADING })).toBeTruthy();
   });
 });

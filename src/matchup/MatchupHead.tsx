@@ -8,9 +8,10 @@ import { onPitch } from "./SidePitch";
 import { tacticsOf } from "./tactics";
 import { matchupColours, sidePaintOf, type TeamColour } from "../../convex/shared/teamColours";
 import { Status, TEXT_INKS } from "../ui/Panel";
-import { ManagerName } from "../ui/ManagerName";
+import { PageNotice } from "../ui/pageNotice";
 import { TeamLink } from "../myTeam/TeamLink";
 import { NotFinal } from "../ui/match/NotFinal";
+import { listSeparator } from "../shared/words";
 import {
   figureWords,
   finalWords,
@@ -69,9 +70,20 @@ export function GameSwitch({ matchup: { teamId, games, gameNumber }, gameweek }:
 
 const stepClasses = "flex min-w-tap items-center justify-center text-lead font-bold lg:min-w-subtab";
 
+/** The gameweek's keys with the scoring notice, if one shows, under them (Craig, 1 Jan 2027: the page
+ *  has no title bar to hold it). */
+export function Stepper(shown: { matchup: HeadToHead; gameweek: number }) {
+  return (
+    <div className="flex flex-col gap-1 lg:items-start">
+      <GameweekKeys {...shown} />
+      <PageNotice opensFrom="left" className="max-lg:self-start" />
+    </div>
+  );
+}
+
 /** CM's ◄ GW ► stepper over the gameweeks the team plays, each arrow a link to that gameweek's
  *  matchup: three keys, ruled apart (the approved picture). */
-export function Stepper({ matchup: { teamId, gameweeks }, gameweek }: { matchup: HeadToHead; gameweek: number }) {
+function GameweekKeys({ matchup: { teamId, gameweeks }, gameweek }: { matchup: HeadToHead; gameweek: number }) {
   const index = gameweeks.indexOf(gameweek);
   const step = (to: number | undefined, label: string, glyph: string) =>
     to === undefined ? (
@@ -84,7 +96,7 @@ export function Stepper({ matchup: { teamId, gameweeks }, gameweek }: { matchup:
       </Link>
     );
   return (
-    <nav aria-label={gameweekWords(gameweek)} className="flex min-h-tap shrink-0 items-stretch divide-x divide-plate-rule bg-stepper lg:h-full">
+    <nav aria-label={gameweekWords(gameweek)} className="flex min-h-tap shrink-0 items-stretch divide-x divide-plate-rule bg-stepper lg:min-h-subtab">
       {step(index > 0 ? gameweeks[index - 1] : undefined, previousLabel, previousGlyph)}
       <h2 className="flex grow items-center justify-center px-3 text-lead font-bold">
         <span aria-hidden="true">{gameweekShort(gameweek)}</span>
@@ -154,10 +166,10 @@ function Standing({ side }: { side: MatchupSide }) {
     .map(({ status }) => status.kind);
   const count = (kind: string) => kinds.filter((each) => each === kind).length;
   return (
-    <p className="text-soft">
+    <span>
       {standingWords.played(count("finished"))}, <span className="text-derived">{standingWords.live(count("playing"))}</span>,{" "}
       {standingWords.toPlay(count("yetToPlay"))}
-    </p>
+    </span>
   );
 }
 
@@ -167,18 +179,25 @@ function Tactics({ side, scoresRoles }: { side: MatchupSide; scoresRoles: boolea
   const points = scoresRoles ? tacticsOf(side) : null;
   if (points === null) return null;
   return (
-    <p title={tacticsInScoreWords} className="text-soft">
-      {tacticsWords(points)}
-    </p>
+    <>
+      {listSeparator}
+      <span title={tacticsInScoreWords} className="whitespace-nowrap">
+        {tacticsWords(points)}
+      </span>
+    </>
   );
 }
 
 /** Where each team's head stands over its pitch on the desk: in towards the score, the first clear
- *  of the stepper (the approved picture). */
-const TOWARDS_SCORE = { first: "lg:items-end lg:pr-4 lg:pl-35 lg:text-right", second: "lg:items-start lg:pl-4 lg:text-left" } as const;
+ *  of the stepper (the approved picture) and of the scoring notice under it, where one shows. */
+const TOWARDS_SCORE = {
+  first: "lg:items-end lg:pr-4 lg:pl-35 lg:group-has-data-notice:pl-46 lg:text-right",
+  second: "lg:items-start lg:pl-4 lg:text-left",
+} as const;
 
 /** A team's name, on its half's colour (S12.27) as a club's name sits on its own on the match
- *  page's scoreboard, over its standing and its override control, if any: in towards the score on
+ *  page's scoreboard, over one line saying who runs it, its standing and what its tactics made
+ *  (Craig, 1 Jan 2027), and its override control, if any: in towards the score on
  *  the desk, centred in its half on a phone. */
 type TeamHeadProps = { leagueId: string; side: MatchupSide; colour: TeamColour | null; control: ReactNode; stands: keyof typeof TOWARDS_SCORE; scoresRoles: boolean };
 function TeamHead({ leagueId, side, colour, control, stands, scoresRoles }: TeamHeadProps) {
@@ -187,9 +206,18 @@ function TeamHead({ leagueId, side, colour, control, stands, scoresRoles }: Team
       <NameOnColour colour={colour} className="text-lead wrap-break-word lg:text-title" leagueId={leagueId} teamId={teamIdOf(side)}>
         {sideName(side)}
       </NameOnColour>
-      {side.kind === "team" && <ManagerName name={side.managerName} />}
-      <Standing side={side} />
-      <Tactics side={side} scoresRoles={scoresRoles} />
+      {side.kind === "team" && (
+        <p className="text-soft">
+          {side.managerName !== null && (
+            <>
+              <span className="wrap-break-word text-muted">{side.managerName}</span>
+              {listSeparator}
+            </>
+          )}
+          <Standing side={side} />
+          <Tactics side={side} scoresRoles={scoresRoles} />
+        </p>
+      )}
       {control}
     </div>
   );
@@ -254,8 +282,8 @@ export function ScoredHead({
   return (
     // On a phone the stepper sits over the rest, as it does with no score; on the desk at the band's
     // left edge, the score in the middle of the page.
-    <section aria-label={SCORE_LABEL} className="relative bg-plate shadow-bevel-plate">
-      <div className="lg:absolute lg:top-2 lg:left-0 lg:h-18">{stepper}</div>
+    <section aria-label={SCORE_LABEL} className="group relative bg-plate shadow-bevel-plate">
+      <div className="lg:absolute lg:top-2 lg:left-0">{stepper}</div>
       {overrides === null ? middle(() => null) : overrides(middle)}
     </section>
   );

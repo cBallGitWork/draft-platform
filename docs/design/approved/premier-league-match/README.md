@@ -3,6 +3,9 @@
 Route: `/premier-league/match/$fixtureCode`, checked on `/premier-league/match/$fixtureCode?preview=manager`.
 For #1032.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: the scoring notice is a tag in the row with Back.
+
 ## The pictures
 
 Arsenal 2–1 Chelsea at 67', as Saka Potatoes' manager sees it, with Saka picked.

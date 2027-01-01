@@ -49,10 +49,12 @@ describe("the matchup's heads", () => {
 
   it("S25.12: shows each team's manager's display name under its name in the head, and none for a team with no manager", async () => {
     const team = { ...teamSide("Team 1", [], []), managerName: "annie" };
+    const standing = `${standingWords.played(0)}, ${standingWords.live(0)}, ${standingWords.toPlay(0)}`;
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent: teamSide("Team 2", [], []) }) } });
     const head = await screen.findByRole("region", { name: SCORE_LABEL });
-    expect(within(head).getByText("annie").previousElementSibling?.textContent).toBe("Team 1");
-    expect(within(head).getByText("Team 2").nextElementSibling?.textContent).not.toBe("annie");
+    const under = (name: string) => within(head).getByText(name).closest("span[class*=display-face]")!.nextElementSibling!.textContent;
+    expect(under("Team 1")).toBe(`annie, ${standing}`);
+    expect(under("Team 2")).toBe(standing);
   });
 
   it("S12.27: puts each team's name on its own first colour when the two are far enough apart", async () => {

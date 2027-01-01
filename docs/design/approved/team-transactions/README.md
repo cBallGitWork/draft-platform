@@ -5,6 +5,10 @@ Route: `/team/transactions`, My team's Transactions tab, checked on
 It redraws the Transactions picture in [`waivers`](../waivers/README.md), which still holds the
 commissioner's Every team view and League settings' Waivers tab.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: the bids have no title bar; each group says "Bids, settle Thu 7 Jan, 6pm". My team's header and
+tabs wait for the second half.
+
 ## The picture
 
 - `1440.png`: Saka Potatoes before Wednesday's run. Pending claims grouped by run, with

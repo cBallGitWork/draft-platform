@@ -3,6 +3,9 @@
 Route: `/leagues/$leagueId/players/$playerCode`, checked on
 `/leagues/preview-pro-league/players/1?preview=manager`.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: the scoring notice is a tag in the header, and what a scout does shows once you press the button.
+
 ## The picture
 
 - `1440.png`: Cole Palmer's card as a manager sees it: another team's player whom he has scouted, with

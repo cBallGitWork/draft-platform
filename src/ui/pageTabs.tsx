@@ -4,10 +4,13 @@ import { createContext, useContext, type ReactNode } from "react";
 // which draws them where the section's approved pictures have them. So every state of a page, its
 // loading, its "no team" and its error page too, holds its tabs in the one place.
 
-/** The tabs of the section the page is in, and whether they sit inside its title plate (Trades,
- *  Commissioner) or in a row under it (Home, My team), where `banner`, if one shows, sits between
- *  the plate and the tabs (the approved Home picture). */
-export type PageTabs = { tabs: ReactNode; inPlate: boolean; banner?: ReactNode };
+/** How many a tab holds, by its path, which the page alone knows: Trades' open offers, "Offers (4)". */
+export type TabCounts = Readonly<Record<string, number>>;
+
+/** The tabs of the section the page is in, and whether they sit inside its title plate (Home, Trades,
+ *  Commissioner) or in a row under it (My team), where `banner`, if one shows, sits between the
+ *  plate and the tabs. */
+export type PageTabs = { tabs: (counts: TabCounts) => ReactNode; inPlate: boolean; banner?: ReactNode };
 
 const PageTabsContext = createContext<PageTabs | null>(null);
 

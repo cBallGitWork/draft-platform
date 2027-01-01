@@ -24,7 +24,7 @@ import { OpenReport } from "./scouts/OpenReport";
 import { ScoutsPanel, type TeamReport } from "./scouts/ScoutsPanel";
 import { ShortlistPanel } from "./shortlist/ShortlistPanel";
 import { StatRaceTab } from "./StatRaceTab";
-import { loadingWords, PLAYERS_TITLE, SCOUTING_TABS, SCOUTING_TITLE, scoutingTabsLabel, scoutingTabWords, type ScoutingTab } from "./words";
+import { countWords, loadingWords, PLAYERS_TITLE, releasedExplained, SCOUTING_TABS, SCOUTING_TITLE, scoutingTabsLabel, scoutingTabWords, type ScoutingTab } from "./words";
 
 /** The list opens on free agents (the approved picture's README: "The list opens on free agents"), or
  *  on released players when there are none, as after a draft that puts the undrafted up for bids. */
@@ -80,14 +80,10 @@ export function ScoutingPage({ league, seam, replacing: addressed = {} }: { leag
     markReadOnLeaders(false);
     choose(chosen);
   };
-  const aside = (
-    <>
-      <PlateTabs label={scoutingTabsLabel} tabs={SCOUTING_TABS} words={scoutingTabWords} chosen={tab} choose={chooseTab} />
-      {beside.season && <span className="self-center text-soft">{seasonLineWords(beside.season.startYear, beside.season.latest ?? undefined)}</span>}
-    </>
-  );
+  const tabs = <PlateTabs label={scoutingTabsLabel} tabs={SCOUTING_TABS} words={scoutingTabWords} chosen={tab} choose={chooseTab} />;
+  const season = beside.season && <span className="self-center text-soft">{seasonLineWords(beside.season.startYear, beside.season.latest ?? undefined)}</span>;
   return (
-    <PageSection title={SCOUTING_TITLE} aside={aside} className={PAGE_STACK}>
+    <PageSection title={SCOUTING_TITLE} tabs={tabs} aside={season} className={PAGE_STACK}>
       {tab === "players" ? <PlayersTab league={league} seam={seam} replacing={replacing} beside={beside} reading={reading} revealAtOpen={readOnLeaders} read={setReading} linked={linkedReport} linkedOpened={() => setLinkedReport(undefined)} /> : <StatRaceTab league={league} seam={seam} read={readFromLeaders} />}
     </PageSection>
   );
@@ -209,10 +205,8 @@ function PlayersTab({
           show={show}
           name={name}
           find={find}
-          count={players?.length}
           period={period}
           choosePeriod={choosePeriod}
-          bidOrder={bidOrder}
         />
         {players === undefined ? (
           <Loading className="px-3 py-2">{loadingWords}</Loading>
@@ -236,8 +230,12 @@ function PlayersTab({
               select={select}
             />
             <Pager pages={pages} turned={backToTop} />
+            {/* The pager says how many there are, but only while there is a page to turn. */}
+            {pages.before === 0 && pages.after === 0 && <PanelNote>{countWords(players.length)}</PanelNote>}
           </div>
         )}
+        {/* Under the list, where it costs the players no row (S08.35; Craig, 1 Jan 2027). */}
+        {filters.availability === "onWaivers" && <PanelNote>{releasedExplained(bidOrder)}</PanelNote>}
       </section>
       <div ref={column} className="flex min-w-0 flex-col gap-2">
         {/* Compare takes his panel's place at the top of the column (the approved picture); closing it brings the panel back. */}

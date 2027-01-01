@@ -11,7 +11,8 @@ import { commissionerMenuWords } from "./words";
 
 type Page = { label: string; path: string };
 /** `tabsInPlate` when its pages' title plate holds its tabs, as the approved Trades and Commissioner
- *  pictures draw them; otherwise they are a row under the plate, as Home's and My team's. */
+ *  pictures draw them and Home's do (Craig, 1 Jan 2027); otherwise they are a row under the plate,
+ *  as My team's. */
 export type Section = Page & { tabs: readonly Page[]; tabsInPlate?: true };
 
 export const HOME_PATH = "/home";
@@ -43,6 +44,7 @@ const sections: readonly Section[] = [
   {
     label: menuWords.home,
     path: HOME_PATH,
+    tabsInPlate: true,
     // Overview, News and Calendar, as the approved Home pictures have them.
     tabs: [
       { label: menuWords.overview, path: HOME_PATH },

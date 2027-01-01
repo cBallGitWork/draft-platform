@@ -6,8 +6,10 @@ const TAB =
   "aria-pressed:text-fact aria-pressed:shadow-tab-active data-[status=active]:text-fact data-[status=active]:shadow-tab-active";
 
 /** The tabs' row on the plate, filling its height over its bevel, as the approved Table, Mail and
- *  Trades pictures draw them. */
-export const PLATE_TABS = "ml-6 flex grow flex-wrap self-stretch";
+ *  Trades pictures draw them; on a plate that shows no title (PageSection's `titleShown`, Home's)
+ *  they start at its edge. */
+export const PLATE_TABS =
+  "ml-6 flex grow flex-wrap self-stretch in-data-untitled:-ml-4 in-data-untitled:grow-0 in-data-untitled:*:first:border-l-0";
 /** The same on a plate with no title and no padding (the approved Football picture). */
 const PLATE_TABS_ALONE = "flex grow flex-wrap self-stretch *:first:border-l-0";
 

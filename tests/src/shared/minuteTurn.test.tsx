@@ -15,7 +15,7 @@ import { useLiveJoining } from "../../../src/joining/liveJoining";
 import { endedInviteWords } from "../../../src/joining/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { useLivePatches } from "../../../src/patches/livePatches";
-import { bannerWords } from "../../../src/patches/words";
+import { bannerWords, tagWords } from "../../../src/patches/words";
 import { livePlayerCard } from "../../../src/playerCard/livePlayerCard";
 import { playerCardPath } from "../../../src/playerCard/paths";
 import { PlayerCardPage } from "../../../src/playerCard/PlayerCardPage";
@@ -78,6 +78,7 @@ test("the patch banner stays up", async () => {
   convex.banner.mockImplementation(answeredAtFirstMinute({ versionId: "version-1" as Id<"siteScoring">, name: "26_27.1", takesEffectAt }));
   const live = renderHook(() => useLivePatches()).result.current;
   openApp(LEAGUES_PATH, manager).patches.useBanner.mockImplementation(live.useBanner);
+  await userEvent.click(await screen.findByRole("button", { name: tagWords(takesEffectAt) }));
   await screen.findByText(bannerWords(takesEffectAt));
 
   minuteTurns(convex.banner);

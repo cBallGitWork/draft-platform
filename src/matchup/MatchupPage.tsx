@@ -5,7 +5,7 @@ import { BYE } from "../../convex/table/teamGames";
 import { runs } from "../leagues/access";
 import { PlayerBreakdown } from "./PlayerBreakdown";
 import { TeamOverrides } from "../ui/TeamOverride";
-import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
+import { Loading, PAGE_STACK, PageSection, PanelNote, PlatelessNote } from "../ui/Panel";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 import { useRevealOnPhone } from "../shared/useRevealOnPhone";
@@ -51,11 +51,17 @@ export function MatchupPage({ league, seam, asked }: { league: LeagueSummary; se
     // No title plate: the approved picture's score band sits straight under the top bar.
     <PageSection title={MATCHUP_TITLE} plate={false} className={PAGE_STACK}>
       {matchup === undefined ? (
-        <Loading>{loadingWords}</Loading>
+        <PlatelessNote>
+          <Loading>{loadingWords}</Loading>
+        </PlatelessNote>
       ) : matchup.kind === "totalPoints" ? (
-        <p className="text-muted">{totalPointsWords}</p>
+        <PlatelessNote>
+          <p className="text-muted">{totalPointsWords}</p>
+        </PlatelessNote>
       ) : matchup.kind === "noTeam" ? (
-        <p className="text-muted">{noTeamWords}</p>
+        <PlatelessNote>
+          <p className="text-muted">{noTeamWords}</p>
+        </PlatelessNote>
       ) : (
         <HeadToHeadMatchup league={league} seam={seam} matchup={matchup} />
       )}
@@ -65,7 +71,13 @@ export function MatchupPage({ league, seam, asked }: { league: LeagueSummary; se
 
 function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; seam: MatchupSeam; matchup: HeadToHead }) {
   const { teamName, gameweek, deadline, game } = matchup;
-  if (gameweek === null) return <p className="text-muted">{noGamesWords(teamName)}</p>;
+  if (gameweek === null) {
+    return (
+      <PlatelessNote>
+        <p className="text-muted">{noGamesWords(teamName)}</p>
+      </PlatelessNote>
+    );
+  }
   const gameSwitch = <GameSwitch matchup={matchup} gameweek={gameweek} />;
   const stepper = <Stepper matchup={matchup} gameweek={gameweek} />;
   if (game.kind === "scored") {
@@ -88,7 +100,7 @@ function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; s
     <>
       {/* On the desk the keys sit together at the top left, the size and place a scored head
           gives them (ScoredHead), rather than stretching across the page (#4528). */}
-      <div className="lg:mt-2 lg:h-18 lg:self-start">{stepper}</div>
+      <div className="lg:mt-2 lg:self-start">{stepper}</div>
       <div className="bg-panel">
         {game.kind === "none" ? (
           <PanelNote>{noGameWords(teamName, gameweek)}</PanelNote>

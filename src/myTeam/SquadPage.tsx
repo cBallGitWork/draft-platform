@@ -101,7 +101,7 @@ function marksByCode(tactics: Tactics | undefined): ReadonlyMap<number, readonly
   return new Map(tactics.squad.map((member) => [member.playerCode, positionMarksOf(member, cellOf.get(member.playerCode) ?? null)]));
 }
 
-/** The table's panel: its plate holds the title, the view picker and how full the squad is. Its
+/** The table's panel: its plate holds the view picker and how full the squad is. Its
  *  views: Stats, Schedule (his next 6 gameweeks' fixtures) and Rules (the squad against the
  *  league's limits). */
 function SquadPanel({ squad, tactics, selected, onSelect }: { squad: TeamSquad; tactics: Tactics | undefined; selected: number | null; onSelect(code: number): void }) {
@@ -113,12 +113,11 @@ function SquadPanel({ squad, tactics, selected, onSelect }: { squad: TeamSquad; 
   return (
     <section aria-labelledby={titleId} className="bg-panel">
       <div className="flex flex-wrap items-center justify-between gap-x-3 bg-plate pl-3 shadow-bevel-plate lg:min-h-subtab">
-        <span className="flex flex-wrap items-center gap-3">
-          <h2 id={titleId} className="text-lead font-bold">
-            {SQUAD_TITLE}
-          </h2>
-          <Choice label={squadViewLabel} labelShown={false} name="squad-view" options={squadViews} words={squadViewWords} chosen={view} onChoose={setView} onPlate />
-        </span>
+        {/* The tab over it says Squad, so its name is read out alone (Craig, 1 Jan 2027). */}
+        <h2 id={titleId} className="sr-only">
+          {SQUAD_TITLE}
+        </h2>
+        <Choice label={squadViewLabel} labelShown={false} name="squad-view" options={squadViews} words={squadViewWords} chosen={view} onChoose={setView} onPlate />
         <span className="pr-3 text-soft">{squadCountWords(squad.players.length + squad.unheld.length, squad.squadMaximum)}</span>
       </div>
       {squad.unheld.length > 0 && <Notice>{unheldNoticeWords}</Notice>}

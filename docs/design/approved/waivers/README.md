@@ -5,6 +5,9 @@ Routes: My team's Transactions tab (`/team/transactions`, checked on
 (`/commissioner/settings`, checked on `/commissioner/settings?preview=commissioner`; it was
 /leagues/$leagueId/settings until that page went, #3209). For #1200, stories 2 and 3.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: the bids have no title bar; Mine and Every team share one row with how many teams have no bids.
+
 ## The pictures
 
 - `1440.png`: superseded on 10 Nov 2026 by [`team-transactions`](../team-transactions/README.md),

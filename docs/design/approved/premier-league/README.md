@@ -3,6 +3,10 @@
 Route: `/premier-league` (the menu's Football), checked on `/premier-league?preview=manager`. For
 #1032.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: there is no tab bar until a second competition is played (`S18.14`); the fixtures' title names the
+competition, and the scoring notice is on the Table's bar.
+
 ## The picture
 
 - `1440.png`: GW11 on Saturday 21 Nov at 16:07, with the 15:00 games at 67'. Fixtures are on the left,

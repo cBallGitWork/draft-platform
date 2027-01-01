@@ -28,7 +28,8 @@ import {
   weekdayTimeWords,
 } from "./words";
 
-/** The deadline strip under the tabs, as the picture has it (Craig, 13 Nov 2026, on #1976): where
+/** The deadline strip (Craig, 13 Nov 2026, on #1976), beside the tabs in the title bar, each box its
+ *  label and value on one line (Craig, 1 Jan 2027): where
  *  the season stands (`firstBox`), the reader's lineup, when claims close and how many he has
  *  waiting, and his place in the table. It reads only; none of its boxes opens anything. "—" where
  *  he runs no team in the league. */
@@ -39,7 +40,7 @@ export function DeadlineStrip({ home, now }: { home: LeagueHome; now: number }) 
   const shown = home.yours?.lineup ?? null;
   const lineup = shown !== null && first.gameweek !== null && shown.gameweek !== first.gameweek ? lineupBoxLabel(shown.gameweek) : yourLineup;
   return (
-    <ul aria-label={stripLabel} className="flex flex-wrap border border-panel-edge bg-ground">
+    <ul aria-label={stripLabel} className="flex flex-wrap items-center gap-x-4 self-center py-1 lg:mr-auto lg:ml-4">
       <Box label={first.label}>{first.value}</Box>
       <Box label={lineup}>
         {/* Nobody has a squad to pick from until the draft is over, so never Not set (S12.79). */}
@@ -61,9 +62,8 @@ export const draftToCome = (stage: LeagueHome["stage"]) => stage.kind === "draft
 
 function Box({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <li className="flex flex-col justify-center border-r border-panel-edge px-4 py-1.5 last:border-r-0">
-      <span className="text-soft">{label}</span>
-      <span className="text-lead">{children}</span>
+    <li>
+      <span className="text-soft">{label}</span> <span className="font-semibold">{children}</span>
     </li>
   );
 }

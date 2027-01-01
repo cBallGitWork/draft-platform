@@ -9,6 +9,7 @@ import { offerForLink } from "../trades/paths";
 import { ClubLink } from "../competition/ClubLink";
 import { useMinute } from "../shared/useMinute";
 import { ClubMark } from "../ui/ClubName";
+import { PageNotice } from "../ui/pageNotice";
 import { OwnerName } from "../ui/OwnerName";
 import { PositionChips } from "../ui/PositionChip";
 import { Shirt } from "../ui/pitch/Shirt";
@@ -36,7 +37,8 @@ import {
 } from "./words";
 
 /** The card's head, across the page (the approved picture): Back, his portrait, his name, positions,
- *  club and owner, his figures beside them at the position the switch is on, and his actions. It
+ *  club and owner, his figures beside them at the position the switch is on, his actions, and the
+ *  scoring notice, if one shows, its day left out for room. It
  *  holds the page's one heading, his name. */
 export function CardHead({ league, card, shown, seam }: { league: LeagueSummary; card: PlayerCard; shown: number; seam: PlayerCardSeam }) {
   const titleId = useId();
@@ -65,8 +67,12 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
         {card.bookings !== null && <span className="text-muted">{bookingsWords(card.bookings)}</span>}
       </div>
       <Figures leagueId={league.leagueId} card={card} shown={shown} seam={seam} />
-      <div className="ml-auto flex flex-wrap items-start gap-2 desk-controls-filter">
-        <Actions league={league} card={card} seam={seam} />
+      <div className="ml-auto flex flex-col gap-2">
+        {/* Over his actions: in line with them it would push them onto a row of their own. */}
+        <PageNotice short className="lg:self-end" />
+        <div className="flex flex-wrap items-start gap-2 desk-controls-filter">
+          <Actions league={league} card={card} seam={seam} />
+        </div>
       </div>
     </section>
   );
@@ -199,7 +205,7 @@ function Actions({ league, card, seam }: { league: LeagueSummary; card: PlayerCa
   return (
     <>
       <ShortlistAction leagueId={league.leagueId} playerCode={card.code} gone={card.gone} seam={seam} />
-      <ScoutAction leagueId={league.leagueId} playerCode={card.code} gone={card.gone} seam={seam} showsStars={card.mode.showsStars} />
+      <ScoutAction leagueId={league.leagueId} playerCode={card.code} gone={card.gone} seam={seam} showsStars={card.mode.showsStars} explainedOnPress />
       {card.ownerTeamId !== null ? (
         <Link {...offerForLink(card.ownerTeamId, card.code)} className="secondary-action">
           {offerTradeWords}

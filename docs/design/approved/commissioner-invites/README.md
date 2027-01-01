@@ -4,6 +4,9 @@ Route: `/commissioner/invites`. The picture draws the Commissioner item's Invite
 Run the league grill, 16 Nov 2026, on #2267). Today's Invites page is at
 /leagues/$leagueId/invites, on Your leagues' rows.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: the title bar no longer repeats the league's name, and holds the scoring notice.
+
 ## The picture
 
 - `1440.png`: two join requests waiting, Jamie Carr's open; three emailed invites (waiting, sending

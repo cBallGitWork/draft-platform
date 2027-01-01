@@ -63,7 +63,7 @@ const cellClasses = (column: Column) =>
 
 /** League home's Overview (spec/12, League home), built to its approved picture
  *  (docs/design/approved/home/1440.png): the league's hub, laid out by us, never by its managers.
- *  Under the league's title plate, the deadline strip; then Mail and News on the left; Your matchup,
+ *  The deadline strip beside the tabs in its title bar; then Mail and News on the left; Your matchup,
  *  this gameweek's head-to-heads, scored once begun, and the table with each team's form in the
  *  centre; and on the right, Run the league for whoever runs it (1440-commissioner.png), the
  *  Vidiprinter while a matchday is open (1440-locked.png), the Premier League's gameweek with the
@@ -81,32 +81,29 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
   // Until the draft is over there is no season to show: no matchup, head-to-heads or recap (S12.79).
   const season = home !== undefined && !draftToCome(home.stage);
   return (
-    <HomeSection league={league} gameweek={gameweek}>
+    <HomeSection league={league} glance={home && <DeadlineStrip home={home} now={now} />}>
       {home === undefined ? (
         <Loading>{loadingWords}</Loading>
       ) : (
-        <>
-          <DeadlineStrip home={home} now={now} />
-          <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-home">
-            <div className="flex flex-col gap-2">
-              <HomeMail mail={mail} flagged={flagged ?? []} />
-              <NewsPanel home={home} now={now} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <BeforeDraft beforeDraft={home.beforeDraft} />
-              {season && <YourMatchup home={home} />}
-              {season && <HeadToHeads home={home} />}
-              <TablePanel home={home} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <RunLeague league={league} seam={seam} now={now} askToRun={home.askToRun} />
-              {home.matchday !== null && <Vidiprinter commentary={home.matchday.commentary} title={VIDIPRINTER_TITLE} term={TERM_ENTRIES.liveFeed} noLinesWords={noMatchdayLinesWords} leagueId={league.leagueId} />}
-              {matchesGameweek !== null && home.yours !== null && <PremierLeaguePanel leagueId={league.leagueId} gameweek={matchesGameweek} matches={home.yours.premierLeague} />}
-              {season && (home.recap !== null ? <RecapPanel recap={home.recap} /> : gameweek !== null && <RecapToCome gameweek={gameweek} />)}
-              {home.yours !== null && <SquadNewsPanel leagueId={league.leagueId} news={home.yours.squadNews} />}
-            </div>
+        <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-home">
+          <div className="flex flex-col gap-2">
+            <HomeMail mail={mail} flagged={flagged ?? []} />
+            <NewsPanel home={home} now={now} />
           </div>
-        </>
+          <div className="flex flex-col gap-2">
+            <BeforeDraft beforeDraft={home.beforeDraft} />
+            {season && <YourMatchup home={home} />}
+            {season && <HeadToHeads home={home} />}
+            <TablePanel home={home} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <RunLeague league={league} seam={seam} now={now} askToRun={home.askToRun} />
+            {home.matchday !== null && <Vidiprinter commentary={home.matchday.commentary} title={VIDIPRINTER_TITLE} term={TERM_ENTRIES.liveFeed} noLinesWords={noMatchdayLinesWords} leagueId={league.leagueId} />}
+            {matchesGameweek !== null && home.yours !== null && <PremierLeaguePanel leagueId={league.leagueId} gameweek={matchesGameweek} matches={home.yours.premierLeague} />}
+            {season && (home.recap !== null ? <RecapPanel recap={home.recap} /> : gameweek !== null && <RecapToCome gameweek={gameweek} />)}
+            {home.yours !== null && <SquadNewsPanel leagueId={league.leagueId} news={home.yours.squadNews} />}
+          </div>
+        </div>
       )}
     </HomeSection>
   );

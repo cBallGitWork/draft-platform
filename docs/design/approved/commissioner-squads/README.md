@@ -4,6 +4,9 @@ Route: `/commissioner/squads`. The picture draws the Commissioner item's Squads 
 Run the league grill, 16 Nov 2026, on #2267). The old Squads page at
 /leagues/$leagueId/squads is gone (#3209).
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: the title bar no longer repeats the league's name, and holds the scoring notice.
+
 ## The picture
 
 - `1440.png`: mid-season, Rovers XI picked (14 of 15) with Palmer selected; Team 10 has no manager.

@@ -9,6 +9,9 @@ for each competition it plays on the page (Premier League | Scottish Premiership
 title is the tabs only (Craig, 10 Nov 2026, on #1032). A draft league's own table and head-to-head
 fixtures are a different screen (`spec/12`, "table and fixtures").
 
+Until a league plays a second competition there is no tab bar: the fixtures' own title names the
+one it plays, "Premier League fixtures" (Craig, 1 Jan 2027: "Yes, build the fewer rows and merge it"). `S18.14`
+
 ## Fixtures and results
 
 - One gameweek at a time, with the ◄ GW ► stepper, opening on the current gameweek.

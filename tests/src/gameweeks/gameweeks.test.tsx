@@ -67,14 +67,14 @@ describe("the Commissioner section (S12.18)", () => {
 
   // docs/design/approved/commissioner-gameweeks, commissioner-invites, commissioner-squads, settings.
   it.each([COMMISSIONER_PATH, COMMISSIONER_INVITES_PATH, COMMISSIONER_SQUADS_PATH, COMMISSIONER_SETTINGS_PATH])(
-    "%s sits under the section's one title plate, which holds its tabs and names the league",
+    "%s sits under the section's one title plate, which holds its tabs and leaves the league's name to the top bar (S12.83)",
     async (path) => {
       openApp(path, commissioner);
       const title = await screen.findByRole("heading", { level: 1 });
       expect(title.textContent).toBe(commissionerMenuWords.commissioner);
       const plate = within(title.parentElement!);
       expect(plate.getByRole("navigation", { name: sectionTabsLabel })).toBeTruthy();
-      expect(plate.getByText(league.name)).toBeTruthy();
+      expect(plate.queryByText(league.name)).toBeNull();
     },
   );
 

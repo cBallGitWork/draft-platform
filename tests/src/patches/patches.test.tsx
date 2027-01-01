@@ -24,6 +24,7 @@ import {
   nothingScoresDifferentlyWords,
   PATCH_NOTES_TITLE,
   patchNotesLinkWords,
+  tagWords,
 } from "../../../src/patches/words";
 import { scoringPath } from "../../../src/scoring/paths";
 import { SCORING_TITLE } from "../../../src/scoring/words";
@@ -38,7 +39,11 @@ const NOTES: VersionNotes[] = [
   { name: "26_27.1", kind: "fix", announcedAt: TAKES_EFFECT - 9 * DAY_MS, takesEffectAt: TAKES_EFFECT - 9 * DAY_MS, changes: [] },
 ];
 
-const banner = () => screen.findByText(bannerWords(WAITING.takesEffectAt));
+/** The notice's words, its tag in the title bar pressed first (S14.44). */
+const banner = async () => {
+  await userEvent.click(await screen.findByRole("button", { name: tagWords(TAKES_EFFECT) }));
+  return screen.findByText(bannerWords(TAKES_EFFECT));
+};
 
 describe("the banner", () => {
   it("#356 Done: shows the waiting patch and when it takes effect, on a manager's frame", async () => {

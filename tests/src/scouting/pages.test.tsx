@@ -37,7 +37,7 @@ describe("turning pages", () => {
     const app = await open();
     expect(namesShown()).toEqual(namesFrom(1, PAGE));
     expect(shown(1, PAGE)).toBeTruthy();
-    expect(screen.getByText(countWords(EVERYONE))).toBeTruthy();
+    expect(screen.queryByText(countWords(EVERYONE))).toBeNull();
     expect(screen.queryByRole("button", { name: previousPageWords(PAGE) })).toBeNull();
     const asked = new Set(app.scouting.usePlayersList.mock.calls.map((args) => JSON.stringify(args)));
 
@@ -49,6 +49,12 @@ describe("turning pages", () => {
     await press(previousPageWords(PAGE));
     expect(namesShown()).toEqual(namesFrom(18, 34));
     expect(new Set(app.scouting.usePlayersList.mock.calls.map((args) => JSON.stringify(args)))).toEqual(asked);
+  });
+
+  it("says how many there are under the list when they fit on one page", async () => {
+    await openOnAll({ ...HELD, players: PLAYERS.slice(0, PAGE) });
+    const count = screen.getByText(countWords(PAGE));
+    expect(table().compareDocumentPosition(count) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("keeps the keyboard on the pager when the button pressed goes", async () => {

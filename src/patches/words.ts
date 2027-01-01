@@ -4,8 +4,8 @@
 
 import { LOCALE, screenMoment } from "../../convex/shared/moments";
 import { ROLE_TARGET_MARGIN } from "../../convex/balanceLab/balanceLabLimits";
-import { failedWords, thousandsWords } from "../shared/words";
-import { seasonShortWords } from "../shared/when/words";
+import { failedWords, patchNotesLinkWords, thousandsWords } from "../shared/words";
+import { dayWords, seasonShortWords } from "../shared/when/words";
 import type { VersionNotes } from "./seam";
 
 /** The page's title; the links to it say the same. */
@@ -70,9 +70,13 @@ export const notTestedYetWords = "Not tested";
 /** A team instruction no past XI was tested on: none in a shape it allows, or no past season is loaded. */
 export const noXisWords = "No XIs";
 
-/** The banner, from a patch's announcement until it takes effect: "Scoring changes from Sunday 1
+/** The notice, from a patch's announcement until it takes effect: "Scoring changes from Sunday 1
  *  November at noon GMT." */
 export const bannerWords = (takesEffectAt: number) => `Scoring changes from ${screenMoment(takesEffectAt)}.`;
+/** The same as a tag in a page's title bar: "Scoring changes 8 Jan", and without its day where the
+ *  bar is full. Pressed, it says all of `bannerWords`. */
+export const tagShortWords = patchNotesLinkWords;
+export const tagWords = (takesEffectAt: number) => `${tagShortWords} ${dayWords(takesEffectAt)}`;
 export const dismissWords = "Dismiss";
 /** What a dismissal that failed left. */
 export const dismissFailedWords = failedWords("the banner wasn't dismissed");
