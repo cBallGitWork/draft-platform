@@ -28,6 +28,9 @@ export type YourReview = Infer<typeof yourReview>;
 
 const tradeToReview = v.object({
   offerId: v.id("tradeOffers"),
+  /** The two teams, whose squads' figures its panel reads (S08.53). */
+  fromTeamId: v.id("teams"),
+  toTeamId: v.id("teams"),
   fromTeamName: v.string(),
   toTeamName: v.string(),
   /** The players going from the offer's maker, and those coming back. */
@@ -92,6 +95,8 @@ export const toReview = query({
       if (yours === null || offer.review === undefined) continue;
       shown.push({
         offerId: offer._id,
+        fromTeamId: offer.fromTeamId,
+        toTeamId: offer.toTeamId,
         fromTeamName: nameOf(offer.fromTeamId),
         toTeamName: nameOf(offer.toTeamId),
         ...(await termsShown(ctx, offer, positionsOf, clubOf)),

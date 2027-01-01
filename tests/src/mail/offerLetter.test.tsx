@@ -45,6 +45,12 @@ describe("a trade offer letter (S16.2, S16.5)", () => {
     expect(within(letter).queryByText(offerLetter.body)).toBeNull();
   });
 
+  it("S08.53: still shows the players' names alone, no points or form", async () => {
+    const letter = await openLetter({});
+    expect(within(letter).queryByRole("table")).toBeNull();
+    expect(within(letter).queryByRole("list")).toBeNull();
+  });
+
   it("S16.2 S16.5: has no Review row when the league doesn't review trades", async () => {
     const letter = await openLetter({ reviewer: null });
     expect(within(letter).queryByText(reviewWords)).toBeNull();

@@ -166,6 +166,8 @@ let view: TradesView = {
 const toReview: TradeToReview[] = [
   {
     offerId: "preview-review-1" as Id<"tradeOffers">,
+    fromTeamId: previewIdOf(THIRD),
+    toTeamId: previewIdOf(RIVAL),
     fromTeamName: THIRD,
     toTeamName: RIVAL,
     gives: [TONALI],

@@ -8,9 +8,10 @@ import { FORM_GAMEWEEKS } from "../squads/squadLimits";
 import { squadCodes } from "../squads/squadPlace";
 import { squadSeasonPointsIn } from "../stats/squadSeasonPoints";
 
-// What a squad's men have scored, for Trades' New offer tab (spec/08 `S08.41`): each one's season
-// points and his points in the last finished gameweeks, whoever held him then. Read a squad at a
-// time, the two on screen, so the Trades screen's own read never prices the whole league.
+// What a squad's men have scored, for Trades' New offer tab (spec/08 `S08.41`) and the offer opened
+// on Offers (`S08.53`): each one's season points and his points in the last finished gameweeks,
+// whoever held him then. Read a squad at a time, the two on screen, so the Trades screen's own read
+// never prices the whole league.
 
 const playerFigures = v.object({
   code: v.number(),
