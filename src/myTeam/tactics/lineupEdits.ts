@@ -108,15 +108,20 @@ export const starts = (draft: EditedLineup, playerCode: number) => draft.starter
 
 /** Two players swapped (spec/05, Moving players): starter for starter, each in the other's cell, or
  *  a bench player for a starter, the starter taking his place in the bench order. Each lands on the
- *  role he has the most stars for in his new slot, among those his positions take. Two on the
+ *  role he has the most stars for in his new slot, among those his positions take and the men
+ *  standing allow. Two on the
  *  bench throws: the bench is put in order, not swapped. */
 export function swapped(draft: EditedLineup, one: number, other: number, ratingsOf: RatingsOf, positionsOf: PositionsOf): EditedLineup {
   if (!starts(draft, one) && !starts(draft, other)) throw new Error(`Players ${one} and ${other} are both on the bench: a swap takes a starter`);
   const swap = (playerCode: number) => (playerCode === one ? other : playerCode === other ? one : playerCode);
   return {
     ...draft,
-    starters: draft.starters.map((starter) =>
-      swap(starter.playerCode) === starter.playerCode ? starter : droppedInto(swap(starter.playerCode), starter, slotsSetIn(draft), ratingsOf, positionsOf),
+    starters: onStandingCells(
+      draft.starters.map((starter) =>
+        swap(starter.playerCode) === starter.playerCode ? starter : droppedInto(swap(starter.playerCode), starter, slotsSetIn(draft), ratingsOf, positionsOf),
+      ),
+      ratingsOf,
+      positionsOf,
     ),
     bench: draft.bench.map(swap),
   };

@@ -37,12 +37,11 @@ const PLAYS = {
   ST: { attack: ANY, attackingMidfield: CENTRE },
 };
 
-/** The spots added with playing out of position (S06.23): a DM's and an AM's in the middle of each
- *  other's row, an AM's in the middle of midfield, and a full-back's at wing back. */
+/** The spots added with playing out of position (S06.23): an AM's in the middle of midfield,
+ *  and a full-back's at wing back. */
 const PLAYS_SINCE = {
   FB: { defensiveMidfield: WIDE },
-  CDM: { attackingMidfield: CENTRE },
-  CAM: { defensiveMidfield: CENTRE, midfield: CENTRE },
+  CAM: { midfield: CENTRE },
 };
 
 /** The wide slots a man with no wide position had until S06.25, which came in with S06.23's spots. */
@@ -79,8 +78,7 @@ const FILLS_IN = {
   ST: ["attackingMidfield"],
   CM: ["defensiveMidfield", "attackingMidfield"],
   FB: ["defensiveMidfield"],
-  CDM: ["attackingMidfield"],
-  CAM: ["defensiveMidfield", "midfield"],
+  CAM: ["midfield"],
 };
 
 /** Whether none of his positions has the slot's area for its own: he only fills in there. */

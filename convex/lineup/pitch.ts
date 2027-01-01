@@ -125,13 +125,12 @@ const FIRST_FILL_INS: FillIns = {
   ST: cellsOf("attackingMidfield", MIDDLE_LANES),
 };
 
-/** Those added with playing out of position (`S06.23`; Craig, 1 Jan 2027): DM and AM each other's
- *  middle slots and midfield's (a DM has the midfield row already), and a full-back's at wing back.
+/** Those added with playing out of position (`S06.23`; Craig, 1 Jan 2027): an attacking midfielder's
+ *  in the midfield row, as a DM has it already, and a full-back's at wing back.
  *  Apart, as a gameweek whose deadline passed before them never counts them (`playedCellBefore`). */
 const ADDED_FILL_INS: FillIns = {
   FB: cellsOf("defensiveMidfield", WIDE_LANES),
-  CDM: cellsOf("attackingMidfield", MIDDLE_LANES),
-  CAM: [...cellsOf("defensiveMidfield", MIDDLE_LANES), ...cellsOf("midfield", MIDDLE_LANES)],
+  CAM: cellsOf("midfield", MIDDLE_LANES),
 };
 
 /** The wide slots `S06.25` took from the men with no wide position, for a gameweek whose deadline

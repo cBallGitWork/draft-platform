@@ -18,9 +18,9 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   at wing back, the wide lanes of defensive midfield (`S06.23`); WB in defence and
   the wide lanes of defensive midfield and midfield; DM in the middle slots of defensive midfield and midfield
   ("every CDM can play CM", Craig, 1 Nov 2026, after Wieffer and Lavia could only go in defensive
-  midfield), and in the middle slots of attacking midfield (`S06.23`); CM in the middle slots of midfield, and of defensive and attacking midfield (`S06.19`);
+  midfield); CM in the middle slots of midfield, and of defensive and attacking midfield (`S06.19`);
   WM in midfield and the wide lanes of attacking midfield; AM in the middle slots of attacking midfield, and of attack as false 9 only (`spec/05` Roles; "any AM", Craig, 9 Nov 2026,
-  on #1196), and in the middle slots of defensive midfield and midfield (`S06.23`); W in attacking midfield and the wide lanes of midfield ("yes", Craig, 1 Nov
+  on #1196), and in the middle slots of midfield (`S06.23`); W in attacking midfield and the wide lanes of midfield ("yes", Craig, 1 Nov
   2026, #1025, asked whether a W can fill a 4-4-2's wide-midfield slots and a WM the wide
   attacking-midfield ones); SS in the middle slots of attacking midfield and in attack; ST in attack, and in the middle slot
   behind the striker (`S06.18`). Wide slots are `S06.25`'s. `S06.6`
@@ -69,9 +69,11 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   the wide ones, so a 4-2-3-1 no longer benches him: "Grob can play DM, cm/DM very similar", then "Or
   AM too" (Craig, 1 Jan 2027, on Groß). CM stays his own position, so he goes there first, in a new
   shape and as an auto-sub. Towards a squad's minimums he fills one, whichever helps (`spec/03`). `S06.19`
-- DM and AM do the same: each also plays the middle slots of the other and of midfield. A full-back
-  plays wing back. These are natural spots, so he keeps his role and the slot's points there (Craig, 1
-  Jan 2027: "grob can be any of those mid options", then "Yes, build it"). `S06.23`
+- An AM also plays the middle slots of midfield, and a full-back plays wing back. These are natural
+  spots, so he keeps his role and the slot's points there. Groß, a DM and CM, plays all three rows
+  ("grob can be any of those mid options"), but an AM can't play DM, nor a DM AM: that's two rows
+  (`S06.26`), and a tester's 4-1-4-1 put João Pedro, an AM and ST, at DM with his full role bonus (Craig, 1
+  Jan 2027: "Yes", to stopping both). `S06.23`
 - Outside defence a wide slot is a natural spot only for a man with a wide position: FB, WB, WM or W
   (FB and W as `S06.6` has them). Anyone else there is out of position (`S06.20`): Rice at wing back or
   João Pedro, an AM and ST, on the wing. A man with several positions is natural wherever any of them

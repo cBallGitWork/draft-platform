@@ -83,15 +83,14 @@ test("S06.23: a full-back plays defence and wing back, the wide lanes of defensi
   expect(cellsPlayedBy("FB")).toEqual([...LANES.map((lane) => `defence ${lane}`), "defensiveMidfield left", "defensiveMidfield right"]);
 });
 
-// "Every CDM can play CM" (Craig, 1 Nov 2026), and the middle slots of the other's row.
-test("S06.23 S06.25: a defensive midfielder plays the middle of his own row, midfield and attacking midfield, and no other", () => {
-  expect(cellsPlayedBy("CDM")).toEqual([...MIDDLE.map((lane) => `defensiveMidfield ${lane}`), ...MIDDLE.map((lane) => `midfield ${lane}`), ...MIDDLE.map((lane) => `attackingMidfield ${lane}`)]);
+// "Every CDM can play CM" (Craig, 1 Nov 2026), and no further: a tester's 4-1-4-1 put João Pedro at DM.
+test("S06.23 S06.25: a defensive midfielder plays the middle of his own row and midfield, and no other", () => {
+  expect(cellsPlayedBy("CDM")).toEqual([...MIDDLE.map((lane) => `defensiveMidfield ${lane}`), ...MIDDLE.map((lane) => `midfield ${lane}`)]);
 });
 
 // Up front as false 9 only (`S06.6`; roles.ts's takesRole): "any AM" (Craig, 9 Nov 2026, on #1196).
-test("S06.23 S06.25: an attacking midfielder plays the middle of his own row, attack and the two midfield rows behind him, and no other", () => {
+test("S06.23 S06.25: an attacking midfielder plays the middle of his own row, attack and midfield, and no other", () => {
   expect(cellsPlayedBy("CAM")).toEqual([
-    ...MIDDLE.map((lane) => `defensiveMidfield ${lane}`),
     ...MIDDLE.map((lane) => `midfield ${lane}`),
     ...MIDDLE.map((lane) => `attackingMidfield ${lane}`),
     ...MIDDLE.map((lane) => `attack ${lane}`),
@@ -125,9 +124,9 @@ test("S06.25: between defence and attack only a man with a wide position plays a
 
 test("S06.24 S06.25: nobody's areas, which a squad's minimums count, move with his wide slots", () => {
   expect((["CDM", "CM", "CAM", "SS"] as const).map((position) => areasOf([position]))).toEqual([
-    ["defensiveMidfield", "midfield", "attackingMidfield"],
+    ["defensiveMidfield", "midfield"],
     ["midfield", "defensiveMidfield", "attackingMidfield"],
-    ["attackingMidfield", "attack", "defensiveMidfield", "midfield"],
+    ["attackingMidfield", "attack", "midfield"],
     ["attackingMidfield", "attack"],
   ]);
 });
@@ -140,6 +139,14 @@ test("S06.25: for a gameweek played before it, a central midfielder still plays 
 
 test("S06.23: their first area is still their own", () => {
   expect([["FB"], ["CDM"], ["CAM"]].map((positions) => areasOf(positions as Position[])[0])).toEqual(["defence", "defensiveMidfield", "attackingMidfield"]);
+});
+
+test("S06.23 S06.26: an AM and ST like João Pedro can't play DM, a DM can't play AM, and a DM and CM like Groß plays all three", () => {
+  const holding: Cell = { area: "defensiveMidfield", lane: "centre" };
+  const behindTheStriker: Cell = { area: "attackingMidfield", lane: "centre" };
+  expect(mayStand(["CAM", "ST"], holding)).toBe(false);
+  expect(mayStand(["CDM"], behindTheStriker)).toBe(false);
+  expect([holding, { area: "midfield", lane: "centre" } as Cell, behindTheStriker].map((cell) => playsCell(["CDM", "CM"], cell))).toEqual([true, true, true]);
 });
 
 // Craig, 1 Jan 2027: one row away at most, after a tester's 5-4-1 put Evanilson in wide midfield.
