@@ -221,6 +221,7 @@ describe("a pending claim on him", () => {
     yours,
     claim: { playerCode: code, playerName: name, positions, club, recentPoints: null },
     drop: null,
+    dropPromised: false,
     run: { at, skippedIf: null },
   });
 
@@ -238,7 +239,7 @@ describe("a pending claim on him", () => {
 
   it("S08.32: a bid he has in is said once, with Withdraw beside his other buttons", async () => {
     const bids = [{ claimId: "c1" as Id<"waiverClaims">, dropName: null }];
-    const action: CardAction = { kind: "claim", firstRun: { at: WED, skippedIf: null }, squad: [], full: false, closed: false, order: "reverseStandings", wonBid: false, bids };
+    const action: CardAction = { kind: "claim", firstRun: { at: WED, skippedIf: null }, squad: [], full: false, closed: false, order: "reverseStandings", wonBid: false, bids, promised: [] };
     await openOnAll({ ...HELD, claims: [claimOn("c1", RICE, WED)], actions: new Map([[RICE.code, action]]) });
     await userEvent.click(rowOf("Rice"));
     const panel = within(panelOf("DM"));

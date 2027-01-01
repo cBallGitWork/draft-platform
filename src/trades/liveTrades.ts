@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
 import { api } from "../../convex/_generated/api";
 import { clockHourOf } from "../../convex/home/homeAt";
+import { seasonStartYear } from "../../convex/shared/time";
 import { tradesAt, tradesInHourAt } from "../../convex/trades/tradesAt";
 import { answerOf, refusalOf } from "../shared/refusal";
 import { useLastLoaded } from "../shared/useLastLoaded";
@@ -30,6 +31,10 @@ export const liveTrades: TradesSeam = {
     useQuery(api.trades.tradeSquads.ofTicks, toTeamId === null ? "skip" : { leagueId, toTeamId, gives: [...gives], gets: [...gets] }),
   useReviews: (leagueId) =>
     useQuery(api.trades.reviewScreen.toReview, { leagueId }),
+  useFinishedTrades: function useFinishedTrades(leagueId) {
+    const season = seasonStartYear(useMinute());
+    return useQuery(api.trades.finishedTrades.ofLeague, { leagueId, season });
+  },
   useOfferClosed: (leagueId, offerId) =>
     useQuery(api.trades.tradeScreen.offerClosed, offerId === undefined ? "skip" : { leagueId, offerId }),
   useTradeChanges: function useTradeChanges() {

@@ -101,7 +101,8 @@ const cardAction = v.union(
    *  Where the caller's team won a bid at a run, the latest gameweek ended when it did, as the
    *  order's winners hold it (waiverOrder.ts), so the browser can say whether it bids last (#2648).
    *  `bids` are his team's bids on him still waiting, first first, each naming who it drops, if
-   *  anyone: more than one where each drops someone else (S08.32). */
+   *  anyone: more than one where each drops someone else (S08.32). `promised` are the codes of his
+   *  squad's men in a trade under review, whom a bid can't drop unless it is stopped (S08.57). */
   v.object({
     kind: v.literal("claim"),
     claimableFrom: v.number(),
@@ -109,6 +110,7 @@ const cardAction = v.union(
     full: v.boolean(),
     won: v.union(v.object({ gameweek: v.union(v.number(), v.null()) }), v.null()),
     bids: v.array(v.object({ claimId: v.id("waiverClaims"), dropName: v.union(v.string(), v.null()) })),
+    promised: v.array(v.number()),
   }),
   v.object({ kind: v.literal("pickUp"), squad: v.array(namedPlayer), full: v.boolean() }),
   /** Nobody drafted him and he is still to go on waivers: neither signed nor bid on yet (S08.38). */
@@ -163,6 +165,8 @@ export const cardActionOn = query({
     const won = orderRow !== null && orderRow.winners.includes(team._id) ? { gameweek: orderRow.gameweek } : null;
     const onHim = (await claimsOf(ctx, leagueId, team._id)).filter((claim) => claim.playerCode === playerCode);
     const bids = await Promise.all(onHim.map(async ({ _id, dropCode }) => ({ claimId: _id, dropName: dropCode === null ? null : await claimedName(ctx, dropCode) })));
-    return { kind: "claim", claimableFrom: onWaivers.claimableFrom, squad, full, won, bids };
+    const inReview = await heldInReview(ctx, leagueId);
+    const promised = squad.flatMap(({ playerCode }) => (inReview.has(playerCode) ? [playerCode] : []));
+    return { kind: "claim", claimableFrom: onWaivers.claimableFrom, squad, full, won, bids, promised };
   },
 });

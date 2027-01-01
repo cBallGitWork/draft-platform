@@ -3,4 +3,4 @@
 // button's line on Commissioner › Gameweeks.
 
 /** From the deadline until the gameweek's last match, naming the gameweek under way. */
-export const waiversLockedWords = (gameweek: number) => `Waivers can't run from the deadline until GW${gameweek}'s last match.`;
+export const waiversLockedWords = (gameweek: number) => `Bids can't settle from the deadline until GW${gameweek}'s last match.`;

@@ -2,7 +2,7 @@ import { ClubTag } from "../../ui/ClubName";
 import { cellClassOf } from "../../ui/ColumnHeads";
 import { PositionChip } from "../../ui/PositionChip";
 import type { PendingClaim } from "./seam";
-import { failsIfWords, freePlaceWords } from "./words";
+import { freePlaceWords } from "./words";
 
 // The cells both claims tables share (#1200): a player's chip and name, and who a claim drops.
 
@@ -37,9 +37,9 @@ export function Chip({ player }: { player: Player }) {
   return position === undefined ? null : <PositionChip label={position} />;
 }
 
-/** Who goes if the claim succeeds, or a free place, and whether an earlier claim in its run drops
- *  him too, so this one fails if that one wins. */
-export function DropCell({ drop, clash }: { drop: Player | null; clash: number | null }) {
+/** Who goes if the claim succeeds, or a free place, and what would stop it (claimGroups.ts's
+ *  `failsOf`). */
+export function DropCell({ drop, fails }: { drop: Player | null; fails: readonly string[] }) {
   if (drop === null) return <span className="text-soft">{freePlaceWords}</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-2 lg:flex-nowrap">
@@ -47,12 +47,17 @@ export function DropCell({ drop, clash }: { drop: Player | null; clash: number |
         <Chip player={drop} />
       </span>
       <PlayerName player={drop} />
-      {clash !== null && <FailsChip clash={clash} />}
+      <FailsChips fails={fails} />
     </span>
   );
 }
 
-/** "Fails if bid 1 goes through": an earlier claim in the run drops the same player. */
-export function FailsChip({ clash }: { clash: number }) {
-  return <span className="bg-event px-1 whitespace-nowrap text-ground">{failsIfWords(clash)}</span>;
+/** What would stop a claim going through, each on orange: "Fails if bid 1 goes through". Its words
+ *  wrap on the phone, so a long one never pushes the page sideways. */
+export function FailsChips({ fails }: { fails: readonly string[] }) {
+  return fails.map((words) => (
+    <span key={words} className="bg-event px-1 text-ground lg:whitespace-nowrap">
+      {words}
+    </span>
+  ));
 }

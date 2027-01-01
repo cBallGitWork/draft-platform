@@ -79,6 +79,16 @@ it("S08.31 above the button, free agency's state, the next run and the claims du
   expect(await fact(waiversFactWords.claimsDue)).toBe(`${CLAIMS_DUE}${waiversFactWords.seeThem}`);
 });
 
+it("S08.31: says bids and settle, as the Glossary does, only the button and its confirm naming waivers", async () => {
+  openApp(COMMISSIONER_PATH, commissioner);
+  const shown = (await panel(waiversPanelTitle)).textContent ?? "";
+  expect(shown.replace(runNowWords.button, "")).not.toMatch(/claim|waiver|next run/i);
+  expect(shown).toContain("Bids settle"); // one-home-ok: pins the Glossary's word for a run
+
+  await userEvent.click(await runButton());
+  expect((await waivers()).getByText(`Run waivers now? ${CLAIMS_DUE} bids will settle and managers will be told in Mail.`)).toBeTruthy(); // one-home-ok: pins the whole line a commissioner reads
+});
+
 const seeThem = async () => (await waivers()).getByRole("link", { name: waiversFactWords.seeThem }).getAttribute("href");
 
 it("S08.31 See them › opens My team's Transactions on every team's claims", async () => {

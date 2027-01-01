@@ -250,6 +250,7 @@ export const gates: Record<string, Gate> = {
   "table/teamOverrides:overrideTeam": "runner",
   "table/teamOverrides:removeTeamOverride": "runner",
   "trades/letterOffer:offer": "addressee",
+  "trades/finishedTrades:ofLeague": "member",
   "trades/tradeOffers:accept": "manager",
   "trades/tradeOffers:counter": "manager",
   "trades/tradeOffers:offer": "manager",

@@ -6,7 +6,7 @@ import { ANNS_FIRST_DROP, PALMER, SAKA, tradeLeague, type TradeLeague } from "..
 
 // A man who has left the Premier League stays on his team, shown as "left" (spec/12 S12.4, spec/04
 // S04.6; #4403): Trades says so of him in a squad on New offer and in an offer made after he went,
-// so nobody trades for him unawares.
+// so nobody trades for him unawares. So it says a man is out or doubtful (spec/08 S08.55).
 
 let w: TradeLeague;
 beforeEach(async () => {
@@ -24,4 +24,18 @@ test("S12.4: the trades read says a man has left, in his squad and in an offer n
   );
   expect(offers[0].gives.map(({ gone }) => gone)).toEqual([false]);
   expect(offers[0].gets.map(({ code, gone }) => ({ code, gone }))).toEqual([{ code: SAKA, gone: true }]);
+});
+
+test("S08.55: the trades read says who is injured or a doubt, in a squad and in an offer, the admin's word over the feed's", async () => {
+  await w.playerIs(SAKA, "out");
+  await w.playerIs(ANNS_FIRST_DROP, "doubtful");
+  await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
+
+  const { teams, offers } = await tradesOf(await actingAs(w.t, BOB), w.leagueId);
+  const bobs = teams.find((team) => team.teamId === w.bobsTeam)!.players;
+  expect(bobs.map(({ code, flag }) => ({ code, availability: flag.availability }))).toEqual(
+    expect.arrayContaining([{ code: SAKA, availability: "out" }, { code: PALMER, availability: "available" }]),
+  );
+  expect(offers[0].gets.map(({ flag }) => flag)).toEqual([expect.objectContaining({ availability: "out", sidelineKind: "injury" })]);
+  expect(offers[0].gives.map(({ flag }) => flag.availability)).toEqual(["doubtful"]);
 });

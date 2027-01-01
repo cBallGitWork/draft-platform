@@ -9,7 +9,6 @@ import { squadMaximumOf } from "../rules/squadMaximums";
 import { managerOf, memberOf, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../football/clubs/players";
 import { closedOffer, closedOffersOf, type ClosedOffer } from "./closedOffers";
-import { finishedTrade, finishedTradesOf, type FinishedTrade } from "./finishedTrades";
 import { namedPicks, tradedPlayer, tradedShown, type TradedPlayer } from "./tradedPlayers";
 import { tradesShutReason } from "./tradeShutWords";
 import { squadCodes } from "../squads/squadPlace";
@@ -33,7 +32,7 @@ import { offerClose } from "./tradeShut";
 // from, a player held in a trade under review marked, and one with no position yet left off
 // (`S08.37`). The teams, the offers and what moves with the clock are built in tradeScreenParts.ts.
 
-export type { ClosedOffer, FinishedTrade, TradedPlayer };
+export type { ClosedOffer, TradedPlayer };
 
 export type { Reviewer };
 
@@ -97,10 +96,6 @@ const heldTrades = v.object({
   closed: v.array(closedOffer),
   /** Whether older closed offers this season were left out of `closed` (#4352). */
   closedMore: v.boolean(),
-  /** Those that went through this season, newest first (finishedTrades.ts, `S08.43`). */
-  finished: v.array(finishedTrade),
-  /** Whether older finished trades this season were left out of `finished`. */
-  finishedMore: v.boolean(),
   /** The league's deadlines (null where none is known), to tell the latest gameweek begun at a minute. */
   gameweeks: v.array(gameweekDeadline),
   /** For each latest gameweek begun a minute of the hour can see (tradesAt.ts's `begunInHour`): why
@@ -156,7 +151,6 @@ export const ofMyTeam = query({
     const shown = (code: number) => tradedShown(ctx, code, positionsOf, clubOf);
     // A season begins on an hour's start (time.ts's `seasonStartAt`), so the hour's is its minutes'.
     const closed = await closedOffersOf(ctx, mine._id, teams, hour, shown);
-    const finished = await finishedTradesOf(ctx, mine._id, hour, shown);
 
     return {
       myTeamId: mine._id,
@@ -165,8 +159,6 @@ export const ofMyTeam = query({
       offers: shownOffers,
       closed: closed.rows,
       closedMore: closed.more,
-      finished: finished.rows,
-      finishedMore: finished.more,
       gameweeks: [...deadlines].map(([gameweek, deadline]) => ({ gameweek, deadline })),
       phases,
     };

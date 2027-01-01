@@ -1,6 +1,6 @@
 import type { Id } from "../../../convex/_generated/dataModel";
 import { ColumnHeads } from "../../ui/ColumnHeads";
-import { byRun, clashOf } from "./claimGroups";
+import { byRun, failsOf } from "./claimGroups";
 import { Chip, CLAIM_ROW, claimCellClass, DropCell, GROUP_ROW, PlayerName } from "./ClaimCells";
 import type { PendingClaim, WaiversView } from "./seam";
 import { claimColumns, everyTeamTableLabel, firstRunShort, teamGroupWords } from "./words";
@@ -42,7 +42,7 @@ export function EveryTeamTable({ claims, waivers }: { claims: readonly PendingCl
                   </th>
                   <td className={claimCellClass("run")}>{firstRunShort(claim.run)}</td>
                   <td className={claimCellClass("drop")}>
-                    <DropCell drop={claim.drop} clash={clashOf(group, index)} />
+                    <DropCell drop={claim.drop} fails={failsOf(group, index)} />
                   </td>
                 </tr>
               )),

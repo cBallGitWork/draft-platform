@@ -9,6 +9,9 @@ commissioner's Every team view and League settings' Waivers tab.
 older picture: the bids have no title bar; each group says "Bids, settle Thu 7 Jan, 6pm". My team's header and
 tabs wait for the second half.
 
+1 Jan 2027: a bid whose drop is in a trade under review wears "Fails unless his trade is stopped", a second
+chip like "Fails if bid 1 goes through" (Craig: "Yes, build all twelve fixes and merge them"); spec/08 `S08.57`.
+
 ## The picture
 
 - `1440.png`: Saka Potatoes before Wednesday's run. Pending claims grouped by run, with

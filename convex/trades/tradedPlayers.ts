@@ -4,13 +4,16 @@ import type { QueryCtx } from "../_generated/server";
 import type { LeaguePositionsNow } from "../positions/playerLines";
 import { clubRecord, leaguePosition } from "../schema";
 import { hasLeft, playerByCode, type Clubs } from "../football/clubs/players";
+import { flagOf, playerFlagShape } from "../shared/playerAvailability";
 import { pickName, unheldTradedWords } from "./tradeWords";
 
 // A player in a trade as the Trades screen shows him (#383; docs/design/approved/trades): name,
-// main position and club only, and whether he has left (S12.4). Split from tradeScreen.ts, so its open offers and closedOffers.ts's
-// closed ones show him alike; My team's History shows its players so too (squads/teamTransactions.ts).
+// main position and club only, whether he has left (S12.4) and whether he can play (S05.58). Split from tradeScreen.ts, so its open offers and closedOffers.ts's
+// closed ones show him alike; My team's History and League home's news name theirs so
+// too, with no flag (`movedPlayer`).
 
-export const tradedPlayer = v.object({
+/** A player as a list of past moves names him (squads/teamTransactions.ts, home/leagueNews.ts). */
+export const movedPlayer = v.object({
   code: v.number(),
   name: v.string(),
   /** His main position now; null while no feed has named one. */
@@ -19,6 +22,10 @@ export const tradedPlayer = v.object({
   /** He has left the Premier League, so is shown as "left" (S12.4, S04.6). */
   gone: v.boolean(),
 });
+
+/** A player in a trade: with his flag, out or doubtful, which every screen that names him shows
+ *  (S05.58, S08.55). */
+export const tradedPlayer = movedPlayer.extend({ flag: playerFlagShape });
 export type TradedPlayer = Infer<typeof tradedPlayer>;
 
 /** A pick trade's picks, each as its letters name it; null for a players' trade. */
@@ -32,23 +39,25 @@ export function teamNameIn(teams: readonly Doc<"teams">[], teamId: Id<"teams">, 
   return team.name;
 }
 
-/** A player as the screen shows him; null for one the football sync doesn't hold. */
-export async function shownPlayer(
-  ctx: QueryCtx,
-  code: number,
-  positionsOf: LeaguePositionsNow,
-  clubOf: Clubs,
-): Promise<TradedPlayer | null> {
+/** A player as a list of past moves names him; null for one the football sync doesn't hold. */
+export async function movedShown(ctx: QueryCtx, code: number, positionsOf: LeaguePositionsNow, clubOf: Clubs): Promise<Infer<typeof movedPlayer> | null> {
   const player = await playerByCode(ctx, code);
-  if (player === null) return null;
-  return {
-    code,
-    name: player.name,
-    position: (await positionsOf(code))[0] ?? null,
-    club: await clubOf(player.clubCode),
-    gone: hasLeft(player),
-  };
+  return player === null ? null : named(player, positionsOf, clubOf);
 }
+
+/** A player as the Trades screen shows him; null for one the football sync doesn't hold. */
+export async function shownPlayer(ctx: QueryCtx, code: number, positionsOf: LeaguePositionsNow, clubOf: Clubs): Promise<TradedPlayer | null> {
+  const player = await playerByCode(ctx, code);
+  return player === null ? null : { ...(await named(player, positionsOf, clubOf)), flag: await flagOf(ctx, player) };
+}
+
+const named = async (player: Doc<"players">, positionsOf: LeaguePositionsNow, clubOf: Clubs) => ({
+  code: player.code,
+  name: player.name,
+  position: (await positionsOf(player.code))[0] ?? null,
+  club: await clubOf(player.clubCode),
+  gone: hasLeft(player),
+});
 
 /** A traded player as the screen shows him: an offer names only players the sync holds (tradeWords.ts). */
 export async function tradedShown(

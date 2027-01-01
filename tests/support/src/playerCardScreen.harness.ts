@@ -123,7 +123,7 @@ export const SQUAD = [
   { playerCode: 2002, playerName: "Wissa" },
 ];
 /** Reverse table order, the caller's team with no win holding it at the back. */
-export const REVERSE = { closed: false, order: "reverseStandings", wonBid: false, bids: [] } satisfies Partial<CardAction>;
+export const REVERSE = { closed: false, order: "reverseStandings", wonBid: false, bids: [], promised: [] } satisfies Partial<CardAction>;
 export const withAction = (playerCode: number, action: CardAction, waiverRefusal: string | null = null): PlayerCardData => ({ ...HELD, actions: new Map([[playerCode, action]]), waiverRefusal });
 
 /** His card, opened on the match `match` names, as a league home name opens it (S12.37); on his

@@ -21,6 +21,7 @@ import {
   dropWords,
   keepWords,
   pickUpWords,
+  promisedDropWords,
   whoGoesLabel,
   withdrawOneWords,
   withdrawWords,
@@ -114,6 +115,17 @@ describe("a player on waivers", () => {
     expect(await screen.findByText(bidInWords(FIRST_RUN))).toBeTruthy();
   });
 
+  it("S08.57: warns once who goes is in a trade under review, and still takes the bid", async () => {
+    const app = openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: SQUAD, full: false, ...REVERSE, promised: [2002] }));
+    const whoGoes = await screen.findByLabelText(whoGoesLabel);
+    expect(screen.queryByText(promisedDropWords("Wissa"))).toBeNull();
+
+    await userEvent.selectOptions(whoGoes, "Wissa");
+    expect(screen.getByText(promisedDropWords("Wissa"))).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: claimWords }));
+    expect(app.playerCard.waiverChanges.claim).toHaveBeenCalledWith(league.leagueId, RICE.code, 2002);
+  });
+
   it("claims him naming nobody, with no squad to name from", async () => {
     const app = openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: null, squad: [], full: false, ...REVERSE }));
     expect(await screen.findByText(bidOrderWords(null, "reverseStandings", false))).toBeTruthy();
@@ -135,12 +147,12 @@ describe("S08.32: beside the bid, when bids settle and who bids first (#2648)", 
   });
 
   it("under rotating, the last team to win a bid goes to the back", async () => {
-    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], full: false, closed: false, order: "rotating", wonBid: true, bids: [] }));
+    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], full: false, closed: false, order: "rotating", wonBid: true, bids: [], promised: [] }));
     expect(await screen.findByText(/^Bids settle .+\. Bid order rotates: a successful bid sends a team to the back\.$/)).toBeTruthy();
   });
 
   it("a team that has won one this gameweek under reverse table order is told it goes to the back", async () => {
-    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], full: false, closed: false, order: "reverseStandings", wonBid: true, bids: [] }));
+    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], full: false, closed: false, order: "reverseStandings", wonBid: true, bids: [], promised: [] }));
     expect(await screen.findByText(/^Bids settle .+\. Bottom of the table bids first\. A successful bid sends a team to the back until the gameweek ends\.$/)).toBeTruthy();
   });
 

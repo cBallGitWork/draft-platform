@@ -86,13 +86,14 @@ export const olderWords = "Older ›";
 /** Under a list the read cut short this season (#4352). */
 export const olderLeftOutWords = "Older ones aren't shown.";
 
-// The Finished trades panel: those that went through this season, newest first (`S08.43`).
+// The Finished trades panel: every team's that went through this season, newest first (`S08.43`, `S08.56`).
 export const FINISHED_TITLE = "Finished trades";
-export const finishedTableLabel = "Your finished trades";
+export const finishedTableLabel = "The league's finished trades";
 export const finishedColumns = {
-  with: { short: withWords, long: withWords },
-  get: { short: "You got", long: "You got" },
-  give: { short: "You gave", long: "You gave" },
+  teams: { short: "Teams", long: "Teams" },
+  first: { short: "Who got who", long: "Who the first team got" },
+  /** Read out only: the head beside it covers both sides. */
+  second: { short: "", long: "Who the second team got" },
   when: { short: "When", long: "When" },
 } as const;
 export const noFinishedWords = "No finished trades this season.";
@@ -185,6 +186,8 @@ export const toReviewWords = "Others' trades to check";
 export const betweenWords = (fromTeamName: string, toTeamName: string) =>
   `${fromTeamName} and ${toTeamName}`;
 export const teamGetsWords = (teamName: string) => `${teamName} get`;
+/** A side of a finished trade: "Tigers got" beside who they got, "You got" on his own. */
+export const teamGotWords = (teamName: string) => `${teamName} got`;
 export const tradeBetweenTitle = (fromTeamName: string, toTeamName: string) =>
   `The trade between ${fromTeamName} and ${toTeamName}`;
 /** How the trade is reviewed, from the reviewer's side. */

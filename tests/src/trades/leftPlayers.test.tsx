@@ -4,12 +4,13 @@
 
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { LEFT_FLAG } from "../../../convex/shared/playerAvailability";
 import { TRADES_NEW_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import { goneWords, offersTableLabel, offerToYouTitle, squadTableLabel } from "../../../src/trades/words";
 import { manager, openApp, panel } from "../../support/src/shell.harness";
 import { JAMES, PALMER, quietTrades, screenOffer, screenTeam, THEIR_TEAM } from "../../support/src/trades.harness";
 
-const PALMER_GONE = { ...PALMER, gone: true };
+const PALMER_GONE = { ...PALMER, gone: true, flag: LEFT_FLAG };
 
 describe("a man who has left the Premier League", () => {
   it("S12.4: is shown as left in his squad on New offer, in his own row alone", async () => {

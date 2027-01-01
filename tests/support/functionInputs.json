@@ -449,6 +449,7 @@
   "table/teamFixtures:ofMyTeam": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
   "table/teamOverrides:overrideTeam": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"gameweek":{"fieldType":{"type":"number"},"optional":false},"teamId":{"fieldType":{"type":"id","tableName":"teams"},"optional":false},"points":{"fieldType":{"type":"number"},"optional":false},"reason":{"fieldType":{"type":"string"},"optional":false}},"public":true},
   "table/teamOverrides:removeTeamOverride": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"gameweek":{"fieldType":{"type":"number"},"optional":false},"teamId":{"fieldType":{"type":"id","tableName":"teams"},"optional":false}},"public":true},
+  "trades/finishedTrades:ofLeague": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"season":{"fieldType":{"type":"number"},"optional":false}},"public":true},
   "trades/letterOffer:offer": {"type":"object","value":{"letterId":{"fieldType":{"type":"id","tableName":"letters"},"optional":false}},"public":true},
   "trades/reviewScreen:inLeague": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
   "trades/reviewScreen:toReview": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},

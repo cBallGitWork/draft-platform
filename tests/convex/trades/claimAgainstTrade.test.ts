@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { claimFailedLetter } from "../../../convex/mail/waiverLetterWords";
 import { offerRefusals } from "../../../convex/trades/tradeOffers";
 import { MOST_IN_SQUAD } from "../../../convex/leagues/leagueLimits";
-import { ANN, BOB } from "../../support/convex/leagues.harness";
+import { actingAs, ANN, BOB, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { holdPlayers, nameOf } from "../../support/convex/lineupSquad.harness";
+import { cardActionOf, pendingClaimsOf } from "../../support/convex/screenReads.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 
@@ -34,6 +35,37 @@ const teamsHolding = async (code: number) => {
 
 /** Bob offers Saka for Rice; Ann accepts, so the trade goes into the commissioner's review. */
 const bobsOffer = () => w.offer(BOB, w.annsTeam, [SAKA], [TRADED]);
+
+describe("a bid whose drop is promised in a trade", () => {
+  test("S08.57: the player's card and the bid both say so while the trade is under review, and neither once it's stopped", async () => {
+    const ann = await actingAs(w.t, ANN);
+    const said = async () => {
+      const action = await cardActionOf(ann, w.leagueId, CLAIMED);
+      const [bid] = await pendingClaimsOf(ann, w.leagueId);
+      return { promised: action.kind === "claim" ? action.promised : null, dropPromised: bid!.dropPromised };
+    };
+    const { offerId } = await bobsOffer();
+    expect(await said()).toEqual({ promised: [], dropPromised: false });
+
+    await w.accept(ANN, offerId);
+    expect(await said()).toEqual({ promised: [TRADED], dropPromised: true });
+
+    await w.block(COMMISSIONER, offerId);
+    expect(await said()).toEqual({ promised: [], dropPromised: false });
+  });
+
+  test("S08.57: a bid naming a man already in a trade under review is still taken", async () => {
+    await holdPlayers(w.t, [CLAIMED + 1]);
+    await w.onWaivers([CLAIMED + 1]);
+    await w.accept(ANN, (await bobsOffer()).offerId);
+    await w.claim(ANN, CLAIMED + 1, TRADED);
+    const bids = await pendingClaimsOf(await actingAs(w.t, ANN), w.leagueId);
+    expect(bids.map(({ claim, dropPromised }) => [claim.playerCode, dropPromised])).toEqual([
+      [CLAIMED, true],
+      [CLAIMED + 1, true],
+    ]);
+  });
+});
 
 describe("BG-091: a claim's drop and an accepted trade of the same player both commit (S08.20)", () => {
   test("BG-091 S08.20: the trade accepted first holds Rice, so the claim fails dropHeld and the trade goes through", async () => {

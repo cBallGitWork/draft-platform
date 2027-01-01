@@ -9,7 +9,7 @@ import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squads/squadPlace";
-import { shownPlayer } from "../trades/tradedPlayers";
+import { movedShown } from "../trades/tradedPlayers";
 import { moveGameweekOf, shownPinnedLetter } from "./glance";
 
 // League home's News tab (#1356; spec/12, League home; docs/design/approved/home/, The News tab):
@@ -197,7 +197,7 @@ async function listed(ctx: QueryCtx, league: Doc<"leagues">, moves: readonly Fil
   const gameweekOf = moveGameweekOf(await leagueDeadlines(ctx, league._id));
   const positionsOf = await leaguePositionsNow(ctx, league._id);
   const clubOf = clubsByCode(ctx);
-  const heldNow = readOnce((code: number) => shownPlayer(ctx, code, positionsOf, clubOf));
+  const heldNow = readOnce((code: number) => movedShown(ctx, code, positionsOf, clubOf));
   const named = async (player: Infer<typeof namedPlayer>): Promise<NewsPlayer> => {
     const held = await heldNow(player.playerCode);
     return { ...player, position: held?.position ?? null, club: held?.club ?? null };

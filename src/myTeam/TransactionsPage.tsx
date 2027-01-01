@@ -6,7 +6,7 @@ import { NoTeamYet } from "./NoTeamYet";
 import { Loading, Problem } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
 import { useRevealOnPhone } from "../shared/useRevealOnPhone";
-import { byRun, clashOf, movedBy } from "./claims/claimGroups";
+import { byRun, failsOf, movedBy } from "./claims/claimGroups";
 import { ClaimPanel } from "./claims/ClaimPanel";
 import { canRank, ClaimsPanel, closedWords } from "./claims/ClaimsPanel";
 import { RunsPanel, WaiverOrderPanel } from "./claims/WaiverOrderPanel";
@@ -81,7 +81,7 @@ function TransactionsBody({ league, teamName, seam, claimsView }: { league: Leag
             leagueId={leagueId}
             claim={selected}
             rank={index + 1}
-            clash={clashOf(group, index)}
+            fails={failsOf(group, index)}
             squad={squad?.players ?? []}
             full={squad !== undefined && squad !== null && squadIsFull(squad.players.length, squad.squadMaximum)}
             open={open}

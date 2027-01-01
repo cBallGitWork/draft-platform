@@ -6,6 +6,9 @@ Route: `/leagues/$leagueId/players/$playerCode`, checked on
 1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
 older picture: the scoring notice is a tag in the header, and what a scout does shows once you press the button.
 
+1 Jan 2027: naming a man in a trade under review as the one to go puts one orange line by the Bid button,
+saying what has to happen for the bid to work (Craig: "Yes, build all twelve fixes and merge them"); spec/08 `S08.57`.
+
 ## The picture
 
 - `1440.png`: Cole Palmer's card as a manager sees it: another team's player whom he has scouted, with

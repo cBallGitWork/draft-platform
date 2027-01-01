@@ -53,11 +53,13 @@ function offerClosesWords(closes: OfferClose, tell: TellMoment): string {
 }
 
 /** To both managers when an offer is made, or a counter that closes the one before it, saying when
- *  it closes unanswered (`closes`, tradeShut.ts's `offerCloses`). */
+ *  it closes unanswered (`closes`, tradeShut.ts's `offerCloses`). `who` made it, his team beside his
+ *  name, so it never reads as a trade for another team's men (`S08.58`). */
 export function offerLetter(trade: TradeWords, who: string, countered: boolean, closes: OfferClose, tell: TellMoment): Words {
+  const by = `${who} (${trade.fromTeamName})`;
   const made = countered
-    ? `${who} countered ${trade.toTeamName}'s offer for ${trade.fromTeamName}, which closes the old one. ${sides(trade)}`
-    : `${who} offered ${trade.toTeamName} a trade for ${trade.fromTeamName}. ${sides(trade)}`;
+    ? `${by} countered ${trade.toTeamName}'s offer, which closes the old one. ${sides(trade)}`
+    : `${by} offered ${trade.toTeamName} a trade. ${sides(trade)}`;
   return {
     subject: `Trade offer: ${swapWords(trade)}`,
     body: `${made}${noteWords(trade)} ${trade.toTeamName} can accept, reject or counter. If nobody answers, it closes ${offerClosesWords(closes, tell)}.`,

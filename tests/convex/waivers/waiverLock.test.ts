@@ -74,7 +74,7 @@ describe("S08.14: the card's drop, bid or signing is shut in the lock (#4511)", 
   const actions: HeldCardAction[] = [
     { kind: "drop", pickedUpAt: null, gone: false },
     { kind: "pickUp", squad: [], full: false },
-    { kind: "claim", claimableFrom: 0, squad: [], full: false, won: null, bids: [] },
+    { kind: "claim", claimableFrom: 0, squad: [], full: false, won: null, bids: [], promised: [] },
   ];
   const actionAt = (action: HeldCardAction, underWay: number[], now: number) => cardActionAt(action, { ...GAMEWEEK_12_CLOCK, underWay }, now);
 

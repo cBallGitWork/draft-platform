@@ -1,6 +1,7 @@
 import type { Id } from "../../../convex/_generated/dataModel";
 import { swapped } from "../../shared/swapped";
 import type { PendingClaim } from "./seam";
+import { failsIfWords, failsUnlessStoppedWords } from "./words";
 
 // A team's pending claims as the Transactions tab shows them (#1200; the waivers picture): grouped
 // by the run that can first take each player, soonest first, ranked within each run in the team's
@@ -27,11 +28,18 @@ export function byRun(claims: readonly PendingClaim[]): RunGroup[] {
 
 /** The rank in its run of the earlier claim there that drops the same player as the claim at
  *  `index`, or null: the claim fails if that one wins. */
-export function clashOf(group: RunGroup, index: number): number | null {
+function clashOf(group: RunGroup, index: number): number | null {
   const dropCode = group.claims[index].drop?.playerCode;
   if (dropCode === undefined) return null;
   const earlier = group.claims.slice(0, index).findIndex((claim) => claim.drop?.playerCode === dropCode);
   return earlier === -1 ? null : earlier + 1;
+}
+
+/** What would stop the claim at `index` going through, as its row and its panel flag it: its drop
+ *  promised in a trade under review (`S08.57`), and an earlier claim in its run dropping him too. */
+export function failsOf(group: RunGroup, index: number): string[] {
+  const clash = clashOf(group, index);
+  return [...(group.claims[index].dropPromised ? [failsUnlessStoppedWords] : []), ...(clash === null ? [] : [failsIfWords(clash)])];
 }
 
 const idsOf = (claims: readonly PendingClaim[]) => claims.map(({ claimId }) => claimId);

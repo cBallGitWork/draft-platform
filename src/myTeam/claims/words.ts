@@ -6,13 +6,13 @@ import { type LeaguePosition, shownPosition } from "../../../convex/positions/po
 import type { WaiverOrderType } from "../../../convex/rules/leagueRulesShape";
 import { PERIOD_GAMEWEEKS } from "../../../convex/scouting/periods";
 import { placeWords, pointsShort } from "../header/words";
-import { BID_ORDER_TITLE, BIDS_SETTLE_TITLE, bidsWord, bottomBidsFirstWords, everyTeamWords } from "../../shared/words";
+import { BIDS_TITLE, BID_ORDER_TITLE, BIDS_SETTLE_TITLE, bidsWord, bottomBidsFirstWords, everyTeamWords } from "../../shared/words";
 import { afterLastMatchWords, type FirstRun, gameweekShort, noRunWords, weekdayTimeWords, weekdayWords, whenWords } from "../../shared/when/words";
 
 export { pointsShort };
 
 export const PENDING_CLAIMS_TITLE = "Bids waiting";
-export const CLAIMS_TITLE = "Bids";
+export const CLAIMS_TITLE = BIDS_TITLE;
 export const HISTORY_TITLE = "History";
 export { newestFirstWords } from "../../shared/words";
 export const noClaimsWords = "No bids waiting.";
@@ -59,6 +59,9 @@ export const claimsInWords = (claims: number) => `${claims} ${bidsWord(claims)}`
 export const freePlaceWords = "No drop";
 /** A claim whose drop an earlier claim in its run names too. */
 export const failsIfWords = (rank: number) => `Fails if bid ${rank} goes through`;
+/** A claim whose drop is in a trade under review, which holds him: it can only go through if that
+ *  trade is stopped first (`S08.57`). */
+export const failsUnlessStoppedWords = "Fails unless his trade is stopped";
 /** The selected claim's panel title, "Claim 2", its run on the plate (the team-transactions
  *  picture, #1031). */
 export const claimPanelTitle = (rank: number) => `Bid ${rank}`;

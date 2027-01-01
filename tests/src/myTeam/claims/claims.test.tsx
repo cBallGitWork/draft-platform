@@ -22,6 +22,7 @@ import {
   dragHandleLabel,
   everyTeamTableLabel,
   failsIfWords,
+  failsUnlessStoppedWords,
   freePlaceWords,
   freeAgentsNotOpenWords,
   freeAgentsWords,
@@ -59,6 +60,7 @@ const claim = (id: string, claimed: PendingClaim["claim"], drop: PendingClaim["d
   yours: team === "Team 1",
   claim: claimed,
   drop,
+  dropPromised: false,
   run: typeof run === "number" ? made(run) : run,
 });
 const CLAIMS = [claim("c1", SEMENYO, CALVERT_LEWIN, WED), claim("c2", EZE, CALVERT_LEWIN, WED), claim("c3", KUDUS, MBEUMO, THU)];
@@ -82,6 +84,19 @@ describe("the pending claims", () => {
       `${bidsGroupWords(made(THU))} 1 bid`,
       "⋮⋮1WKudus ARS20WMbeumo ARS",
     ]);
+  });
+
+  it("S08.57: flags a bid whose drop is in a trade under review, in its row and its panel, beside an earlier bid's", async () => {
+    open({ claims: CLAIMS.map((each) => ({ ...each, dropPromised: each.drop === CALVERT_LEWIN })) });
+
+    const rows = await claimRows();
+    expect(rows[1]).toBe(`⋮⋮1WSemenyo ARS20WCalvert-Lewin ARS${failsUnlessStoppedWords}`);
+    expect(rows[2]).toBe(`⋮⋮2WEze ARS20WCalvert-Lewin ARS${failsUnlessStoppedWords}${failsIfWords(1)}`);
+    expect(rows[4]).not.toContain(failsUnlessStoppedWords);
+    await userEvent.click(screen.getByRole("button", { name: selectClaimLabel("Eze", ARSENAL.shortName) }));
+    const panel = within(screen.getByRole("region", { name: claimPanelTitle(2) }));
+    expect(panel.getByText(failsUnlessStoppedWords)).toBeTruthy();
+    expect(panel.getByText(failsIfWords(1))).toBeTruthy();
   });
 
   it("heads the claimed player In and the drop Out, as the claim panel does (#1031)", async () => {
