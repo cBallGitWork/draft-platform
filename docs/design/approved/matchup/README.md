@@ -54,6 +54,13 @@ and are still to play. Their organisation, never their colours.
 
 - A match's points no longer end with "Scored under the site's scoring" while there is no version to name (Craig, 30 Dec
   2026; spec/14 `S14.45`). The picture was drawn before that.
+- Under each team's standing, "Tactics +27": what its roles and instructions earned over the men and
+  matches that count, already in its score, as its hover says; none in a classic league, for the
+  league's average, or before any of its men has played (Craig, 1 Jan 2027, on the third playtest:
+  "Yes"; `spec/10` S10.28). The picture was drawn before it.
+- A sub who came on says "On for Scott" under his name plate, in his Stats row and at the top of his
+  breakdown, beside the orange edge; the man he replaced says "Rice came on" in the same places
+  (Craig, 1 Jan 2027, on the third playtest: "Yes"; `spec/10` S10.29). The picture was drawn before it.
 - ◄ GW9 ►: the gameweek before or after. The game switch under the score picks the game, in a league
   with more than one a gameweek; opened without one, the first game drawn (`spec/10`, S10.2).
 - A team's name, at the top or in the Stats view: opens that team's page (`spec/12`, S12.68; Craig,

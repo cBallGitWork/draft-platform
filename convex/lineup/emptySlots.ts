@@ -48,6 +48,12 @@ export function gapFillable(lineup: Lineup, positions: PlayerPositions, rules: R
   return lineup.starters.length < STARTER_COUNT && lineup.bench.some((playerCode) => fills(playerCode, lineup, positions, rules, presets, known));
 }
 
+/** Of `gaps`, the lineup's empty slots, each no man on the bench can fill (`fills`), judged one
+ *  slot at a time: what Tactics names as a slot nobody can play (spec/05 `S05.99`). */
+export function gapsNobodyFills(lineup: Lineup, positions: PlayerPositions, rules: RulesInMode, presets: readonly Preset[], gaps: readonly Cell[]): Cell[] {
+  return gaps.filter((gap) => !lineup.bench.some((playerCode) => fills(playerCode, lineup, positions, rules, presets, [gap])));
+}
+
 /** Of `gaps`, the cells no starter holds, where they are as many as the lineup is short of eleven;
  *  else null, the empty slots unknown, so a slot of any preset the starters stand in may be one. */
 function slotsKnown(lineup: Lineup, gaps: readonly Cell[]): Cell[] | null {

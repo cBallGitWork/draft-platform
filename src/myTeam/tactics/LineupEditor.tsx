@@ -10,7 +10,7 @@ import { changesIn, quickPick } from "./quickPick";
 import { Pitch, type RoleMoving } from "./pitch/Pitch";
 import { useFormationPicks } from "./useFormationPicks";
 import { SelectionTable } from "./SelectionTable";
-import { refusalBesides, standingIssue } from "./standing";
+import { leaveItLine, refusalBesides, standingIssue } from "./standing";
 import { SquadNotices, TacticsRoom } from "./TacticsRoom";
 import { useTacticsDesk } from "./useTacticsDesk";
 import { focusRole } from "./useTacticsHand";
@@ -62,6 +62,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
   // lineup was set in: its empty slots are marked, and its cells decide the instructions offered.
   const shapePicked = [...tactics.presets, ...tactics.classicFormations].find(({ name }) => name === edits.shape)?.cells;
   const shape = shapePicked ?? slotsSetIn(draft);
+  const standing = standingIssue(draft, squad, tactics);
 
   const moving: RoleMoving = {
     picked,
@@ -139,7 +140,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         onUndo={edits.undo}
         onQuickPick={bestXi}
         problem={refusalBesides(edits.problem, draft, squad, tactics)}
-        standing={standingIssue(draft, squad, tactics)}
+        standing={standing}
         cells={shape}
         instructions={tactics.instructions}
         picked={instructions}
@@ -195,7 +196,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
       )}
       <TacticsRoom
         note={edits.note}
-        leaveIt={leaveIt}
+        leaveIt={leaveItLine(leaveIt, draft, squad, tactics, shape, standing)}
         title={pitchTitle(inUse)}
         saved={edits.saved}
         pitchAside={<RunsSwitch shown={runsShown} onChange={setRunsShown} />}

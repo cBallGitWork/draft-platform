@@ -15,6 +15,7 @@ import { ClassicPitch } from "./ClassicPitch";
 import { ClassicPlayerPanel } from "./ClassicPlayerPanel";
 import { ClassicSelection } from "./ClassicSelection";
 import { classicAlerts } from "./classicStanding";
+import { leaveItLine } from "../standing";
 import { classicMovingHintWords, classicRefusalWords, classicToolbarLabel, limitWords, positionsStripLabel } from "./words";
 
 /** A classic league's lineup on the Tactics tab (spec/22, The lineup; the approved classic Tactics
@@ -100,7 +101,8 @@ export function ClassicEditor({
       <SquadNotices tactics={tactics} squad={squad} />
       <TacticsRoom
         note={edits.note}
-        leaveIt={desk.leaveIt}
+        // A classic pitch names no slots, so a short eleven says only how many (`S05.99`).
+        leaveIt={leaveItLine(desk.leaveIt, draft, squad, tactics, [], standing)}
         title={pitchTitle(null)}
         saved={edits.saved}
         hint={picked === null ? pickHintWords : classicMovingHintWords(picked.name, picked.line ?? null)}

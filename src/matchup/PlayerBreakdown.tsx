@@ -9,7 +9,7 @@ import { ClubMark } from "../ui/ClubName";
 import { MoreLink } from "../ui/MoreLink";
 import { CLOSE_ON_PLATE, CloseButton, Panel, PanelNote } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
-import { chipPositionOf, type TileMan } from "./PlayerTile";
+import { chipPositionOf, subLineOf, type TileMan } from "./PlayerTile";
 import {
   adjustmentWords,
   breakdownMatchParts,
@@ -39,6 +39,8 @@ import {
 export function PlayerBreakdown({ leagueId, slot, teamName, version, close }: { leagueId: string; slot: TileMan; teamName: string; version: string | null; close(): void }) {
   const position = chipPositionOf(slot);
   const priced = slot.breakdown.some(({ points }) => points !== null);
+  // Who he came on for, or who came on for him, at the top (S10.29).
+  const subLine = subLineOf(slot);
   return (
     <Panel
       level
@@ -53,6 +55,7 @@ export function PlayerBreakdown({ leagueId, slot, teamName, version, close }: { 
       }
       aside={<CloseButton label={closeBreakdownLabel} close={close} className={CLOSE_ON_PLATE} />}
     >
+      {subLine !== null && <p className="border-b border-panel-rule px-3 py-1 text-event">{subLine}</p>}
       {slot.breakdown.length === 0 ? (
         <PanelNote>{noMatchBreakdownWords}</PanelNote>
       ) : (

@@ -550,7 +550,7 @@ From Craig, 1 Nov 2026.
   (Craig, 1 Nov 2026: "Keeps its last deadline"; #202). `S05.21`
 - Tactics says what happens if a manager does nothing: "Leave it and your XI plays GW7. Subs cover
   anyone missing." It gives way to what a move did, and isn't said while Away mode is on
-  (Craig, 27 Dec 2026: "I'd do it all"). `S05.91`
+  (Craig, 27 Dec 2026: "I'd do it all"). With a slot empty, S05.99 replaces this line. `S05.91`
 - With a slot empty, Tactics says how many men short he is and which slot, in place of "Leave it and
   your XI plays GW7": "A man short: nobody can play DM." (Craig, 1 Jan 2027, on the third playtest:
   "Yes", to building all six). `S05.99`

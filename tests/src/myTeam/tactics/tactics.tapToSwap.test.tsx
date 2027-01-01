@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { cardTitle } from "../../../../src/myTeam/tactics/roleCard/words";
 import { closeSelectedLabel, downLabel, leaveItWords, moreAboutRolesWords, selectionTableLabel, swapLabel, upLabel } from "../../../../src/myTeam/tactics/words";
 import { TACTICS_GAMEWEEK } from "../../../support/src/tactics.harness";
-import { ARRIZABALAGA, SALIBA, SALIBAS_CELL, WHITE, allSwaps, benchOrder, blockOf, nothingToUndo, openedPitch, swapNamed } from "../../../support/src/tacticsScreen.harness";
+import { ARRIZABALAGA, IN_A_442, SALIBA, SALIBAS_CELL, WHITE, allSwaps, benchOrder, blockOf, member, nothingToUndo, openedPitch, swap, swapNamed } from "../../../support/src/tacticsScreen.harness";
 
 const panelOf = (name: string) => screen.queryByRole("region", { name });
 
@@ -83,11 +83,13 @@ describe("tap to swap (S12.44)", () => {
   });
 
   it("S05.91: Tactics says what happens if he does nothing, until a move has something to say", async () => {
-    await openedPitch();
+    // Eleven starting, as a short side says how many men short in its place (S05.99).
+    const sub = member(12, "Player 12", ["ST"]);
+    const { tactics } = IN_A_442;
+    await openedPitch({ tactics: { ...tactics, squad: [...tactics.squad, sub], lineup: { ...tactics.lineup, bench: [sub.playerCode] } } });
     const said = leaveItWords(TACTICS_GAMEWEEK);
     expect(screen.getByText(said)).toBeTruthy();
-    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
-    await userEvent.click(screen.getAllByRole("button", { name: new RegExp(swapLabel(SALIBA.name, WHITE.name)) })[0]);
+    await swap(tactics.squad.find(({ positions }) => positions.includes("ST"))!, sub);
     expect(screen.queryByText(said)).toBeNull();
   });
 

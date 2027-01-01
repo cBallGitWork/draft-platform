@@ -9,7 +9,7 @@ import { autoSubWords, badgeText, figureWords, noFigureWords, notCountingLabel, 
 // "Look at how FPL and draft and sleeper have the player tiles on pitch, much easier to read"): a
 // card with a big shirt in his club's colours, his match's minute, "FT" or day in its corner and his
 // points in the figure badge, a white name plate, an orange edge down its left when he came on as
-// an auto-sub, then a strip in his area's colour with his slot's position label and his role, or in a classic league
+// an auto-sub and who he came on for under it (S10.29), then a strip in his area's colour with his slot's position label and his role, or in a classic league
 // his position's colour alone, as its Tactics pitch has it. On
 // the bench the same tile, greyed on a grey ground, without the strip or his match's badge, and an
 // orange "Off" on a starter who didn't play and was replaced. A tap opens his breakdown at the top
@@ -21,6 +21,10 @@ export type TileMan = MatchupStarter | MatchupBenchSlot;
 /** The position his chip shows: in a classic league his line, or none with none, else the slot he
  *  stands in, or on the bench his own, as Tactics' bench shows him (#5056). */
 export const chipPositionOf = (man: TileMan) => (man.line !== undefined ? man.line : (man.place?.label ?? ("position" in man ? man.position : null)));
+
+/** Who he came on for, or who came on for him, where a manager can read it (S10.29); null for a man
+ *  the auto-subs left alone or couldn't replace. */
+export const subLineOf = ({ autoSub }: TileMan) => (autoSub?.kind === "on" ? autoSubWords.on(autoSub.playerName) : autoSub?.kind === "off" ? autoSubWords.cameOn(autoSub.playerName) : null);
 
 /** Which man's breakdown is open, if any, and opening another's. */
 export type Picking = { picked: number | null; pick(playerCode: number): void };
@@ -58,8 +62,9 @@ export function PlayerTile({ man, plateName, picking, strip, className }: { man:
   const badge = strip || wentOff ? (wentOff ? offWords : badgeText(status)) : null;
   const figure = points === null ? noFigureWords : figureWords(points);
   const roleStrip = strip && colours !== null && role !== null && place !== null ? { colours, label: shownPosition(place.label), role: role.name } : null;
+  const subLine = subLineOf(man);
   // Every bit of text the tile shows, in its order, starts its button's name (WCAG 2.5.3; S12.14).
-  const shown = [badge, number, figure, plateName, roleStrip?.label, roleStrip?.role].filter((bit) => bit !== null && bit !== undefined).join(" ");
+  const shown = [badge, number, figure, plateName, subLine, roleStrip?.label, roleStrip?.role].filter((bit) => bit !== null && bit !== undefined).join(" ");
   return (
     <li aria-label={tileLabel(man)} aria-current={picked || undefined} className={`flex min-w-0 ${className}`}>
       <button
@@ -87,6 +92,13 @@ export function PlayerTile({ man, plateName, picking, strip, className }: { man:
         >
           {plateName}
         </span>{" "}
+        {/* Who he came on for, or who came on for him, in words as well as the orange edge; a long
+            name wraps inside the tile rather than widening it (S10.29). */}
+        {subLine !== null && (
+          <span aria-hidden="true" className="bg-name-plate px-0.5 text-center text-small leading-pitch-chip font-semibold text-balance wrap-anywhere text-event">
+            {subLine}
+          </span>
+        )}{" "}
         {strip && line !== undefined && <LineRule line={line} />}
         {roleStrip !== null && (
           <span aria-hidden="true" className={`flex min-h-7 items-center justify-center px-0.5 text-center text-small leading-pitch-chip font-semibold wrap-anywhere ${roleStrip.colours.fill} ${roleStrip.colours.ink}`}>

@@ -9,7 +9,7 @@ import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
 import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { firstRunFrom, latestRunAt } from "../../../convex/waivers/waiverTimes";
 import { draftBoxLabel, draftStateWords, lineupBoxLabel, lineupNotSetWords, lineupSetWords, locksLabel, noDraftStartWords, noFigureWords, seasonBoxLabel, seasonOverWords, stripBoxes, stripLabel, weekdayTimeWords } from "../../../src/home/words";
-import { startingWords } from "../../../src/shared/words";
+import { menShortWords } from "../../../src/shared/words";
 import { homeFixture, homeRow, quietYours } from "../../support/src/home.harness";
 import { withHome } from "../../support/src/homeScreen.harness";
 import { league } from "../../support/src/shell.harness";
@@ -51,8 +51,9 @@ describe("the title plate and the deadline strip", () => {
     ["his name and doubtful", { gameweek: 9, set: true, starting: 11, flagged: [flagged("Tonali", "doubtful")], lastKickoff: null }, "Tonali doubtful"],
     ["Set with nobody flagged", { gameweek: 9, set: true, starting: 11, flagged: [], lastKickoff: null }, lineupSetWords],
     ["Not set with no lineup saved", { gameweek: 9, set: false, starting: 0, flagged: [], lastKickoff: null }, lineupNotSetWords],
-    ["S12.76 how many start with nine men", { gameweek: 9, set: true, starting: 9, flagged: [], lastKickoff: null }, startingWords(9)],
-    ["S12.76 how many start with nine men, before a doubtful one", { gameweek: 9, set: true, starting: 9, flagged: [flagged("Tonali", "doubtful")], lastKickoff: null }, startingWords(9)],
+    ["S12.81 two men short with nine men", { gameweek: 9, set: true, starting: 9, flagged: [], lastKickoff: null }, "Two men short"], // one-home-ok: pins the exact words a manager reads
+    ["S12.81 a man short with ten men, before a doubtful one", { gameweek: 9, set: true, starting: 10, flagged: [flagged("Tonali", "doubtful")], lastKickoff: null }, menShortWords(1)],
+    ["S12.81 Set with eleven men", { gameweek: 9, set: true, starting: 11, flagged: [], lastKickoff: null }, lineupSetWords],
   ])("Your line-up says %s", async (_, lineup, words) => {
     withHome({ ...inNine, yours: { ...quietYours, lineup } });
     expect((await boxes())[1]).toBe(`${stripBoxes(locksLabel(9))[1]}${words}`);
