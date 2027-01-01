@@ -25,8 +25,9 @@ commissioner's Every team view and League settings' Waivers tab.
 - "waiver order just put 1st-x. and dont need to say x in the table": each row reads "8th, 9 pts".
 - "top right widget looks unclear, not sure sure going in/out": the claim panel now has In and Out
   rows, and Pending claims' columns read In and Out too.
-- Runs: "Keep, add counts". Pts: "Keep as Pts" (the claimed player's points over the last 6
-  gameweeks, in its title).
+- Runs: "Keep, add counts". Pts: first "Keep as Pts" (the claimed player's points over the last 6
+  gameweeks, in its title); then, after the third playtest, headed "Last 6 GWs", its title kept
+  (Craig, 1 Jan 2027: "Yes", S08.54).
 - The review panel's clear-cut fixes, over two rounds: a traded pick as plain text, no chip (an
   outline is the placeholder mark); one 28px line for each player in a trade; By reads "With Hull
   Hearts"; the filter as keys, not a select; the clash as the "Fails if claim 1 wins" chip, not a

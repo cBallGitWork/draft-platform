@@ -86,8 +86,15 @@ describe("the pending claims", () => {
   it("heads the claimed player In and the drop Out, as the claim panel does (#1031)", async () => {
     open();
     const heads = within(await screen.findByRole("table", { name: claimsTableLabel })).getAllByRole("columnheader");
-    expect(heads.map((head) => head.textContent)).toEqual(["", "Priority", "Pos", "In", "Pts", "Out"]);
+    expect(heads.map((head) => head.textContent)).toEqual(["", "Priority", "Pos", "In", "Last 6 GWs", "Out"]);
     expect(heads[4].title).toBe("Points, last 6 gameweeks");
+  });
+
+  it("S08.54: heads a man's last six gameweeks' points as such, never a bare Pts", async () => {
+    open();
+    const heads = within(await screen.findByRole("table", { name: claimsTableLabel })).getAllByRole("columnheader");
+    expect(heads.find((head) => head.title === "Points, last 6 gameweeks")?.textContent).toBe("Last 6 GWs");
+    expect(heads.map((head) => head.textContent)).not.toContain("Pts");
   });
 
   it("opens a claim's panel, which changes its drop, keeping its rank, moves it within its run and withdraws it", async () => {
