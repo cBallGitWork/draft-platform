@@ -138,6 +138,16 @@ describe("when no one on the bench can play the slot", () => {
     ]);
   });
 
+  test("S06.19: a central midfielder comes on behind the striker, where he fills in, only when midfield takes no more", () => {
+    const { lineup, positions } = withBench(["CM"]);
+    const fourInMidfield = openLimits({ midfield: { minimum: 0, maximum: 4 } });
+    const result = subbed(lineup, positions, plays(lineup, [STRIKER]), fourInMidfield);
+
+    expect(result.substitutions).toEqual([
+      { off: STRIKER, on: FIRST, area: "attackingMidfield", lane: "leftCentre", into: "hisOwnArea" },
+    ]);
+  });
+
   test("he takes the slot's lane in his own area when it is free", () => {
     // A winger never plays up front (spec/05 `S05.29`), so he can't take the striker's slot.
     const { lineup, positions } = withBench(["W"]);
@@ -182,7 +192,7 @@ describe("when no one on the bench can play the slot", () => {
 
   test("the further back of two areas as near", () => {
     // Defence and midfield each stand one row from the holding slot, and each has its centre free.
-    const { lineup, positions } = withBench(["CB", "CM"]);
+    const { lineup, positions } = withBench(["CB", "WM"]);
     const oneHolding: Lineup = {
       ...lineup,
       starters: lineup.starters.map((starter) =>

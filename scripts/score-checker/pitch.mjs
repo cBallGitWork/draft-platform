@@ -21,14 +21,15 @@ const POSITION_OF_SLOT = {
 export const positionOf = ({ area, lane }) => POSITION_OF_SLOT[area][WIDE.includes(lane) ? "wide" : "centre"];
 
 /** The lanes each position plays in each area (spec/06 S06.6), a forward behind the striker in the
- *  middle and never the wide slots (S06.18). */
+ *  middle and never the wide slots (S06.18), a central midfielder in the middle of the rows either
+ *  side of his (S06.19). */
 const PLAYS = {
   GK: { goalkeeper: ANY },
   CB: { defence: ANY },
   FB: { defence: ANY },
   WB: { defence: ANY, defensiveMidfield: WIDE, midfield: WIDE },
   CDM: { defensiveMidfield: ANY, midfield: ANY },
-  CM: { midfield: ANY },
+  CM: { midfield: ANY, defensiveMidfield: CENTRE, attackingMidfield: CENTRE },
   WM: { midfield: ANY, attackingMidfield: WIDE },
   CAM: { attackingMidfield: ANY, attack: ANY },
   W: { attackingMidfield: ANY, midfield: WIDE },
@@ -37,6 +38,13 @@ const PLAYS = {
 };
 
 export const canPlay = (positions, { area, lane }) => positions.some((position) => PLAYS[position]?.[area]?.includes(lane));
+
+/** The areas a position only fills in: a forward's behind the striker, a central midfielder's either
+ *  side of his own row (S06.18, S06.19). */
+const FILLS_IN = { ST: ["attackingMidfield"], CM: ["defensiveMidfield", "attackingMidfield"] };
+
+/** Whether none of his positions has the slot's area for its own: he only fills in there. */
+export const onlyFillsIn = (positions, { area }) => positions.every((position) => !PLAYS[position]?.[area] || FILLS_IN[position]?.includes(area));
 
 /** Each slot's roles, its first the one a starter with none saved plays (spec/05, Roles). */
 const ROLES = {

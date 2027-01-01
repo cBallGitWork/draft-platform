@@ -59,8 +59,8 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   4-4-2 turned 4-2-3-1 benched its midfield: "it just put players on the bench, left half the
   team out").
 - Everyone takes a slot in his own area before anyone moves across, and of two areas as near, a
-  player moving across takes the deeper (Craig, 1 Nov 2026). A plain CM or WM still goes to the
-  bench in a 4-2-3-1, which has no midfield row.
+  player moving across takes the deeper (Craig, 1 Nov 2026). A plain CM takes a
+  4-2-3-1's DM or AM slot (`S06.19`). `S05.100`
 - Then the bench fills the new shape's empty slots: each bench player, in bench order, takes a
   free slot he plays ("yes", Craig, 1 Nov 2026, #1025, asked whether the bench fills the empty
   slots it plays, in bench order).
