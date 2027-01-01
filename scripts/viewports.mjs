@@ -9,3 +9,6 @@ export const DESK = { width: 1440, height: 900 };
 // columns first sit side by side.
 export const JUST_PAST_PHONE = { width: 640, height: 900 };
 export const NARROWEST_DESK = { width: 1024, height: 900 };
+
+// A small laptop's window, narrower than the pictures'.
+export const LAPTOP = { width: 1280, height: 800 };

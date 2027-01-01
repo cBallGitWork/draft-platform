@@ -17,7 +17,7 @@ const PAGE_TITLE_ID = "page-title";
 
 /** A page's section, labelled by its title plate. The plate holds, in order, its title; its tabs, the
  *  page's own (`tabs`) or its menu section's (pageTabs.tsx), `tabCounts` saying how many one holds; `beside`, what it says next to them;
- *  the scoring notice, if one shows (pageNotice.tsx); and `aside`, such as the season, at its far
+ *  the scoring notice, if one shows (pageNotice.tsx), clear of the plate's bottom edge wherever it wraps to; and `aside`, such as the season, at its far
  *  end (Craig, 1 Jan 2027: "Yes, build the fewer rows and merge it"). `className` is the caller's own (a single panel passes `bg-panel`).
  *  `plate={false}` keeps the title for screen readers only, on a page whose approved picture
  *  draws no title plate (the matchup's: its score band sits straight under the top bar), and
@@ -57,7 +57,7 @@ export function PageSection({
     <>
       {section ? section(tabCounts) : tabs}
       {beside}
-      <PageNotice short={shortNotice} className="ml-auto self-center not-last:mr-3" />
+      <PageNotice short={shortNotice} className="ml-auto self-center not-last:mr-3 max-lg:mb-1 lg:my-1" />
       {aside}
     </>
   );

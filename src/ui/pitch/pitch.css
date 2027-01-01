@@ -18,6 +18,13 @@
 @utility basis-pitch-panel {
   flex: 0 1 calc(var(--pitch-width) + var(--spacing) * 4);
 }
+/* Until the window holds three columns: the pitch down the left, and what stands beside it in rows of
+   its own, the last taking whatever length the pitch has over. */
+@utility beside-pitch {
+  display: grid;
+  grid-template-columns: calc(var(--pitch-width) + var(--spacing) * 4) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+}
 @utility pitch {
   width: min(100%, var(--pitch-width));
   aspect-ratio: var(--pitch-aspect);

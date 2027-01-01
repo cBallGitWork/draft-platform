@@ -59,13 +59,17 @@ export type LineupNotes = {
   saved: string | null;
 };
 
-/** The right-hand column sits beside the table from the width that holds all three; narrower, its
- *  parts take rows of their own, the notes above the pitch on the desk and under it on a phone. With
- *  nothing to say the notes take no room on the desk; a phone keeps a line, so the table never jumps. */
-const COLUMN = "contents min-w-0 grow basis-widgets flex-col gap-2 min-[68rem]:flex min-[68rem]:grow-0";
-const NOTES_PLACE = "order-1 flex w-full min-w-0 flex-col gap-2 max-lg:min-h-14 lg:max-[68rem]:-order-1 lg:not-has-[>:not(.sr-only)]:contents";
-const TABLE_PLACE = "max-[68rem]:order-2";
-const PANELS_PLACE = "order-3 flex w-full min-w-0 flex-col gap-2";
+/** The right-hand column sits beside the table from 86rem, the width that holds all three with the
+ *  table's Role column whole; on a narrower desk its parts stack with the table beside the pitch, the
+ *  notes over it and the panels under it, so nothing lies over the role menus (S05.45). On a phone the
+ *  notes come between the pitch and the table. With nothing to say they take no room on the desk; a
+ *  phone keeps a line, so the table never jumps. */
+const ROOM = "pitch-room flex flex-wrap items-start gap-2 lg:max-[86rem]:beside-pitch lg:max-[86rem]:gap-y-0";
+const PITCH_PLACE = "lg:max-[86rem]:row-span-3";
+const COLUMN = "contents min-w-0 grow basis-widgets flex-col gap-2 min-[86rem]:flex min-[86rem]:grow-0";
+const NOTES_PLACE = "order-1 flex w-full min-w-0 flex-col gap-2 max-lg:min-h-14 lg:max-[86rem]:col-start-2 lg:max-[86rem]:row-start-1 lg:max-[86rem]:mb-2 lg:not-has-[>:not(.sr-only)]:contents";
+const TABLE_PLACE = "max-lg:order-2 lg:max-[86rem]:col-start-2 lg:max-[86rem]:row-start-2";
+const PANELS_PLACE = "order-3 flex w-full min-w-0 flex-col gap-2 lg:max-[86rem]:col-start-2 lg:max-[86rem]:row-start-3 lg:max-[86rem]:mt-2";
 
 /** The room in either game mode: the pitch, under its `controls` where it has some, the Selection
  *  table and, down the right, the notes, then the panels, its `children`. The pitch is the tab's
@@ -94,8 +98,8 @@ export function TacticsRoom({
   children: ReactNode;
 }) {
   return (
-    <div style={PITCH_ROOM_STYLE} className="pitch-room flex flex-wrap items-start gap-2">
-      <Panel title={title} titleShown={false} aside={controls} className="min-w-0 basis-pitch-panel">
+    <div style={PITCH_ROOM_STYLE} className={ROOM}>
+      <Panel title={title} titleShown={false} aside={controls} className={`min-w-0 basis-pitch-panel ${PITCH_PLACE}`}>
         <p role="status" className="sr-only">
           {hint}
         </p>

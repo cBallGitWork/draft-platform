@@ -16,7 +16,7 @@ import { squadLimits } from "../../convex/squads/squadRulesView";
 import { usePreviewLatestMail } from "../mail/preview";
 import { MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
 import { previewManOf } from "../scouting/movedMen/preview";
-import { previewAtLimits, previewDone, previewGameMode, previewGameweek, previewPositions, previewSeasonGameweeks, previewTeamColours, previewTeamNames } from "../shared/preview";
+import { previewAtLimits, previewAway, previewDone, previewGameMode, previewGameweek, previewPositions, previewSeasonGameweeks, previewTeamColours, previewTeamNames } from "../shared/preview";
 import { teamFixturesOf } from "../table/drawnTable";
 import { previewScored, previewTable } from "../table/preview";
 import { previewIdOf } from "../shared/previewDraw";
@@ -150,7 +150,7 @@ const squad: TeamSquad = {
 const previewNumbers = { set: previewDone };
 const previewAutoTeam: MyAutoTeam = {
   teamId: previewIdOf(previewTeam),
-  on: false,
+  on: previewAway,
   endsAfter: null,
   endGameweeks: seasonGameweeks(previewSeasonGameweeks).filter((gameweek) => gameweek >= scheduleGameweeks[0]!),
 };

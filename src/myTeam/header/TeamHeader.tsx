@@ -127,7 +127,7 @@ function TeamMeters({ league, teamName, seam }: { league: LeagueSummary; teamNam
       <AwardsMeter months={awards} />
       {awayMode?.on === true && (
         <Meter head={autoTeamHead}>
-          <Link to={MY_TEAM_SETTINGS_PATH} title={awayModeHoverWords} className="inline-flex min-h-tap items-center gap-1 font-bold whitespace-nowrap text-event one-ink:text-inherit lg:min-h-0">
+          <Link to={MY_TEAM_SETTINGS_PATH} title={awayModeHoverWords} className="inline-flex min-h-tap min-w-tap items-center gap-1 font-bold whitespace-nowrap text-event one-ink:text-inherit lg:min-h-0 lg:min-w-0">
             {autoTeamStateWords(awayMode)}
             <NextGlyph arrow />
           </Link>

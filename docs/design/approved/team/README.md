@@ -13,7 +13,9 @@ Settings. The toolbar is gone: the pitch's own bar has the list of formations, U
 Attacking and Defending are picked in Instructions (`S05.93`). The squad list has no title. Each man on the pitch
 shows his next match, not his role (`S05.63`), and his role menu opens from the squad list alone. A refused move,
 who came in and who dropped out, and what happens if he does nothing sit at the top of the right-hand column, and
-under the pitch on a phone. Classic mode keeps its strip of positions and limits.
+under the pitch on a phone. Classic mode keeps its strip of positions and limits. On a desk
+narrower than 1376px the right-hand column stacks with the squad list beside the pitch, notes over it and panels
+under it, so the role menus are never covered (S05.45).
 
 ## The pictures
 
