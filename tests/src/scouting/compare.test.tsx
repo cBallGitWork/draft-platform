@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { categoryName } from "../../../convex/scoring/categories";
 import { per90Stats } from "../../../convex/scouting/per90Figures";
 import { DAY_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { bidsClosedWords } from "../../../src/playerCard/words";
+import { bidsClosedWords, promisedDropWords } from "../../../src/playerCard/words";
 import { statFigure } from "../../../src/shared/figures";
 import { freeAgentWords } from "../../../src/shared/words";
 import { scoutNamedWords } from "../../../src/scouting/scouts/words";
@@ -238,15 +238,22 @@ describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4
   });
 
   it("a player on waivers is claimed the same way", async () => {
-    const app = await open({ yours: { ...YOURS, squadFull: true }, actions: new Map([[RICE.code, { kind: "claim", firstRun: null, squad: SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [] }]]) });
+    const app = await open({ yours: { ...YOURS, squadFull: true }, actions: new Map([[RICE.code, { kind: "claim", firstRun: null, squad: SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [], promised: [] }]]) });
     await compareWithYours();
     await userEvent.click(screen.getByRole("button", { name: compareTakeWords("claim", "Rice", "Saka") }));
     expect(app.scouting.waiverChanges.claim).toHaveBeenCalledWith(league.leagueId, RICE.code, SAKA.code);
   });
 
+  it("S08.57: a bid here that drops a man in a trade under review is warned of, and still offered", async () => {
+    await open({ yours: { ...YOURS, squadFull: true }, actions: new Map([[RICE.code, { kind: "claim", firstRun: null, squad: SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [], promised: [SAKA.code] }]]) });
+    await compareWithYours();
+    expect(screen.getByText(promisedDropWords("Saka"))).toBeTruthy();
+    expect(screen.getByRole("button", { name: compareTakeWords("claim", "Rice", "Saka") })).toBeTruthy();
+  });
+
   it("S08.39: a player whose bids have closed offers no bid, and says so", async () => {
     const firstRun = { at: Date.now() - 2 * MINUTE_MS, skippedIf: null };
-    await open({ actions: new Map([[RICE.code, { kind: "claim", firstRun, squad: SQUAD, full: false, closed: true, order: "reverseStandings", wonBid: false, bids: [] }]]) });
+    await open({ actions: new Map([[RICE.code, { kind: "claim", firstRun, squad: SQUAD, full: false, closed: true, order: "reverseStandings", wonBid: false, bids: [], promised: [] }]]) });
     await compareWithYours();
     expect(screen.getByText(bidsClosedWords("Rice"))).toBeTruthy();
     expect(screen.queryByRole("button", { name: compareTakeWords("claim", "Rice", null) })).toBeNull();

@@ -18,6 +18,7 @@ import { squadRefusals } from "../squads/squads";
 import { seasonRules } from "../rules/rulesHistory";
 import { squadRulesNow } from "../shared/squadRulesNow";
 import { squadMaximumOf } from "../rules/squadMaximums";
+import { heldInReview } from "../trades/tradeClose";
 import { bidsClosedWords } from "./bidsClosedWords";
 import { waiverRowOf } from "../shared/onWaivers";
 import { bidsClosedAt, firstRunsAt, type RunAhead } from "../shared/runsAhead";
@@ -203,6 +204,8 @@ const pendingClaim = v.object({
   claim: claimedPlayer,
   /** Who goes if it succeeds, or null for nobody. */
   drop: v.union(claimedPlayer, v.null()),
+  /** Whether who goes is in a trade under review, so it fails unless that is stopped (S08.57). */
+  dropPromised: v.boolean(),
   /** From when a run may take the player, or null once he is no longer on waivers, when the next
    *  run fails the claim. The run that can first take him moves with the clock, which this query
    *  doesn't take, so the browser works it out at its minute from waiverClock.ts's `clockOf` and
@@ -231,6 +234,7 @@ export const pending = query({
     // its own few bids however many teams the site holds.
     const recentPointsOf = await periodPointsIn(ctx, leagueId, await lastGameweeksTotals(ctx, PERIOD_GAMEWEEKS.last6, codes));
     const lineOf = await cardLinesIn(ctx, leagueId);
+    const inReview = claims.some(({ claim }) => claim.dropCode !== null) ? await heldInReview(ctx, leagueId) : new Set<number>();
     const described = async (playerCode: number) => {
       const player = await heldPlayerByCode(ctx, playerCode, unheldClaimWords(playerCode));
       const positions = await positionsOf(playerCode);
@@ -247,6 +251,7 @@ export const pending = query({
           yours: owner._id === team?._id,
           claim: await described(claim.playerCode),
           drop: claim.dropCode === null ? null : await described(claim.dropCode),
+          dropPromised: claim.dropCode !== null && inReview.has(claim.dropCode),
           claimableFrom: onWaivers?.claimableFrom ?? null,
         };
       }),

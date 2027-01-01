@@ -15,6 +15,7 @@ import { OffersTable } from "./OffersTable";
 import { heldInList, offerLink, wasSentHere } from "./paths";
 import { ReviewPanel } from "./ReviewPanel";
 import type {
+  FinishedTrades as Finished,
   TradeChanges,
   TradesSeam,
   TradesView,
@@ -32,7 +33,8 @@ import {
 /** Trades' Offers tab (#383; docs/design/approved/trades): the trades the manager reviews To
  *  review at the top (Craig, 10 Nov 2026), then his offers grouped To you, From you and In review,
  *  and the selected one's panel on the right. `asked` opens with that one selected, as a Mail
- *  letter's link names it. A commissioner with no team sees only the trades he reviews. */
+ *  letter's link names it. A commissioner with no team sees the trades he reviews and every team's
+ *  finished ones, as the letter about one links here (`S08.56`). */
 export function OffersPage({
   league,
   seam,
@@ -55,13 +57,15 @@ type PageProps = {
 function Offers({ leagueId, seam, asked }: PageProps) {
   const view = seam.useTrades(leagueId);
   const reviews = seam.useReviews(leagueId);
+  const finished = seam.useFinishedTrades(leagueId);
   const changes = seam.useTradeChanges();
-  if (view === undefined || reviews === undefined) return <StillLoading />;
+  if (view === undefined || reviews === undefined || finished === undefined) return <StillLoading />;
   return (
     <OffersBody
       leagueId={leagueId}
       view={view}
       reviews={reviews}
+      finished={finished}
       changes={changes}
       asked={asked}
       useOfferClosed={seam.useOfferClosed}
@@ -70,12 +74,13 @@ function Offers({ leagueId, seam, asked }: PageProps) {
   );
 }
 
-/** A commissioner with no team of his own: the trades he reviews, if any. */
+/** A commissioner with no team of his own: the trades he reviews and those that went through, if any. */
 function ReviewsOnly({ leagueId, seam, asked }: PageProps) {
   const reviews = seam.useReviews(leagueId);
+  const finished = seam.useFinishedTrades(leagueId);
   const changes = seam.useTradeChanges();
-  if (reviews === undefined) return <StillLoading />;
-  if (reviews.length === 0) {
+  if (reviews === undefined || finished === undefined) return <StillLoading />;
+  if (reviews.length === 0 && finished.rows.length === 0) {
     return <NoTeam title={TRADES_TITLE} className="max-w-4xl" />;
   }
   return (
@@ -83,6 +88,7 @@ function ReviewsOnly({ leagueId, seam, asked }: PageProps) {
       leagueId={leagueId}
       view={null}
       reviews={reviews}
+      finished={finished}
       changes={changes}
       asked={asked}
       useOfferClosed={seam.useOfferClosed}
@@ -103,6 +109,7 @@ function OffersBody({
   leagueId,
   view,
   reviews,
+  finished,
   changes,
   asked,
   useOfferClosed,
@@ -112,6 +119,7 @@ function OffersBody({
   /** The manager's own offers; null for a commissioner with no team. */
   view: TradesView | null;
   reviews: readonly TradeToReview[];
+  finished: Finished;
   changes: TradeChanges;
   asked?: Id<"tradeOffers">;
   useOfferClosed: TradesSeam["useOfferClosed"];
@@ -190,12 +198,8 @@ function OffersBody({
               />
             )}
           </Panel>
-          {view !== null && (
-            <>
-              <ClosedOffers leagueId={leagueId} closed={view.closed} more={view.closedMore} myTeamId={view.myTeamId} />
-              <FinishedTrades leagueId={leagueId} finished={view.finished} more={view.finishedMore} myTeamId={view.myTeamId} />
-            </>
-          )}
+          {view !== null && <ClosedOffers leagueId={leagueId} closed={view.closed} more={view.closedMore} myTeamId={view.myTeamId} />}
+          <FinishedTrades leagueId={leagueId} finished={finished} myTeamId={view?.myTeamId ?? null} />
         </div>
         <div ref={panel} className="min-w-0">
           {review !== undefined && (

@@ -263,13 +263,16 @@ const OWN_TEAM = proLeague.teamName;
 /** The preview manager's squad, to name who goes with a claim or a pickup. */
 const PREVIEW_SQUAD = previewPlayers.filter((player) => player.ownerTeamName === OWN_TEAM).map(({ code, name }) => ({ playerCode: code, playerName: name }));
 
+/** His man in Trades' preview's trade under review, Murillo, so a bid dropping him is warned of. */
+const PREVIEW_PROMISED = PREVIEW_SQUAD.find(({ playerName }) => playerName === "Murillo")!.playerCode;
+
 /** In the preview the manager drops his own team's player, has nothing on another team's, has a bid
  *  in for the one on Scouting's preview waivers and picks up any other. */
 function cardActionOf(playerCode: number): CardAction {
   const player = playerOf(playerCode);
   if (player === undefined) return { kind: "none" };
   if (player.ownerTeamName !== null) return player.ownerTeamName === OWN_TEAM ? { kind: "drop", goes: "waivers" } : { kind: "none" };
-  return player.onWaivers === null ? { kind: "pickUp", squad: PREVIEW_SQUAD, full: false } : { kind: "claim", firstRun: player.onWaivers.firstRun, squad: PREVIEW_SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [{ claimId: "preview-card-claim" as Id<"waiverClaims">, dropName: null }] };
+  return player.onWaivers === null ? { kind: "pickUp", squad: PREVIEW_SQUAD, full: false } : { kind: "claim", firstRun: player.onWaivers.firstRun, squad: PREVIEW_SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [{ claimId: "preview-card-claim" as Id<"waiverClaims">, dropName: null }], promised: [PREVIEW_PROMISED] };
 }
 
 /** A made-up goal whose assist the site ruled in each match he scored in (spec/24 S24.18): under

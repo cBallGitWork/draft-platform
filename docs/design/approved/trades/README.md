@@ -6,6 +6,10 @@ checked on `/trades?preview=manager`. For #383.
 1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
 older picture: the count is on the Offers tab, and the offers have no title bar of their own.
 
+1 Jan 2027: a man who is out or a doubt wears the site's injury mark by his name, and Finished trades lists
+every team's, yours saying "You" and lit, under Teams, Who got who and When; neither is drawn (Craig: "Yes, build all twelve fixes and merge them");
+spec/08 `S08.55`, `S08.56`.
+
 ## The pictures
 
 - `1440.png`: Offers, with Kroos Control's offer to you selected, and its panel on the right

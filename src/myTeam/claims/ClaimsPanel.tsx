@@ -8,7 +8,7 @@ import { TERM_ENTRIES } from "../../guide/paths";
 import { GuideTerm } from "../../ui/GuideTerm";
 import { Panel, PanelNote } from "../../ui/Panel";
 import { figureOrNone } from "../words";
-import { byRun, clashOf, groupOf, movedOnto } from "./claimGroups";
+import { byRun, failsOf, groupOf, movedOnto } from "./claimGroups";
 import { Chip, CLAIM_ROW, claimCellClass, DropCell, GROUP_ROW, PlayerName } from "./ClaimCells";
 import { EveryTeamTable } from "./EveryTeamTable";
 import type { PendingClaim, WaiversView } from "./seam";
@@ -194,7 +194,7 @@ function MineTable({
               </th>
               <td className={`${claimCellClass("points")} text-figure`}>{figureOrNone(claim.claim.recentPoints)}</td>
               <td className={claimCellClass("out")}>
-                <DropCell drop={claim.drop} clash={clashOf(group, index)} />
+                <DropCell drop={claim.drop} fails={failsOf(group, index)} />
               </td>
             </tr>
           ))}

@@ -188,6 +188,10 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
   brings a man on from the bench who is out, or has no minutes in his club's last three, only where
   no fit man can stand (Craig, 27 Dec 2026, on the playtesters' round of My team: "I'd do it all").
   `S05.90`
+- So a fit man on the bench comes on before one who is out, even where he or a starter then stands out
+  of position. Sian's 4-4-2 to 4-2-3-1 starts Foden at AM and moves Jensen to DM, never Reece James,
+  who is out. The men already on stay on first (`S05.102`) (Craig, 1 Jan 2027: "Yes, build all twelve
+  fixes and merge them"). `S05.107`
 
 ## What the pitch shows
 
@@ -572,6 +576,8 @@ From Craig, 1 Nov 2026.
 - With a slot empty, Tactics says how many men short he is and which slot, in place of "Leave it and
   your XI plays GW7": "A man short: nobody can play DM." (Craig, 1 Jan 2027, on the third playtest:
   "Yes", to building all six). `S05.99`
+- It never says nobody can play a slot a man on the bench may fill in at (`S06.20`): then it says only
+  "A man short." (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S05.108`
 - Ann's laptop clock is 2 minutes slow. The deadline countdown goes by the server's time, so she
   sees the same time left as everyone else (Craig, 14 Nov 2026, grill batch 3, on #2211). `S05.50`
 - Gameweek N is Sportmonks' round N as first scheduled, a date window running from its deadline

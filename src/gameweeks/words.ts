@@ -3,7 +3,7 @@
 // screen as is.
 
 import { waiversLockedWords } from "../../convex/waivers/runNowWords";
-import { failedWords } from "../shared/words";
+import { BIDS_SETTLE_TITLE, BIDS_TITLE, bidsWord, failedWords } from "../shared/words";
 import { gameweekColumn, nextDeadlineWords, notUsedWords, scoringStartsWords, THIS_SEASON } from "../shared/when/words";
 
 export const GAMEWEEKS_TITLE = "Gameweeks";
@@ -47,16 +47,17 @@ export const loadingWords = "Loading the gameweeks…";
 /** When ticking failed before the server could say why: the connection, or the server itself. */
 export const setFailedWords = failedWords("the gameweek wasn't changed");
 
-/** The Waivers panel (the approved picture's; spec/08 `S08.31`, Craig's answers on #2865). The
+/** The Waivers panel (the approved picture's; spec/08 `S08.31`, Craig's answers on #2865), in the
+ *  Glossary's words since 1 Jan 2027 (#5091): bids that settle, only the button saying waivers. The
  *  greyed button's line is the server's own refusal in the lock (convex/waivers/runNowWords.ts). */
-export const waiversPanelTitle = "Waivers";
-/** The panel's facts above the button: free agency's state, the next run and the claims due, in
- *  the words Craig approved for this panel on 10 Dec 2026 (#2865), matching Run waivers now. */
+export const waiversPanelTitle = BIDS_TITLE;
+/** The panel's facts above the button: free agency's state, when bids next settle and how many would
+ *  settle now. */
 export const waiversFactWords = {
   freeAgency: "Free agency",
   freeAgencyStates: { closed: "Closed", open: "Open", locked: "Locked" },
-  nextRun: "Next run",
-  claimsDue: "Claims due",
+  nextRun: BIDS_SETTLE_TITLE,
+  claimsDue: "Bids due",
   /** Beside the count: My team's Transactions on every team's claims (Craig, 24 Dec 2026, on #3405). */
   seeThem: "See them ›",
 } as const;
@@ -65,11 +66,11 @@ export const runNowWords = {
   line: "Opens free agency. Can't be undone.",
   confirm: (claims: number) =>
     claims === 0
-      ? "Run waivers now? There are no claims to decide."
-      : `Run waivers now? ${claims === 1 ? "1 claim" : `${claims} claims`} will be decided and managers told in Mail.`,
+      ? "Run waivers now? There are no bids to settle."
+      : `Run waivers now? ${claims} ${bidsWord(claims)} will settle and managers will be told in Mail.`,
   yes: "Run them",
   no: "Cancel",
   locked: waiversLockedWords,
 } as const;
 /** When Run waivers now failed before the server could say why. */
-export const runNowFailedWords = failedWords("waivers didn't run");
+export const runNowFailedWords = failedWords("the bids didn't settle");

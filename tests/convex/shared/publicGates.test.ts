@@ -239,6 +239,7 @@ beforeEach(async () => {
       "table/awards:ofMyTeam": () => caller.query(api.table.awards.ofMyTeam, { leagueId }),
       "table/leagueTable:ofLeague": () => caller.query(api.table.leagueTable.ofLeague, { leagueId }),
       "table/teamFixtures:ofMyTeam": () => caller.query(api.table.teamFixtures.ofMyTeam, { leagueId }),
+      "trades/finishedTrades:ofLeague": () => caller.query(api.trades.finishedTrades.ofLeague, { leagueId, season: RECORDED_SEASON }),
       "trades/letterOffer:offer": () => caller.query(api.trades.letterOffer.offer, { letterId: annsLetter._id }),
       "trades/reviewScreen:inLeague": () => caller.query(api.trades.reviewScreen.inLeague, { leagueId }),
       "trades/reviewScreen:toReview": () => caller.query(api.trades.reviewScreen.toReview, { leagueId }),

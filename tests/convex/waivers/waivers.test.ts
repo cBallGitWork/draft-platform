@@ -250,7 +250,7 @@ describe("the player card's action (#1200)", () => {
     await w.drop(ANN, DROPPED);
     const action = await actionOn(BOB, DROPPED);
     const { claimableFrom } = (await w.stateOf(DROPPED)) as { claimableFrom: number };
-    expect(action).toEqual({ kind: "claim", firstRun: expect.objectContaining({ at: expect.any(Number) }), squad: [], full: false, shut: false, closed: false, order: "reverseStandings", wonBid: false, bids: [] });
+    expect(action).toEqual({ kind: "claim", firstRun: expect.objectContaining({ at: expect.any(Number) }), squad: [], full: false, shut: false, closed: false, order: "reverseStandings", wonBid: false, bids: [], promised: [] });
     const firstRunAt = (action as { firstRun: { at: number } }).firstRun.at;
     expect(firstRunAt).toBeGreaterThanOrEqual(claimableFrom);
     expect(firstRunAt).toBeLessThan(claimableFrom + 7 * DAY_MS);

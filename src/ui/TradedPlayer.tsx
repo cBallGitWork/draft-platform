@@ -3,12 +3,13 @@ import { PlayerCardLink } from "../playerCard/PlayerCardLink";
 import { goneWords, nobodyWords } from "../shared/trade/words";
 import { ClubMark, ClubShort } from "./ClubName";
 import { PositionChip } from "./PositionChip";
-import { LeftChip } from "./StatusChip";
+import { StatusChip } from "./StatusChip";
 
 // A player in a trade as Trades shows him: his position and club only, no points (the approved
 // picture's "1 pos club").
 
-/** His position's chip, his name and his club, and the words saying he has left the Premier League
+/** His position's chip, his name and his club, his status chip where he is out or doubtful
+ *  (S08.55), and the words saying he has left the Premier League
  *  once he has (S12.4). `withMark` adds the club's mark, as a panel and a
  *  squad list draw it; a table's row keeps to the three letters. Given `leagueId`, his name opens
  *  his card there (#4163). */
@@ -35,7 +36,7 @@ export function TradedPlayer({
         {withMark && <ClubMark code={player.club.code} />}
         <ClubShort club={player.club} />
       </span>
-      <LeftChip gone={player.gone} className="size-3 shrink-0" />
+      <StatusChip flag={player.flag} className="size-3 shrink-0" />
       {player.gone && <span className="text-event">{goneWords}</span>}
     </span>
   );

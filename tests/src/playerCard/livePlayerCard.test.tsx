@@ -101,7 +101,7 @@ test("S08.14: a drop waits for the clock to say whether the lock shuts it, and n
 
 test("a claim on the card says the run that can first take him, judged at the minute from the hour's waiver clock, and waits for the clock to load (S08.14)", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
-  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], full: false, won: null, bids: [] });
+  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], full: false, won: null, bids: [], promised: [] });
   convex.clock.mockReturnValue(undefined);
   expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toBeUndefined();
   convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
@@ -109,6 +109,7 @@ test("a claim on the card says the run that can first take him, judged at the mi
     kind: "claim",
     firstRun: THURSDAYS_RUN,
     bids: [],
+    promised: [],
     squad: [],
     full: false,
     shut: false,
@@ -129,7 +130,7 @@ test.each([
   { order: "rotating", won: { gameweek: 11 }, wonBid: true },
 ] as const)("S08.32: under $order, a bid won with $won.gameweek the latest gameweek ended holds his team at the back: $wonBid", ({ order, won, wonBid }) => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
-  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], full: false, won, bids: [] });
+  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], full: false, won, bids: [], promised: [] });
   convex.clock.mockReturnValue({ ...GAMEWEEK_12_CLOCK, orders: [{ since: null, order }] });
   expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toMatchObject({ order, wonBid });
   vi.useRealTimers();
@@ -193,7 +194,7 @@ test("the shortlist part is the live shortlist's own", () => {
 
 test("S08.39: bids on a player close once his run's minute has passed, and the open card moves on by itself when the run is made", () => {
   vi.useFakeTimers({ now: THURSDAYS_RUN.at + 3 * MINUTE_MS });
-  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], full: false, won: null, bids: [] });
+  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], full: false, won: null, bids: [], promised: [] });
   convex.clock.mockReturnValue({ ...GAMEWEEK_12_CLOCK, ranAt: THURSDAYS_RUN.at - WEEK_MS });
   const { result, rerender } = renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE));
   expect(result.current).toMatchObject({ kind: "claim", firstRun: { at: THURSDAYS_RUN.at }, closed: true });

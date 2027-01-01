@@ -10,7 +10,7 @@ import { useSyncExternalStore } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { DAY_MS, HOUR_MS } from "../../convex/shared/time";
 import type { ListedPlayer } from "../../convex/scouting/playersList";
-import { PREVIEW_GAMEWEEK } from "../myTeam/tactics/preview";
+import { PREVIEW_GAMEWEEK, previewFlagOf } from "../myTeam/tactics/preview";
 import { previewSeasonOf } from "../playerCard/preview";
 import { previewPlayers, previewRivals } from "../scouting/preview";
 import { previewDone, previewSaves, proLeague } from "../shared/preview";
@@ -18,6 +18,7 @@ import { previewIdOf, previewSeason } from "../shared/previewDraw";
 import type {
   ClosedOffer,
   FinishedTrade,
+  FinishedTrades,
   ScreenOffer,
   ScreenTeam,
   TradeChanges,
@@ -30,13 +31,17 @@ import type {
 /** A Pro League player as Trades names him: Scouting's (../scouting/preview.ts), at his first
  *  position, so each team holds the men it holds on every other screen (#2450). Trades has always
  *  named Man City in full. */
-const traded = ({ code, name, positions, club }: ListedPlayer): TradedPlayer => ({
-  code,
-  name,
-  position: positions[0],
-  gone: false,
-  club: club.shortName === "MCI" ? { ...club, name: "Manchester City" } : club,
-});
+const traded = ({ code, name, positions, club }: ListedPlayer): TradedPlayer => {
+  const { availability, availabilityReason, sidelineKind } = previewFlagOf(code);
+  return {
+    code,
+    name,
+    position: positions[0],
+    gone: false,
+    flag: { availability, availabilityReason, sidelineKind },
+    club: club.shortName === "MCI" ? { ...club, name: "Manchester City" } : club,
+  };
+};
 const squadOf = (teamName: string) => previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === teamName).map(traded);
 /** A man of `players`, the same object the team's list holds, so a held one shows as held. */
 const named = (players: readonly TradedPlayer[], name: string) => players.find((each) => each.name === name)!;
@@ -118,17 +123,25 @@ const closedOffer = (
 const closedBefore = (closedId: string, from: string, to: string, gives: TradedPlayer[], gets: TradedPlayer[], why: ClosedOffer["why"], daysAgo: number) =>
   closedOffer(closedId, offer(closedId, from, to, gives, gets), why, now - daysAgo * DAY_MS);
 
-/** The manager's one trade done this season: Murillo in from the fourth team, one of theirs out. */
-const finishedTrade: FinishedTrade = {
-  eventId: "preview-finished-1" as Id<"leagueEvents">,
-  fromTeamId: previewIdOf(ME),
-  fromTeamName: ME,
-  toTeamId: previewIdOf(FOURTH),
-  toTeamName: FOURTH,
-  gives: [fourths.find((player) => player !== WELBECK)!],
-  gets: [MURILLO],
+const finishedTrade = (eventId: string, from: string, to: string, gives: TradedPlayer[], gets: TradedPlayer[], daysAgo: number): FinishedTrade => ({
+  eventId: eventId as Id<"leagueEvents">,
+  fromTeamId: previewIdOf(from),
+  fromTeamName: from,
+  toTeamId: previewIdOf(to),
+  toTeamName: to,
+  gives,
+  gets,
   picks: null,
-  at: now - 9 * DAY_MS,
+  at: now - daysAgo * DAY_MS,
+});
+/** The league's trades done this season: one between two other teams, each holding the man it got,
+ *  and the manager's own before it, Murillo in from the fourth team and one of theirs out. */
+const finishedTrades: FinishedTrades = {
+  rows: [
+    finishedTrade("preview-finished-2", RIVAL, THIRD, [TONALI], [KERKEZ], 3),
+    finishedTrade("preview-finished-1", ME, FOURTH, [fourths.find((player) => player !== WELBECK)!], [MURILLO], 9),
+  ],
+  more: false,
 };
 
 // A new object only when it changes, as useSyncExternalStore needs.
@@ -157,8 +170,6 @@ let view: TradesView = {
     closedBefore("preview-closed-3", ME, RIVAL, [ROGERS], [GYOKERES], "withdrawn", 5),
   ],
   closedMore: false,
-  finished: [finishedTrade],
-  finishedMore: false,
 };
 
 /** A trade between two other teams, in review under a commissioner veto: the manager's to block.
@@ -246,6 +257,7 @@ export const previewTrades: TradesSeam = {
   }),
   useTickWarnings: (_, toTeamId, ticks) => (toTeamId === null ? undefined : previewTickWarnings(toTeamId, ticks)),
   useReviews: () => toReview,
+  useFinishedTrades: () => finishedTrades,
   // The preview holds only the offers it shows, so any other it is asked about has closed.
   useOfferClosed: (_, offerId) => (offerId === undefined ? undefined : true),
   useTradeChanges: () => changes,

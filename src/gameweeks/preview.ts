@@ -18,6 +18,6 @@ export const previewGameweeks: GameweeksSeam = {
     scoringStart: previewScoringStart,
     setUsed: previewSays("no gameweek was changed"),
     waivers: PREVIEW_WAIVERS,
-    runWaiversNow: previewSays("no waivers were run"),
+    runWaiversNow: previewSays("no bids were settled"),
   }),
 };

@@ -14,8 +14,8 @@ import { mostValuePairs } from "../../../convex/shared/matching";
  *  nearest area, the deeper on a tie; anyone left over goes to the front of the bench, in that
  *  order. Then each bench player, in bench order, takes the first free cell he plays, back to
  *  front (Craig, 1 Nov 2026; #1025), one who is out only where no fit one can (`S05.90`); cells still empty are the shape's slots to fill. Only when
- *  that leaves a starter out or a slot empty does it place everyone by best fit instead (`bestFit`;
- *  Craig, 10 Nov 2026, on #1025), taken where it starts other men. One whose new slot doesn't offer his role starts on his best-star role there (Craig,
+ *  that leaves a starter out or a slot empty, or brings on a man who is out, does it place everyone by
+ *  best fit instead (`bestFit`; Craig, 10 Nov 2026, on #1025), taken where it starts other men. One whose new slot doesn't offer his role starts on his best-star role there (Craig,
  *  1 Nov 2026), unless his slot offers again the role remembered for him (`remembered`, `S05.85`).
  *  A cell nobody fits stays in the shape, empty (`vacated`), as the server keeps it (`S05.49`). */
 export function reshaped(draft: EditedLineup, cells: readonly Cell[], rules: ReshapeRules, ratingsOf: RatingsOf, remembered: RememberedRoles = new Map()): EditedLineup {
@@ -41,9 +41,11 @@ const nobody = () => false;
 
 /** Everyone placed on the preset's cells, each on the role `movedInto` or `droppedInto` gives him. */
 function placedOn(draft: EditedLineup, cells: readonly Cell[], rules: ReshapeRules, ratingsOf: RatingsOf): EditedLineup {
+  const { isOut = nobody } = rules;
   const first = ownAreaFirst(draft, cells, rules, ratingsOf);
   const kept = (shaped: EditedLineup) => draft.starters.filter(({ playerCode }) => starts(shaped, playerCode)).length;
-  if (first.starters.length === cells.length && kept(first) === draft.starters.length) return first;
+  const bringsOnOut = first.starters.some(({ playerCode }) => isOut(playerCode) && !starts(draft, playerCode));
+  if (first.starters.length === cells.length && kept(first) === draft.starters.length && !bringsOnOut) return first;
   const fit = bestFit(draft, cells, rules, ratingsOf);
   const sameMen = fit.starters.length === first.starters.length && fit.starters.every(({ playerCode }) => starts(first, playerCode));
   return sameMen ? first : fit;
@@ -81,13 +83,13 @@ const byChoice = (starter: Starter, positionsOf: PositionsOf) => (one: Cell, oth
 };
 
 /** What a man in a cell is worth to the reshaped eleven (`S05.102`), each step outweighing all below
- *  it over a whole side: a slot filled; a starter kept, by his place in the order they go in; a man who
- *  plays his slot; then, off the bench, a fit one, and his place in the bench order; and least, which
- *  of his cells a starter would rather have. */
+ *  it over a whole side: a slot filled; a starter kept, by his place in the order they go in; off the
+ *  bench, a fit one (`S05.90`, `S05.107`); a man who plays his slot; then, off the bench, his place in
+ *  the bench order; and least, which of his cells a starter would rather have. */
 const FILLED = 1e12;
 const KEPT = 1e10;
-const PLAYS_IT = 1e8;
-const FIT = 1e6;
+const FIT = 1e8;
+const PLAYS_IT = 1e6;
 const BENCH_ORDER = 1e3;
 
 /** The starters by how sure each is of a place when the shape can't keep them all (`S05.102`), the
@@ -104,8 +106,9 @@ function surestFirst(draft: EditedLineup, cells: readonly Cell[], { isOut = nobo
 /** The lineup on a preset's cells by best fit (Craig, 10 Nov 2026; #1025): the most cells filled, by
  *  as many of the starters as may stand in them, out of position before one is benched, the surest
  *  of them where some must go (`surestFirst`; `S05.102`). Of those, as many as can be in cells they
- *  play, each in the cell he'd rather have (`byChoice`). Then the bench, one who plays the cell
- *  before one out of position, the fit first, in bench order. Anyone left over goes to the bench,
+ *  play, each in the cell he'd rather have (`byChoice`). Then the bench, the fit before the out though
+ *  a starter or he himself stands out of position for it (`S05.107`), one who plays the cell before
+ *  one out of position, in bench order. Anyone left over goes to the bench,
  *  starters first, back to front, then the bench as it was. */
 function bestFit(draft: EditedLineup, cells: readonly Cell[], rules: ReshapeRules, ratingsOf: RatingsOf): EditedLineup {
   const { positionsOf, isOut = nobody } = rules;

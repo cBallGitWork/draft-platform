@@ -145,6 +145,9 @@ export { bidsLockedWords, dropLockedWords, notDraftedWords, signLockedWords } fr
 /** With a bid or a signing, who he names to go (spec/08). */
 export const whoGoesLabel = "Drop";
 export { chooseDropWords, dropNobodyWords } from "../shared/words";
+/** Over the Bid button, once the man named to go is in a trade under review, which holds him: the bid
+ *  is still taken, and what has to happen for it to work (`S08.57`). */
+export const promisedDropWords = (name: string) => `${name} is in a trade under review. This bid only works if that trade is stopped.`;
 /** Beside the bid, when bids on him settle, at the first run that can take him, and who bids first
  *  under the league's bid order; a team whose win holds it at the back under reverse table order is
  *  told so (Craig, 18 and 19 Nov 2026, on #2648). With no run times, only who bids first. */

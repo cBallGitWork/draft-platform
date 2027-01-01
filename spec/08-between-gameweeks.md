@@ -147,6 +147,10 @@ From `/grill trades` (25 Oct 2026).
   trade. Once it goes through, any other open offer with one of its players closes, with a letter
   to both managers (Craig, 6 Nov 2026, #383, "Hold players during review"). Waivers' "Dropping is
   never restricted" is said of the churn rule only. `S08.29`
+- A bid may still name a man in a trade under review as the one to go, but only works if that trade is
+  stopped. It says so over the Bid button, on the player card and on Scouting, and Signings flags the
+  bid "Fails unless his trade is stopped"
+  (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S08.57`
 - A player with no position can't be traded: "A player can't be available for selection by anyone
   until he has a position" (Craig, 2 Dec 2026, #2801). He is hidden from the trade screen "until he
   has a position (not greyed out)"; an offer naming him can't be made, and an open offer made
@@ -162,6 +166,9 @@ From `/grill trades` (25 Oct 2026).
 - An offer opened on Trades shows the same two figures for each man on both sides, so a manager can
   weigh it up before he answers (Craig, 1 Jan 2027, on the third playtest: "Yes", to building all
   six). It replaces S08.41's last line there. `S08.53`
+- A man who is out, or a doubt, wears his mark on Trades wherever he is named: New offer's two squads,
+  an offer's row, the opened offer and the finished trades, as he does elsewhere (`S05.58`)
+  (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S08.55`
 - On Signings, a man's points are headed as his last six gameweeks', not just "Pts", as Scouting's
   are for the season (Craig, 1 Jan 2027, on the third playtest: "Yes", to building all six). `S08.54`
 - Accept asks "are you sure?" before the trade goes through, naming who comes in and who goes, as
@@ -170,6 +177,12 @@ From `/grill trades` (25 Oct 2026).
   2026, on #4249). `S08.52`
 - Trades lists the season's finished deals, the trades that went through, newest first, beside
   Closed offers, whose table it follows (Craig, 24 Dec 2026, #3796: "Build both"). `S08.43`
+- That list is every team's, one table for the league, so a letter about a trade between two other teams
+  lands where it shows, and a commissioner with no team sees it too. Yours say "You" and are lit
+  (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S08.56`
+- A trade's letter names who made the offer with his team beside him, then the other team: "Ann (Saka
+  Potatoes) offered Rovers a trade." A counter's reads the same way
+  (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S08.58`
 - Closed offers say who turned a trade down: "You rejected it" when it was you, the team's name when
   it was them (Craig, 30 Dec 2026, on #4603: "You, or the team's name"). `S08.50`
 - An offer whose deadline has passed no longer shows as open on Trades, though the timed job that

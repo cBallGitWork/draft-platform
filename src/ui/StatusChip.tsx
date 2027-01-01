@@ -56,16 +56,6 @@ export function StatusChip({ flag, className, stacked = false }: { flag: HisFlag
   );
 }
 
-/** The flag of a man who has left the Premier League, as the server's `LEFT_FLAG` gives it: the red
- *  cross, as an injured man's (spec/12 S12.69). */
-const LEFT_FLAG: HisFlag = { availability: "out", availabilityReason: null, sidelineKind: "injury" };
-
-/** The red cross of a man who has left the Premier League (S12.69), for a read that sends only
- *  whether he has (`gone`), not his flag: none for one who hasn't. */
-export function LeftChip({ gone, className }: { gone: boolean; className: string }) {
-  return gone ? <StatusChip flag={LEFT_FLAG} className={className} /> : null;
-}
-
 function OneChip({ chip, words, className }: { chip: Chip; words: string; className: string }) {
   return (
     <span role="img" aria-label={words} title={words} className={`@container inline-block ${className}`}>

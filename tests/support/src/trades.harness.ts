@@ -11,6 +11,7 @@ import type {
   PlayerFigures,
   ClosedOffer,
   FinishedTrade,
+  FinishedTrades,
   ScreenOffer,
   ScreenTeam,
   TradedPlayer,
@@ -24,12 +25,16 @@ import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "./teams.harness";
 
 export { ARSENAL, CHELSEA } from "../convex/footballRows.harness";
 
+/** The flag of a man who can play. */
+export const NO_FLAG: TradedPlayer["flag"] = { availability: "available", availabilityReason: null, sidelineKind: null };
+
 export const SAKA: TradedPlayer = {
   code: 1001,
   name: "Saka",
   position: "W",
   club: ARSENAL,
   gone: false,
+  flag: NO_FLAG,
 };
 export const RICE: TradedPlayer = {
   code: 1002,
@@ -37,6 +42,7 @@ export const RICE: TradedPlayer = {
   position: "CDM",
   club: ARSENAL,
   gone: false,
+  flag: NO_FLAG,
 };
 export const PALMER: TradedPlayer = {
   code: 1003,
@@ -44,6 +50,7 @@ export const PALMER: TradedPlayer = {
   position: "CAM",
   club: CHELSEA,
   gone: false,
+  flag: NO_FLAG,
 };
 export const JAMES: TradedPlayer = {
   code: 1004,
@@ -51,6 +58,7 @@ export const JAMES: TradedPlayer = {
   position: "FB",
   club: CHELSEA,
   gone: false,
+  flag: NO_FLAG,
 };
 
 export const MY_TEAM = "team-1" as Id<"teams">;
@@ -107,8 +115,6 @@ export const quietTrades: TradesView = {
   offers: [],
   closed: [],
   closedMore: false,
-  finished: [],
-  finishedMore: false,
 };
 
 /** `view` as the server's hour read sends it (convex/trades/tradesAt.ts), before any gameweek has
@@ -174,6 +180,8 @@ export const tradeToReview = (rest: Partial<TradeToReview> = {}): TradeToReview 
 export type TradesData = {
   view?: TradesView;
   reviews?: TradeToReview[];
+  /** Every team's trades that went through this season, and whether older ones were left out. */
+  finished?: FinishedTrades;
   /** What the men on both squads have scored; undefined while it loads. */
   figures?: PlayerFigures[];
   /** The squad limits each side would break with these ticks; none unless a test says. */
@@ -190,6 +198,7 @@ export type TradesData = {
 export function fakeTrades({
   view = quietTrades,
   reviews = [],
+  finished = { rows: [], more: false },
   figures,
   tickWarnings = () => [],
   loading = false,
@@ -231,6 +240,7 @@ export function fakeTrades({
     useReviews: vi.fn<TradesSeam["useReviews"]>(() =>
       loading ? undefined : reviews,
     ),
+    useFinishedTrades: vi.fn<TradesSeam["useFinishedTrades"]>(() => (loading ? undefined : finished)),
     useOfferClosed: vi.fn<TradesSeam["useOfferClosed"]>((_, offerId) => {
       if (loading || offerId === undefined) return undefined;
       const offers = [shown, ...Object.values(views)].flatMap((each) => each?.offers ?? []);

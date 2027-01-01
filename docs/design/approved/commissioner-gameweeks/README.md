@@ -8,6 +8,10 @@ The old Gameweeks page at /leagues/$leagueId/gameweeks is gone (#3209).
 1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
 older picture: the title bar no longer repeats the league's name, and holds the scoring notice.
 
+1 Jan 2027: the Waivers panel is headed Bids and says "Bids settle", "Bids due" and "bids will settle",
+the Glossary's words; the button is still Run waivers now (Craig: "Yes, build all twelve fixes and merge them").
+The pictures keep the old words.
+
 ## The picture
 
 - `1440.png`: mid-season, GW1-10 begun, scoring starting in GW11, GW15 and GW29 not used, and

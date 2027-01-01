@@ -4,7 +4,7 @@ import { playerCardPath } from "../../playerCard/paths";
 import { menuGlyph } from "../../shared/controls/words";
 import { MoreLink } from "../../ui/MoreLink";
 import { MOVE_ACTION, Panel, PANEL_BODY } from "../../ui/Panel";
-import { Chip, FailsChip, PlayerName } from "./ClaimCells";
+import { Chip, FailsChips, PlayerName } from "./ClaimCells";
 import type { PendingClaim } from "./seam";
 import type { TeamSquad } from "../seam";
 import { chooseDropWords, claimInLabel, claimPanelTitle, dropLabel, dropNobodyWords, dropOptionWords, moveDownWords, moveUpWords, playerCardWords, runGroupWords, withdrawWords } from "./words";
@@ -12,7 +12,8 @@ import { chooseDropWords, claimInLabel, claimPanelTitle, dropLabel, dropNobodyWo
 // The selected claim's panel (#1200; the team-transactions picture, #1031: "Claim 2", its run on
 // the plate), at the top of the Transactions tab's right-hand column: In, the claimed player, with
 // his player card; Out, the drop picker, a change keeping the claim's rank (Craig, 6 Nov 2026); the
-// "Fails if claim 1 wins" chip, where an earlier claim in the run drops the same player; Move up,
+// "Fails if bid 1 goes through" chip, where an earlier claim in the run drops the same player, and
+// "Fails unless his trade is stopped", where he is in a trade under review (`S08.57`); Move up,
 // Move down and Withdraw. While claims are closed the Out picker is shut; Move and Withdraw stay in
 // the lock, going only before the draft is over (Craig, 11 Nov 2026, on #1590).
 
@@ -26,7 +27,7 @@ export function ClaimPanel({
   leagueId,
   claim,
   rank,
-  clash,
+  fails,
   squad,
   full,
   open,
@@ -41,8 +42,8 @@ export function ClaimPanel({
   claim: PendingClaim;
   /** Its rank in its run. */
   rank: number;
-  /** The earlier claim in its run dropping the same player: its rank. */
-  clash: number | null;
+  /** What would stop it going through (claimGroups.ts's `failsOf`). */
+  fails: readonly string[];
   squad: readonly SquadPlayer[];
   /** The squad is full, so he can't change the drop to nobody (S08.19). */
   full: boolean;
@@ -108,9 +109,9 @@ export function ClaimPanel({
             </select>
           </span>
         </p>
-        {clash !== null && drop !== null && (
-          <p className={UNDER_PLAYERS}>
-            <FailsChip clash={clash} />
+        {fails.length > 0 && (
+          <p className={`flex flex-wrap gap-2 ${UNDER_PLAYERS}`}>
+            <FailsChips fails={fails} />
           </p>
         )}
         {canRank && (

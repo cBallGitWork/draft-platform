@@ -9,7 +9,7 @@ import { tradedSide } from "../schema";
 import { takeShown } from "../shared/cappedRead";
 import { managerOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../football/clubs/players";
-import { shownPlayer, tradedPlayer } from "../trades/tradedPlayers";
+import { movedPlayer, movedShown } from "../trades/tradedPlayers";
 import { isListedMove, type ListedKind, LOST_FROM_DATA, newestFirst, PLAYER_MOVES } from "./squadPlace";
 
 // My team's Transactions tab (#366; spec/12, My team's tabs: "the team's claims, drops, trades and
@@ -104,7 +104,7 @@ export const teamTransactions = v.object({
   transactions: v.array(transaction),
   /** Every player they name, once each, with his main position and his club now, for the chip and
    *  the club beside his name; one the football data has lost is left out. */
-  players: v.array(tradedPlayer),
+  players: v.array(movedPlayer),
   /** Whether the team has squad moves older than those read. */
   cut: v.boolean(),
 });
@@ -177,7 +177,7 @@ export const ofMyTeam = query({
     const transactions = all.filter((transaction) => !madeFor(transaction, all));
     const positionsOf = await leaguePositionsNow(ctx, leagueId);
     const clubOf = clubsByCode(ctx);
-    const players = await Promise.all([...new Set(transactions.flatMap(codesIn))].map((code) => shownPlayer(ctx, code, positionsOf, clubOf)));
+    const players = await Promise.all([...new Set(transactions.flatMap(codesIn))].map((code) => movedShown(ctx, code, positionsOf, clubOf)));
     return {
       transactions,
       players: players.filter((player) => player !== null),

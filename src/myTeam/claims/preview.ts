@@ -39,9 +39,10 @@ const semenyo = player("Semenyo", 40);
 const eze = player("Eze", 33);
 const kudus = player("Kudus", 27);
 const calvertLewin = player("Calvert-Lewin", 18);
-const mbeumo = player("Mbeumo", 30);
 const wissa = player("Wissa", 12);
 const konsa = player("Konsa", 22);
+/** In Trades' preview's trade under review. */
+const murillo = player("Murillo", 25);
 
 const claimOf = (id: number, team: string, claim: ReturnType<typeof player>, drop: ReturnType<typeof player> | null, runAt: number): PendingClaim => ({
   claimId: `preview-claim-${id}` as Id<"waiverClaims">,
@@ -50,13 +51,14 @@ const claimOf = (id: number, team: string, claim: ReturnType<typeof player>, dro
   yours: team === yourTeam,
   claim,
   drop,
+  dropPromised: drop === murillo,
   run: { at: runAt, skippedIf: null },
 });
 
 const claims: PendingClaim[] = [
   claimOf(1, yourTeam, semenyo, calvertLewin, firstRun),
   claimOf(2, yourTeam, eze, calvertLewin, firstRun),
-  claimOf(3, yourTeam, kudus, mbeumo, secondRun),
+  claimOf(3, yourTeam, kudus, murillo, secondRun),
   claimOf(4, otherTeam, wissa, konsa, firstRun),
 ];
 

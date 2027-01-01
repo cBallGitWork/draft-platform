@@ -49,7 +49,7 @@ describe("an offer", () => {
     expect(await w.mine(CAT)).toEqual([]);
     expect(await w.lettersTo(BOB)).toContainEqual({
       subject: `Trade offer: ${nameOf(ANNS_FIRST_DROP)} for ${nameOf(SAKA)} and ${nameOf(PALMER)}`,
-      body: `${displayNameOf(ANN)} offered ${TEAM_2} a trade for ${TEAM_1}. ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)} and ${nameOf(PALMER)}. Note: "Fancy a swap?" ${TEAM_2} can accept, reject or counter. If nobody answers, it closes at the next deadline.`, // one-home-ok: pins the exact words a manager reads
+      body: `${displayNameOf(ANN)} (${TEAM_1}) offered ${TEAM_2} a trade. ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)} and ${nameOf(PALMER)}. Note: "Fancy a swap?" ${TEAM_2} can accept, reject or counter. If nobody answers, it closes at the next deadline.`, // one-home-ok: pins the exact words a manager reads
     });
     expect(await w.subjectsTo(ANN)).toContain(`Trade offer: ${nameOf(ANNS_FIRST_DROP)} for ${nameOf(SAKA)} and ${nameOf(PALMER)}`);
   });
@@ -177,6 +177,15 @@ describe("answering an offer", () => {
     await expectRefused(w.counter(CAT, offerId, [RICE], []), offerRefusals.notYours);
   });
 
+  test("S08.58: the letter names who made the offer with his team beside him, then the other team, a counter the same way", async () => {
+    const { offerId } = await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
+    await w.counter(BOB, offerId, [PALMER], [ANNS_FIRST_DROP]);
+    const opens = async (email: string) => (await w.lettersTo(email)).map(({ body }) => body.split(". ")[0]);
+
+    expect(await opens(BOB)).toContain(`${displayNameOf(ANN)} (${TEAM_1}) offered ${TEAM_2} a trade`); // one-home-ok: pins the exact words a manager reads
+    expect(await opens(ANN)).toContain(`${displayNameOf(BOB)} (${TEAM_2}) countered ${TEAM_1}'s offer, which closes the old one`); // one-home-ok: pins the exact words a manager reads
+  });
+
   test("a counter closes the old offer and makes the changed one, from the other side", async () => {
     const { offerId } = await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA, PALMER]);
     const countered = await w.counter(BOB, offerId, [SAKA], [ANNS_FIRST_DROP]);
@@ -184,7 +193,7 @@ describe("answering an offer", () => {
     expect(await w.offers()).toEqual([expect.objectContaining({ _id: countered.offerId, fromTeamId: w.bobsTeam, toTeamId: w.annsTeam, gives: [SAKA], gets: [ANNS_FIRST_DROP] })]);
     expect(await w.lettersTo(ANN)).toContainEqual({
       subject: `Trade offer: ${nameOf(SAKA)} for ${nameOf(ANNS_FIRST_DROP)}`,
-      body: `${displayNameOf(BOB)} countered ${TEAM_1}'s offer for ${TEAM_2}, which closes the old one. ${TEAM_2} give ${nameOf(SAKA)}; ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}. ${TEAM_1} can accept, reject or counter. If nobody answers, it closes at the next deadline.`, // one-home-ok: pins the whole letter a manager reads
+      body: `${displayNameOf(BOB)} (${TEAM_2}) countered ${TEAM_1}'s offer, which closes the old one. ${TEAM_2} give ${nameOf(SAKA)}; ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}. ${TEAM_1} can accept, reject or counter. If nobody answers, it closes at the next deadline.`, // one-home-ok: pins the whole letter a manager reads
     });
     await expectRefused(w.accept(BOB, offerId), offerRefusals.closed);
   });

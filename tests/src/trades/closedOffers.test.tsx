@@ -23,7 +23,7 @@ import {
   whyClosedWords,
   youWords,
 } from "../../../src/trades/words";
-import { manager, openApp } from "../../support/src/shell.harness";
+import { commissioner, manager, openApp } from "../../support/src/shell.harness";
 import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "../../support/src/teams.harness";
 import {
   closedOffer,
@@ -116,8 +116,7 @@ describe("closed offers", () => {
 });
 
 describe("finished trades", () => {
-  const openFinished = (...finished: FinishedTrade[]) =>
-    openApp(TRADES_PATH, manager, { trades: { view: { ...quietTrades, finished } } });
+  const openFinished = (...rows: FinishedTrade[]) => openApp(TRADES_PATH, manager, { trades: { finished: { rows, more: false } } });
 
   it("says so when none went through this season (S08.43)", async () => {
     openFinished();
@@ -126,7 +125,7 @@ describe("finished trades", () => {
     expect(panel.textContent).toContain(noFinishedWords);
   });
 
-  it("lists each from the manager's side, newest first as sent: who with, what he got and gave, and when (S08.43)", async () => {
+  it("lists each from the manager's side, newest first as sent: him first, what each side got, and when (S08.43, S08.56)", async () => {
     const newer = finishedTrade({
       eventId: "event-2" as Id<"leagueEvents">,
       fromTeamId: MY_TEAM,
@@ -139,22 +138,48 @@ describe("finished trades", () => {
     openFinished(newer, finishedTrade());
     const table = await screen.findByRole("table", { name: finishedTableLabel });
     const [first, second] = within(table).getAllByRole("row").slice(1);
-    expect(within(first).getByRole("rowheader").textContent).toBe("Team 3");
+    expect(within(first).getByRole("rowheader").textContent).toBe("You and Team 3");
     const firstCells = within(first).getAllByRole("cell").map((cell) => cell.textContent);
-    expect(firstCells[0]).toContain("Saka");
+    expect(firstCells[0]).toMatch(/^You got.*Saka/);
+    expect(firstCells[1]).toMatch(/^Team 3 got/);
     expect(firstCells[2]).toBe(dateWords(newer.at));
     const cells = within(second).getAllByRole("cell").map((cell) => cell.textContent);
-    expect(within(second).getByRole("rowheader").textContent).toBe("Team 2");
-    expect(cells[0]).toContain("Palmer");
-    expect(cells[1]).toContain("Saka");
+    expect(within(second).getByRole("rowheader").textContent).toBe("You and Team 2");
+    expect(cells[0]).toMatch(/^You got.*Palmer/);
+    expect(cells[1]).toMatch(/^Team 2 got.*Saka/);
     expect(cells[2]).toBe(dateWords(finishedTrade().at));
+  });
+
+  it("S08.56: lists a trade between two other teams, each side by who it got, and only his own is lit", async () => {
+    const theirs = finishedTrade({
+      eventId: "event-2" as Id<"leagueEvents">,
+      fromTeamId: "team-3" as Id<"teams">,
+      fromTeamName: "Team 3",
+      toTeamId: "team-4" as Id<"teams">,
+      toTeamName: "Team 4",
+    });
+    openFinished(theirs, finishedTrade());
+    const [others, his] = within(await screen.findByRole("table", { name: finishedTableLabel })).getAllByRole("row").slice(1);
+    expect(within(others).getByRole("rowheader").textContent).toBe("Team 3 and Team 4");
+    const cells = within(others).getAllByRole("cell").map((cell) => cell.textContent);
+    expect(cells[0]).toMatch(/^Team 3 got.*Saka/);
+    expect(cells[1]).toMatch(/^Team 4 got.*Palmer/);
+    expect(others.getAttribute("aria-current")).toBeNull();
+    expect(his.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("S08.56: a commissioner with no team sees them too, where the letter about one links", async () => {
+    openApp(TRADES_PATH, commissioner, { trades: { finished: { rows: [finishedTrade()], more: false } } });
+    const [row] = within(await screen.findByRole("table", { name: finishedTableLabel })).getAllByRole("row").slice(1);
+    expect(within(row).getByRole("rowheader").textContent).toBe("Team 2 and Team 1");
+    expect(row.getAttribute("aria-current")).toBeNull();
   });
 
   it("says older ones aren't shown when the read left some out (S08.43)", async () => {
     const many = Array.from({ length: CLOSED_FIRST + 1 }, (_, each) =>
       finishedTrade({ eventId: `event-${each}` as Id<"leagueEvents"> }),
     );
-    openApp(TRADES_PATH, manager, { trades: { view: { ...quietTrades, finished: many, finishedMore: true } } });
+    openApp(TRADES_PATH, manager, { trades: { finished: { rows: many, more: true } } });
     await screen.findByRole("table", { name: finishedTableLabel });
     await userEvent.click(screen.getByRole("button", { name: olderWords }));
     expect(screen.getByText(olderLeftOutWords)).toBeTruthy();

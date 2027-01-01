@@ -4,19 +4,19 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type {
   ClosedOffer,
-  FinishedTrade,
   Reviewer,
   ScreenOffer,
   ScreenTeam,
   TradedPlayer,
   TradesView,
 } from "../../convex/trades/tradeScreen";
+import type { FinishedTrade, FinishedTrades } from "../../convex/trades/finishedTrades";
 import type { PlayerFigures } from "../../convex/trades/squadFigures";
 import type { TradeToReview } from "../../convex/trades/reviewScreen";
 import type { TeamWarnings } from "../../convex/trades/tradeSquads";
 import type { Change } from "../shared/refusal";
 
-export type { ClosedOffer, FinishedTrade, PlayerFigures, Reviewer, ScreenOffer, ScreenTeam, TradedPlayer, TradesView, TradeToReview };
+export type { ClosedOffer, FinishedTrade, FinishedTrades, PlayerFigures, Reviewer, ScreenOffer, ScreenTeam, TradedPlayer, TradesView, TradeToReview };
 
 /** A draft pick in an offer (#1096): `teamId`'s pick in `round`, whoever holds it now. */
 export type TradePick = { round: number; teamId: Id<"teams"> };
@@ -72,6 +72,9 @@ export type TradesSeam = {
   /** The trades in review the caller reviews, live (a hook): undefined while they load. A
    *  commissioner with no team asks it too. */
   useReviews(leagueId: Id<"leagues">): TradeToReview[] | undefined;
+  /** Every team's trades that went through this season, live (a hook): undefined while they load. A
+   *  commissioner with no team asks it too. */
+  useFinishedTrades(leagueId: Id<"leagues">): FinishedTrades | undefined;
   /** Whether the offer the address names has closed, as the server holds it (a hook): undefined
    *  while it loads, or when no offer is asked about (#4634). */
   useOfferClosed(leagueId: Id<"leagues">, offerId: Id<"tradeOffers"> | undefined): boolean | undefined;

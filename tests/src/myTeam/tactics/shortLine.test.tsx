@@ -18,6 +18,11 @@ const WB = { area: "defensiveMidfield" as const, lane: "left" as const };
 const [cm, otherCm] = lineup.starters.filter(({ area, lane }) => area === "midfield" && lane !== "left" && lane !== "right");
 const nine = lineup.starters.filter((starter) => starter !== cm && starter !== otherCm);
 const members = (without: readonly number[]) => new Map(squad.filter(({ playerCode }) => !without.includes(playerCode)).map((member) => [member.playerCode, member]));
+/** Everyone but `without`, with `playerCode` an AM only: he fills in at CM, and is two rows from WB (S06.26). */
+const withAnAm = (playerCode: number, without: readonly number[] = []) => {
+  const held = members(without);
+  return held.set(playerCode, { ...held.get(playerCode)!, positions: ["CAM"] });
+};
 const cellOf = ({ area, lane }: { area: typeof DM.area | (typeof cm)["area"]; lane: typeof DM.lane | (typeof cm)["lane"] }) => ({ area, lane });
 
 describe("the line in place of Leave it", () => {
@@ -31,10 +36,16 @@ describe("the line in place of Leave it", () => {
     expect(leaveItLine(LEAVE_IT, ten, members([]), FIRST_RULES, [...ten.starters, cellOf(cm)], null)).toBe("A man short."); // one-home-ok: pins the exact words a manager reads
   });
 
+  it("S05.108 a slot a bench man may only fill in at says no nobody can play either", () => {
+    // Rudoni's case: an AM on the bench, and a man short at CM.
+    const ten = { ...lineup, starters: [...nine, otherCm], bench: [cm.playerCode] };
+    expect(leaveItLine(LEAVE_IT, ten, withAnAm(cm.playerCode), FIRST_RULES, [...ten.starters, cellOf(cm)], null)).toBe("A man short."); // one-home-ok: pins the exact words a manager reads
+  });
+
   it("S05.99 says the count once where the toolbar's alert says it", () => {
     const draft = { ...lineup, starters: nine, bench: [otherCm.playerCode] };
     const slots = [...nine, WB, cellOf(otherCm)];
-    expect(leaveItLine(LEAVE_IT, draft, members([cm.playerCode]), FIRST_RULES, slots, "Two men short")).toBe("Nobody can play WB."); // one-home-ok: pins the exact words a manager reads
+    expect(leaveItLine(LEAVE_IT, draft, withAnAm(otherCm.playerCode, [cm.playerCode]), FIRST_RULES, slots, "Two men short")).toBe("Nobody can play WB."); // one-home-ok: pins the exact words a manager reads
     expect(leaveItLine(LEAVE_IT, { ...draft, starters: [...nine, cm], bench: [otherCm.playerCode] }, members([]), FIRST_RULES, [...nine, cm, cellOf(otherCm)], menShortWords(1))).toBeNull();
   });
 

@@ -190,6 +190,7 @@ describe("a manager's claims", () => {
         yours: true,
         claim: expect.objectContaining({ playerCode: SAKA, playerName: nameOf(SAKA) }),
         drop: expect.objectContaining({ playerCode: ANNS_FIRST_DROP, playerName: nameOf(ANNS_FIRST_DROP) }),
+        dropPromised: false,
         run: { at: expect.any(Number), skippedIf: null },
       },
     ]);
