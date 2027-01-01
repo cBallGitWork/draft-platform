@@ -1,7 +1,7 @@
 // What My team's header band says (spec/12, My team; the approved Tactics picture's header), in one
 // place for Craig to change in the pull request.
 
-import { figureWords } from "../../shared/words";
+import { figureWords, pointsShortWords } from "../../shared/words";
 import { scoreWords, versusWords } from "../../shared/match/words";
 import { gameweekShort, gameweekWords } from "../../shared/when/words";
 import { byeWords, leagueAverageWords } from "../words";
@@ -51,4 +51,4 @@ export const switchOffWords = "Switch off";
 export { cancelWords } from "../../shared/controls/words";
 
 /** Points, short as the band says them: "18 pts". */
-export const pointsShort = (points: number) => `${figureWords(points)} pts`;
+export const pointsShort = (points: number) => `${figureWords(points)} ${pointsShortWords(points)}`;

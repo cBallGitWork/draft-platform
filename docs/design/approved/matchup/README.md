@@ -65,6 +65,9 @@ and are still to play. Their organisation, never their colours.
 - A sub who came on says "On for Scott" under his name plate, in his Stats row and at the top of his
   breakdown, beside the orange edge; the man he replaced says "Rice came on" in the same places
   (Craig, 1 Jan 2027, on the third playtest: "Yes"; `spec/10` S10.29). The picture was drawn before it.
+- The formation beside a team's name is the one drawn once auto-subs are made (`spec/10` S10.31), and a
+  man who never got on says so at the top of his breakdown, "He didn't play, so Rice came on" (S10.32)
+  (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them").
 - ◄ GW9 ►: the gameweek before or after. The game switch under the score picks the game, in a league
   with more than one a gameweek; opened without one, the first game drawn (`spec/10`, S10.2).
 - A team's name, at the top or in the Stats view: opens that team's page (`spec/12`, S12.68; Craig,

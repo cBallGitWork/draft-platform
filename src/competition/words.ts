@@ -244,7 +244,7 @@ export const noClubWords = "Club not found.";
 /** The plate's way back to the Football page, and how it is read out. */
 export const backToFootballLabel = `${backWords} to ${FOOTBALL_TITLE}`;
 /** After its place in the table: "2nd Premier League, 20 pts". */
-export const pointsShortWords = "pts";
+export { pointsShortWords } from "../shared/words";
 /** The club page's tabs on its title plate, the Squad tab first (spec/18). */
 export const CLUB_TABS = ["squad", "fixtures"] as const;
 export type ClubTab = (typeof CLUB_TABS)[number];

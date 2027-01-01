@@ -117,6 +117,8 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     - Your matchup holds the two teams, the score, when it starts and Set lineup, never either
       side's place or form: the table panel shows those, so each shows once (Craig, 27 Dec 2026,
       on #4078: "Yes, drop them"). `S12.65`
+      - Before the gameweek starts a "v" sits where the score goes, as in the rows below, and opens
+        the matchup (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S12.86`
     - The deadline strip's Your lineup box names the first flagged starter in the pitch's order,
       "out" or "doubtful" by Tactics' marks from Sportmonks (`spec/05`, S05.57; Craig, 18 Nov
       2026: "Same marks"), with "and 1 more" when there are others; with none flagged it says Set,
@@ -127,11 +129,16 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
         him in"). `S12.16`
     - The strip sits in the title bar beside Home's tabs, each box its label and value on one line
       (Craig, 1 Jan 2027: "Yes, build the fewer rows and merge it"). `S12.84`
+    - Until the recap is written, its panel says where it stands: matches still to finish, being
+      written, running late, or couldn't be written (Craig, 1 Jan 2027: "Yes, build all twelve fixes
+      and merge them"). `S12.88`
     - The strip's other three boxes are built as pictured and open nothing: GW9 locks shows its
       day, time and how long is left ("Tue 11:00 in 1d 17h"); Claims close the next waiver run
       and how many claims you have waiting ("Mon 20:00, 2 claims"); Table your place, points and
       the gap ("2nd, 18 pts, 1 behind 1st", or "N ahead of 2nd" on top), in total points only
       place and points. `S12.10`
+      - One point is "1 pt", here and wherever points are shortened
+        (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S12.87`
     - The strip keeps its four boxes all season, each saying what is true now: before the draft
       the first reads "Draft Sat 19:00", and
       once the season is over "Season over" (Craig, 18 Nov 2026: "Same 4 boxes, say what's

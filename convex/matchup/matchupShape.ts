@@ -79,6 +79,8 @@ export const matchBreakdown = v.object({
   /** Never played (abandoned, awarded, or postponed with no new date, spec/05 S05.4, S05.6,
    *  S05.70): not counted, but never for the best match rule (#4631). Absent for any other. */
   neverPlayed: v.optional(v.literal(true)),
+  /** The match was played to its end without him, as auto-subs judge it (`S10.32`). Absent for any other. */
+  didNotPlay: v.optional(v.literal(true)),
   categories: namedCategories,
   /** His role's line, when he plays a role the set scores; never beside an override. */
   role: v.optional(roleLine),
@@ -162,9 +164,9 @@ const side = v.union(
     /** Whether nobody runs it, so the auto team picks its lineup (#1207): the "Auto team" tag. */
     autoTeam: v.boolean(),
     lineup: v.object({ starters: v.array(starter), bench: v.array(benchSlot) }),
-    /** The preset its lineup stands in, such as "4-4-2" (spec/10: a side's formation "is named by
-     *  its preset until its edited"); null once its manager has edited it off every preset, as
-     *  what such a shape is called waits on Craig (#878). */
+    /** The preset its men stand in once auto-subs are made, such as "4-4-2" (spec/10 `S10.31`; a
+     *  side's formation "is named by its preset until its edited"); null for a shape that is none of
+     *  the league's presets (#878). */
     formation: v.union(v.string(), v.null()),
     /** Each moving role's run, as the site's scoring set in the gameweek holds it (spec/05 Runs,
      *  `S05.8`): what its pitch draws, as the Tactics pitch does. */

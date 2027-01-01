@@ -11,7 +11,7 @@ import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { leagueAverageWords } from "../mail/letterWords";
 import { leagueOpens } from "../leagues/leagueOpens";
 import { fileLetter, wholeLeague } from "../mail/letters";
-import { CLAUDE_RETRY_MS, failedTry, tryWriting, writeWithClaude } from "../outbound/claude";
+import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST, failedTry, tryWriting, writeWithClaude } from "../outbound/claude";
 import { gameModeOf } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import type { SlotPoints } from "../scoring/teamPoints";
@@ -238,6 +238,23 @@ export async function homeRecap(
   const until = await nextMatchdayStart(ctx, await leagueFixtures(ctx, leagueId), latest.gameweek);
   const recap = shown(latest, await changedTeam(latest, async (teamId) => results.get(latest.gameweek)?.get(teamId)), hasMatchups);
   return { ...recap, until: until === Infinity ? null : until };
+}
+
+/** Where a gameweek's recap stands while there is none to read (S12.88): its matches still to finish;
+ *  being written; a try failed, with more to come; every try failed; or none was ever started, as
+ *  for a gameweek test mode finished, or in the moment before its final scores are stored. */
+export const recapStage = v.union(v.literal("waiting"), v.literal("writing"), v.literal("late"), v.literal("failed"), v.literal("none"));
+
+/** Where the league's recap of `gameweek` stands, `settled` saying whether its every score is final;
+ *  null once it is written, as League home then shows it or has shown it. */
+export async function recapStageOf(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek: number, settled: boolean): Promise<Infer<typeof recapStage> | null> {
+  const recap = await recapOf(ctx, leagueId, gameweek);
+  if (recap?.state === "written") return null;
+  if (!settled) return "waiting";
+  if (recap === null) return "none";
+  const tries = recap.failedTries ?? 0;
+  if (tries >= CLAUDE_TRIES_MOST) return "failed";
+  return tries > 1 || recap.lastFailure !== undefined ? "late" : "writing";
 }
 
 /** When the first matchday mode of the next gameweek after `gameweek` with a match on begins:

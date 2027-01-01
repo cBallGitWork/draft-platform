@@ -100,7 +100,7 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
             <RunLeague league={league} seam={seam} now={now} askToRun={home.askToRun} />
             {home.matchday !== null && <Vidiprinter commentary={home.matchday.commentary} title={VIDIPRINTER_TITLE} term={TERM_ENTRIES.liveFeed} noLinesWords={noMatchdayLinesWords} leagueId={league.leagueId} />}
             {matchesGameweek !== null && home.yours !== null && <PremierLeaguePanel leagueId={league.leagueId} gameweek={matchesGameweek} matches={home.yours.premierLeague} />}
-            {season && (home.recap !== null ? <RecapPanel recap={home.recap} /> : gameweek !== null && <RecapToCome gameweek={gameweek} />)}
+            {season && (home.recap !== null ? <RecapPanel recap={home.recap} /> : gameweek !== null && home.recapToCome !== null && <RecapToCome gameweek={gameweek} stage={home.recapToCome} />)}
             {home.yours !== null && <SquadNewsPanel leagueId={league.leagueId} news={home.yours.squadNews} />}
           </div>
         </div>
@@ -146,12 +146,12 @@ function HeadToHeads({ home }: { home: LeagueHome }) {
   );
 }
 
-/** The table, and from the draft's end until the next deadline a line to the draft report (S04.84). */
-function TablePanel({ home: { format, table, teams, draftReport } }: { home: LeagueHome }) {
+/** The table, tagged Not final while it counts a gameweek still being played (S10.30), and from the draft's end until the next deadline a line to the draft report (S04.84). */
+function TablePanel({ home: { format, table, tableLive, teams, draftReport } }: { home: LeagueHome }) {
   const shown = COLUMNS_OF[format];
   const cut = table.length < teams;
   return (
-    <Panel title={TABLE_TITLE}>
+    <Panel title={TABLE_TITLE} aside={tableLive ? <NotFinal className="text-soft" /> : undefined}>
       {table.every((row) => row.played === 0) && <PanelNote>{noResultsWords}</PanelNote>}
       <table className="w-full border-collapse">
         <ColumnHeads columns={columns} shown={shown} classOf={cellClasses} />

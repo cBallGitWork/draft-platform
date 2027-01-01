@@ -278,6 +278,8 @@ change is good".
   30 Dec 2026, shown the line gone: yes). A player who lands exactly on a points limit gets a note
   saying he reached it, though it cost him nothing (Craig, 1 Nov 2026: "yes"; #863). The site writes it from the scoring rows, not AI. The player card's lines
   are his base points; the matchup's carry his role's line too (`spec/10`). `S14.45`
+- The minutes line says minutes and points in words: "45, 1 point for 1 minute or more"
+  (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S14.51`
 - Bench players' points show greyed on the matchup, and count only if the player is subbed on
   (`spec/05`). The player card shows every match at his base points, the bench's included
   (`spec/12`; Craig, 31 Oct 2026).

@@ -8,9 +8,9 @@ import { isShownLine } from "../ui/match/Breakdown";
 import {
   adjustmentWords,
   breakdownMatchWords,
+  noLinesWords,
   notArrivedWords,
   notCountedWords,
-  nothingEarnedWords,
   overriddenWords,
   roleMadeOfWords,
   scoredUnderWords,
@@ -75,9 +75,9 @@ function MatchRows({ match, version }: { match: MatchBreakdown; version: string 
       {!counted && !match.neverPlayed && <p className={ROW}>{notCountedWords}</p>}
       {points !== null && (
         <ul>
-          {lines.length === 0 && <li className={ROW}>{nothingEarnedWords}</li>}
+          {lines.length === 0 && <li className={ROW}>{noLinesWords(match)}</li>}
           {lines.map((category) => (
-            <Row key={category.stat} name={category.name} points={figureWords(category.points)} rule={whyWords(category.why)} />
+            <Row key={category.stat} name={category.name} points={figureWords(category.points)} rule={whyWords(category)} />
           ))}
           {override === null && match.role !== undefined && <AdjustmentRow line={match.role} name={roleLineLabel(match.role.name)} />}
           {override === null && match.instructions?.map((instruction) => <AdjustmentRow key={instruction.name} line={instruction} name={instruction.name} />)}

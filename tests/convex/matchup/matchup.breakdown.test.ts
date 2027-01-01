@@ -200,3 +200,13 @@ test("S07.17 S14.2: a starter set to 0 minutes and booked, with no keeper to com
   expect(overridden).toMatchObject({ overridden: true, points: 3 });
   expect(overridden.breakdown[0]).toMatchObject({ points: 3, override: { points: 3 } });
 });
+
+test("S10.32 a man who never got on is marked so once his match is over, not before, and never one who played", async () => {
+  const league = await scoresLeague();
+  const marked = async (playerCode: number) => slotOf((await annsScoredGame(league, GAMEWEEK)).team, playerCode).breakdown[0].didNotPlay;
+  expect(await marked(PHILLIPS)).toBeUndefined();
+
+  await fullTimeRecords(league);
+  expect(await marked(PHILLIPS)).toBe(true);
+  expect(await marked(HULL_SCORER)).toBeUndefined();
+});

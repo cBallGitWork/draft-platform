@@ -15,10 +15,12 @@ import {
   lineupBoxLabel,
   lineupNotSetWords,
   lineupSetWords,
+  listSeparator,
   locksLabel,
   moreFlaggedWords,
   noDraftStartWords,
   noFigureWords,
+  notFinalInLineWords,
   placeWords,
   pointsShortWords,
   seasonBoxLabel,
@@ -125,16 +127,23 @@ function Claims({ yours, now }: { yours: LeagueHome["yours"]; now: number }) {
   );
 }
 
-/** His place and points; in head-to-head, how far he is behind the top, or ahead of the second. */
-function Place({ home: { format, table } }: { home: LeagueHome }) {
+/** His place and points; in head-to-head, how far he is behind the top, or ahead of the second; and
+ *  while they count a gameweek still being played, that they aren't final (S10.30). */
+function Place({ home: { format, table, tableLive } }: { home: LeagueHome }) {
   const mine = table.find((row) => row.mine);
   if (mine === undefined) return noFigureWords;
   const onTop = mine === table[0];
   const other = onTop ? table[1] : table[0];
   return (
     <>
-      {placeWords(mine.position)}, <span className="font-bold text-figure">{figureWords(mine.points)}</span> {pointsShortWords}
+      {placeWords(mine.position)}, <span className="font-bold text-figure">{figureWords(mine.points)}</span> {pointsShortWords(mine.points)}
       {format === "headToHead" && other !== undefined && `, ${gapWords(Math.abs(mine.points - other.points), onTop)}`}
+      {tableLive && (
+        <span className="font-normal text-soft">
+          {listSeparator}
+          {notFinalInLineWords}
+        </span>
+      )}
     </>
   );
 }

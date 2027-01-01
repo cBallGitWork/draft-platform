@@ -264,7 +264,7 @@ function LastSeason({ lastSeason, shown }: { lastSeason: PlayerCard["lastSeason"
         <span className="text-muted">{notInLastSeasonWords}</span>
       ) : (
         <>
-          {lastSeasonWords(lastSeason.season, lastSeason.played)} <span className="font-bold text-figure">{figureWords(lastSeason.played.points[shown] ?? 0)}</span> {pointsShortWords}
+          {lastSeasonWords(lastSeason.season, lastSeason.played)} <span className="font-bold text-figure">{figureWords(lastSeason.played.points[shown] ?? 0)}</span> {pointsShortWords(lastSeason.played.points[shown] ?? 0)}
         </>
       )}
     </p>

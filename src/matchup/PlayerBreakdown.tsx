@@ -16,11 +16,12 @@ import {
   breakdownRoleWords,
   closeBreakdownLabel,
   figureWords,
+  autoSubWords,
   noFigureWords,
+  noLinesWords,
   noMatchBreakdownWords,
   notArrivedWords,
   notCountedWords,
-  nothingEarnedWords,
   overriddenWords,
   playerCardWords,
   roleLineLabel,
@@ -39,8 +40,9 @@ import {
 export function PlayerBreakdown({ leagueId, slot, teamName, version, close }: { leagueId: string; slot: TileMan; teamName: string; version: string | null; close(): void }) {
   const position = chipPositionOf(slot);
   const priced = slot.breakdown.some(({ points }) => points !== null);
-  // Who he came on for, or who came on for him, at the top (S10.29).
-  const subLine = subLineOf(slot);
+  // Who he came on for, or that he didn't play and so who came on for him, at the top (S10.29, S10.32).
+  const replacedBy = slot.autoSub?.kind === "off" ? slot.autoSub.playerName : null;
+  const subLine = replacedBy === null ? subLineOf(slot) : autoSubWords.offWhy(replacedBy);
   return (
     <Panel
       level
@@ -59,7 +61,7 @@ export function PlayerBreakdown({ leagueId, slot, teamName, version, close }: { 
       {slot.breakdown.length === 0 ? (
         <PanelNote>{noMatchBreakdownWords}</PanelNote>
       ) : (
-        slot.breakdown.map((match) => <MatchTable key={match.fixtureCode} match={match} clubCode={slot.clubCode} />)
+        slot.breakdown.map((match) => <MatchTable key={match.fixtureCode} match={match} clubCode={slot.clubCode} saidWhy={replacedBy !== null} />)
       )}
       <div className="flex items-center justify-between gap-2 px-3">
         <span className="text-muted">{priced && scoredUnderWords(version)}</span>
@@ -74,8 +76,9 @@ export function PlayerBreakdown({ leagueId, slot, teamName, version, close }: { 
 const PART_INKS = { words: "", score: "font-bold text-figure", clock: "font-semibold text-derived" } as const;
 
 /** One match: his club's mark, then its clubs, score and clock, opening its page, and his points
- *  there; then a row for each thing that made them, or the league's override in their place. */
-function MatchTable({ match, clubCode }: { match: MatchBreakdown; clubCode: number | null }) {
+ *  there; then a row for each thing that made them, or the league's override in their place. `saidWhy`
+ *  once the panel's top line has said he didn't play, so no row says it again. */
+function MatchTable({ match, clubCode, saidWhy }: { match: MatchBreakdown; clubCode: number | null; saidWhy: boolean }) {
   const { fixtureCode, points, counted, categories, role, instructions = [], override } = match;
   const figure = counted ? "font-bold text-figure" : "";
   const shownLines = categories.filter(isShownLine);
@@ -105,11 +108,11 @@ function MatchTable({ match, clubCode }: { match: MatchBreakdown; clubCode: numb
           <table className="w-full border-collapse">
             <tbody>
               {shownLines.map(({ stat, name, why, points: earned }) => (
-                <LineRow key={stat} name={name} why={whyWords(why)} counted={counted}>
+                <LineRow key={stat} name={name} why={whyWords({ stat, why })} counted={counted}>
                   {figureWords(earned)}
                 </LineRow>
               ))}
-              {shownLines.length === 0 && <NothingRow />}
+              {shownLines.length === 0 && !saidWhy && <NothingRow words={noLinesWords(match)} />}
               {role !== undefined && <RoleRow name={roleLineLabel(role.name)} role={role} counted={counted} />}
               {instructions.map((instruction) => (
                 <RoleRow key={instruction.name} name={instruction.name} role={instruction} counted={counted} />
@@ -132,12 +135,12 @@ const RoleRow = ({ name, role, counted }: { name: string; role: RoleLine; counte
   </LineRow>
 );
 
-/** The row saying no category earned him points, across the panel on one line rather than
+/** The row saying why he has no lines, across the panel on one line rather than
  *  squeezed into the name's column beside an empty cell (#4530). */
-const NothingRow = () => (
+const NothingRow = ({ words }: { words: string }) => (
   <tr className="h-row border-b border-panel-rule">
     <th scope="row" colSpan={3} className="px-3 py-1 text-left align-top font-normal">
-      {nothingEarnedWords}
+      {words}
     </th>
   </tr>
 );

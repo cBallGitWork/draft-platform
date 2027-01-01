@@ -195,6 +195,8 @@ export const suitsHiddenWords = "Shows once you scout him";
 export const BID_ORDER_TITLE = "Bid order";
 export const BIDS_SETTLE_TITLE = "Bids settle";
 export const bottomBidsFirstWords = "Bottom of the table bids first.";
+/** After a points figure, short: "18 pts", "1 pt". */
+export const pointsShortWords = (points: number) => (points === 1 ? "pt" : "pts");
 export const bidsWord = (bids: number) => (bids === 1 ? "bid" : "bids");
 /** The drop box's first choice, on a waiting bid and the player card's bid alike: the player comes in and nobody goes. */
 export const dropNobodyWords = "Nobody";

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
 import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { firstRunFrom, latestRunAt } from "../../../convex/waivers/waiverTimes";
-import { draftBoxLabel, draftStateWords, lineupBoxLabel, lineupNotSetWords, lineupSetWords, locksLabel, noDraftStartWords, noFigureWords, seasonBoxLabel, seasonOverWords, stripBoxes, stripLabel, weekdayTimeWords } from "../../../src/home/words";
+import { draftBoxLabel, draftStateWords, lineupBoxLabel, lineupNotSetWords, lineupSetWords, locksLabel, noDraftStartWords, noFigureWords, notFinalInLineWords, seasonBoxLabel, seasonOverWords, stripBoxes, stripLabel, weekdayTimeWords } from "../../../src/home/words";
 import { menShortWords } from "../../../src/shared/words";
 import { homeFixture, homeRow, quietYours } from "../../support/src/home.harness";
 import { withHome } from "../../support/src/homeScreen.harness";
@@ -118,6 +118,16 @@ describe("the title plate and the deadline strip", () => {
   it("in total points, the Table box has only place and points", async () => {
     withHome({ format: "totalPoints", ...inNine, table: [homeRow(1, "Kroos Control", { points: 40 }), homeRow(2, "Saka Potatoes", { points: 30, mine: true })] });
     expect((await boxes())[3]).toBe(`${stripBoxes(locksLabel(9))[3]} 2nd, 30 pts`);
+  });
+
+  it("S10.30 says his place and points aren't final while the gameweek is being played", async () => {
+    withHome({ ...inNine, tableLive: true, table: [homeRow(1, "Kroos Control", { points: 3 }), homeRow(2, "Saka Potatoes", { points: 0, mine: true })] });
+    expect((await boxes())[3]).toBe(`${stripBoxes(locksLabel(9))[3]} 2nd, 0 pts, 3 behind 1st, ${notFinalInLineWords}`);
+  });
+
+  it.each([[1, "1 pt"], [0, "0 pts"], [2, "2 pts"]])("S12.87 counts %i as %s", async (points, words) => { // one-home-ok: pins the exact words a manager reads
+    withHome({ format: "totalPoints", stage: { kind: "season", gameweek: 9 }, thisGameweek: null, table: [homeRow(1, "Saka Potatoes", { points, mine: true })] });
+    expect((await boxes())[3]).toBe(`${stripBoxes(locksLabel(9))[3]} 1st, ${words}`);
   });
 
   it("for someone running no team, with no deadline yet, every box reads —", async () => {

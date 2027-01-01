@@ -47,8 +47,21 @@ describe("on League home", () => {
   it("with none to show, its panel holds outlines, with no Read the recap", async () => {
     openHome({ leagueHome: quietHome });
     const recap = await panel(TITLE);
-    expect(within(recap).getByText(recapToComeWords(gameweekOneRecap.gameweek))).toBeTruthy();
+    expect(within(recap).getByText(recapToComeWords.waiting(gameweekOneRecap.gameweek))).toBeTruthy();
     expect(within(recap).queryByRole("link", { name: readRecapLink })).toBeNull();
+  });
+
+  it.each(["waiting", "writing", "late", "failed", "none"] as const)("S12.88 with none to show, says where it stands: %s, outlined only while one is on its way", async (stage) => {
+    openHome({ leagueHome: { ...quietHome, recapToCome: stage } });
+    const recap = await panel(TITLE);
+    expect(within(recap).getByText(recapToComeWords[stage](gameweekOneRecap.gameweek))).toBeTruthy();
+    expect(within(recap).queryAllByRole("img")).toHaveLength(stage === "failed" || stage === "none" ? 0 : 1);
+  });
+
+  it("S12.88 once written and gone for the next gameweek, leaves no panel saying it is still to come", async () => {
+    openHome({ leagueHome: { ...quietHome, recapToCome: null } });
+    await panel(SQUAD_NEWS_TITLE);
+    expect(screen.queryByRole("region", { name: TITLE })).toBeNull();
   });
 
   it("once a score has changed since, a line under it says so and opens that team's matchup", async () => {

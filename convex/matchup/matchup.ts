@@ -39,8 +39,8 @@ import { lineupPointsDelayed } from "../stats/livePrints";
 //
 // Lineups show only once the gameweek has begun, at the league's deadline: then both sides'
 // starters, each in his role, the bench in order, each sub who came on in his, and the formation:
-// the preset the lineup stands in, until its manager edits it off one (spec/10; #878), when it is
-// null, as what such a shape is called waits on Craig.
+// the preset the men on the pitch stand in, auto-subs made (spec/10 `S10.31`; #878), null for a shape
+// that is none.
 // Before it nobody sees another team's lineup, the commissioner and the admin included:
 // "they just get to view what the managers see" (Craig, 31 Oct 2026; #392, #799). A manager's own
 // is on My team. The commentary is every line of the matches either lineup's men play in, each
