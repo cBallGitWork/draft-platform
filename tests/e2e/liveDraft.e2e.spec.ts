@@ -33,7 +33,7 @@ import {
 import { autoWords } from "../../src/shared/words";
 import { COMMISSIONER_SQUADS_PATH, DRAFT_PATH } from "../../src/frame/menu";
 import { MANAGER_TITLE, noManagerWords, removeWords, squadTableLabel, TEAMS_TITLE } from "../../src/squads/words";
-import { boardOn, expectHisPick, expectOnTheClock, inDraftRoom, pressDraft, secondsLeft, selectFirstPlayer, setPickClock, startedDraft } from "../support/e2eDraft";
+import { boardOn, expectHisPick, expectOnTheClock, expectTakenToReport, inDraftRoom, pressDraft, secondsLeft, selectFirstPlayer, setPickClock, startedDraft } from "../support/e2eDraft";
 import { caughtEmails, type E2ESeed, freshPage, newSeed, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
 
 /** The journey's pick clock: long enough for a pick, its undo and the pick again, short enough to run out. */
@@ -135,9 +135,9 @@ test("J3, S04.29, S04.28, S04.19: four managers draft live: a pick shows on ever
   await first.getByRole("button", { name: takeControlBackWords }).click({ timeout: WAIT_MS });
   await expect(autoPickPanelOn(first)).toBeVisible({ timeout: WAIT_MS });
 
-  // Each hands the rest to auto-pick, and the draft runs to its end.
+  // Each hands the rest to auto-pick, and the draft runs to its end: everyone in the room is taken to its report (S04.84).
   for (const page of managers) await page.getByRole("region", { name: AUTO_PICK_TITLE }).getByRole("button", { name: turnOnAutoPickWords }).click();
-  for (const page of everyone) await expect(titleOn(page)).toContainText(stateWords.over, { timeout: 2 * MINUTE_MS });
+  for (const page of everyone) await expectTakenToReport(page, 2 * MINUTE_MS);
 
   // The Draft check: every squad holds a pick a round, and Squads warns of no squad rule broken.
   await runner.page.goto(COMMISSIONER_SQUADS_PATH);

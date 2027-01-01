@@ -227,6 +227,7 @@ export const ofLeague = query({
     };
   },
 });
+
 /** The reader's flagged starters in `gameweek`, as `ofLeague` sends them, for Mail's Needs you
  *  (S16.7), so an open Mail doesn't read the rest of league home; none for someone running no team. */
 export const flaggedStarters = query({
