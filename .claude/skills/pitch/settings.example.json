@@ -1,0 +1,44 @@
+{
+  "_about": "A project's design settings. Copy to .studio/design.json and fill in. /pitch reads all of it; scripts/design-lint.mjs reads names, radius, gradient, caps and levels, and holds no project's values itself. A rule's level is off, flag or fail; lowering one from fail needs its reason after a colon.",
+  "subject": "what the product is, in a line, and the things only it has",
+  "widths": [390, 1440],
+  "render": "the project's own command that shoots {file} at {width} wide to {out}",
+  "sampleData": "docs/design/sample-data.json",
+  "decisions": "docs/design/decisions.md",
+  "sheets": "docs/design/sheets",
+  "references": "docs/design/references",
+  "approved": "docs/design/approved",
+  "look": "docs/design/look.md",
+  "voiceAgent": "",
+  "pitch": {
+    "designers": 3,
+    "refiner": true,
+    "ruleKeeper": true,
+    "outsider": true,
+    "waves": 2,
+    "riffs": 3,
+    "provePages": ["a busy live page", "a long table", "the home page"]
+  },
+  "panel": {
+    "reviewers": [
+      { "lens": "visual" },
+      { "lens": "a person who uses the page", "who": "one line on who they are", "jobs": ["a job with a clear end, never a click path"] }
+    ],
+    "plantedFault": true,
+    "record": "docs/design/panel-record.md"
+  },
+  "names": {
+    "hidden": [],
+    "_why": "names never shown on a page, such as a data source"
+  },
+  "radius": { "default": "0", "allow": [] },
+  "gradient": { "allow": [] },
+  "caps": { "allow": [] },
+  "levels": {
+    "radius": "off: no look is picked yet; set once the look file is written",
+    "gradient": "off: no look is picked yet; set once the look file is written",
+    "tracked-caps": "off: no look is picked yet; set once the look file is written",
+    "blur": "off: no look is picked yet; set once the look file is written",
+    "soft-shadow": "off: no look is picked yet; set once the look file is written"
+  }
+}
