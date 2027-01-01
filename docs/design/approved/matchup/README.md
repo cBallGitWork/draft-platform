@@ -73,7 +73,9 @@ and are still to play. Their organisation, never their colours.
   swap would move the page under him.
 - Beside "Not final", in the manager's own matchup, "7 behind. You've 2 to play, they've 4." On a phone it
   has its own row under the names. While it shows, the line under each name drops its "to play" count
-  (Craig, 1 Jan 2027: "Yes"; `spec/10` S10.34). The picture was drawn before it.
+  (Craig, 1 Jan 2027: "Yes"; `spec/10` S10.34). With nobody left to kick off it counts the men still on,
+  "28 ahead. You've 4 still on, they've 9.", and the "live" count goes from under the names instead. The
+  picture was drawn before it.
 - At the foot of each shirt, bench included, the match page's ball, boot and cards, one for each goal,
   assist and booking: two in the left corner, two in the right. More than four are one of each kind with its count
   (Craig, 1 Jan 2027: "Yes, add the icons to the Matchup shirts"; `spec/10` S10.35). The picture was drawn before it.
