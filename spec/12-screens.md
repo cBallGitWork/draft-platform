@@ -144,6 +144,8 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
         (Craig, 30 Dec 2026, on #4489). `S12.74`
       - With fewer than eleven men starting, the lineup box says how many, "9 starting", never "Set",
         before any doubt about one of them (Craig, 31 Dec 2026: "Yes, save and build"). `S12.76`
+      - It says it as Tactics does, "A man short" or "Two men short", in place of "9 starting"
+        (Craig, 1 Jan 2027, on the third playtest: "Yes", to building all six). `S12.81`
       - Until the draft is over, Home leaves out what only a season has: the matchup, the gameweek's
         other head-to-heads, the recap, and "Not set" for a line-up nobody can pick yet. With no start
         set for the draft, the first box says so in words, not with a dash (Craig, 1 Jan 2027: "Yep keep building"). `S12.79`

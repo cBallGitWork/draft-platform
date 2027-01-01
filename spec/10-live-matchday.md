@@ -53,6 +53,11 @@ commentary` (16 Oct 2026).
   view once the gameweek is over ("Vidiprinter while live", Craig, 18 Nov 2026, #2334). `S10.15`
 - Tapping a player's row in the Stats view opens his breakdown, as tapping his tile does ("Yes,
   same as the tile", Craig, 18 Nov 2026, #2334). `S10.16`
+- Each team's tactics show as one figure on the matchup, such as "Tactics +27": what its roles and
+  instructions have added or taken away, over the men who count. It is already in the team's score
+  (Craig, 1 Jan 2027, on the third playtest: "Yes", to building all six). `S10.28`
+- A sub who came on says who for, "On for Scott", where a manager can read it, never by colour alone
+  (Craig, 1 Jan 2027, on the third playtest: "Yes", to building all six). `S10.29`
 
 ## The match page
 
