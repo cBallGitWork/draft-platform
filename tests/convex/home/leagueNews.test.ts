@@ -9,7 +9,7 @@ import { actingAs, addManagers, COMMISSIONER, CO_COMMISSIONER, OUTSIDER, type Te
 import { ARSENAL, insertClubs, insertPlayers, SAKA as SAKA_ROW } from "../../support/convex/footballRows.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { WEEK_MS } from "../../../convex/shared/time";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // League home's News tab (#1356; docs/design/approved/home/, The News tab): every team's completed
 // moves, newest first, paged, with Team and Kind filters, from the league's squad events.

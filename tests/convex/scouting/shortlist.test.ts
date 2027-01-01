@@ -9,7 +9,7 @@ import { ADMIN, COMMISSIONER, MANAGERS, actingAs, addManager, addManagers, admin
 import { startingName } from "../../../convex/mail/letterWords";
 import { ARSENAL, CHELSEA, GONE, PALMER, SAKA, UNHELD, insertClubs, insertDroppedPlayer, insertPlayers } from "../../support/convex/footballRows.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // The shortlist (#374, spec/19 The shortlist): a manager's own list of players for the season, per
 // league, private to the team; and the Mail letter to each manager whose shortlist holds a player

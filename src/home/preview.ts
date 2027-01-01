@@ -16,10 +16,10 @@ import { previewMail, usePreviewLatestMail } from "../mail/preview";
 import { previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
 import { previewPendingClaims, previewWaiverRuns } from "../myTeam/claims/preview";
 import { previewTransactions } from "../myTeam/preview";
-import { previewGameweek, previewTeamNames } from "../shared/preview";
+import { previewBeforeDraft, previewGameweek, previewTeamNames } from "../shared/preview";
 import { starterOnContinueWords } from "../shared/words";
 import { previewLeagueTable, previewScored } from "../table/preview";
-import { previewIdOf, previewLeagueDraftAt, previewOpponent, previewOpponentOf, previewSchedule, previewSeason } from "../shared/previewDraw";
+import { previewIdOf, previewOpponent, previewOpponentOf, previewSchedule } from "../shared/previewDraw";
 import { previewMatchdayLines } from "../matchup/preview";
 import type { HomeCommentary } from "../../convex/matchup/matchupShape";
 import { previewSeasonOf } from "../playerCard/preview";
@@ -30,8 +30,8 @@ import { previewManOf } from "../scouting/movedMen/preview";
 import { playsIn, previewClubMatch, previewGameweekMatches } from "../competition/preview";
 import { flaggedStartersAt } from "../../convex/home/homeAt";
 import type { Id } from "../../convex/_generated/dataModel";
-import { firstRunFrom, ukMonthStart } from "../../convex/waivers/waiverTimes";
-import type { CalendarEvent, CalendarMonth, HomeSeam, LeagueHome, LeagueNews, NewsAsked, NewsMove, NewsPlayer, RunLeagueJobs } from "./seam";
+import { previewCalendarMonth } from "./calendarPreview";
+import type { HomeSeam, LeagueHome, LeagueNews, NewsAsked, NewsMove, NewsPlayer, RunLeagueJobs } from "./seam";
 
 /** A man in a move, the one man by his name on every preview screen (#4242). */
 function moved(name: string): NewsPlayer {
@@ -177,6 +177,18 @@ const home: LeagueHome = {
   },
   // The Pro League has a commissioner, so no one asks to be it.
   askToRun: null,
+  beforeDraft: null,
+};
+
+/** League home before its draft (`&beforedraft`; S12.79, S12.80): no start set, no squads, so no
+ *  line-up, matchday or recap, and his team still has its first name and an empty queue. */
+const beforeDraftHome: LeagueHome = {
+  ...home,
+  stage: { kind: "draft", startsAt: null },
+  matchday: null,
+  recap: null,
+  yours: { ...yours, lineup: null, squadNews: [], premierLeague: [] },
+  beforeDraft: { nameToSet: true, queueEmpty: true },
 };
 
 /** The recap's words, its men's points their cards' in the gameweek (#2466): the manager's three
@@ -267,16 +279,6 @@ const news = (before: NewsAsked["before"]): LeagueNews => {
   };
 };
 
-/** The Calendar's month: each used gameweek's deadline, the league's draft before its season
- *  (#2993) and the first rules' waiver runs. */
-function calendarMonth({ year, month }: CalendarMonth): CalendarEvent[] {
-  const [from, to] = [ukMonthStart(year, month), ukMonthStart(year, month + 1)];
-  const deadlines = previewSeason.gameweeks.map((gameweek) => ({ kind: "deadline" as const, at: previewSeason.deadlineOf(gameweek), gameweek }));
-  const draft = { kind: "draft" as const, at: previewLeagueDraftAt };
-  const runs: CalendarEvent[] = [];
-  for (let at = firstRunFrom(previewWaiverRuns, from); at !== null && at < to; at = firstRunFrom(previewWaiverRuns, at + 1)) runs.push({ kind: "waiverRun", at });
-  return [...[...deadlines, draft].filter(({ at }) => at >= from && at < to), ...runs].sort((one, other) => one.at - other.at);
-}
 
 /** What the Pro League's commissioner has to do, made up, its join request and trade those the
  *  Invites and Trades previews hold. */
@@ -285,8 +287,8 @@ const runLeagueJobs: RunLeagueJobs = { joinRequests: 1, joinRequestsCut: false, 
 export const previewHome: HomeSeam = {
   useGameweek: () => current.gameweek,
   useRunLeagueJobs: () => runLeagueJobs,
-  useCalendarMonth: (_, month) => calendarMonth(month),
-  useLeagueHome: () => home,
+  useCalendarMonth: (_, month) => previewCalendarMonth(month, previewWaiverRuns),
+  useLeagueHome: () => (previewBeforeDraft ? beforeDraftHome : home),
   useFlaggedStarters: () => home.yours?.lineup?.flagged,
   useLatestMail: usePreviewLatestMail,
   useAskToRun: () => previewMail.askToBeCommissioner,

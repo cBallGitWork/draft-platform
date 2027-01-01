@@ -27,7 +27,7 @@ import {
 } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, liveRecords, lockMatch } from "../../support/convex/gameweekScoresMatch.harness";
 import { holdTypoRule, TYPO_STAT } from "../../support/convex/gameweekScoresFixes.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // The table's scores (#29, #28, #287): each team's lineup in a gameweek begun, auto-subs from who
 // played, then its points under the site's scoring set, into the head-to-head table; live points

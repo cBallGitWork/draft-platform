@@ -9,7 +9,7 @@ import { refusals } from "../../../convex/shared/leagueAccess";
 import { actingAs, OUTSIDER, ANN, CAT } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { ANNS_TEAM, BOBS_TEAM, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // Scouting's stat race (#800, spec/19 The stat race): every team in the league with its season
 // totals, ranked by the stat the manager picks. Totals are written here as teamSeasonStats.ts

@@ -4,7 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { asCommissioner, askToJoin, emailsTo, invitesPage, makeLink } from "../../support/convex/joining.harness";
 import { joiningRefusals } from "../../../convex/joining/joining";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 import { ANN, BOB, CAT, COMMISSIONER, CO_COMMISSIONER, DAN, actingAs, addManagers, eventsIn, freshLeague, teamsIn, type TestConvex } from "../../support/convex/leagues.harness";
 import type { SentEmail } from "../../support/convex/signIn.harness";
 import { everyJobRuns, expectRefused } from "../../support/convex/test.harness";

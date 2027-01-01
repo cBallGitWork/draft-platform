@@ -7,7 +7,7 @@ import { HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import { changeRulesTo, holdGameweeks, storeWithBye } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { actingAs, addManagers, adminCreatesLeague, COMMISSIONER, OUTSIDER, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, DAN, freshLeague } from "../../support/convex/leagues.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // My team's Fixtures tab (#365): the caller's team's head-to-head games for the season, in
 // gameweek order, from the schedule the table and fixtures screen reads. No gameweek has begun

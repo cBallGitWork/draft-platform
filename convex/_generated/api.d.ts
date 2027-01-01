@@ -463,6 +463,7 @@ import type * as shared_squadRulesNow from "../shared/squadRulesNow.js";
 import type * as shared_starsShape from "../shared/starsShape.js";
 import type * as shared_syncRuns from "../shared/syncRuns.js";
 import type * as shared_teamColours from "../shared/teamColours.js";
+import type * as shared_teamNumbered from "../shared/teamNumbered.js";
 import type * as shared_testGameweeks from "../shared/testGameweeks.js";
 import type * as shared_testManagers from "../shared/testManagers.js";
 import type * as shared_time from "../shared/time.js";
@@ -1064,6 +1065,7 @@ declare const fullApi: ApiFromModules<{
   "shared/starsShape": typeof shared_starsShape;
   "shared/syncRuns": typeof shared_syncRuns;
   "shared/teamColours": typeof shared_teamColours;
+  "shared/teamNumbered": typeof shared_teamNumbered;
   "shared/testGameweeks": typeof shared_testGameweeks;
   "shared/testManagers": typeof shared_testManagers;
   "shared/time": typeof shared_time;

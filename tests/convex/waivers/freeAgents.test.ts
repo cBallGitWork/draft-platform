@@ -18,7 +18,7 @@ import { expectRefused } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, NEXT, PALMER, RICE, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { MINUTE_MS } from "../../../convex/shared/time";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // A free agent pickup (#1199, spec/08 Waivers and free agency): first come first served, from the
 // first waiver run after a gameweek until the next deadline; with a full squad the manager names

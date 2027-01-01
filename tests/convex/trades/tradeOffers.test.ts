@@ -13,7 +13,7 @@ import { KICKS_OFF_IN } from "../../support/convex/leagueRules.harness";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import { expectRefused, pendingJobs } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // A trade's offer (#383, spec/08 Trades): any mix of players on either side with a one-line note;
 // the other manager accepts, rejects or counters, which closes the old offer; the one who made it

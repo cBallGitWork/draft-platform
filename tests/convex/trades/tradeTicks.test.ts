@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { MOST_IN_SQUAD } from "../../../convex/leagues/leagueLimits";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { squadFullRefusal } from "../../../convex/trades/tradeSquads";
 import { ANN, COMMISSIONER } from "../../support/convex/leagues.harness";

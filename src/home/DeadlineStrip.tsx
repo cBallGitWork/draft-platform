@@ -17,6 +17,7 @@ import {
   lineupSetWords,
   locksLabel,
   moreFlaggedWords,
+  noDraftStartWords,
   noFigureWords,
   placeWords,
   pointsShortWords,
@@ -41,7 +42,8 @@ export function DeadlineStrip({ home, now }: { home: LeagueHome; now: number }) 
     <ul aria-label={stripLabel} className="flex flex-wrap border border-panel-edge bg-ground">
       <Box label={first.label}>{first.value}</Box>
       <Box label={lineup}>
-        <Lineup lineup={shown} />
+        {/* Nobody has a squad to pick from until the draft is over, so never Not set (S12.79). */}
+        <Lineup lineup={draftToCome(home.stage) ? null : shown} />
       </Box>
       <Box label={claims}>
         <Claims yours={home.yours} now={now} />
@@ -52,6 +54,10 @@ export function DeadlineStrip({ home, now }: { home: LeagueHome; now: number }) 
     </ul>
   );
 }
+
+/** Whether the league's draft is still to come or under way, as the server's `draftToCome` judges
+ *  it (convex/home/runLeague.ts): a league that skipped its draft is in its season. */
+export const draftToCome = (stage: LeagueHome["stage"]) => stage.kind === "draft" || stage.kind === "drafting";
 
 function Box({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -70,7 +76,7 @@ function Box({ label, children }: { label: string; children: ReactNode }) {
  *  with fewer than two teams in head-to-head: no strip. With the gameweek it counts down to, null on
  *  the draft or the season over, which Your line-up's label is judged against (#4533). */
 function firstBox({ stage, deadline, nextDeadline }: LeagueHome, now: number): { label: string; value: ReactNode; gameweek: number | null } | null {
-  if (stage.kind === "draft") return { label: draftBoxLabel, value: <When at={stage.startsAt} now={now} />, gameweek: null };
+  if (stage.kind === "draft") return { label: draftBoxLabel, value: stage.startsAt === null ? noDraftStartWords : <When at={stage.startsAt} now={now} />, gameweek: null };
   if (stage.kind === "drafting") return { label: draftBoxLabel, value: draftStateWords[stage.state], gameweek: null };
   if (stage.kind === "over") return { label: seasonBoxLabel, value: seasonOverWords, gameweek: null };
   if (stage.gameweek === null) return null;

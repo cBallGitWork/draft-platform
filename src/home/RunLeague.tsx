@@ -53,7 +53,8 @@ export function RunLeague({ league, seam, now, askToRun }: { league: LeagueSumma
   );
 }
 
-const LINE = "flex min-h-tap items-center justify-between gap-3 px-3 lg:min-h-8";
+/** One line of the panel, as Before the draft's too (S12.80). */
+export const LINE = "flex min-h-tap items-center justify-between gap-3 px-3 lg:min-h-8";
 const Figure = ({ children }: { children: string }) => <span className="font-bold text-event">{children}</span>;
 
 function Jobs({ league, seam, now }: { league: LeagueSummary; seam: HomeSeam; now: number }) {

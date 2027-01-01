@@ -36,6 +36,13 @@ export const PREVIEW_LOCKED_KEY = "locked";
 /** Whether the preview's waivers are in the lock. Read once, as the preview loads, as its limits are. */
 export const previewLocked = new URLSearchParams(globalThis.location?.search ?? "").has(PREVIEW_LOCKED_KEY);
 
+/** The address's search key that puts League home before its draft, no start set, the team still
+ *  "Team 1"'s name and its queue empty (S12.79, S12.80): `?preview=manager&beforedraft`. */
+export const PREVIEW_BEFORE_DRAFT_KEY = "beforedraft";
+
+/** Whether League home is before its draft. Read once, as the preview loads, as its limits are. */
+export const previewBeforeDraft = new URLSearchParams(globalThis.location?.search ?? "").has(PREVIEW_BEFORE_DRAFT_KEY);
+
 /** The address's search key that gives the preview's back line five men, two of them side by side
  *  with long one-word surnames, so a small pitch's names can be seen whole (#4544): `?preview=manager&longnames`. */
 export const PREVIEW_LONG_NAMES_KEY = "longnames";

@@ -13,7 +13,7 @@ import { holdPlayers, nameOf, passNextDeadline, SQUAD, squadMoves } from "../../
 import { cardActionOf, waiversOf } from "../../support/convex/screenReads.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { NEXT, runTimeAt, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 import { FIRST_RUN_WITHIN_MS } from "../../../convex/waivers/waiverTimes";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 

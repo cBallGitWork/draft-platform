@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import { eventsIn, ANN, BOB } from "../../support/convex/leagues.harness";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, PALMER, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // What a trade that goes through files (#1491): the trade as one `tradeMade`, which the screens
 // list (My team's Transactions holds the team's trades, `S12.5`), and each of its players as a

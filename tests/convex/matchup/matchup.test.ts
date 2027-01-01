@@ -34,7 +34,7 @@ import { holdTypoRule, TYPO_STAT } from "../../support/convex/gameweekScoresFixe
 import { ADMIN, adminCreatesLeague, ANN, BOB, CAT } from "../../support/convex/leagues.harness";
 import { HULL, HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
 import { expectRefused, silenceConsoleError } from "../../support/convex/test.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // The matchup (#34; spec/10, The matchup, as a live match): Hull v Everton replayed through one
 // head-to-head, Ann fielding Hull and Bob Everton. Each player's status follows his match, points

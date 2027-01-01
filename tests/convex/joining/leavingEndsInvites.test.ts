@@ -4,7 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { asCommissioner, invite, openLastLinkTo } from "../../support/convex/joining.harness";
 import { actingAs, addManager, addManagers, adminCreatesLeague, managersOf, teamsIn, TEST_LEAGUE_TEAMS, type TestConvex, ANN, freshLeague } from "../../support/convex/leagues.harness";
 import { ask, type SentEmail } from "../../support/convex/signIn.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // A manager who is removed or leaves loses the league at once (spec/13, Leaving), so an older
 // invite they never used mustn't bring them back at their next sign-in (#133).

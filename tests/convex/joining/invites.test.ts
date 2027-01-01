@@ -42,7 +42,7 @@ import {
 } from "../../support/convex/signIn.harness";
 import { DAY_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { expectRefused, everyJobRuns } from "../../support/convex/test.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 import { liveInvitesTo } from "../../../convex/joining/liveInvites";
 
 // Emailed invites (#73 stories 1 and 5; spec/13, Joining).

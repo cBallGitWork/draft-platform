@@ -26,7 +26,7 @@ import { holdLines, notYetBegun, storedLine } from "../../support/convex/matchPa
 import { EVERTON, HULL, HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { MADE_UP_CODES } from "../../support/convex/test.harness";
 import { GAMEWEEK_MATCHES_MOST } from "../../../convex/football/matches/fixtures";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // League home's matchday mode (#387; spec/12, League home): the head-to-heads scored once the
 // gameweek has begun, and while a matchday is open, the Vidiprinter of the lines that move one of

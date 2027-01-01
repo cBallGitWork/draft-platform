@@ -10,7 +10,7 @@ import { ADMIN, actingAs, addManagers, COMMISSIONER, CO_COMMISSIONER, managersNa
 import { ARSENAL, RICE, SAKA, insertClubs, insertPlayerRows } from "../../support/convex/footballRows.harness";
 import { squadMoves } from "../../support/convex/lineupSquad.harness";
 import { leagueHomeOf } from "../../support/convex/screenReads.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // League home's first slice (#387; spec/12, League home): this gameweek's head-to-heads, the table
 // (whole up to WHOLE_TABLE_MOST teams, else the top TOP_ROWS and the reader's row) with each team's

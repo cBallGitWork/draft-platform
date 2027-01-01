@@ -14,7 +14,7 @@ import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import { LEAGUE_AVERAGE, type GameweekFixtures } from "../../../convex/table/roundRobin";
 import { scoredFixtures } from "../../../convex/table/sentTables";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 import { startingName } from "../../../convex/mail/letterWords";
 
 // The league's fixtures and table (#33), read from its teams, the gameweeks it plays and its

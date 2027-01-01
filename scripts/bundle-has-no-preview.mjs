@@ -40,6 +40,7 @@ const NEEDLES = {
   "src/matchup/previewMatches.ts": "' GOAL ${",
   "src/matchup/previewMen.ts": null,
   "src/home/preview.ts": "The trophy is up for grabs",
+  "src/home/calendarPreview.ts": null,
   "src/myTeam/preview.ts": null,
   "src/myTeam/claims/preview.ts": "preview-claim-",
   "src/myTeam/tactics/preview.ts": "Herrington",

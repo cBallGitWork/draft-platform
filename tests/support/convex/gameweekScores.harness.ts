@@ -27,7 +27,7 @@ import { EVERTON, EVERTON_CLUB, GAMEWEEK, HULL, HULL_CITY, HULL_EVERTON } from "
 import { insertClubs, insertPlayers, insertSeasonGameweeks } from "./footballRows.harness";
 import { BELLOUMI, DEWSBURY_HALL, GELHARDT, PHILLIPS, TZOLAKIS } from "./teamPoints.harness";
 import { recordedGw6 } from "../recorded/gw6.payloads";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 import { heldGameweeksSeason } from "../../../convex/gameweeks/seasonGameweeks";
 
 export { GAMEWEEK };

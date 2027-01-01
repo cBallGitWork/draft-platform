@@ -64,6 +64,7 @@ export const quietHome: LeagueHome = {
   pinnedLetter: null,
   recap: null,
   askToRun: null,
+  beforeDraft: null,
 };
 
 /** Gameweek 1's recap, written, no score changed since. */

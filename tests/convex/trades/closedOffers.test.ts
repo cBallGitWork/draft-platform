@@ -6,7 +6,7 @@ import { holdPlayers, nameOf } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 import { tradesOf } from "../../support/convex/screenReads.harness";
 import { ANNS_SECOND_DROP } from "../../support/convex/waivers.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // The Trades screen's Closed offers (#383; docs/design/approved/trades): each offer that ended this
 // season without going through, rejected, countered, withdrawn, closed, blocked or unmade, kept with
