@@ -142,8 +142,9 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
         Dec 2026, on #4650). `S12.73`
       - The lineup box skips an unticked gameweek: with gameweek 9 unticked it goes from 8 to 10
         (Craig, 30 Dec 2026, on #4489). `S12.74`
-      - With fewer than eleven men starting, the lineup box says how many, "9 starting", never "Set",
-        before any doubt about one of them (Craig, 31 Dec 2026: "Yes, save and build"). `S12.76`
+      - With fewer than eleven men starting, the lineup box says how many, "9 starting" (replaced by
+        S12.81), never "Set", before any doubt about one of them (Craig, 31 Dec 2026: "Yes, save and
+        build"). `S12.76`
       - It says it as Tactics does, "A man short" or "Two men short", in place of "9 starting"
         (Craig, 1 Jan 2027, on the third playtest: "Yes", to building all six). `S12.81`
       - Until the draft is over, Home leaves out what only a season has: the matchup, the gameweek's
