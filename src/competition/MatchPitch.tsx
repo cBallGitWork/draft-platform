@@ -3,7 +3,7 @@ import { Panel } from "../ui/Panel";
 import { PitchLines } from "../ui/pitch/PitchLines";
 import { PITCH_ROOM_STYLE } from "../ui/pitch/pitchMarkings";
 import { Shirt } from "../ui/pitch/Shirt";
-import { MatchMarks } from "./MatchMarks";
+import { MatchMarks } from "../ui/match/MatchMarks";
 import { pointsGreyed, pointsInk } from "./MatchPlayerStats";
 import type { MatchMan, MatchPageData } from "./seam";
 import { TALL_PLATE } from "./tallPlate";

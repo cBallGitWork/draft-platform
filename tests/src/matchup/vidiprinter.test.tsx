@@ -131,7 +131,9 @@ describe("the vidiprinter", () => {
 
   it("says when there are no lines yet", async () => {
     openMatchup({ matchup: scored({ kind: "read", lines: [], delayed: false }) });
-    expect(await screen.findByText(noCommentaryWords)).toBeTruthy();
+    // It opens on Stats with no lines (S10.33), so the feed is a tap away.
+    await userEvent.click(await screen.findByRole("button", { name: VIDIPRINTER_TITLE }));
+    expect(screen.getByText(noCommentaryWords)).toBeTruthy();
   });
 
   it("says why the commentary can't be shown, while the score still does", async () => {

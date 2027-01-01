@@ -2,6 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { positionOfSlot, slotLabelOf } from "../lineup/pitch";
 import { namedRole, roleIn, type Role } from "../lineup/roles";
+import { marksInOrder, marksOf } from "../match/matchMarks";
 import type { SlotPoints } from "../scoring/teamPoints";
 import { isPlaying } from "../football/matches/matchScores";
 import { isFinished, isPostponed, overrideOf, type HeldMatch } from "../gameweekScorer/heldMatches";
@@ -120,6 +121,7 @@ export async function breakdownOf(
       const { fixture, overrides, records } = match;
       const overridden = overrides.has(playerCode) ? await overrideOf(ctx, leagueId, fixture.code, playerCode) : null;
       const record = records.get(playerCode);
+      const marks = marksOf(record?.stats);
       return {
         fixtureCode: fixture.code,
         kickoff: fixture.kickoff,
@@ -129,6 +131,7 @@ export async function breakdownOf(
         counted,
         ...(neverPlayed && { neverPlayed }),
         ...(!neverPlayed && satOut(match, playerCode) && { didNotPlay: true as const }),
+        ...(marksInOrder(marks).length > 0 && { marks }),
         categories: namedCategoriesOf(categories, ownStats),
         ...(role === undefined ? {} : { role: roleLineOf(role, ownStats) }),
         ...(instructed === undefined ? {} : { instructions: instructionLinesOf(instructed, instructions, ownStats) }),

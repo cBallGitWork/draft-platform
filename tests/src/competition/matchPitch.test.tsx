@@ -10,7 +10,6 @@ import {
   lineupViewLabel,
   lineupViewWords,
   manPanelLabel,
-  markLabels,
   matchPitchLabel,
   noFigureWords,
   offPitchColumns,
@@ -19,6 +18,7 @@ import {
   unusedLabel,
   wentOffWords,
 } from "../../../src/competition/words";
+import { markLabels } from "../../../src/shared/match/words";
 import { man, matchOf, openMatch } from "../../support/src/matchPage.harness";
 import { ARSENAL, CHELSEA } from "../../support/src/competition.harness";
 import { MY_TEAM_NAME } from "../../support/src/teams.harness";

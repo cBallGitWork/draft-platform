@@ -1,12 +1,13 @@
 // What the matchup says, in one place for Craig to change in the pull request.
 
+import type { MatchMarks } from "../../convex/match/matchMarks";
 import type { MatchupSide, SlotStatus } from "../../convex/matchup/matchupShape";
 import { shownPosition } from "../../convex/positions/positionTables";
 import {
   ASSISTS, CLEAN_SHEETS, GOALS, GOALS_CONCEDED, KEY_PASSES, OWN_GOALS, PENALTIES_MISSED, PENALTIES_SAVED, RED_CARDS, SAVES, TACKLES_WON, YELLOW_CARDS,
 } from "../../convex/scoring/statKeys";
 import { countedName } from "../../convex/scoring/categories";
-import { signedWords } from "../../convex/shared/numberWords";
+import { figureWords, signedWords } from "../../convex/shared/numberWords";
 import { fewestTeamsWords, leagueAverageWords, listSeparator, noHeadToHeadsTotalPointsWords } from "../shared/words";
 import { clockWords, fullTime, halfTime, noMatchThisWeekWords, noMatchWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 import { gameweekWords, weekdayTimeWords, weekdayWords, whenWords } from "../shared/when/words";
@@ -68,6 +69,15 @@ export const tacticsInScoreWords = "Already in the score";
 /** Under each team's name: how many of the men standing for it have played, are on and are still
  *  to play (the approved picture: "2 played, 6 live, 3 to play"). */
 export const standingWords = { played: (count: number) => `${count} played`, live: (count: number) => `${count} live`, toPlay: (count: number) => `${count} to play` };
+/** The line by the score in the manager's own matchup, until it is final (S10.34): "7 behind. You've
+ *  2 to play, they've 4." `theirs` is null against the league's average, which has no men. "Else", as
+ *  some of the men counted live may still be on. */
+export function needWords({ margin, mine, theirs }: { margin: number; mine: number; theirs: number | null }): string {
+  const stands = margin === 0 ? "Level" : `${figureWords(Math.abs(margin))} ${margin > 0 ? "ahead" : "behind"}`;
+  const left = (count: number) => (count === 0 ? "none" : `${count}`);
+  const toPlay = mine + (theirs ?? 0) === 0 ? "Nobody else to play" : `You've ${left(mine)} to play${theirs === null ? "" : `, they've ${left(theirs)}`}`;
+  return `${stands}. ${toPlay}.`;
+}
 /** The breakdown's head: his slot's role and his team ("Target man, Kroos Control"). */
 export const breakdownRoleWords = (role: string | null, teamName: string) => (role === null ? teamName : `${role}, ${teamName}`);
 
@@ -225,6 +235,17 @@ const scoredStatWords = ({ stat, name, count }: { stat: string; name: string; co
   if (words === undefined) return `${count} ${countedName(name, count).toLowerCase()}`;
   return count === 1 ? words.one : words.many(count);
 };
+/** The marks on a man's shirt, read out on his tile: "2 goals, yellow card" (S10.35). */
+export const marksWords = ({ goals, assists, yellowCards, redCards }: MatchMarks) =>
+  [
+    { stat: GOALS, count: goals },
+    { stat: ASSISTS, count: assists },
+    { stat: YELLOW_CARDS, count: yellowCards },
+    { stat: RED_CARDS, count: redCards },
+  ]
+    .filter(({ count }) => count > 0)
+    .map(({ stat, count }) => scoredStatWords({ stat, name: stat, count }))
+    .join(listSeparator);
 /** What earned or cost him points, then his role's and his team's instructions': "Goal, assist,
  *  conceded 1, role +1, instructions −5"; empty where nothing but his minutes did (the approved
  *  1440-stats picture). Each figure comes apart, as the screen colours it. */

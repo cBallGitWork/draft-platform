@@ -6,10 +6,12 @@ import type { Matchup } from "./seam";
 import { matchupLink } from "./paths";
 import { onPitch } from "./SidePitch";
 import { tacticsOf } from "./tactics";
+import { inTenths } from "../../convex/scoring/values";
 import { matchupColours, sidePaintOf, type TeamColour } from "../../convex/shared/teamColours";
 import { Status, TEXT_INKS } from "../ui/Panel";
 import { PageNotice } from "../ui/pageNotice";
 import { TeamLink } from "../myTeam/TeamLink";
+import { useDesk } from "../shared/useRevealOnPhone";
 import { NotFinal } from "../ui/match/NotFinal";
 import { listSeparator } from "../shared/words";
 import {
@@ -20,6 +22,7 @@ import {
   gameweekShort,
   gameweekWords,
   livePointsDelayedWords,
+  needWords,
   nextGlyph,
   nextLabel,
   previousGlyph,
@@ -36,7 +39,7 @@ import {
 // The matchup's head (spec/10, The matchup, as a live match), as the approved picture draws it:
 // CM's ◄ GW ► stepper, then both team names, each in towards the score with how many of its men have
 // played, are live and are still to play, and the totals between them as two big figure plates, "Provisional" or
-// "Final" under them, and the game switch under that in a league with more than one game a
+// "Final" under them beside what the manager needs (S10.34), and the game switch under that in a league with more than one game a
 // gameweek. Whoever runs the league has Override total under each name (spec/14 S14.6; #903).
 
 export type HeadToHead = Extract<Matchup, { kind: "headToHead" }>;
@@ -156,21 +159,46 @@ export function Fixture({ leagueId, team, opponent }: { leagueId: string; team: 
 /** A side's team, for its name's link: none for the league's average. */
 const teamIdOf = (side: MatchupSide | FixtureOpponent) => (side.kind === "team" ? side.teamId : null);
 
-/** How many of the men standing for a team have played, are on and are still to play; none for the
- *  league's average. A starter whose matches are over with nobody to come on for him didn't play,
- *  his slot scoring nothing (S05.49), so he isn't counted (#4530). */
-function Standing({ side }: { side: MatchupSide }) {
-  if (side.kind !== "team") return null;
+type TeamSide = Extract<MatchupSide, { kind: "team" }>;
+
+/** How many of the men standing for a team have played, are on and are still to play. A starter
+ *  whose matches are over with nobody to come on for him didn't play, his slot scoring nothing
+ *  (S05.49), so he isn't counted (#4530). */
+function standingOf(side: TeamSide) {
   const kinds = onPitch(side)
     .filter(({ autoSub }) => autoSub?.kind !== "unreplaced")
     .map(({ status }) => status.kind);
-  const count = (kind: string) => kinds.filter((each) => each === kind).length;
+  const count = (kind: (typeof kinds)[number]) => kinds.filter((each) => each === kind).length;
+  return { played: count("finished"), live: count("playing"), toPlay: count("yetToPlay") };
+}
+
+/** A team's standing in words, without who is still to play where the line by the score says it
+ *  (S10.34), so each count shows once. */
+function Standing({ side, saysToPlay }: { side: TeamSide; saysToPlay: boolean }) {
+  const { played, live, toPlay } = standingOf(side);
   return (
     <span>
-      {standingWords.played(count("finished"))}, <span className="text-derived">{standingWords.live(count("playing"))}</span>,{" "}
-      {standingWords.toPlay(count("yetToPlay"))}
+      {standingWords.played(played)}
+      {listSeparator}
+      <span className="text-derived">{standingWords.live(live)}</span>
+      {saysToPlay && `${listSeparator}${standingWords.toPlay(toPlay)}`}
     </span>
   );
+}
+
+/** What the manager needs, from his own side (S10.34): his margin and how many each side has still to
+ *  play. Null once the matchup is final, and in one that isn't his. */
+function needOf(sides: readonly [MatchupSide, MatchupSide], myTeamName: string | null): string | null {
+  if (myTeamName === null || !sides.some(({ provisional }) => provisional)) return null;
+  const at = sides.findIndex((side) => side.kind === "team" && side.teamName === myTeamName);
+  const mine = sides[at];
+  if (mine?.kind !== "team") return null;
+  const theirs = sides[1 - at]!;
+  return needWords({
+    margin: inTenths(mine.points - theirs.points),
+    mine: standingOf(mine).toPlay,
+    theirs: theirs.kind === "team" ? standingOf(theirs).toPlay : null,
+  });
 }
 
 /** What a side's roles and instructions earned, already in its score (S10.28): none in a classic
@@ -199,8 +227,8 @@ const TOWARDS_SCORE = {
  *  page's scoreboard, over one line saying who runs it, its standing and what its tactics made
  *  (Craig, 1 Jan 2027), and its override control, if any: in towards the score on
  *  the desk, centred in its half on a phone. */
-type TeamHeadProps = { leagueId: string; side: MatchupSide; colour: TeamColour | null; control: ReactNode; stands: keyof typeof TOWARDS_SCORE; scoresRoles: boolean };
-function TeamHead({ leagueId, side, colour, control, stands, scoresRoles }: TeamHeadProps) {
+type TeamHeadProps = { leagueId: string; side: MatchupSide; colour: TeamColour | null; control: ReactNode; stands: keyof typeof TOWARDS_SCORE; scoresRoles: boolean; saysToPlay: boolean };
+function TeamHead({ leagueId, side, colour, control, stands, scoresRoles, saysToPlay }: TeamHeadProps) {
   return (
     <div className={`flex min-w-0 flex-col items-center gap-1 text-center lg:gap-0 ${TOWARDS_SCORE[stands]}`}>
       <NameOnColour colour={colour} className="text-lead wrap-break-word lg:text-title" leagueId={leagueId} teamId={teamIdOf(side)}>
@@ -214,7 +242,7 @@ function TeamHead({ leagueId, side, colour, control, stands, scoresRoles }: Team
               {listSeparator}
             </>
           )}
-          <Standing side={side} />
+          <Standing side={side} saysToPlay={saysToPlay} />
           <Tactics side={side} scoresRoles={scoresRoles} />
         </p>
       )}
@@ -235,6 +263,7 @@ const ScorePlate = ({ points }: { points: number }) => (
  *  controls, for whoever runs the league; null for anyone else. */
 export function ScoredHead({
   leagueId,
+  myTeamName,
   stepper,
   team,
   opponent,
@@ -244,6 +273,8 @@ export function ScoredHead({
   scoresRoles,
 }: {
   leagueId: string;
+  /** The viewer's own team, null with none: whose side the line by the score takes (S10.34). */
+  myTeamName: string | null;
   /** Whether the league plays roles and instructions, and so has a Tactics figure (gameMode.ts). */
   scoresRoles: boolean;
   stepper: ReactNode;
@@ -256,9 +287,11 @@ export function ScoredHead({
 }) {
   const provisional = team.provisional || opponent.provisional;
   const [teamColour, opponentColour] = matchupColours(coloursOf(team), coloursOf(opponent));
+  const need = needOf([team, opponent], myTeamName);
+  const desk = useDesk();
   const middle = (controlOf: (side: MatchupSide) => ReactNode) => (
     <div className="grid grid-cols-sides items-start gap-x-2 px-2 py-2 lg:grid-cols-matchup lg:px-0">
-      <TeamHead stands="first" leagueId={leagueId} side={team} colour={teamColour} control={controlOf(team)} scoresRoles={scoresRoles} />
+      <TeamHead stands="first" leagueId={leagueId} side={team} colour={teamColour} control={controlOf(team)} scoresRoles={scoresRoles} saysToPlay={need === null} />
       <div className="flex flex-col items-center gap-1">
         <p className="flex gap-2">
           <span className="sr-only">{scoreWords(team.points, opponent.points)}</span>
@@ -269,14 +302,19 @@ export function ScoredHead({
         </p>
         {/* One flex item, so the empty status adds no gap while the points keep up. */}
         <div className="flex flex-col items-center">
-          <p aria-live="polite" className={provisional ? "text-soft" : "text-fact"}>
-            {provisional ? <NotFinal className="text-inherit" /> : finalWords}
-          </p>
+          <div className="flex items-baseline gap-3">
+            <p aria-live="polite" className={provisional ? "text-soft" : "text-fact"}>
+              {provisional ? <NotFinal className="text-inherit" /> : finalWords}
+            </p>
+            {desk && need !== null && <p>{need}</p>}
+          </div>
           <Status words={pointsDelayed ? livePointsDelayedWords : null} className="alert-strip" />
         </div>
         {gameSwitch}
       </div>
-      <TeamHead stands="second" leagueId={leagueId} side={opponent} colour={opponentColour} control={controlOf(opponent)} scoresRoles={scoresRoles} />
+      <TeamHead stands="second" leagueId={leagueId} side={opponent} colour={opponentColour} control={controlOf(opponent)} scoresRoles={scoresRoles} saysToPlay={need === null} />
+      {/* On a phone the column between the names is too narrow for it, so it takes a row of its own. */}
+      {!desk && need !== null && <p className="col-span-full pt-1 text-center">{need}</p>}
     </div>
   );
   return (

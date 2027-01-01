@@ -1,15 +1,18 @@
+import { marksInOrder, type MatchMarks as Marks } from "../../convex/match/matchMarks";
 import type { MatchupBenchSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
 import { shownPosition } from "../../convex/positions/positionTables";
 import { noRoleBonusWords } from "../shared/words";
+import { Mark } from "../ui/match/MatchMarks";
 import { LineRule } from "../ui/pitch/LinePitch";
 import { Shirt } from "../ui/pitch/Shirt";
 import { chipColoursOf, MARK_COLOURS } from "../ui/PositionChip";
-import { autoSubWords, badgeText, figureWords, noFigureWords, notCountingLabel, offWords, overriddenLabel, pitchPlayerLabel, statusLabels, statusText, tileButtonLabel } from "./words";
+import { countedSum } from "./tactics";
+import { autoSubWords, badgeText, figureWords, marksWords, noFigureWords, notCountingLabel, offWords, overriddenLabel, pitchPlayerLabel, statusLabels, statusText, tileButtonLabel } from "./words";
 
 // A man on the matchup as FPL's points pitch draws him (the approved picture; Craig, 8 Nov 2026:
 // "Look at how FPL and draft and sleeper have the player tiles on pitch, much easier to read"): a
 // card with a big shirt in his club's colours, his match's minute, "FT" or day in its corner and his
-// points in the figure badge, a white name plate, an orange edge down its left when he came on as
+// points in the figure badge, his goals, assists and cards at its foot (S10.35), a white name plate, an orange edge down its left when he came on as
 // an auto-sub and who he came on for under it (S10.29), then a strip in his area's colour with his slot's position label and his role, or in a classic league
 // his position's colour alone, as its Tactics pitch has it. On
 // the bench the same tile, greyed on a grey ground, without the strip or his match's badge, and an
@@ -27,6 +30,36 @@ export const chipPositionOf = (man: TileMan) => (man.line !== undefined ? man.li
  *  the auto-subs left alone or couldn't replace. */
 export const subLineOf = ({ autoSub }: TileMan) => (autoSub?.kind === "on" ? autoSubWords.on(autoSub.playerName) : autoSub?.kind === "off" ? autoSubWords.cameOn(autoSub.playerName) : null);
 
+/** What his shirt marks (S10.35): his goals, assists and cards in the matches his points count, so a
+ *  greyed match's goal never sits beside a figure without it. */
+const marksOn = (man: TileMan): Marks => {
+  const count = (mark: keyof Marks) => countedSum(man, ({ marks }) => marks?.[mark] ?? 0);
+  return { goals: count("goals"), assists: count("assists"), yellowCards: count("yellowCards"), redCards: count("redCards") };
+};
+
+/** His marks at the foot of his shirt, two in each corner, then two more over each, so none covers
+ *  his number, and his name, points and match's badge stay clear. A small shirt's are smaller. */
+const CORNERS = ["left", "right"] as const;
+const A_CORNER_ROW = 2;
+function ShirtMarks({ marks, small }: { marks: Marks; small: boolean }) {
+  const drawn = marksInOrder(marks).map((kind, at) => ({ kind, at }));
+  return CORNERS.map((corner, side) => {
+    const here = drawn.filter(({ at }) => Math.floor(at / A_CORNER_ROW) % CORNERS.length === side);
+    if (here.length === 0) return null;
+    return (
+      <span
+        key={corner}
+        data-marks={corner}
+        className={`absolute bottom-0 flex flex-wrap-reverse items-center gap-x-px bg-name-plate px-px ${corner === "left" ? "left-0" : "right-0"} ${small ? "max-w-6 [&>*]:h-2.5 [&>svg]:w-2.5" : "max-w-8 max-lg:max-w-6 max-lg:[&>*]:h-2.5 max-lg:[&>svg]:w-2.5"}`}
+      >
+        {here.map(({ kind, at }) => (
+          <Mark key={at} kind={kind} />
+        ))}
+      </span>
+    );
+  });
+}
+
 /** Which man's breakdown is open, if any, and opening another's. */
 export type Picking = { picked: number | null; pick(playerCode: number): void };
 
@@ -39,6 +72,8 @@ function tileLabel(man: TileMan): string {
   const head = place !== null && position !== null ? pitchPlayerLabel(name, position, role?.name ?? (man.line === undefined ? noRoleBonusWords : null), figure) : `${name}, ${figure}`;
   const atHalfTime = status.kind === "playing" && status.state === "halfTime";
   const parts = [head, `${atHalfTime ? statusLabels.halfTime : statusLabels[status.kind]} ${statusText(status)}`];
+  const marks = marksOn(man);
+  if (marksInOrder(marks).length > 0) parts.push(marksWords(marks));
   if (overridden) parts.push(overriddenLabel);
   if (!counts) parts.push(notCountingLabel);
   if (autoSub?.kind === "unreplaced") parts.push(autoSubWords.unreplaced);
@@ -92,6 +127,7 @@ export function PlayerTile({ man, plateName, picking, strip, className }: { man:
             <Shirt number={number} clubCode={clubCode} goalkeeper={area === "goalkeeper"} size={strip ? "size-shirt lg:size-shirt-tile" : "size-shirt"} />
           </span>{" "}
           <span className={`absolute top-0 right-0 bg-name-plate px-1 text-center font-bold ${strip ? "min-w-6.5 text-lead lg:leading-6" : ""} ${figureInk(counts && points !== null, overridden)}`}>{figure}</span>
+          <ShirtMarks marks={marksOn(man)} small={!strip} />
         </span>{" "}
         <span
           aria-hidden="true"

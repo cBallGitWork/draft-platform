@@ -3,13 +3,14 @@
 // pitch its formation, "Custom" once edited off every preset (#878), and the auto team's tag on a
 // team nobody runs (#1207).
 
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import type { MatchupSide } from "../../../convex/matchup/matchupShape";
 import { LEAGUE_AVERAGE } from "../../../convex/table/roundRobin";
 import { MATCHUP_PATH } from "../../../src/frame/menu";
 import { otherTeamPath } from "../../../src/myTeam/paths";
-import { customFormationWords, leagueAverageWords, livePointsDelayedWords, SCORE_LABEL, standingWords } from "../../../src/matchup/words";
+import { customFormationWords, leagueAverageWords, livePointsDelayedWords, needWords, SCORE_LABEL, standingWords } from "../../../src/matchup/words";
 import { autoTeamWords } from "../../../src/shared/words";
 import { fixtureOpponent, harnessTeamId, headToHead, playing, slot, SLOT_MATCH, teamSide } from "../../support/src/matchup.harness";
 import { league, manager, openApp } from "../../support/src/shell.harness";
@@ -18,8 +19,9 @@ import { league, manager, openApp } from "../../support/src/shell.harness";
 const colourOf = (name: HTMLElement) => name.closest<HTMLElement>("[data-team-colour]")?.dataset.teamColour;
 
 describe("the matchup's heads", () => {
+  // In a matchup that isn't the manager's, which has no line by the score (S10.34).
   it("says under each team's name how many of its men have played, are live and are still to play", async () => {
-    const team = teamSide("Team 1", [slot("Raya", { area: "goalkeeper", status: { kind: "finished", fixtureCode: SLOT_MATCH } }), slot("Coyle", { status: playing(60) }), slot("Delap", { area: "attack" })], []);
+    const team = teamSide("Team 3", [slot("Raya", { area: "goalkeeper", status: { kind: "finished", fixtureCode: SLOT_MATCH } }), slot("Coyle", { status: playing(60) }), slot("Delap", { area: "attack" })], []);
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent: teamSide("Team 2", [], []) }) } });
     const head = await screen.findByRole("region", { name: SCORE_LABEL });
     expect(head.textContent).toContain(`${standingWords.played(1)}, ${standingWords.live(1)}, ${standingWords.toPlay(1)}`);
@@ -28,7 +30,7 @@ describe("the matchup's heads", () => {
 
   it("S05.49: leaves out of the played count a finished starter no sub could replace", async () => {
     const finished = { kind: "finished" as const, fixtureCode: SLOT_MATCH };
-    const team = teamSide("Team 1", [slot("Raya", { area: "goalkeeper", status: finished }), slot("Jaouen", { status: finished, points: 0, autoSub: { kind: "unreplaced" } })], []);
+    const team = teamSide("Team 3", [slot("Raya", { area: "goalkeeper", status: finished }), slot("Jaouen", { status: finished, points: 0, autoSub: { kind: "unreplaced" } })], []);
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent: teamSide("Team 2", [], []) }) } });
     const head = await screen.findByRole("region", { name: SCORE_LABEL });
     expect(head.textContent).toContain(`${standingWords.played(1)}, ${standingWords.live(0)}, ${standingWords.toPlay(0)}`);
@@ -49,7 +51,8 @@ describe("the matchup's heads", () => {
 
   it("S25.12: shows each team's manager's display name under its name in the head, and none for a team with no manager", async () => {
     const team = { ...teamSide("Team 1", [], []), managerName: "annie" };
-    const standing = `${standingWords.played(0)}, ${standingWords.live(0)}, ${standingWords.toPlay(0)}`;
+    // Without who is still to play, which the line by the score says (S10.34).
+    const standing = `${standingWords.played(0)}, ${standingWords.live(0)}`;
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent: teamSide("Team 2", [], []) }) } });
     const head = await screen.findByRole("region", { name: SCORE_LABEL });
     const under = (name: string) => within(head).getByText(name).closest("span[class*=display-face]")!.nextElementSibling!.textContent;
@@ -126,5 +129,57 @@ describe("the matchup's heads", () => {
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [], []), opponent: teamSide("Team 2", [], []) }) } });
     await screen.findByRole("region", { name: SCORE_LABEL });
     expect(screen.queryByText(livePointsDelayedWords)).toBeNull();
+  });
+});
+
+describe("what the manager needs, by the score", () => {
+  const finished = { kind: "finished" as const, fixtureCode: SLOT_MATCH };
+  const men = (toPlay: number, rest: Parameters<typeof slot>[1][] = []) => [
+    ...Array.from({ length: toPlay }, (_, at) => slot(`To play ${at}`)),
+    ...rest.map((each, at) => slot(`Other ${at}`, each)),
+  ];
+  const openHead = async (team: MatchupSide, opponent: MatchupSide) => {
+    openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent }) } });
+    return screen.findByRole("region", { name: SCORE_LABEL });
+  };
+
+  it.each([
+    [{ margin: -7, mine: 2, theirs: 4 }, "7 behind. You've 2 to play, they've 4."],
+    [{ margin: 2.5, mine: 0, theirs: 4 }, "2.5 ahead. You've none to play, they've 4."],
+    [{ margin: 0, mine: 1, theirs: 0 }, "Level. You've 1 to play, they've none."],
+    [{ margin: -7, mine: 0, theirs: 0 }, "7 behind. Nobody else to play."],
+    [{ margin: 3, mine: 2, theirs: null }, "3 ahead. You've 2 to play."],
+    [{ margin: 3, mine: 0, theirs: null }, "3 ahead. Nobody else to play."],
+  ])("S10.34: says %o in words", (need, words) => {
+    expect(needWords(need)).toBe(words);
+  });
+
+  it("S10.34: gives his margin and who each side has still to play, counted as the names' own counts are, and takes that count off them", async () => {
+    // A live man and a finished one aren't to play, nor is the bench.
+    const team = teamSide("Team 1", men(2, [{ status: playing(60) }, { status: finished }]), men(3), 30.2);
+    const head = await openHead(team, teamSide("Team 2", men(4), [], 37.3));
+    expect(within(head).getByText(needWords({ margin: -7.1, mine: 2, theirs: 4 }))).toBeTruthy();
+    expect(head.textContent).toContain(`${standingWords.played(1)}, ${standingWords.live(1)}`);
+    for (const count of [2, 4]) expect(head.textContent).not.toContain(`, ${standingWords.toPlay(count)}`);
+  });
+
+  it("S10.34: reads from his side when his team is listed second", async () => {
+    const head = await openHead(teamSide("Team 2", men(4), [], 37), teamSide("Team 1", men(2), [], 30));
+    expect(within(head).getByText(needWords({ margin: -7, mine: 2, theirs: 4 }))).toBeTruthy();
+  });
+
+  it("S10.34: against League average, only his own side's count shows", async () => {
+    const head = await openHead(teamSide("Team 1", men(2), [], 30), { kind: LEAGUE_AVERAGE, points: 27, provisional: true });
+    expect(within(head).getByText(needWords({ margin: 3, mine: 2, theirs: null }))).toBeTruthy();
+  });
+
+  it("S10.34: goes once the gameweek is final, and is never in a matchup that isn't his", async () => {
+    const over = [{ status: finished }];
+    const final = await openHead(teamSide("Team 1", men(0, over), [], 30, false), teamSide("Team 2", men(0, over), [], 37, false));
+    expect(final.textContent).not.toMatch(/behind|ahead|Level/);
+    expect(final.textContent).toContain(standingWords.toPlay(0));
+    cleanup();
+    const others = await openHead(teamSide("Team 3", men(2), [], 30), teamSide("Team 2", men(4), [], 37));
+    expect(others.textContent).not.toMatch(/behind|ahead|Level/);
   });
 });

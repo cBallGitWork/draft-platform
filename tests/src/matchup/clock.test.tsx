@@ -8,15 +8,15 @@ import { MATCHUP_PATH } from "../../../src/frame/menu";
 import { notCountingLabel, sidePitchLabel, statusLabels } from "../../../src/matchup/words";
 import { halfTime, liveWords } from "../../../src/shared/match/words";
 import { weekdayTimeWords, weekdayWords } from "../../../src/shared/when/words";
-import { headToHead, lineupRows, playing, roleOf, slot, SLOT_MATCH, teamSide } from "../../support/src/matchup.harness";
+import { commentaryLine, headToHead, lineupRows, playing, roleOf, slot, SLOT_MATCH, teamSide } from "../../support/src/matchup.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
 
 /** The team whose lineup each test reads. */
 const TEAM = "Team 1";
 
-/** TEAM's lineup, `starters` and `bench`, against an empty Team 2. */
+/** TEAM's lineup, `starters` and `bench`, against an empty Team 2, on the live feed, so the shirts alone show each clock. */
 async function openLineup(starters: Parameters<typeof teamSide>[1], bench: Parameters<typeof teamSide>[2] = []) {
-  const matchup = headToHead({ kind: "scored", team: teamSide(TEAM, starters, bench), opponent: teamSide("Team 2", [], []) });
+  const matchup = headToHead({ kind: "scored", team: teamSide(TEAM, starters, bench), opponent: teamSide("Team 2", [], []), commentary: { kind: "read", lines: [commentaryLine("1", "KO HUL v EVE")], delayed: false } });
   openApp(MATCHUP_PATH, manager, { matchup: { matchup } });
   await screen.findByRole("list", { name: sidePitchLabel(TEAM) });
 }

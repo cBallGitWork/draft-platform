@@ -3,6 +3,7 @@ import { gameModeShape } from "../rules/gameMode";
 import { playingState } from "../football/matches/matchScores";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
 import { areaShape, laneShape, slotLabel } from "../lineup/pitchShape";
+import { matchMarks } from "../match/matchMarks";
 import { line, position, scoreRead } from "../schema";
 import { instructionLines, namedCategories, roleLine } from "../scoring/breakdownShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
@@ -81,6 +82,10 @@ export const matchBreakdown = v.object({
   neverPlayed: v.optional(v.literal(true)),
   /** The match was played to its end without him, as auto-subs judge it (`S10.32`). Absent for any other. */
   didNotPlay: v.optional(v.literal(true)),
+  /** His goals, assists and cards in the match, the marks on his shirt (`S10.35`), from his record
+   *  itself, so a stat the league doesn't price and an overridden match show theirs too. Absent for
+   *  a man with none. */
+  marks: v.optional(matchMarks),
   categories: namedCategories,
   /** His role's line, when he plays a role the set scores; never beside an override. */
   role: v.optional(roleLine),

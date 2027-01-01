@@ -55,6 +55,8 @@ commentary` (16 Oct 2026).
 - Points stay the last column ("Last column"; Craig, 10 Dec 2026). `S10.20`
 - The vidiprinter opens first while any of the matchup's players is still to finish; the Stats
   view once the gameweek is over ("Vidiprinter while live", Craig, 18 Nov 2026, #2334). `S10.15`
+- Except while the live feed has no lines: the matchup then opens on Stats, and on the feed once it has
+  one. A view the manager picked himself stays put (Craig, 1 Jan 2027: "Yes", to opening on Stats). `S10.33`
 - Tapping a player's row in the Stats view opens his breakdown, as tapping his tile does ("Yes,
   same as the tile", Craig, 18 Nov 2026, #2334). `S10.16`
 - Each team's tactics show as one figure on the matchup, such as "Tactics +27": what its roles and
@@ -67,6 +69,13 @@ commentary` (16 Oct 2026).
   on for him: "He didn't play, so Rice came on". One who played and earned nothing still reads "No
   category earned him points", and one whose match hasn't kicked off says neither
   (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S10.32`
+- By the score in his own matchup, a manager reads what he needs until it is final: "7 behind. You've 2
+  to play, they've 4.", and the same way when he is ahead or level. Against the league's average only
+  his own side's count shows. Each count shows once, and the words stay neutral about the other manager
+  (Craig, 1 Jan 2027: "Yes", to the "what you need" line; "Less "banter" as you might not know people"). `S10.34`
+- Each man's shirt on the matchup, both sides and the bench, carries the match page's marks: a ball for
+  each goal, a boot for each assist and a card for each booking, clear of his name, his points and his
+  match's status (Craig, 1 Jan 2027: "Yes, add the icons to the Matchup shirts"). `S10.35`
 
 ## The match page
 

@@ -98,6 +98,32 @@ test.describe("the matchup, on the dev server's preview", { tag: "@dev" }, () =>
     });
   }
 
+  // jsdom lays nothing out, so where the marks sit is checked here.
+  for (const viewport of [DESK, PHONE]) {
+    test(`S10.35: a shirt's goal marks cover neither his number, his points, his match's badge nor his name at ${viewport.width}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(previewUrl(`${MATCHUP_PATH}?minute=final`, "manager"));
+      const marks = page.locator("[data-marks]");
+      await expect(marks.first()).toBeVisible();
+      const covered = await marks.evaluateAll((corners) =>
+        corners.flatMap((corner) => {
+          const shirt = corner.parentElement!;
+          const mark = corner.getBoundingClientRect();
+          const beside = [...shirt.querySelectorAll(":scope > span.absolute:not([data-marks]), text"), ...[...shirt.parentElement!.children].filter((part) => part !== shirt)];
+          return beside
+            .filter((part) => {
+              const box = part.getBoundingClientRect();
+              // Half a pixel's touch is two edges meeting.
+              return Math.min(mark.right, box.right) - Math.max(mark.left, box.left) > 0.5 && Math.min(mark.bottom, box.bottom) - Math.max(mark.top, box.top) > 0.5;
+            })
+            .map((part) => part.textContent);
+        }),
+      );
+      expect(covered).toEqual([]);
+      await expectPageSound(page);
+    });
+  }
+
   // Regression catalogue, 15 Nov 2026 (#2303), built on the Stats view's Every stat table (#2334).
   test("SC-028 S14.30 spec/14 On screen: the Every stat table's short-code heads each give the full name on hover", async ({ page }) => {
     // At full time, where the Stats view opens on its own (S10.15).
