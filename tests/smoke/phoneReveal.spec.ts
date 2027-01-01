@@ -30,7 +30,7 @@ test.describe("on a phone, what a tap opens is scrolled to (#4711)", { tag: "@de
     await page.goto(previewUrl(MY_TEAM_TRANSACTIONS_PATH, "manager"));
     // The second bid, near the top, its panel under every bid and the whole history.
     const eze = previewManOf("Eze");
-    await page.getByRole("table", { name: claimsTableLabel }).getByRole("button", { name: selectClaimLabel(eze.name, eze.club.shortName), exact: true }).click();
+    await page.getByRole("table", { name: claimsTableLabel }).getByRole("button", { name: selectClaimLabel(eze.name, eze.club), exact: true }).click();
     await expectTitleShown(page.getByRole("region", { name: claimPanelTitle(2), exact: true }));
   });
 

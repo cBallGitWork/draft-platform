@@ -2,14 +2,15 @@ import { useState } from "react";
 import { DOUBLED_STATS, STAT_CATALOGUE } from "../../convex/scoring/statCatalogueList";
 import { MINUTES_STAT } from "../../convex/stats/matchRecords";
 import { shownPosition } from "../../convex/positions/positionTables";
+import { statFigure } from "../shared/figures";
 import { useChoiceAmong } from "../shared/useChoiceAmong";
 import { Choice } from "../ui/Choice";
 import { cellClassOf, ColumnHeads, type ColumnWords, PINNED, ROW_TINT } from "../ui/ColumnHeads";
 import { Panel, PanelNote } from "../ui/Panel";
 import { NotFinal } from "../ui/match/NotFinal";
 import type { PlayedMatch, PlayerCard } from "./seam";
-import { MatchName } from "./MatchName";
-import { logRowKey, opponentOf, opponentWords, type LogRow, logRowsOf, pointsOf, scoreOf } from "./gameLog";
+import { OpponentName } from "./MatchName";
+import { logRowKey, opponentOf, type LogRow, logRowsOf, pointsOf, scoreOf, seasonCount, seasonFigures } from "./gameLog";
 import {
   columns,
   figureWords,
@@ -30,6 +31,8 @@ import {
   pricedAtLabel,
   provisionalWords,
   SEASON_TITLE,
+  seasonTotalWords,
+  statPointsColumn,
 } from "./words";
 
 /** The switches' radio groups' names. */
@@ -70,12 +73,12 @@ function statColumnsOf(card: PlayerCard, view: LogView, shown: number): StatColu
     .map((stat) => ({ stat, words: CATALOGUE_WORDS.get(stat) ?? { short: stat, long: stat } }));
 }
 
-/** A stat's figure in a match: under Scoring, how many the category counted; under All stats,
- *  what his record holds; a dash while his whole record hasn't arrived. */
-function logFigure(match: PlayedMatch, view: LogView, shown: number, stat: string): string {
-  if (view === "all") return match.stats === null ? noFigureWords : figureWords(match.stats[stat] ?? 0);
+/** How many of a stat he did in a match: under Scoring, how many the category counted; under All
+ *  stats, what his record holds; null while his whole record hasn't arrived. */
+function logCount(match: PlayedMatch, view: LogView, shown: number, stat: string): number | null {
+  if (view === "all") return match.stats === null ? null : (match.stats[stat] ?? 0);
   const category = match.points[shown].categories.find((each) => each.stat === stat);
-  return category === undefined || category.points === null ? noFigureWords : figureWords(category.why.actions);
+  return category === undefined || category.points === null ? null : category.why.actions;
 }
 
 /** The figures that say he did none of it, greyed so what he did stands out (the approved card). */
@@ -83,12 +86,16 @@ const NOTHING_DONE = new Set<string>([figureWords(0), noFigureWords]);
 
 const FIXED_LEFT = ["gameweek", "opponent"] as const;
 const FIXED_RIGHT = ["score", "minutes"] as const;
+/** The season total's name runs over every column before his minutes: the gameweek, the opponent and the score. */
+const TOTAL_HEAD_COLUMNS = FIXED_LEFT.length + FIXED_RIGHT.indexOf("minutes");
 const cellClasses = (left: boolean) => cellClassOf(left);
 
 /** This season's matches as a game log, as FPL and Fantrax show it (spec/12): newest first, a row
  *  a match with his minutes, a column a stat and his base points, at the position the switch picks.
  *  A postponed match keeps its row. Pressing a match shows its breakdown in the right column;
- *  `selected` is the one shown. Last season's one line sits under it. */
+ *  `selected` is the one shown. His season added up is the last row (`S12.111`), and last season's one
+ *  line sits under it. Where the league plays roles and team instructions, the points' head says they
+ *  are his stat points alone (`S12.110`). */
 export function Season({
   card,
   pricedAt: { chosen, choose, shown },
@@ -103,7 +110,7 @@ export function Season({
   const [view, setView] = useState<LogView>("scoring");
   const statColumns = statColumnsOf(card, view, shown);
   const rows = logRowsOf(card);
-  const heads: Record<string, ColumnWords> = { ...columns, ...Object.fromEntries(statColumns.map(({ stat, words }) => [`stat:${stat}`, words])) };
+  const heads: Record<string, ColumnWords> = { ...columns, points: card.mode.scoresRoles || card.mode.scoresInstructions ? statPointsColumn : columns.points, ...Object.fromEntries(statColumns.map(({ stat, words }) => [`stat:${stat}`, words])) };
   const shownHeads = [...FIXED_LEFT, ...FIXED_RIGHT, ...statColumns.map(({ stat }) => `stat:${stat}`), "points"];
   const switches = (
     <span className="flex grow flex-wrap items-center justify-between gap-3 pl-3 desk-controls-bar-control">
@@ -130,6 +137,7 @@ export function Season({
                 <LogLine key={logRowKey(row)} row={row} card={card} view={view} shown={shown} statColumns={statColumns} selected={selected} select={select} />
               ))}
             </tbody>
+            <SeasonTotal matches={card.matches} view={view} shown={shown} statColumns={statColumns} />
           </table>
         </div>
       )}
@@ -158,17 +166,17 @@ function LogLine({
   select: (fixtureCode: number) => void;
 }) {
   if (row.kind === "noMatch") return <NoMatchLine gameweek={row.gameweek} wide={FIXED_RIGHT.length + statColumns.length} />;
-  const opponent = opponentWords(row, card.club.code);
+  const opponent = <OpponentName match={row} clubCode={card.club.code} />;
   const isSelected = row.kind === "played" && row.fixtureCode === selected;
   return (
     <tr aria-current={isSelected || undefined} className={`border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge lg:h-row ${ROW_TINT.current}`}>
       <td className={cellClasses(false)}>{row.gameweek ?? noFigureWords}</td>
       <th scope="row" className={`${cellClasses(true)} font-normal`}>
         {row.kind === "postponed" ? (
-          opponent ?? <MatchName match={row} />
+          opponent
         ) : (
           <button type="button" aria-pressed={isSelected} onClick={() => select(row.fixtureCode)} className="min-h-tap min-w-tap text-align-inherit lg:min-h-0 lg:min-w-0">
-            {opponent ?? <MatchName match={row} />}
+            {opponent}
           </button>
         )}
       </th>
@@ -184,7 +192,8 @@ function LogLine({
           <td className={cellClasses(false)}>{scoreOf(row.match) ?? noFigureWords}</td>
           <td className={cellClasses(false)}>{row.match.minutes ?? noFigureWords}</td>
           {statColumns.map(({ stat }) => {
-            const figure = logFigure(row.match, view, shown, stat);
+            const count = logCount(row.match, view, shown, stat);
+            const figure = count === null ? noFigureWords : figureWords(count);
             return (
               <td key={stat} className={`${cellClasses(false)}${NOTHING_DONE.has(figure) ? " text-muted" : ""}`}>
                 {figure}
@@ -195,6 +204,33 @@ function LogLine({
         </>
       )}
     </tr>
+  );
+}
+
+/** His season added up under the game log (`S12.111`): his minutes, each stat shown and his points, over
+ *  the matches his figures beside his name count, so the two agree. Nothing until one counts. */
+function SeasonTotal({ matches, view, shown, statColumns }: { matches: readonly PlayedMatch[]; view: LogView; shown: number; statColumns: readonly StatColumn[] }) {
+  const { seasonPoints, minutes } = seasonFigures(matches, shown);
+  if (seasonPoints === null) return null;
+  return (
+    <tfoot>
+      <tr className="border-t border-plate-rule font-bold lg:h-row">
+        <th scope="row" colSpan={TOTAL_HEAD_COLUMNS} className={cellClasses(true)}>
+          {seasonTotalWords}
+        </th>
+        <td className={cellClasses(false)}>{minutes ?? noFigureWords}</td>
+        {statColumns.map(({ stat }) => {
+          const count = seasonCount(matches, (match) => logCount(match, view, shown, stat));
+          const figure = count === null ? noFigureWords : statFigure(count);
+          return (
+            <td key={stat} className={`${cellClasses(false)}${NOTHING_DONE.has(figure) ? " text-muted" : ""}`}>
+              {figure}
+            </td>
+          );
+        })}
+        <td className={`${POINTS_CELL} text-figure`}>{figureWords(seasonPoints)}</td>
+      </tr>
+    </tfoot>
   );
 }
 

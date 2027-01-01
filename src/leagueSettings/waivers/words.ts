@@ -20,6 +20,8 @@ export const removeRunWords = "Remove";
 export const removeRunLabel = (run: number) => `Remove settle time ${run}`;
 export const addRunWords = "Add a settle time";
 export const runsHint = `Bids settle on every player released for ${hoursWords(WAIVER_MS)} or more. A settle time between a deadline and the gameweek's last match is skipped.`;
+/** The Rules' way to the Guide's entry on free agents (S03.19). */
+export const freeAgentsGuideWords = "Free agents in the Guide";
 export const runTwiceWords = "Two settle times are the same. Change or remove one.";
 export const weekdayNames: Record<(typeof WEEKDAYS)[number], string> = {
   monday: "Monday",

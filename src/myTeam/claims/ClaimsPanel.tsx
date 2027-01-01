@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { SCOUTING_PATH } from "../../frame/menu";
 import { Choice } from "../../ui/Choice";
+import { TAKES_THE_TAP } from "../../ui/ShortFor";
 import { ColumnHeads } from "../../ui/ColumnHeads";
 import { TERM_ENTRIES } from "../../guide/paths";
 import { GuideTerm } from "../../ui/GuideTerm";
@@ -155,6 +156,7 @@ function MineTable({
             <tr
               key={claim.claimId}
               aria-current={selected === claim.claimId || undefined}
+              {...TAKES_THE_TAP}
               onClick={() => onSelect(claim.claimId)}
               onDragOver={rankable ? (event) => event.preventDefault() : undefined}
               onDrop={rankable ? () => dropOnto(claim.claimId) : undefined}
@@ -182,7 +184,7 @@ function MineTable({
                 <button
                   type="button"
                   aria-expanded={selected === claim.claimId}
-                  aria-label={selectClaimLabel(claim.claim.playerName, claim.claim.club.shortName)}
+                  aria-label={selectClaimLabel(claim.claim.playerName, claim.claim.club)}
                   className="flex min-h-tap items-center lg:min-h-0"
                   onClick={(event) => {
                     event.stopPropagation();

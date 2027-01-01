@@ -177,6 +177,8 @@ export const thousandsWords = (count: number) => count.toLocaleString(LOCALE);
 
 /** A figure not there yet, such as points before a match's record has arrived. */
 export const noFigureWords = "–";
+/** In a figure's place while it is on its way, which is never the dash (spec/12 `S12.112`). */
+export const figureLoadingWords = "…";
 /** A figure, or the dash while there is none. */
 export const figureOrNone = (points: number | null) => (points === null ? noFigureWords : figureWords(points));
 /** What a screen reader and the hover say of data not held yet (Craig, 18 Nov 2026). */
@@ -422,7 +424,7 @@ export function warningWords(warning: SquadWarning): string {
     case "underMinimum":
       return `${warning.players} players. The league needs at least ${warning.minimum}.`;
     case "overClubMaximum":
-      return `${warning.players} from ${warning.clubShortName}. The league allows ${warning.maximum} from one club.`;
+      return `${warning.players} from ${warning.clubName}. The league allows ${warning.maximum} from one club.`;
     case "underAreaMinimum":
       return `${AREA_WORDS[warning.area]}: ${warning.minimum - warning.players} short. The league needs at least ${warning.minimum}.`;
   }

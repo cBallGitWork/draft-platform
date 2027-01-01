@@ -210,13 +210,13 @@ describe("the lineup held", () => {
     await screen.findByRole("table", { name: selectionTableLabel });
     expect(squadRows()).toEqual([
       // Each starter's slot chip, then his name, club, next match and points (none held here, so
-      // empty), role fit ("—": no stars held here) and Role ▾.
-      "GKRayaARS–Shot-stopper▾",
-      "CBSalibaARS–Stopper▾",
-      "CMRiceARS–Box-to-box▾",
-      "STHavertzARS–Poacher▾",
+      // dashes), role fit ("—": no stars held here) and Role ▾.
+      "GKRayaARS––––Shot-stopper▾",
+      "CBSalibaARS––––Stopper▾",
+      "CMRiceARS––––Box-to-box▾",
+      "STHavertzARS––––Poacher▾",
       // Each bench player's place and main position, his stars for his best role there, and that role.
-      BENCH_TITLE, "S1GKArrizabalagaARS–Shot-stopper", "S2FBWhiteARS–Overlapping full-back"]);
+      BENCH_TITLE, "S1GKArrizabalagaARS––––Shot-stopper", "S2FBWhiteARS––––Overlapping full-back"]);
   });
 
   it("says who joined the squad since and sits at the end of the bench", async () => {
@@ -226,7 +226,7 @@ describe("the lineup held", () => {
   });
 
   it("keeps a bench player the football sync doesn't hold, under a notice: the server words his row (#323)", async () => {
-    const unheld: Member = { ...WHITE, name: unheldPlayerWords(WHITE.playerCode), clubShortName: null, unheld: true };
+    const unheld: Member = { ...WHITE, name: unheldPlayerWords(WHITE.playerCode), clubShortName: null, clubName: null, unheld: true };
     openTacticsTab({ tactics: { ...SAVED, squad: SQUAD.map((each) => (each === WHITE ? unheld : each)) } });
     expect(await screen.findByText(unheldNoticeWords)).toBeTruthy();
     expect(squadRows().at(-1)).toContain(unheld.name);

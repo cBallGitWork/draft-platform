@@ -34,6 +34,7 @@ import {
 import { everyRoleOf } from "../../../../convex/lineup/roles";
 import { starsLabel } from "../../../../src/ui/StarRating";
 import { closeSelectedLabel as closeTacticsPanelLabel, ROLE_FIT_SUBJECT } from "../../../../src/myTeam/tactics/words";
+import { readingInAll } from "../../../support/src/clubCode";
 import { league } from "../../../support/src/shell.harness";
 import { mailLetter } from "../../../support/src/mailScreen.harness";
 import { openSquad, PALMER, RAYA, SAKA, squadOf, tacticsWith } from "../../../support/src/squadTab.harness";
@@ -52,7 +53,7 @@ const panelOf = (name: string) => screen.getByRole("region", { name });
 /** What a panel's row says beside its name. */
 const factOf = (panel: HTMLElement, term: string) => within(panel).getByText(term, { selector: "dt" }).nextElementSibling!.textContent;
 
-const mail = { letters: [mailLetter(3, false), mailLetter(2, true)], unread: 4, unreadLetters: [mailLetter(3, false)], needsYou: [] };
+const mail = { letters: [mailLetter(3, false), mailLetter(2, true)], unread: 4, unreadLetters: [mailLetter(3, false)], needsYou: [], cameToNothing: [] };
 
 describe("the table's plate", () => {
   it("says how full the squad is against the league's maximum", async () => {
@@ -117,7 +118,7 @@ describe("his season panel", () => {
     await openPanel("Saka");
     const panel = panelOf("Saka");
 
-    expect(within(panel).getByText("ARS, No 7")).toBeTruthy();
+    expect(within(panel).getByText(readingInAll("ARS, No 7"))).toBeTruthy();
     expect(within(within(panel).getByRole("list", { name: formLabel(5) }))
       .getAllByRole("listitem")
       .map((each) => each.textContent)).toEqual(["3", "7", "–", "12", "7"]);

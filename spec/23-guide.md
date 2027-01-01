@@ -23,6 +23,8 @@ Feature 23 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill guide`, four 
   description as the formation window (`S05.61`). `S23.7`
 - It stays general: a league's own numbers are linked to on its Rules and League settings, never
   copied in. `S23.8`
+- The Guide calls that page Rules, its name on the screen, never League settings (Craig, 1 Jan 2027:
+  "Yes, build all six"). `S23.23`
 - An entry marks a link by the page's name in square brackets ("Whether your league plays roles
   is in its [Rules]."), and the Guide links it to the reader's current league; a manager in no
   league sees the word with no link. "Rules" is the league's Rules page (`S03.12`)

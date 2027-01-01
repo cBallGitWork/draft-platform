@@ -2,6 +2,7 @@
 // "Colums should all have a long and short version"; plate.md, Colour roles: the head band).
 
 import { ascendingGlyph, columnHeadName, descendingGlyph, sortByLabel } from "../shared/controls/words";
+import { ShortFor } from "./ShortFor";
 
 /** A column's cells left off a phone, which has no room for them (#424). */
 export const DESK_ONLY_CELL = "hidden sm:table-cell";
@@ -46,7 +47,8 @@ type ColumnSort<Column extends string, Sortable extends Column> = {
 /** A data table's head row: one column head per shown column, in order, each showing its short word
  *  and named by both (columnHeadName). `shown` defaults to every column; `classOf` gives each head
  *  its cell classes, so a head lines up with the cells under it. An `unseen` column's head draws nothing,
- *  such as the stat column between two clubs. With `sort`, a sortable column's head is a button,
+ *  such as the stat column between two clubs, and a `clubs` column's is a club's code, which a tap
+ *  names too (S12.113). With `sort`, a sortable column's head is a button,
  *  and the column sorted by says which way, as its mark does too where the table has one order
  *  only (`sortable` empty: the Draft tab's squads). */
 export function ColumnHeads<Column extends string, Sortable extends Column = Column>({
@@ -54,12 +56,14 @@ export function ColumnHeads<Column extends string, Sortable extends Column = Col
   shown = Object.keys(columns) as Column[],
   classOf,
   unseen = [],
+  clubs = [],
   sort,
 }: {
   columns: Record<Column, ColumnWords>;
   shown?: readonly Column[];
   classOf: (column: Column) => string;
   unseen?: readonly NoInfer<Column>[];
+  clubs?: readonly NoInfer<Column>[];
   sort?: ColumnSort<Column, Sortable>;
 }) {
   return (
@@ -85,7 +89,7 @@ export function ColumnHeads<Column extends string, Sortable extends Column = Col
                 <span className="sr-only">{short}</span>
               ) : press === undefined ? (
                 <>
-                  {short}
+                  {clubs.includes(column) ? <ShortFor short={short} long={long} /> : short}
                   {sorted && <span aria-hidden="true"> {sort.descending ? descendingGlyph : ascendingGlyph}</span>}
                 </>
               ) : (

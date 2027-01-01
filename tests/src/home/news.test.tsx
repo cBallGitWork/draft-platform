@@ -68,6 +68,16 @@ describe("the moves", () => {
     ]);
   });
 
+  it("S12.113: a tap on a club's letters in a move opens that move, as a tap anywhere on it does", async () => {
+    const saka = newsPlayer(7, "Saka", { position: "W", club: { code: 3, name: "Arsenal", shortName: "ARS" } });
+    openNews({ news: () => ({ ...quietNews, moves: [newsMove(3_000, "Team 2", {}), newsMove(2_000, "Team 1", { joined: saka })] }) });
+    const row = (await rows())[1]!;
+    expect(row.getAttribute("aria-current")).toBeNull();
+    await userEvent.click(within(row).getByTitle("Arsenal"));
+    expect(row.getAttribute("aria-current")).toBe("true");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
   it("gives each player his position and club, and his name in the detail opens his card", async () => {
     const saka = newsPlayer(7, "Saka", { position: "W", club: { code: 3, name: "Arsenal", shortName: "ARS" } });
     openNews({ news: () => ({ ...quietNews, moves: [newsMove(2_000, "Team 1", { joined: saka })] }) });

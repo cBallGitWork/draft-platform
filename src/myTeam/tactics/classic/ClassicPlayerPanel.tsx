@@ -6,8 +6,7 @@ import type { LastGameweek } from "../../seam";
 import { StatusLine } from "../../../ui/StatusLine";
 import { GoneWords } from "../../SquadCells";
 import type { SquadMember } from "../lineupEdits";
-import { MatchesAhead, PanelFoot, PanelPlate } from "../widgets/PanelParts";
-import { benchWhereWords } from "../words";
+import { MatchesAhead, PanelFoot, PanelPlate, WhereHeIs } from "../widgets/PanelParts";
 import { classicScoringRows } from "./scoringRows";
 import { scoresAsHead, scoringPointsHead } from "./words";
 
@@ -39,7 +38,7 @@ export function ClassicPlayerPanel({
   const line = player.line ?? null;
   return (
     <section aria-labelledby={titleId} className="bg-panel">
-      <PanelPlate titleId={titleId} name={player.name} where={benchPlace === null ? player.clubShortName : benchWhereWords(player.clubShortName, benchPlace.benchIndex)} onClose={onClose} />
+      <PanelPlate titleId={titleId} name={player.name} where={<WhereHeIs player={player} benchIndex={benchPlace?.benchIndex ?? null} />} onClose={onClose} />
       <StatusLine player={player} />
       <GoneWords player={player} className="block px-3 py-1" />
       {line !== null && (

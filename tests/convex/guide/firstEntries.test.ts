@@ -72,6 +72,10 @@ describe("what the first Guide holds", () => {
     expect(FIRST_GUIDE[0]?.section).toMatch(/basics/i);
   });
 
+  test("S23.23: no entry calls the league's Rules page League settings, a name no manager sees on it", () => {
+    expect(drafted.filter(({ text }) => text.includes("League settings")).map(({ title }) => title)).toEqual([]); // one-home-ok: the old name held here so it never comes back
+  });
+
   test("S23.8: no entry copies a league's own figures: no day or time, and its settings are pointed to", () => {
     for (const { text } of drafted) {
       expect(text).not.toMatch(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\b|\d(am|pm)\b|\d:\d\d/);

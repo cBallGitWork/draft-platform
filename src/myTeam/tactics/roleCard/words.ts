@@ -10,10 +10,10 @@ import { ROLE_FIT_SUBJECT } from "../words";
 export { inUseWords, pointsHead } from "../words";
 export { figureWords, noFigureWords, signedWords } from "../../../shared/words";
 export { cancelWords } from "../../../shared/controls/words";
-export { nextFixtureShort, rolePointsExplained, starsExplained } from "../../../shared/match/words";
+export { rolePointsExplained, starsExplained } from "../../../shared/match/words";
 
 /** The card's plate: "Caicedo CHE's role", then his slot's chip and its position in words. */
-export const cardTitle = (name: string) => `${name}'s role`;
+export const whoseCardWords = "'s role";
 export const closeCardLabel = (name: string) => `Close ${name}'s role card`;
 
 export const ROLES_TITLE = "Roles for this position";

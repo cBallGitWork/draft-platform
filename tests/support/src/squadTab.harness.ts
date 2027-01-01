@@ -87,6 +87,7 @@ const memberOf = ({ code, name, club, positions, number, notPlaying, gone }: Row
   playerCode: code,
   name,
   clubShortName: club.shortName,
+  clubName: club.name,
   clubCode: club.code,
   unheld: false,
   gone,

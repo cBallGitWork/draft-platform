@@ -311,6 +311,9 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     from the same events Mail files. A draft pick reads "drafted"; "assigned" is only the
     commissioner's hand moves (Craig, 8 Dec 2026, review-gaps grill: "yes" to Claude's
     recommendation). `S12.5`
+- A figure still loading shows a muted "…" in its cell, never a dash or a 0, which say he has none:
+  Next, the gameweek and Season on Tactics, and Pts and Form on Trades. Nothing moves when it lands
+  (Craig, 1 Jan 2027: "Yes, build all six"). `S12.112`
 - **The player card** is its own page, with Back, opened from any player's name anywhere (25 Oct
   2026). `S12.66`
   It holds:
@@ -350,6 +353,13 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     "just common sense, so strikers don't see CS"), then his base points; a switch shows every stat
     we hold instead. A postponed or blank gameweek keeps its row, saying so (Claude's call, 7 Nov
     2026);
+  - over the game log's points, in a league that plays roles and team instructions, "Stat points", as
+    they leave both out; a classic league has neither, so it says "Pts" (Craig, 1 Jan 2027: "Yes,
+    build all six"). `S12.110`
+  - his season added up as the game log's last row, under Scoring and All stats alike: his minutes,
+    each stat and his points, over the matches his figures beside his name count, so a match still
+    being played waits for full time (Craig, 1 Jan 2027: "Yes, build all six", in place of the
+    approved picture's "No season total on the card"). `S12.111`
   - one line of last season's totals, under the site's scoring as it stands (`spec/14`);
   - his role stars and the manager's latest scout report on him, where the manager can see them
     (`spec/19`), and the club captain hint `spec/17` adds after the mini beta, from Sportmonks'
@@ -390,6 +400,10 @@ From `/grill club colours` (31 Oct 2026).
   like"). Never inside a fixture-difficulty cell.
 - Every club mark is that drawn square in its two colours, never a crest image, until we hold a
   crest licence (the difficulty and portraits grill, 8 Dec 2026, #3048). `S12.36`
+- A club's three-letter code gives the club's name wherever it is written: on hover, on a tap, and
+  read out after the code. Where a tap already does something, such as picking a man or opening his
+  card, it still does only that, and the name is in what the button is read out as (Craig, 1 Jan
+  2027: "Yes, build all six"). `S12.113`
 - A Premier League match's scoreboard puts each club on its own colour (`spec/10`). The matchup's
   header takes the two teams' own colours (S12.27); their crests stay Later. `S12.31`
 - The player card's title plate stays the plate's colour; his club shows by its mark and his shirt

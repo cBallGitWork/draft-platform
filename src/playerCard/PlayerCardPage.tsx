@@ -2,13 +2,15 @@ import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { DIFFICULTY_CELL } from "../ui/difficultyCell";
+import { ShortFor } from "../ui/ShortFor";
+import { nextFixtureShort } from "../shared/match/words";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { gameweekShort, whenWords } from "../shared/when/words";
 import { ClubLink } from "../competition/ClubLink";
 import { CardHead } from "./CardHead";
-import { opponentWords } from "./gameLog";
+import { opponentOf } from "./gameLog";
 import { MatchBreakdown } from "./MatchBreakdown";
 import { MatchName } from "./MatchName";
 import { OverridePoints } from "./OverridePoints";
@@ -112,14 +114,21 @@ function NextFixtures({ card, leagueId }: { card: PlayerCard; leagueId: LeagueSu
       ) : (
         <ul className="flex gap-px p-3">
           {card.nextFixtures.map((fixture) => {
-            const opponent = opponentWords(fixture, card.club.code);
-            const label = `${opponent ?? ""} ${difficultyNotRatedWords}`.trim();
+            const opponent = opponentOf(fixture, card.club.code);
             return (
               <li key={fixture.fixtureCode} className="flex min-w-0 grow basis-0 flex-col gap-1">
                 <span className="text-soft">{fixture.gameweek === null ? noFigureWords : gameweekShort(fixture.gameweek)}</span>
-                <span role="img" aria-label={label} title={label} className={`py-1 text-center ${DIFFICULTY_CELL}`}>
-                  {opponent ?? <MatchName match={fixture} />}
-                </span>
+                {opponent === null ? (
+                  <span role="img" aria-label={difficultyNotRatedWords} title={difficultyNotRatedWords} className={`py-1 text-center ${DIFFICULTY_CELL}`}>
+                    <MatchName match={fixture} />
+                  </span>
+                ) : (
+                  <ShortFor
+                    short={nextFixtureShort(opponent.shortName, opponent === fixture.away)}
+                    long={`${opponent.name}, ${difficultyNotRatedWords}`}
+                    className={`py-1 text-center ${DIFFICULTY_CELL}`}
+                  />
+                )}
                 <span className="text-muted">{fixture.kickoff === null ? noFigureWords : whenWords(fixture.kickoff)}</span>
               </li>
             );

@@ -32,6 +32,10 @@ names the [plate.md](../../docs/design/plate.md) section it draws; the values ar
 - `PositionCodes.tsx`: position codes, each named in full on hover, in a line (Tables and panels: Roles in full).
 - `StarRating.tsx`: a player's stars for a role, in half-star steps, or "?" and "–" unrated (Marks: Stars).
 - `ClubName.tsx`: a club's name, or its three letters (`ClubShort`), and its mark (`ClubMark`): a square in its two colours, never a crest image (Marks: A club's mark); the mark and letters together after a player's name (`ClubTag`).
+- `ShortFor.tsx`: a short word standing for a long one, such as a club's code: the long one on hover, in a plate beside it on a tap, and read out after it; `TAKES_THE_TAP` marks a row whose tap is its own (Tables and panels).
+- `match/MatchParts.tsx`: one of a man's matches as his breakdown names it, "NFO 1–0 BRE 67'", on the matchup and My team.
+- `readOnly.ts`: where settings are only read, `Choice`, `TickBox`, `SettingRow` and the rules' `NumberBox` are the words they hold (Controls), on the league's Rules.
+- `useEntrySearch.ts`: a link's way to a Guide entry by its key, on Home and the league's Rules.
 - `PointsFigure.tsx`: a bold points figure, or a muted "–" saying why on hover, as a table's cell, a fact's value or a span (Colour roles: figure, muted).
 - `StatBox.tsx`: the stat box, every stat of the catalogue and the site's own, as a box or a title-bar button (Controls), on Scouting and the draft room.
 - `FormChips.tsx`: a team's or a club's form, its last results as square chips (`FormChips`), and one result's chip (`ResultChip`) (Marks: form), on My team, League home, the table and a club's page.
@@ -41,6 +45,7 @@ names the [plate.md](../../docs/design/plate.md) section it draws; the values ar
 - `OverrideFields.tsx`: an override form's points box, to a tenth, and its reason (Controls), on the player card's override and the matchup's team override.
 - `pitch/`: the pitch (Marks: the pitch), on Tactics, the Squad tab's eleven, a role card and the matchup: its measurements and room (`pitchMarkings.ts`, `pitch.css`), how its rows share its length (`rowLayout.ts`), its grass and markings (`PitchLines.tsx`), the roles' runs (`runs.ts`, `RoleRuns.tsx`), and a player's shirt in his club's colours (`Shirt.tsx`), also on the player card.
 - `Placeholder.tsx`: data not held yet, a 1px muted outline in its place and size, its hover saying what will show (Marks: A placeholder).
+- `LoadingMark.tsx`: a figure still loading, a muted "…" in its cell (Marks: A figure loading), on Tactics and Trades.
 
 ## Utilities in controls.css
 

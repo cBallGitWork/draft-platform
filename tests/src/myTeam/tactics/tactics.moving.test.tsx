@@ -19,6 +19,7 @@ import {
   upLabel,
 } from "../../../../src/myTeam/tactics/words";
 import { startingWords } from "../../../../src/shared/words";
+import { readingInAll } from "../../../support/src/clubCode";
 import { league } from "../../../support/src/shell.harness";
 import {
   ARRIZABALAGA,
@@ -255,7 +256,7 @@ describe("the selected player's panel (the approved Tactics picture)", () => {
     expect(screen.queryByRole("region", { name: RICE.name })).toBeNull();
 
     await openPanel(WHITE);
-    expect(within(screen.getByRole("region", { name: WHITE.name })).getByText("ARS, bench S2")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: WHITE.name })).getByText(readingInAll("ARS, bench S2"))).toBeTruthy();
   });
 
   it("lists his slot's roles, each with what it rewards and costs in words, the one he plays marked", async () => {

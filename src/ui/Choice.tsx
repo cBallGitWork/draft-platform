@@ -1,4 +1,7 @@
-/** One of a few options, butted keys with the chosen one pressed in (plate.md, Controls).
+import { SETTING_VALUE, useReadOnly } from "./readOnly";
+
+/** One of a few options, butted keys with the chosen one pressed in (plate.md, Controls); where
+ *  settings are only read (readOnly.ts), the chosen one's words alone.
  *  `name` groups its radio inputs; `words` says each option, by a table or a function. */
 export function Choice<Option extends string>({
   label,
@@ -33,6 +36,8 @@ export function Choice<Option extends string>({
   inToolbar?: boolean;
 }) {
   const labelId = `${name}-label`;
+  const wordsOf = (option: Option) => (typeof words === "function" ? words(option) : words[option]);
+  if (useReadOnly()) return <span className={SETTING_VALUE}>{chosen === null ? null : wordsOf(chosen)}</span>;
   return (
     <div role="radiogroup" aria-labelledby={labelId} className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span id={labelId} className={labelShown ? "text-soft" : "sr-only"}>
@@ -42,7 +47,7 @@ export function Choice<Option extends string>({
         {options.map((option) => (
           <label key={option} className={onPlate ? "key lg:min-h-row" : inToolbar ? "key lg:min-h-filter" : "key"}>
             <input type="radio" name={name} className="sr-only" checked={chosen === option} disabled={disabled} onChange={() => onChoose(option)} />
-            {typeof words === "function" ? words(option) : words[option]}
+            {wordsOf(option)}
           </label>
         ))}
       </span>

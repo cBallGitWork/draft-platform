@@ -122,7 +122,7 @@ export { slotWords } from "../shared/words";
 export const onTheClockSlotWords = (slot: string) => `${slot}, `;
 /** A pick made: "MCI, 1.01", and "MCI, 1.01, auto" for one auto-pick made, which the whole league
  *  sees (Craig, 5 Nov 2026, on #1100). */
-export const pickedWords = (clubShortName: string, slot: string, auto: boolean) => `${clubShortName}, ${slot}${auto ? `, ${autoWords}` : ""}`;
+export const pickedWords = (slot: string, auto: boolean) => `, ${slot}${auto ? `, ${autoWords}` : ""}`;
 /** A traded pick (#1096): "via" the team it came from, whose turn it falls on, under the team that
  *  holds it now (spec/04, The picks; the approved draft room picture): "via Bale Out". */
 export { viaWords } from "../shared/words";
@@ -263,8 +263,10 @@ export const newcomerWords = "Not in last season's data";
 export { YOUR_SQUAD_TITLE as yourSquadHead } from "../shared/words";
 /** How many of his position and of his club the reader's squad holds: "AM 0, MUN 1 of 2", the club
  *  maximum left off where the league sets none. */
-export const yourSquadWords = (position: string, atPosition: number, club: string, atClub: number, maxPerClub: number | null) =>
-  `${shownPosition(position)} ${atPosition}, ${club} ${atClub}${maxPerClub === null ? "" : ` of ${maxPerClub}`}`;
+export const yourSquadWords = (position: string, atPosition: number, atClub: number, maxPerClub: number | null) => ({
+  toClub: `${shownPosition(position)} ${atPosition}, `,
+  after: ` ${atClub}${maxPerClub === null ? "" : ` of ${maxPerClub}`}`,
+});
 /** After it, while he'd fill an area the squad is still short in (S04.48): ", counts as a forward",
  *  ", counts as a defender or midfielder". */
 export function countsAsWords(areas: readonly Area[]): string {
@@ -319,8 +321,10 @@ export const pickForNobodyWords = "Choose a player from the list first";
 export const unmanagedWords = (team: string) => `${team} has no manager. It's on auto-pick unless you pick for it`;
 export const youPickForWords = (team: string) => `You pick for ${team}. If its clock runs out, auto-pick takes over`;
 /** With when it was made in a slow draft, null in a quick one: "…took Gordon NEW, 4.02, at 9.14am". */
-export const lastPickWords = (team: string, player: string, slot: string, at: number | null) =>
-  `Last pick: ${team} took ${player}, ${slot}${at === null ? "" : `, at ${timeOfDayWords(at)}`}`;
+export const lastPickWords = (team: string, player: string, slot: string, at: number | null) => ({
+  toPlayer: `Last pick: ${team} took ${player}`,
+  after: `, ${slot}${at === null ? "" : `, at ${timeOfDayWords(at)}`}`,
+});
 export const pickTimeLabel = "Pick time";
 export const whilePausedWords = "change it while paused";
 export const badPickTimeWords = "Type a time like 90s, 2m or 8h.";

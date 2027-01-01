@@ -3,7 +3,7 @@
 
 import type { Availability, SidelineKind } from "../../convex/shared/playerAvailability";
 import { FEEDBACK_TITLE } from "../feedback/words";
-import { confirmDeleteWords } from "../shared/controls/words";
+import { confirmDeleteWords, shortThenLongName } from "../shared/controls/words";
 import { AVAILABILITY_WORDS } from "../shared/words";
 export { searchingWords } from "../shared/words";
 
@@ -76,7 +76,8 @@ export const availabilityToldWords = (availability: Availability, kind: Sideline
 /** What it changes (spec/06, spec/09): our own availability, the same in every league. */
 export const autoTeamReadsWords = "Away mode uses this in every league.";
 /** A player's row button: his name and club, as it shows them (WCAG 2.5.3; S12.14), then what it does. */
-export const pickPlayerLabel = (name: string, club: string) => `${name} ${club}: open his availability`;
+export const pickPlayerLabel = ({ name, clubName, clubShortName }: { name: string; clubName: string; clubShortName: string }) =>
+  `${name} ${shortThenLongName({ short: clubShortName, long: clubName })}: open his availability`;
 
 /** Past the oldest a list shows: those decided make room for the rest. */
 export const moreAsksWords = "More waiting.";

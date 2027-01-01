@@ -5,6 +5,7 @@ import type { HomeCommentary, MatchupCommentary, NamedMan, TeamsCommentary } fro
 import type { TermEntry } from "../guide/paths";
 import { playerCardOnMatch } from "../playerCard/paths";
 import { listSeparator } from "../shared/words";
+import { ClubShort } from "../ui/ClubName";
 import { GuideTerm } from "../ui/GuideTerm";
 import { Panel, PanelNote, Status } from "../ui/Panel";
 import { columnHeadWords, commentaryColumnWords, commentaryDelayedWords, fullTimeMen, markedLineLabel, minuteColumnWords, pointsByMan, splitMinute, unreadCommentaryWords, withWorthAfter } from "./words";
@@ -15,6 +16,9 @@ export interface VidiprinterTeams {
   names: readonly string[];
   marked: { playerCode: number; name: string } | null;
 }
+
+/** A club a line may write by its three letters, and its name. */
+type LineClub = { name: string; shortName: string };
 
 /** On the desk, a panel of the matchup's centre column taking the room the column has left, never
  *  shorter than a few lines, and what scrolls within it. */
@@ -37,6 +41,7 @@ export function Vidiprinter({
   noLinesWords,
   teams,
   minutes = false,
+  clubs = [],
   className,
   heading,
   leagueId,
@@ -49,6 +54,9 @@ export function Vidiprinter({
   teams?: VidiprinterTeams;
   /** The match page's: each line's minute in its own column, its points inside its words. */
   minutes?: boolean;
+  /** The clubs its lines may write, whose letters then give their names (S12.113). League home's has
+   *  none: kick-off, half-time and full time, which write them, move nobody's points. */
+  clubs?: readonly LineClub[];
   className?: string;
   heading?: ReactNode;
   /** League home's league, whose player cards its lines' names open (S12.37). */
@@ -95,7 +103,7 @@ export function Vidiprinter({
               {/* Scrolled within itself, so it is a stop for the keyboard too; relative, so its hidden words scroll with it, never past the page. */}
               <ol aria-label={title} tabIndex={0} className={`relative max-h-vidiprinter overflow-y-auto${teams === undefined ? "" : ` ${FILLS_PANEL}`}`}>
                 {commentary.lines.map((line) => (
-                  <Line key={line.key} line={line} teams={teams} minutes={minutes} leagueId={leagueId} />
+                  <Line key={line.key} line={line} teams={teams} minutes={minutes} clubs={clubs} leagueId={leagueId} />
                 ))}
               </ol>
             </>
@@ -112,7 +120,7 @@ type LineOf = Extract<MatchupCommentary | HomeCommentary | TeamsCommentary, { ki
 
 /** One line: on the matchup, its figure in each team's column and, when it is about the tapped man,
  *  his cyan edge; elsewhere, its one figure, and on league home each man it names a link. */
-function Line({ line, teams, minutes, leagueId }: { line: LineOf; teams: VidiprinterTeams | undefined; minutes: boolean; leagueId: Id<"leagues"> | undefined }) {
+function Line({ line, teams, minutes, clubs, leagueId }: { line: LineOf; teams: VidiprinterTeams | undefined; minutes: boolean; clubs: readonly LineClub[]; leagueId: Id<"leagues"> | undefined }) {
   const marked = teams?.marked != null && "about" in line && line.about.includes(teams.marked.playerCode) ? teams.marked : null;
   // The matchup and the match page give each line's minute its own column; on league home it leads the line.
   const minuteApart = teams !== undefined || minutes;
@@ -132,9 +140,9 @@ function Line({ line, teams, minutes, leagueId }: { line: LineOf; teams: Vidipri
         ) : minuteApart && line.points !== null ? (
           <PricedWords text={rest} points={line.points} />
         ) : teams !== undefined ? (
-          <FullTimeWords text={rest} />
+          <FullTimeWords text={rest} clubs={clubs} />
         ) : (
-          rest
+          <ClubWords text={rest} clubs={clubs} />
         )}
         {marked !== null && <span className="sr-only"> {markedLineLabel(marked.name)}</span>}
       </span>
@@ -185,11 +193,11 @@ function PricedWords({ text, points }: { text: string; points: string }) {
 
 /** A full-time line's words with each man's points in the figure colour ("ARS 2–1 CHE: Saka 11, Palmer
  *  6"), and any other line's as they are. */
-function FullTimeWords({ text }: { text: string }) {
+function FullTimeWords({ text, clubs }: { text: string; clubs: readonly LineClub[] }) {
   const { score, men } = fullTimeMen(text);
   return (
     <>
-      {score}
+      <ClubWords text={score} clubs={clubs} />
       {men.map(({ name, points }, index) => (
         <LineWorth key={index} before={`${index === 0 ? "" : listSeparator}${name}`} points={points} />
       ))}
@@ -206,25 +214,43 @@ function LineWorth({ before, points }: { before: string; points: string }) {
   );
 }
 
-/** A line's words with each man it names a link to his player card on its match (S12.37), where
- *  the words first say his name; a name they don't say has nothing to link. */
+/** A line's words with each club's three letters giving its name (S12.113): "ARS 2–1 CHE". */
+function ClubWords({ text, clubs }: { text: string; clubs: readonly LineClub[] }) {
+  return wordsWith(
+    text,
+    clubs.map((club) => ({ word: club.shortName, drawn: <ClubShort key={club.shortName} club={club} /> })),
+  );
+}
+
+/** A line's words with each man it names a link to his player card on its match (S12.37). */
 function NamedWords({ text, men, leagueId, fixtureCode }: { text: string; men: readonly NamedMan[]; leagueId: Id<"leagues">; fixtureCode: number }) {
-  const named = men
-    .map((man) => ({ man, at: wordAt(text, man.name) }))
+  return wordsWith(
+    text,
+    men.map((man) => ({
+      word: man.name,
+      drawn: (
+        <Link key={man.playerCode} {...playerCardOnMatch(leagueId, man.playerCode, fixtureCode)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
+          {man.name}
+        </Link>
+      ),
+    })),
+  );
+}
+
+/** `text` with each `word` drawn its own way where the text first says it; one it doesn't say draws
+ *  nothing. */
+function wordsWith(text: string, words: readonly { word: string; drawn: ReactNode }[]): ReactNode {
+  const said = words
+    .map((each) => ({ ...each, at: wordAt(text, each.word) }))
     .filter(({ at }) => at !== -1)
     .toSorted((one, other) => one.at - other.at);
   const parts: ReactNode[] = [];
   let from = 0;
-  for (const { man, at } of named) {
-    // Two names in one place (one inside the other's) link the first.
+  for (const { word, drawn, at } of said) {
+    // Two words in one place (one inside the other) draw the first.
     if (at < from) continue;
-    parts.push(text.slice(from, at));
-    parts.push(
-      <Link key={man.playerCode} {...playerCardOnMatch(leagueId, man.playerCode, fixtureCode)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
-        {man.name}
-      </Link>,
-    );
-    from = at + man.name.length;
+    parts.push(text.slice(from, at), drawn);
+    from = at + word.length;
   }
   parts.push(text.slice(from));
   return <>{parts}</>;

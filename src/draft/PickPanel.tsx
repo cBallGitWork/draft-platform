@@ -148,6 +148,7 @@ export function PickPanel({
   const held = change.busy || swapped;
   const canPick = turn?.kind === "yours" && blocked === null && waitLeft === null && !held;
   const main = cardOpensAt(player.positions);
+  const yourSquad = squad === null || main === null ? null : yourSquadWords(main, squad.atPosition, squad.atClub, squad.maxPerClub);
   const title = (
     <>
       {player.name}
@@ -239,11 +240,19 @@ export function PickPanel({
               )}
             </>
           )}
-          {squad !== null && main !== null && (
+          {squad !== null && yourSquad !== null && (
             <>
               <dt className="text-soft">{yourSquadHead}</dt>
               <dd>
-                {squad.size === 0 ? emptySquadWords : yourSquadWords(main, squad.atPosition, player.club.shortName, squad.atClub, squad.maxPerClub)}
+                {squad.size === 0 ? (
+                  emptySquadWords
+                ) : (
+                  <>
+                    {yourSquad.toClub}
+                    <ClubShort club={player.club} />
+                    {yourSquad.after}
+                  </>
+                )}
                 {squad.countsAs.length > 0 && countsAsWords(squad.countsAs)}
                 {squad.notAMidfielder && notAMidfielderWords}
               </dd>

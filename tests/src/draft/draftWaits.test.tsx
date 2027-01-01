@@ -25,7 +25,7 @@ function waiting({ picksMade = 1, ownPickBy = draftOrder[0].teamId, paused = fal
   return { ...live, ownPickBy, clock: { startsAt, endsAt: startsAt + 90 * SECOND_MS, pausedAt: live.clock.pausedAt } };
 }
 
-const lastPick = (pick: number, teamId: Id<"teams">) => [{ pick, teamId, auto: false, player: { code: 9, name: "Guéhi", clubShortName: "CRY", position: "W" as const } }];
+const lastPick = (pick: number, teamId: Id<"teams">) => [{ pick, teamId, auto: false, player: { code: 9, name: "Guéhi", clubShortName: "CRY", clubName: "Crystal Palace", position: "W" as const } }];
 
 const openDraft = async (session: typeof manager, data: DraftData) => {
   const app = openApp(DRAFT_PATH, session, { draft: { players: [RICE], ...data } });

@@ -7,7 +7,6 @@ import { matchPath } from "../competition/paths";
 import { isShownLine } from "../ui/match/Breakdown";
 import {
   adjustmentWords,
-  breakdownMatchWords,
   noLinesWords,
   notArrivedWords,
   notCountedWords,
@@ -17,6 +16,7 @@ import {
   whyWords,
 } from "../shared/match/words";
 import { figureWords, noFigureWords, roleLineLabel } from "../shared/words";
+import { MatchParts } from "../ui/match/MatchParts";
 import { Loading, PanelNote } from "../ui/Panel";
 import { gameweekShort } from "../shared/when/words";
 import { LAST_GAMEWEEK_HEAD, lastGameweekLoadingWords, lastGameweekUnscoredWords, noMatchBreakdownWords, notInLineupWords } from "./words";
@@ -66,7 +66,7 @@ function MatchRows({ match, version }: { match: MatchBreakdown; version: string 
     <section className={counted ? "" : "text-muted"}>
       <div className={`flex items-center justify-between gap-2 ${ROW}`}>
         <Link to={matchPath(match.fixtureCode)} className="flex min-h-tap shrink-0 items-center font-semibold text-inherit lg:min-h-0">
-          {breakdownMatchWords(match)}
+          <MatchParts match={match} />
         </Link>
         <span className={counted && points !== null ? "font-bold text-figure" : ""} title={points === null ? notArrivedWords : undefined}>
           {points === null ? noFigureWords : figureWords(points)}

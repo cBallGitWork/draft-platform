@@ -6,10 +6,10 @@ import { playerCardWords } from "../../../shared/words";
 import { gameweekShort } from "../../../shared/when/words";
 import { MoreLink } from "../../../ui/MoreLink";
 import { CloseButton } from "../../../ui/Panel";
-import { NextMatches } from "../../SquadCells";
+import { HisClub, NextMatches } from "../../SquadCells";
 import { markOf } from "../focusMarks";
 import type { SquadMember } from "../lineupEdits";
-import { blankWeekWords, closeSelectedLabel, downLabel, downWords, playerCardLabel, upLabel, upWords } from "../words";
+import { benchWhereWords, blankWeekWords, closeSelectedLabel, downLabel, downWords, playerCardLabel, upLabel, upWords } from "../words";
 
 // The parts of the selected player's panel both game modes draw: its plate, his next matches, and
 // the foot with Up, Down and his player card (./PlayerPanel.tsx, ../classic/ClassicPlayerPanel.tsx).
@@ -22,7 +22,7 @@ const GAMEWEEKS_AHEAD = 2;
 const BENCH_ORDER_ACTION = "secondary-action lg:min-h-0 lg:py-1 disabled:border-muted disabled:text-muted";
 
 /** The panel's plate: his name, his club or his place on the bench, and the cross. */
-export function PanelPlate({ titleId, name, where, onClose }: { titleId: string; name: string; where: string | null; onClose(): void }) {
+export function PanelPlate({ titleId, name, where, onClose }: { titleId: string; name: string; where: ReactNode; onClose(): void }) {
   return (
     <div className="flex items-center gap-2 bg-plate py-1 pl-3 shadow-bevel-plate lg:min-h-subtab lg:py-0">
       <h2 id={titleId} className="text-lead font-bold">
@@ -31,6 +31,16 @@ export function PanelPlate({ titleId, name, where, onClose }: { titleId: string;
       <span className="grow text-soft">{where}</span>
       <CloseButton label={closeSelectedLabel(name)} close={onClose} className="flex items-center justify-center text-lead font-bold lg:min-h-0" />
     </div>
+  );
+}
+
+/** His club, and his place on the bench in the bench order (null for a starter). */
+export function WhereHeIs({ player, benchIndex }: { player: SquadMember; benchIndex: number | null }) {
+  return (
+    <>
+      <HisClub player={player} />
+      {benchIndex !== null && benchWhereWords(player.clubShortName !== null, benchIndex)}
+    </>
   );
 }
 

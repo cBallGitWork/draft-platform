@@ -67,7 +67,7 @@ test("a breakdown names its match by its clubs and its score as the newest read 
   await scoreRead(league, "fullTime", 90);
 
   const [match] = slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_SCORER).breakdown;
-  expect(match).toMatchObject({ home: HULL_CITY.shortName, away: EVERTON_CLUB.shortName, score: { state: "fullTime", homeGoals: 1, awayGoals: 2, minutes: 90 } });
+  expect(match).toMatchObject({ home: HULL_CITY.shortName, away: EVERTON_CLUB.shortName, homeName: HULL_CITY.name, awayName: EVERTON_CLUB.name, score: { state: "fullTime", homeGoals: 1, awayGoals: 2, minutes: 90 } });
 });
 
 test("a breakdown's clubs the football sync doesn't hold are null and logged, and the matchup still scores", async () => {
@@ -76,7 +76,7 @@ test("a breakdown's clubs the football sync doesn't hold are null and logged, an
   const warn = silenceConsoleWarn();
 
   const [match] = slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_SCORER).breakdown;
-  expect(match).toMatchObject({ home: null, away: null, score: null });
+  expect(match).toMatchObject({ home: null, away: null, homeName: null, awayName: null, score: null });
   expect(warn).toHaveBeenCalledWith(missingClubLog(match.fixtureCode, HULL_CITY.code));
   expect(warn).toHaveBeenCalledWith(missingClubLog(match.fixtureCode, EVERTON_CLUB.code));
 });

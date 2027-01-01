@@ -1,10 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { UNDRAFTED_GO_TO } from "../../convex/draft/draftRules";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
+import { clockWords } from "../../convex/rules/rulesLetterWords";
+import { capitalised } from "../../convex/shared/moments";
 import { blankOrOff } from "../rules/blank";
 import { NumberBox } from "../rules/NumberBox";
 import { Choice } from "../ui/Choice";
 import { Panel } from "../ui/Panel";
+import { SETTING_VALUE, useReadOnly } from "../ui/readOnly";
 import { TickBox } from "../ui/TickBox";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { DraftStartEdit } from "./DraftStartRow";
@@ -58,6 +61,7 @@ export function DraftPanel({
   start: DraftStartEdit;
   bar: ReactNode;
 }) {
+  const readOnly = useReadOnly();
   const notDrafting = seam.useNotDrafting(leagueId);
   if (notDrafting?.notDrafting) {
     return (
@@ -78,9 +82,9 @@ export function DraftPanel({
           <SettingRow label={pickClockLabel} hint={<p id={PICK_CLOCK_HINT_ID}>{pickClockHint}</p>}>
             <PickClock seconds={draft.pickSeconds} onChange={(pickSeconds) => edit({ ...draft, pickSeconds })} />
           </SettingRow>
-          <SettingRow label={autoPickLabel} hint={draft.timeoutsBeforeAutoPick === null ? neverAutoPickWords : <p id={MISSED_PICKS_HINT_ID}>{missedPicksHint}</p>}>
+          <SettingRow label={autoPickLabel} hint={draft.timeoutsBeforeAutoPick === null ? (readOnly ? undefined : neverAutoPickWords) : <p id={MISSED_PICKS_HINT_ID}>{missedPicksHint}</p>}>
             <div className={SETTING_LINE}>
-              <TickBox checked={draft.timeoutsBeforeAutoPick !== null} onChange={(on) => edit({ ...draft, timeoutsBeforeAutoPick: blankOrOff(on) })}>
+              <TickBox checked={draft.timeoutsBeforeAutoPick !== null} offWords={neverAutoPickWords} onChange={(on) => edit({ ...draft, timeoutsBeforeAutoPick: blankOrOff(on) })}>
                 <ShownAs shown={autoPickAfterWords}>{autoPickWords}</ShownAs>
               </TickBox>
               {draft.timeoutsBeforeAutoPick !== null && (
@@ -91,8 +95,8 @@ export function DraftPanel({
                     value={draft.timeoutsBeforeAutoPick}
                     onChange={(timeoutsBeforeAutoPick) => edit({ ...draft, timeoutsBeforeAutoPick })}
                   />
-                  <span aria-hidden className="text-soft">
-                    {missedPicksUnitWords}
+                  <span aria-hidden={!readOnly} className="text-soft">
+                    {missedPicksUnitWords(draft.timeoutsBeforeAutoPick)}
                   </span>
                 </>
               )}
@@ -132,6 +136,8 @@ function PickClock({ seconds, onChange }: { seconds: number; onChange: (seconds:
     setHanded(inSeconds);
     onChange(inSeconds);
   }
+  const readOnly = useReadOnly();
+  if (readOnly) return <span className={SETTING_VALUE}>{capitalised(clockWords(seconds))}</span>;
   const amount = inUnit(seconds, unit);
   return (
     <div className={SETTING_LINE}>

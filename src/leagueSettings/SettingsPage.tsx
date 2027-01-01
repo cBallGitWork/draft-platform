@@ -9,6 +9,7 @@ import { COMMISSIONER_PATH, TABLE_PATH } from "../frame/menu";
 import { BackToLeagues } from "../leagues/LeagueLinks";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
+import { ReadOnlyContext } from "../ui/readOnly";
 import { SectionTabButtons } from "../ui/SectionTabs";
 import { useSettingsEdits } from "./settingsEdits";
 import { useLastLoaded } from "../shared/useLastLoaded";
@@ -171,8 +172,6 @@ function Editor({
   const { rulesEdits, start, edits, forDraft, formatFrom, savedFromWords, savedHere } = useSettingsEdits(league.leagueId, seam, view, blankRefusal, tab);
   const { draft, edit } = rulesEdits;
   const leagueDraft = useLeagueDraft();
-  // Read-only, every setting shows with nothing to edit, its controls muted (S03.12; Craig, 10 Dec
-  // 2026, on #3149).
   // The League tab saves through its own changes, and lays out its own two columns (LeaguePanel.tsx);
   // its draft is held here too, so it is kept as the tabs switch (#4168).
   if (tab === "league") return <LeagueTab league={league} seam={seam} draft={leagueDraft} foot={foot} />;
@@ -188,24 +187,27 @@ function Editor({
   );
   return (
     <div ref={rulesEdits.area} className="grid items-start gap-2 lg:grid-cols-table">
-      <fieldset disabled={!editable} className={`${PAGE_STACK} min-w-0 ${editable ? "" : "read-only-controls"}`}>
-        <BoxRefusalContext value={rulesEdits.boxRefusal}>
-          {tab === "fixtures" && (
-            <FixturesPanels
-              league={league}
-              seam={seam}
-              draft={draft}
-              edit={edit}
-              bar={bar}
-            />
-          )}
-          {tab === "squad" && <SquadPanel draft={draft} edit={edit} bar={bar} />}
-          {tab === "draft" && <DraftPanel leagueId={league.leagueId} seam={seam} draft={draft.draft} edit={(draftRules) => edit({ ...draft, draft: draftRules })} start={start} bar={bar} />}
-          {tab === "waivers" && <WaiversPanel waivers={draft.waivers} edit={(waivers) => edit({ ...draft, waivers })} bar={bar} />}
-          {tab === "trades" && <TradesPanel trades={draft.trades} seasonGameweeks={view.seasonGameweeks} edit={(trades) => edit({ ...draft, trades })} bar={bar} />}
-          {tab === "draftOrder" && <TeamOrderPanel leagueId={league.leagueId} seam={seam} editable={editable} />}
-        </BoxRefusalContext>
-      </fieldset>
+      <div className={`${PAGE_STACK} min-w-0`}>
+        {/* On the Rules each setting is plain words where its control would be (S03.12, S03.18). */}
+        <ReadOnlyContext value={!editable}>
+          <BoxRefusalContext value={rulesEdits.boxRefusal}>
+            {tab === "fixtures" && (
+              <FixturesPanels
+                league={league}
+                seam={seam}
+                draft={draft}
+                edit={edit}
+                bar={bar}
+              />
+            )}
+            {tab === "squad" && <SquadPanel draft={draft} edit={edit} bar={bar} />}
+            {tab === "draft" && <DraftPanel leagueId={league.leagueId} seam={seam} draft={draft.draft} edit={(draftRules) => edit({ ...draft, draft: draftRules })} start={start} bar={bar} />}
+            {tab === "waivers" && <WaiversPanel waivers={draft.waivers} edit={(waivers) => edit({ ...draft, waivers })} bar={bar} />}
+            {tab === "trades" && <TradesPanel trades={draft.trades} seasonGameweeks={view.seasonGameweeks} edit={(trades) => edit({ ...draft, trades })} bar={bar} />}
+            {tab === "draftOrder" && <TeamOrderPanel leagueId={league.leagueId} seam={seam} editable={editable} />}
+          </BoxRefusalContext>
+        </ReadOnlyContext>
+      </div>
       <div className={PAGE_STACK}>
         {tab === "fixtures" && <GameweeksWidget leagueId={league.leagueId} seam={seam} editable={editable} editPath={COMMISSIONER_PATH} />}
         {tab === "squad" && view.part.lineLimits === undefined && <PresetsWidget presetNames={view.presetNames} />}

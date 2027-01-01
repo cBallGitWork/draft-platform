@@ -133,10 +133,10 @@ describe("overriding", () => {
     const form = within(screen.getByRole("form", { name: OVERRIDE_TITLE }));
 
     expect(form.getAllByRole("option").map((option) => option.textContent)).toEqual([
-      overrideMatchWords(4, "ARS", "COV"),
-      overrideMatchWords(3, "COV", "ARS"),
+      overrideMatchWords(4, ARSENAL.name, COVENTRY.name),
+      overrideMatchWords(3, COVENTRY.name, ARSENAL.name),
     ]);
-    await userEvent.selectOptions(form.getByLabelText(overrideLabels.match), overrideMatchWords(3, "COV", "ARS"));
+    await userEvent.selectOptions(form.getByLabelText(overrideLabels.match), overrideMatchWords(3, COVENTRY.name, ARSENAL.name));
     await userEvent.type(form.getByLabelText(overrideLabels.points), "12.5");
     await userEvent.type(form.getByLabelText(overrideLabels.reason), REASON);
     const statusesBefore = screen.getAllByRole("status");
@@ -195,7 +195,7 @@ describe("overriding", () => {
     expect(app.playerCard.override).not.toHaveBeenCalled();
 
     // A match his team didn't count him in says only that the points are his whole score.
-    await userEvent.selectOptions(screen.getByLabelText(overrideLabels.match), overrideMatchWords(3, "COV", "ARS"));
+    await userEvent.selectOptions(screen.getByLabelText(overrideLabels.match), overrideMatchWords(3, COVENTRY.name, ARSENAL.name));
     expect(descriptionOf(screen.getByLabelText(overrideLabels.points))).toBe(`${overrideWholeWords} ${overrideHint}`);
   });
 
@@ -236,7 +236,7 @@ describe("removing an override (S14.5)", () => {
     expect(removeButton()).toBeNull();
 
     const form = within(screen.getByRole("form", { name: OVERRIDE_TITLE }));
-    await userEvent.selectOptions(form.getByLabelText(overrideLabels.match), overrideMatchWords(3, "COV", "ARS"));
+    await userEvent.selectOptions(form.getByLabelText(overrideLabels.match), overrideMatchWords(3, COVENTRY.name, ARSENAL.name));
     await userEvent.click(removeButton()!);
     expect(app.playerCard.removeOverride).toHaveBeenCalledWith(league.leagueId, { fixtureCode: EARLIER.fixtureCode, playerCode: SAKA.code });
     expect((await screen.findByText(overrideRemovedWords)).getAttribute("role")).toBe("status");
@@ -284,7 +284,7 @@ describe("as the open card changes", () => {
   it("falls back to his first match when the one picked leaves the card, and sends that", async () => {
     const view = render(form(SAKA));
     await userEvent.click(screen.getByRole("button", { name: OVERRIDE_TITLE }));
-    await userEvent.selectOptions(screen.getByLabelText(overrideLabels.match), overrideMatchWords(3, "COV", "ARS"));
+    await userEvent.selectOptions(screen.getByLabelText(overrideLabels.match), overrideMatchWords(3, COVENTRY.name, ARSENAL.name));
 
     view.rerender(form({ ...SAKA, matches: [LATER, MATCH] }));
     expect((screen.getByLabelText(overrideLabels.match) as HTMLSelectElement).value).toBe(String(LATER.fixtureCode));

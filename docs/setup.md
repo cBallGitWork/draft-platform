@@ -370,8 +370,8 @@ scoring ones refuse while one is):
 | `migrations/guideEntryTexts:moveTexts` | Guide entries added before their text had its own table move to it | none to move |
 | `leagues/waitingAsksToVotes:everyLeague` | an ask to be commissioner still waiting for the admin becomes a league vote | none waiting |
 | `positions/positionSettingsMove:moveToPlatformSettings` | the positions settings move in with the site's other settings | none to move |
-| `migrations/guideFirstEntries:addFirstEntries` | the Guide's first entries go in, Tactics included | run 24 Dec 2026 |
-| `migrations/guideDraftedTexts:bringUpToDate` | Guide entries still on old drafted words get today's; one the admin rewrote stays | run 29 Dec 2026 |
+| `migrations/guideFirstEntries:addFirstEntries` | the Guide's first entries go in, Tactics included | run 24 Dec 2026; again for Auto-subs' and Free agents' keys (#5101) |
+| `migrations/guideDraftedTexts:bringUpToDate` | Guide entries still on old drafted words get today's; one the admin rewrote stays | run 29 Dec 2026; again for "Rules" in three entries (#5101) |
 
 Live has had none of them checked: its turn is the fresh start's last step. Once both sites have run
 one, delete its file and its test.

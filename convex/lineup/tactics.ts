@@ -44,6 +44,8 @@ const squadMember = v.object({
   wholeName: v.optional(v.literal(true)),
   /** Null for one the football sync doesn't hold. */
   clubShortName: v.union(v.string(), v.null()),
+  /** Its name in full, which the short one stands for on screen (spec/12 S12.113). */
+  clubName: v.union(v.string(), v.null()),
   /** His club's code, which his shirt's colours are found by (clubColours.ts); null
    *  for one the football sync doesn't hold, who wears the shirt of a club with no colours. */
   clubCode: v.union(v.number(), v.null()),
@@ -176,13 +178,15 @@ async function openTactics(
     members.map(async (member) => {
       const { playerCode } = member;
       const player = await playerByCode(ctx, playerCode);
+      const club = player === null ? null : await clubByCode(ctx, player.clubCode);
       // His positions are read as for any other player: the lineup's check says where he may stand.
       const { positions } = await workedOutNow(ctx, playerCode, how);
       return {
         playerCode,
         name: player === null ? unheldPlayerWords(playerCode) : player.name,
         ...wholeNameOf(player),
-        clubShortName: player === null ? null : (await clubByCode(ctx, player.clubCode)).shortName,
+        clubShortName: club?.shortName ?? null,
+        clubName: club?.name ?? null,
         clubCode: player?.clubCode ?? null,
         unheld: player === null,
         gone: player !== null && hasLeft(player),

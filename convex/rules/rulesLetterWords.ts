@@ -39,7 +39,7 @@ const TRADE_REVIEW_WORDS: Record<LeagueSettings["trades"]["review"], string> = {
 const noLimit = (most: number | null) => (most === null ? "no limit" : String(most));
 
 /** A pick's clock as a manager says it: "45 seconds", "2 minutes", "an hour". */
-function clockWords(seconds: number): string {
+export function clockWords(seconds: number): string {
   const ms = seconds * SECOND_MS;
   if (ms % HOUR_MS === 0) return hoursWords(ms);
   if (seconds % MINUTES_PER_HOUR === 0) return seconds === MINUTES_PER_HOUR ? "a minute" : `${seconds / MINUTES_PER_HOUR} minutes`;

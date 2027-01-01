@@ -73,23 +73,27 @@ export async function statusOf(held: readonly HeldMatch[], score: (fixtureCode: 
 export const missingClubLog = (fixtureCode: number, clubCode: number) =>
   `match ${fixtureCode}'s club ${clubCode} isn't in the football sync, so the matchup's breakdown names the match by its kickoff`;
 
-/** A match as his breakdown names it (#1026, "NFO 1–0 BRE 67'"): its clubs' short names, null for
+/** A match as his breakdown names it (#1026, "NFO 1–0 BRE 67'"): its clubs' names, short and full, null for
  *  one the football sync doesn't hold (logged, so a missing club is never silent), and its score
  *  and clock as the newest read gives them, null before any. */
 export async function namedMatch(
   fixture: Pick<Doc<"fixtures">, "code" | "homeClubCode" | "awayClubCode">,
   club: (code: number) => Promise<Doc<"clubs"> | null>,
   score: (fixtureCode: number) => Promise<Doc<"matchScores"> | null>,
-): Promise<Pick<MatchBreakdown, "home" | "away" | "score">> {
+): Promise<Pick<MatchBreakdown, "home" | "away" | "homeName" | "awayName" | "score">> {
   const read = await score(fixture.code);
-  const shortName = async (clubCode: number) => {
+  const heldClub = async (clubCode: number) => {
     const held = await club(clubCode);
     if (held === null) console.warn(missingClubLog(fixture.code, clubCode));
-    return held?.shortName ?? null;
+    return held;
   };
+  const home = await heldClub(fixture.homeClubCode);
+  const away = await heldClub(fixture.awayClubCode);
   return {
-    home: await shortName(fixture.homeClubCode),
-    away: await shortName(fixture.awayClubCode),
+    home: home?.shortName ?? null,
+    away: away?.shortName ?? null,
+    homeName: home?.name ?? null,
+    awayName: away?.name ?? null,
     score:
       read === null
         ? null

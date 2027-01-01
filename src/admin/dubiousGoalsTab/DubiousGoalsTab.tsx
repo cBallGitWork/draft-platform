@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { useChange } from "../../shared/useChange";
 import { useNowEachMinute } from "../../shared/useMinute";
 import { ColumnHeads, DESK_ONLY_CELL } from "../../ui/ColumnHeads";
+import { ClubShort } from "../../ui/ClubName";
 import { Loading, PAGE_STACK, Panel, PanelNote, Problem, Status } from "../../ui/Panel";
 import { PickButton, PickRow } from "../../ui/PickRow";
 import type { AdminSeam } from "../seam";
@@ -13,7 +14,7 @@ import {
   goalMinuteWords,
   goneWords,
   locksShort,
-  matchShort,
+  betweenWords,
   noneWaitingWords,
   openGoalLabel,
   pickWords,
@@ -142,7 +143,7 @@ function GoalsTable({ goals, open, show, now }: { goals: readonly DubiousGoal[];
               </span>
             </th>
             <td className={`${cell("club")} text-soft`}>{goal.club}</td>
-            <td className={`${cell("match")} whitespace-nowrap text-soft`}>{matchShort(goal)}</td>
+            <td className={`${cell("match")} whitespace-nowrap text-soft`}><ClubShort club={goal.home} /> {betweenWords(goal)} <ClubShort club={goal.away} /></td>
             <td className={cell("pick")}>{pickWords(goal)}</td>
             <td className={`${cell("locks")} text-soft`}>{locksShort(goal.closesAt, now)}</td>
           </PickRow>

@@ -7,6 +7,7 @@ import { NumberBox } from "../rules/NumberBox";
 import { swapped } from "../shared/swapped";
 import { Choice } from "../ui/Choice";
 import { MOVE_ACTION, Panel } from "../ui/Panel";
+import { SETTING_VALUE, useReadOnly } from "../ui/readOnly";
 import { ScoringStartRow } from "./ScoringStartRow";
 import type { LeagueSettingsSeam } from "./seam";
 import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
@@ -58,7 +59,7 @@ export function FixturesPanels({
           </SettingRow>
           <ScoringStartRow leagueId={league.leagueId} seam={seam} />
           <SettingRow label={gamesLabel}>
-            <NumberWithUnit label={gamesLabel} unit={gamesUnit} value={draft.gamesPerGameweek} onChange={(gamesPerGameweek) => edit({ ...draft, gamesPerGameweek })} />
+            <NumberWithUnit label={gamesLabel} unit={gamesUnit(draft.gamesPerGameweek)} value={draft.gamesPerGameweek} onChange={(gamesPerGameweek) => edit({ ...draft, gamesPerGameweek })} />
           </SettingRow>
           <SettingRow label={doubleGameweekLabel}>
             <Choice
@@ -104,21 +105,26 @@ function NumberWithUnit({ unit, ...box }: { label: string; unit: string; value: 
 }
 
 /** The league's tie-breaks in order, each moved up or down a place with the rest of the settings'
- *  edits, saved by the bar. The first's Up and the last's Down are off. */
+ *  edits, saved by the bar. The first's Up and the last's Down are off. Only read, the list alone. */
 function TieBreaks({ tieBreaks, reorder }: { tieBreaks: readonly TieBreak[]; reorder: (tieBreaks: TieBreak[]) => void }) {
+  const readOnly = useReadOnly();
   const move = (from: number, to: number) => reorder(swapped(tieBreaks, from, to));
   return (
     <ol aria-labelledby={TIE_BREAKS_LABEL_ID} className="flex flex-col gap-1">
       {tieBreaks.map((tieBreak, place) => (
         <li key={tieBreak} className="flex items-center gap-3">
           <span className="w-4 text-soft tabular-nums">{place + 1}</span>
-          <span className="w-32">{tieBreakWords[tieBreak]}</span>
-          <button type="button" aria-label={moveUpLabel(tieBreakWords[tieBreak])} disabled={place === 0} onClick={() => move(place, place - 1)} className={MOVE_ACTION}>
-            {moveUpWords}
-          </button>
-          <button type="button" aria-label={moveDownLabel(tieBreakWords[tieBreak])} disabled={place === tieBreaks.length - 1} onClick={() => move(place, place + 1)} className={MOVE_ACTION}>
-            {moveDownWords}
-          </button>
+          <span className={readOnly ? SETTING_VALUE : "w-32"}>{tieBreakWords[tieBreak]}</span>
+          {!readOnly && (
+            <>
+              <button type="button" aria-label={moveUpLabel(tieBreakWords[tieBreak])} disabled={place === 0} onClick={() => move(place, place - 1)} className={MOVE_ACTION}>
+                {moveUpWords}
+              </button>
+              <button type="button" aria-label={moveDownLabel(tieBreakWords[tieBreak])} disabled={place === tieBreaks.length - 1} onClick={() => move(place, place + 1)} className={MOVE_ACTION}>
+                {moveDownWords}
+              </button>
+            </>
+          )}
         </li>
       ))}
     </ol>

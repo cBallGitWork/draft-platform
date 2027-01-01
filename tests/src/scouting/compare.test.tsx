@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { categoryName } from "../../../convex/scoring/categories";
 import { per90Stats } from "../../../convex/scouting/per90Figures";
 import { DAY_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { bidsClosedWords, promisedDropWords } from "../../../src/playerCard/words";
+import { bidsClosedWords, confirmSignWords, pickUpWords, promisedDropWords, signedHimWords } from "../../../src/playerCard/words";
 import { statFigure } from "../../../src/shared/figures";
 import { freeAgentWords } from "../../../src/shared/words";
 import { scoutNamedWords } from "../../../src/scouting/scouts/words";
@@ -225,7 +225,18 @@ describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4
     const app = await open({ yours: { ...YOURS, squadFull: true } });
     await compareWithYours();
     await userEvent.click(screen.getByRole("button", { name: compareTakeWords("pickUp", "Rice", "Saka") }));
+    expect(screen.getByText(confirmSignWords("Rice", "Saka"))).toBeTruthy(); // asked first (S08.59)
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
     expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.code, SAKA.code);
+  });
+
+  it("S08.60: says he is yours and who went, once there is nobody left to sign here", async () => {
+    await open({ yours: { ...YOURS, squadFull: true } });
+    await compareWithYours();
+    await userEvent.click(screen.getByRole("button", { name: compareTakeWords("pickUp", "Rice", "Saka") }));
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
+    expect(await within(screen.getByRole("region", { name: COMPARE_YOURS_TITLE })).findByText(signedHimWords("Rice", "Saka"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: pickUpWords })).toBeNull();
   });
 
   it("with the squad full, the drop stays on the button as the minute turns and his answer reloads (#1777)", async () => {
@@ -234,6 +245,8 @@ describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4
     await compareWithYours();
     turnTheMinute(app);
     await userEvent.click(screen.getByRole("button", { name: compareTakeWords("pickUp", "Rice", "Saka") }));
+    expect(screen.getByText(confirmSignWords("Rice", "Saka"))).toBeTruthy(); // asked first (S08.59)
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
     expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.code, SAKA.code);
   });
 

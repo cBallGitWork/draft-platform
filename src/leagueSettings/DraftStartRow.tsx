@@ -1,7 +1,10 @@
 import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
+import { whenWords } from "../shared/when/words";
+import { notSetWords } from "../shared/words";
 import { Loading, Problem } from "../ui/Panel";
+import { SETTING_VALUE, useReadOnly } from "../ui/readOnly";
 import type { LeagueSettingsSeam } from "./seam";
 import { SETTING_LINE, SettingRow } from "../ui/SettingRow";
 import { clearDraftStartWords, draftOverFixedWords, draftStartChangedWords, draftStartedFixedWords, draftStartHint, draftStartLabel, draftStartLoadingWords } from "./words";
@@ -79,7 +82,9 @@ export type DraftStartEdit = ReturnType<typeof useDraftStartEdit>;
 
 /** The "Starts" row: the date box and Clear while the draft waits; once it has started, words. */
 export function DraftStartRow({ start }: { start: DraftStartEdit }) {
-  const waiting = start.view !== undefined && !start.view.started;
+  // Its hint tells whoever sets the date how; the Rules give the date alone (S03.18).
+  const readOnly = useReadOnly();
+  const waiting = start.view !== undefined && !start.view.started && !readOnly;
   return (
     <SettingRow label={draftStartLabel} hint={waiting ? <p id={HINT_ID}>{draftStartHint}</p> : undefined}>
       {start.view === undefined ? <Loading>{draftStartLoadingWords}</Loading> : <DraftStart start={start} view={start.view} />}
@@ -88,6 +93,8 @@ export function DraftStartRow({ start }: { start: DraftStartEdit }) {
 }
 
 function DraftStart({ start, view }: { start: DraftStartEdit; view: NonNullable<DraftStartEdit["view"]> }) {
+  const readOnly = useReadOnly();
+  if (readOnly && !view.started) return <span className={SETTING_VALUE}>{view.startsAt === null ? notSetWords : whenWords(view.startsAt)}</span>;
   return (
     <>
       <div className={SETTING_LINE}>

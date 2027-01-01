@@ -227,7 +227,7 @@ describe("squad limits warn, never block", () => {
 
     expect((await commissioner.squads())[0].warnings).toEqual([
       { kind: "underMinimum", players: 2, minimum: 11 },
-      { kind: "overClubMaximum", clubShortName: "ARS", players: 2, maximum: 1 },
+      { kind: "overClubMaximum", clubShortName: "ARS", clubName: "Arsenal", players: 2, maximum: 1 },
     ]);
   });
 

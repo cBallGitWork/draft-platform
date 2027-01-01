@@ -35,7 +35,7 @@ function afterOwnPick(pick: number, team: { teamId: Id<"teams">; name: string },
 
 /** The room after the reader, running `yourTeamId`, drafted Saka at `pick`, his panel open. */
 async function openAfterPick(draft: DraftState, pick: number, yourTeamId: Id<"teams">) {
-  const board = { ...emptyBoard, yourTeamId, picks: [{ pick, teamId: yourTeamId, auto: false, player: { code: SAKA.code, name: SAKA.name, clubShortName: "ARS", position: "W" as const } }] };
+  const board = { ...emptyBoard, yourTeamId, picks: [{ pick, teamId: yourTeamId, auto: false, player: { code: SAKA.code, name: SAKA.name, clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } }] };
   openApp(DRAFT_PATH, manager, { draft: { players: [SAKA], draft, board } });
   await userEvent.click(within(await screen.findByRole("region", { name: PLAYERS_TITLE })).getByRole("button", { name: selectLabel(SAKA.name) }));
 }

@@ -28,7 +28,7 @@ import { keptOrSwitched } from "../../../convex/lineup/instructions";
 import { instructionPointsOf } from "../../../convex/lineup/instructionsWords";
 import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
 import { nextByDeadlines } from "../../../convex/gameweeks/nextGameweek";
-import { PREVIEW_DRAFT_BEFORE, previewAtLimits, previewDraftAsked, previewGameMode, previewLongNames, previewGameweek, previewRules, previewSaves } from "../../shared/preview";
+import { PREVIEW_DRAFT_BEFORE, previewAtLimits, previewClubName, previewDraftAsked, previewGameMode, previewLongNames, previewGameweek, previewRules, previewSaves } from "../../shared/preview";
 import { previewFirstKickoffOf, previewSeason } from "../../shared/previewDraw";
 import type { EditedLineup } from "./lineupEdits";
 import type { Plan, PlanChanges, Tactics, TacticsSeam } from "./seam";
@@ -149,6 +149,7 @@ const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) 
   playerCode,
   name,
   clubShortName,
+  clubName: previewClubName(clubShortName),
   clubCode: clubCodeOf(clubShortName),
   unheld: false,
   gone: false,
