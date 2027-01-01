@@ -127,7 +127,9 @@ describe("the Total under the breakdown", () => {
   const instructions = [{ name: "Press high", points: -4, sides: [] }];
   const started: PlayedMatch = { ...AT_W, points: [{ ...AT_W.points[0], total: 6 }], role, instructions, forTeam: 0 };
   /** The breakdown's line starting with `words`, as it reads. */
-  const lineOf = (words: string) => screen.getByText(words).parentElement!.textContent;
+  const lineOf = (words: string) => breakdown().getByText(words).parentElement!.textContent;
+  /** The breakdown's panel, apart from the game log, whose points' head says "Stat points" too (S12.89). */
+  const breakdown = () => within(screen.getByLabelText(breakdownLabel(AT_W.gameweek)).closest("section")!);
 
   async function openWith(match: PlayedMatch) {
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [match] }] });
@@ -144,13 +146,13 @@ describe("the Total under the breakdown", () => {
 
   it("S12.52: a benched man's has no Stat points line and totals his stat points", async () => {
     await openWith(AT_W);
-    expect(screen.queryByText(STAT_POINTS_WORDS)).toBeNull();
+    expect(breakdown().queryByText(STAT_POINTS_WORDS)).toBeNull();
     expect(lineOf(TOTAL_WORDS)).toBe(`${TOTAL_WORDS} 11`);
   });
 
   it("S12.52: an overridden match shows the override alone, the lot replaced", async () => {
     await openWith({ ...started, forTeam: 9, override: { points: 9, reason: "A goal the feed gave someone else" } });
-    expect(screen.queryByText(STAT_POINTS_WORDS)).toBeNull();
+    expect(breakdown().queryByText(STAT_POINTS_WORDS)).toBeNull();
     expect(screen.queryByLabelText("Press high")).toBeNull();
     expect(screen.queryByText(TOTAL_WORDS)).toBeNull();
   });

@@ -9,9 +9,11 @@ import {
   bidOrderWords,
   bidsClosedWords,
   bidsLockedWords,
+  cancelSignWords,
   chooseDropWords,
   claimWords,
   confirmDropWords,
+  confirmSignWords,
   dropGoesWords,
   dropLockedWords,
   dropNobodyWords,
@@ -20,6 +22,7 @@ import {
   notDraftedWords,
   pickUpWords,
   promisedDropWords,
+  signedHimWords,
   signLockedWords,
   undraftedHeldWords,
   whoGoesLabel,
@@ -33,7 +36,8 @@ const WHO_GOES_ID = "waiver-who-goes";
  *  in the manager's squad, asked once more before he goes; Claim for one on waivers, saying the run
  *  that can first take him; Pick up for a free agent; the last two naming who goes, or nobody while the squad has room: once it is full
  *  neither can be pressed until he names someone (S08.19). A bid naming a man in a trade under review
- *  is warned of, never refused (S08.57).
+ *  is warned of, never refused (S08.57). Sign asks once more where a man goes, and signs at one press
+ *  where nobody does (S08.59); then it says he is the manager's, and who went (S08.60).
  *  Before the league's draft is over, each says free agency waits for it (S08.1).
  *  One nobody drafted, still to go on waivers, says bids aren't open yet (S08.38), and one whose bids
  *  have closed but not settled says so (S08.39), unless he has one in, still his to withdraw. From the
@@ -75,12 +79,13 @@ export function WaiverAction({
   const action = seam.useCardAction(leagueId, card.code);
   const changes = seam.useWaiverChanges();
   const change = useChange();
-  const [confirming, setConfirming] = useState(false);
+  const [asking, setAsking] = useState<"drop" | "pickUp" | null>(null);
+  const [signed, setSigned] = useState<string | null>(null);
   const [choice, setChoice] = useState<{ kind: CardAction["kind"]; code: number | null }>({ kind: "none", code: null });
   // Once he has gone (or left by a trade), Drop asks again the next time he is in the squad (#1437).
   // So does it once the lock has shut Drop meanwhile.
-  if (confirming && (action?.kind !== "drop" || action.shut === true)) setConfirming(false);
-  const alone = confirming && before !== undefined;
+  if (asking !== null && (action?.kind !== asking || action.shut === true)) setAsking(null);
+  const alone = asking === "drop" && before !== undefined;
   const buttonRow = (own: ReactNode) => (
     <div className="flex flex-wrap items-center gap-2">
       {!alone && before}
@@ -88,8 +93,22 @@ export function WaiverAction({
       {!alone && beside}
     </div>
   );
+  // Said only while he is the manager's, so never of one he let go since.
+  const signedLine = action?.kind === "drop" ? signed : null;
+  /** The action's box: why the last change was refused, then that he signed, its live region there
+   *  before its words are so they are read out, out of the way while it says nothing. */
+  const box = (offered: ReactNode) => (
+    <div className={`flex flex-col gap-1 ${className}`}>
+      <Problem problem={change.problem} />
+      <div className={signedLine === null ? "sr-only" : undefined}>
+        <Status words={signedLine} className="text-derived" />
+      </div>
+      {offered}
+    </div>
+  );
   if (action === undefined || action.kind === "none" || (fixed !== undefined && action.kind === "drop")) {
-    return beside === undefined ? null : <div className={className}>{buttonRow(null)}</div>;
+    // A refusal stays said once another team has him: he went first, and the manager is told so.
+    return beside === undefined && signedLine === null && change.problem === null ? null : box(beside !== undefined && buttonRow(null));
   }
   if (action.kind === "held" || action.kind === "notDrafted") {
     return (
@@ -111,40 +130,51 @@ export function WaiverAction({
   // A full squad names who goes before the button can be pressed (S08.19).
   const mustChoose = fixed === undefined && action.kind !== "drop" && action.full && whoGoes === null;
 
+  // Who goes for him by name, which Sign's question and its line once he has signed both say.
+  const goesName = whoGoes === null || action.kind === "drop" ? null : (fixedDrops?.name ?? action.squad.find(({ playerCode }) => playerCode === whoGoes)?.playerName ?? null);
+  // The man the question names has gone since: there is nothing left to ask.
+  if (asking === "pickUp" && goesName === null) setAsking(null);
+
   function keep() {
-    setConfirming(false);
+    setAsking(null);
     change.clear();
   }
 
+  function ask(about: "drop" | "pickUp") {
+    setSigned(null);
+    setAsking(about);
+  }
+
   async function claimOrPickUp(kind: "claim" | "pickUp") {
-    if (await change.run(() => changes[kind](leagueId, card.code, whoGoes))) setWhoGoes(null);
+    setSigned(null);
+    if (!(await change.run(() => changes[kind](leagueId, card.code, whoGoes)))) return;
+    setWhoGoes(null);
+    setAsking(null);
+    if (kind === "pickUp") setSigned(signedHimWords(card.name, goesName));
   }
 
   if (action.kind === "drop") {
-    return (
-      <div className={`flex flex-col gap-1 ${className}`}>
-        <Problem problem={change.problem} />
-        {buttonRow(
-          action.shut === true ? (
-            <span className="text-soft">{dropLockedWords}</span>
-          ) : !confirming ? (
-            <button type="button" onClick={() => setConfirming(true)} className="secondary-action">
+    return box(
+      buttonRow(
+        action.shut === true ? (
+          <span className="text-soft">{dropLockedWords}</span>
+        ) : asking !== "drop" ? (
+          <button type="button" onClick={() => ask("drop")} className="secondary-action">
+            {dropWords}
+          </button>
+        ) : (
+          <>
+            <span>{confirmDropWords(card.name)}</span>
+            {action.goes !== "gone" && <span className="text-soft">{dropGoesWords[action.goes]}</span>}
+            <button type="button" disabled={change.busy} onClick={() => void change.run(() => changes.drop(leagueId, card.code))} className="danger-action">
               {dropWords}
             </button>
-          ) : (
-            <>
-              <span>{confirmDropWords(card.name)}</span>
-              {action.goes !== "gone" && <span className="text-soft">{dropGoesWords[action.goes]}</span>}
-              <button type="button" disabled={change.busy} onClick={() => void change.run(() => changes.drop(leagueId, card.code))} className="danger-action">
-                {dropWords}
-              </button>
-              <button type="button" onClick={keep} className="secondary-action">
-                {keepWords}
-              </button>
-            </>
-          ),
-        )}
-      </div>
+            <button type="button" onClick={keep} className="secondary-action">
+              {keepWords}
+            </button>
+          </>
+        ),
+      ),
     );
   }
 
@@ -155,7 +185,7 @@ export function WaiverAction({
     ? <span className="text-soft">{action.kind === "claim" ? bidsLockedWords : signLockedWords}</span>
     : closed
     ? bids.length === 0 && <span className="text-soft">{bidsClosedWords(card.name)}</span>
-    : fixed === undefined && (
+    : fixed === undefined && asking === null && (
         <>
           {action.kind === "claim" && <span className="text-soft">{bidOrderWords(action.firstRun, action.order, action.wonBid)}</span>}
           <WhoGoes squad={action.squad} full={action.full} whoGoes={whoGoes} choose={setWhoGoes} />
@@ -163,14 +193,25 @@ export function WaiverAction({
       );
   const promised = action.kind === "claim" && !closed && whoGoes !== null && action.promised.includes(whoGoes) ? action.squad.find(({ playerCode }) => playerCode === whoGoes) : undefined;
   const warning = promised !== undefined && <p role="status" className="text-event">{promisedDropWords(promised.playerName)}</p>;
-  const take = !closed && (
-    <button type="button" disabled={mustChoose || change.busy} onClick={() => void claimOrPickUp(action.kind)} className={mustChoose ? "action-idle" : "action"}>
+  // A signing that drops a man asks first, as Drop does; a bid moves nobody yet, so it never asks.
+  const asksFirst = action.kind === "pickUp" && goesName !== null;
+  const take = !closed && (asking === "pickUp" && goesName !== null ? (
+    <>
+      <span>{confirmSignWords(card.name, goesName)}</span>
+      <button type="button" disabled={change.busy} onClick={() => void claimOrPickUp("pickUp")} className="danger-action">
+        {pickUpWords}
+      </button>
+      <button type="button" disabled={change.busy} onClick={keep} className="secondary-action">
+        {cancelSignWords}
+      </button>
+    </>
+  ) : (
+    <button type="button" disabled={mustChoose || change.busy} onClick={() => (asksFirst ? ask("pickUp") : void claimOrPickUp(action.kind))} className={mustChoose ? "action-idle" : "action"}>
       {fixed !== undefined ? fixed.label(action.kind, fixedDrops?.name ?? null) : action.kind === "claim" ? claimWords : pickUpWords}
     </button>
-  );
-  return (
-    <div className={`flex flex-col gap-1 ${className}`}>
-      <Problem problem={change.problem} />
+  ));
+  return box(
+    <>
       <div className="flex flex-wrap items-center gap-2">
         <Status words={action.kind === "claim" && bids.length > 0 && !bidSaid ? bidInWords(action.firstRun, bids.length) : null} className="text-derived" />
         {bids.map(({ claimId, dropName }) => (
@@ -192,7 +233,7 @@ export function WaiverAction({
           {buttonRow(take)}
         </>
       )}
-    </div>
+    </>,
   );
 }
 

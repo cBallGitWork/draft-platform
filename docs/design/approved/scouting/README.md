@@ -5,6 +5,9 @@ Route: `/scouting`, checked on `/scouting?preview=manager`.
 1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
 older picture: every filter is on one row with no labels, and Released's line about bids is under the list.
 
+1 Jan 2027: Sign asks first where a man goes for him ("Sign Solanke, drop Wilson?"), on a player's panel and in
+Compare, and then says he is yours and who you dropped (Craig: "Yes, build all six"); spec/08 `S08.59`, `S08.60`.
+
 1 Jan 2027: naming a man in a trade under review as the one to go puts one orange line by the Bid button,
 saying what has to happen for the bid to work (Craig: "Yes, build all twelve fixes and merge them"); spec/08 `S08.57`.
 

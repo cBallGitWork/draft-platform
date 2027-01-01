@@ -10,7 +10,7 @@ import { previewPlayerCard, previewWaiverOutcomes } from "../../src/playerCard/p
 import { SCOUTING_PATH } from "../../src/frame/menu";
 import { previewPlayers } from "../../src/scouting/preview";
 import { availabilityWords, nameLabel, PLAYERS_TITLE } from "../../src/scouting/words";
-import { breakdownLabel, claimWords, confirmDropWords, dropWords, logViews, pickUpWords, postponedWords, SEASON_TITLE, whoGoesLabel } from "../../src/playerCard/words";
+import { breakdownLabel, claimWords, confirmDropWords, confirmSignWords, dropWords, logViews, pickUpWords, postponedWords, SEASON_TITLE, seasonTotalWords, whoGoesLabel } from "../../src/playerCard/words";
 import { test } from "../support/smoke/errorsTest";
 import { previewUrl } from "../support/smoke/previewUrl";
 
@@ -42,6 +42,7 @@ test.describe("the player card, on the dev server's preview", { tag: "@dev" }, (
     const { gameweek, home, away, score } = previewPlayerCard.usePlayerCard(proLeague.leagueId, codeOf("Palmer"), Date.now())!.matches[1];
     const atHome = home.code === codeOfClub("Palmer");
     const against = `${(atHome ? away : home).shortName} (${atHome ? "H" : "A"})`;
+    await expect(season.getByRole("rowheader", { name: seasonTotalWords })).toBeVisible();
     await season.getByRole("button", { name: against }).first().click();
     await expect(page.getByRole("region", { name: `GW${gameweek}, ${against} ${score!.home}–${score!.away}` })).toBeVisible();
     await expect(page.getByLabel(breakdownLabel(gameweek)).getByText(/^Minutes/)).toBeVisible();
@@ -67,6 +68,12 @@ test.describe("the player card, on the dev server's preview", { tag: "@dev" }, (
     await said(previewWaiverOutcomes.claim);
 
     await card(RAYA);
+    await page.getByRole("button", { name: pickUpWords, exact: true }).click();
+    await said(previewWaiverOutcomes.pickUp);
+    // Naming a man to go, he is asked first (S08.59).
+    await page.getByLabel(whoGoesLabel).selectOption({ label: "Saka" });
+    await page.getByRole("button", { name: pickUpWords, exact: true }).click();
+    await expect(page.getByText(confirmSignWords("Raya", "Saka"))).toBeVisible();
     await page.getByRole("button", { name: pickUpWords, exact: true }).click();
     await said(previewWaiverOutcomes.pickUp);
   });

@@ -1,5 +1,8 @@
 # The player card
 
+**Contents:** [The picture](#the-picture) · [Approved](#approved) · [The Football Manager idea](#the-football-manager-idea) ·
+[Interaction notes](#interaction-notes) · [Placeholders](#placeholders) · [The four calls](#the-four-calls) · [Canvas](#canvas)
+
 Route: `/leagues/$leagueId/players/$playerCode`, checked on
 `/leagues/preview-pro-league/players/1?preview=manager`.
 
@@ -8,6 +11,12 @@ older picture: the scoring notice is a tag in the header, and what a scout does 
 
 1 Jan 2027: naming a man in a trade under review as the one to go puts one orange line by the Bid button,
 saying what has to happen for the bid to work (Craig: "Yes, build all twelve fixes and merge them"); spec/08 `S08.57`.
+
+1 Jan 2027: three changes over the picture (Craig: "Yes, build all six"). The game log's points are headed
+"Stat points", the Glossary's words on screen for the picture's "Base points", as they leave out his role and
+his team's instructions (spec/12 `S12.89`). His season is added up in a last row under the game log (`S12.90`).
+Signing him asks first where a man goes for him, and then says he is yours and who you dropped (spec/08
+`S08.59`, `S08.60`).
 
 ## The picture
 
@@ -91,7 +100,8 @@ Drawn as Claude recommended; Craig's "looks good", 7 Nov 2026:
 - **Suits**: every role for each of his positions, each with its position's chip.
 - **His role's points**: only in the selected match's breakdown, as their own line, never a column.
 - **Match order**: newest first.
-- **No season total** on the card.
+- **No season total** on the card. Replaced, 1 Jan 2027 (Craig: "Yes, build all six"): his season is added
+  up under the game log, in Scoring and in All stats.
 
 ## Canvas
 
