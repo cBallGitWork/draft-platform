@@ -17,8 +17,8 @@ const CELL_CLASSES: Record<Column, string> = {
 
 /** One side of an offer opened on Trades (spec/08 `S08.53`): its label over its players, each with
  *  his season points and his last finished gameweeks' points, as New offer's squads show them
- *  (`S08.41`). `figures` is the squad he comes from, undefined while it loads, when the cells stay
- *  empty; a man no longer in it shows a dash. A pick, or nobody, is drawn as Mail's letter draws it. */
+ *  (`S08.41`). `figures` is the squad he comes from, undefined while it loads, when the cells show
+ *  the loading mark (`S12.95`); a man no longer in it shows a dash. A pick, or nobody, is drawn as Mail's letter draws it. */
 export function FiguredSide({
   label,
   players,
@@ -49,12 +49,8 @@ export function FiguredSide({
               <th scope="row" className={`${CELL_CLASSES.player} font-normal`}>
                 <TradedPlayer player={player} withMark leagueId={leagueId} />
               </th>
-              {figures === undefined ? (
-                <td className={CELL_CLASSES.points} />
-              ) : (
-                <PointsFigure as="td" points={his?.seasonPoints ?? null} why={noPointsWords} className={CELL_CLASSES.points} />
-              )}
-              <td className={CELL_CLASSES.form}>{his !== undefined && <FormPoints form={his.form} label={formLabel(player.name)} />}</td>
+              <PointsFigure as="td" points={figures && (his?.seasonPoints ?? null)} why={noPointsWords} className={CELL_CLASSES.points} />
+              <td className={CELL_CLASSES.form}>{figures === undefined ? <FormPoints form={undefined} label={formLabel(player.name)} /> : his !== undefined && <FormPoints form={his.form} label={formLabel(player.name)} />}</td>
             </tr>
           );
         })}

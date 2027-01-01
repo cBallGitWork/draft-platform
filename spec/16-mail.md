@@ -5,6 +5,10 @@ Feature 16 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill screens`
 The manager's inbox in the app, as in the companion's Mail and CM's news screen: a dated list of
 letters, newest first. It reports; it never advises.
 
+**Contents:** [What it files](#what-it-files) · [Links, Needs you and who it is from](#links-needs-you-and-who-it-is-from)
+
+## What it files
+
 - Its own screen, and also down the side of My team.
 - An unread count in the menu.
 - The count stops at 99: past it, the menu shows "99+" (Craig, 7 Nov 2026, on #906: "sure keep";
@@ -53,6 +57,9 @@ letters, newest first. It reports; it never advises.
 - When nobody on the bench can come in for that starter and his slot is left empty, the letter tells
   the team's manager so, and only him (Craig, 30 Dec 2026: "Yes", to "Should a manager also get a
   letter when no sub fits and his slot is left empty?"). `S16.23`
+
+## Links, Needs you and who it is from
+
 - A letter ends with one link to where you act on it, such as a trade offer's to Trades (Craig,
   9 Nov 2026). `S16.2`
 - Needs you: the letters waiting on you are a lineup to set, a trade offer to you and, for the
@@ -63,6 +70,11 @@ letters, newest first. It reports; it never advises.
 - A starter flagged doubtful or out (`spec/12` S12.9) is a Needs you letter too, such as "Saka is
   doubtful and starts", opening Tactics; claims waiting are not (Craig, 16 Nov 2026, on #2443).
   `S16.7`
+- Home's Needs you also lists, last, each unread letter saying a bid of his failed or a trade offer
+  of his, made or received, closed without a deal: turned down, called off or out of time. It stays
+  until he opens it (Craig, 1 Jan 2027: "Yes, build all six"). `S16.27`
+  - None of them waits on him, so no count moves: Needs you's own, the menu's or Continue's. Mail's
+    Needs you leaves them out; "Nothing needs you." never shows over one. `S16.28`
 - The deadline letter says how your lineup stands, such as "Lineup set, 1 doubt in your eleven"
   (Craig, 9 Nov 2026: "Yes, show it"). `S16.4`
 - A letter leaves Needs you once nothing waits on you any more: the offer is answered or closed,

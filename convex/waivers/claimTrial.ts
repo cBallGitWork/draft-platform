@@ -106,7 +106,7 @@ export async function report(ctx: MutationCtx, { league, nameOf }: Run, claim: D
   if (!tried.won) {
     if (tried.why === null) return null;
     const failed = { playerName, dropName, why: tried.why };
-    await fileLetter(ctx, league, "waivers", [claim.by], claimFailedLetter(failed));
+    await fileLetter(ctx, league, "waivers", [claim.by], claimFailedLetter(failed), { cameToNothing: true });
     return failed;
   }
   const team = await teamIn(ctx, league._id, claim.teamId);

@@ -181,6 +181,9 @@ name (the score).
   the player card's news notes and club captain hint, Tactics' "Last 5 in role", and League
   settings' Play-off teams and Play-off legs (spec/12 S12.64; Craig, 27 Dec 2026: "Yes, hide them
   all"). Their pictures still draw them.
+- **A figure loading**: a muted "…" in its cell, where the figure will stand and as wide, hidden from
+  screen readers; a dash says there is none (spec/12 S12.95; Craig, 1 Jan 2027: "Yes, build all
+  six"). Built once, `src/ui/LoadingMark.tsx`.
 - **The pitch**: portrait, a real pitch's 68 m wide by 105 m long, attack at the top, its markings
   to scale: penalty area 40.32 × 16.5 m, goal area 18.32 × 5.5 m, penalty spot 11 m out (its dot drawn bigger, to show), the D
   9.15 m from the spot, centre circle 9.15 m round, the halfway line and 1 m corner arcs. The

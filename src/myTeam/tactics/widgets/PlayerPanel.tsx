@@ -8,7 +8,7 @@ import { PositionChips } from "../../../ui/PositionChip";
 import { StarRating } from "../../../ui/StarRating";
 import { starsIn } from "../../../../convex/shared/bestRole";
 import { benchBestRole, placeOf, type SquadMember } from "../lineupEdits";
-import type { SeasonOf } from "../SelectionRow";
+import { seasonRowIn, type SeasonOf } from "../SelectionRow";
 import { StatusLine } from "../../../ui/StatusLine";
 import { Figure, GoneWords } from "../../SquadCells";
 import { MatchesAhead, PanelFoot, PanelPlate } from "./PanelParts";
@@ -73,7 +73,7 @@ export function TacticsPlayerPanel({
   const roles =
     slot === null ? [] : "starter" in place ? rolesFor(slot, place.formation, player.positions) : everyRoleOf(slot).filter(({ key }) => takesRole(player.positions, key));
   const playing = starter === null ? null : roleIn(starter, starter.role).key;
-  const row = season?.get(player.playerCode);
+  const row = seasonRowIn(season, player.playerCode);
   const where = "starter" in place ? player.clubShortName : benchWhereWords(player.clubShortName, place.benchIndex);
   return (
     <section aria-labelledby={titleId} className="bg-panel">
@@ -123,16 +123,16 @@ export function TacticsPlayerPanel({
           <PositionChips positions={player.positions} />
         </dd>
       </dl>
-      {row !== undefined && <MatchesAhead schedule={row.schedule} gameweek={gameweek} />}
+      {row != null && <MatchesAhead schedule={row.schedule} gameweek={gameweek} />}
       {/* On the desk the Selection table has them. Last 5 in role is hidden until it is built (S12.64). */}
       <dl className={`${FACTS} lg:hidden`}>
         <dt className="text-muted">{pointsHead}</dt>
         <dd className="flex gap-3">
           <span>
-            {lastShort} <Figure points={row?.lastGameweekPoints} />
+            {lastShort} <Figure points={row === null ? null : row?.lastGameweekPoints} />
           </span>
           <span>
-            {seasonShort} <Figure points={row?.seasonPoints} />
+            {seasonShort} <Figure points={row === null ? null : row?.seasonPoints} />
           </span>
         </dd>
       </dl>

@@ -5,6 +5,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TRADES_PATH } from "../../../src/frame/menu";
+import { figureLoadingWords } from "../../../src/shared/words";
 import type { PlayerFigures, TradesView } from "../../../src/trades/seam";
 import {
   formLabel,
@@ -97,6 +98,19 @@ describe("an opened offer's figures (S08.53)", () => {
     expect(palmer.textContent).toContain(PALMER.name);
     expect(within(palmer).queryByRole("list")).toBeNull();
     expect(within(palmer).queryByTitle(noPointsWords)).toBeNull();
+  });
+
+  it("S12.95: while one side's figures load, his points and form show the loading mark, hidden from a screen reader, and the other side its figures", async () => {
+    const app = openOffers({ view: withOffers([screenOffer()]), figures: OFFER_FIGURES });
+    app.trades.useSquadFigures.mockImplementation((_, teamId) => (teamId === MY_TEAM ? OFFER_FIGURES : undefined));
+    const title = offerToYouTitle("Team 2");
+    const palmer = await sideRowOf(title, youGetWords, PALMER.name);
+    const marks = within(palmer).getAllByText(figureLoadingWords);
+    expect(marks).toHaveLength(2);
+    for (const mark of marks) expect(mark.getAttribute("aria-hidden")).toBe("true");
+    const saka = await sideRowOf(title, youGiveWords, SAKA.name);
+    expect(within(saka).getByText("88")).toBeTruthy();
+    expect(within(saka).queryByText(figureLoadingWords)).toBeNull();
   });
 
   it("S08.53: a pick for a pick shows no figures and reads nobody's", async () => {
