@@ -92,6 +92,7 @@ whole word, any case. Add a row when Craig rewrites a line for a reason a word c
 | Word | Instead |
 |---|---|
 | successfully | drop it: "Saved." |
+| how he scored | "Points from" |
 | seamless | drop it |
 | seamlessly | drop it |
 | effortless | drop it |
