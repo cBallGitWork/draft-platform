@@ -25,7 +25,8 @@ export interface AutoPickLists {
 }
 
 /** What the team's squad still needs (S04.75), by FPL code: those who `fill` a place it is short
- *  of, and the keepers who would be its `thirdKeepers`. */
+ *  of, a striker or a centre-back it has none of among them (S04.78, draftLegal.ts), and the keepers
+ *  who would be its `thirdKeepers`. */
 export interface AutoPickNeeds {
   fill: ReadonlySet<number>;
   thirdKeepers: ReadonlySet<number>;

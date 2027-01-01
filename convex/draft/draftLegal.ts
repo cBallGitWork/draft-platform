@@ -7,6 +7,7 @@ import { heldPlayerByCode } from "../football/clubs/players";
 import { squadOf } from "../squads/squadPlace";
 import { draftedPositionsIn, picksLeftOf, type StartedDraft, type Turn } from "./draftRow";
 import type { AutoPickNeeds } from "./autoPickOrder";
+import { countsToward, shortOf, type Need } from "./draftReport";
 import { fillsShort } from "./fieldsEleven";
 import { whyNotLegal, type DraftPlayer, type NotLegal } from "./legalPlayers";
 import { latestRules } from "../rules/rulesHistory";
@@ -32,13 +33,25 @@ export async function startedRulesOf(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   started: StartedDraft,
-): Promise<{ squad: StartedDraft["squad"]; formations: readonly (readonly Cell[])[] }> {
+): Promise<ReturnType<typeof draftsUnder>> {
   return draftsUnder(await latestRules(ctx, leagueId), started);
 }
 
-/** `startedRulesOf` from the league's latest rules, already read. */
-export function draftsUnder(rules: LeagueRules, started: StartedDraft): { squad: StartedDraft["squad"]; formations: readonly (readonly Cell[])[] } {
-  return { squad: squadAsPlayed(rules, started.squad), formations: isClassic(rules) ? [] : rules.presets.map(({ cells }) => cells) };
+/** `startedRulesOf` from the league's latest rules, already read, and whether the league is classic. */
+export function draftsUnder(rules: LeagueRules, started: StartedDraft): { squad: StartedDraft["squad"]; formations: readonly (readonly Cell[])[]; classic: boolean } {
+  const classic = isClassic(rules);
+  return { squad: squadAsPlayed(rules, started.squad), formations: classic ? [] : rules.presets.map(({ cells }) => cells), classic };
+}
+
+/** What auto-pick makes sure of, whatever the formations or minimums say (S04.78). */
+const SURE_OF: readonly Need[] = ["striker", "centreBack"];
+
+/** Whether a player fills a place auto-pick makes sure of (S04.78): a striker for a squad with none,
+ *  a centre-back for one with none, as the draft report's `shortOf` judges them. Nothing in a
+ *  classic league, which has lines, not positions. */
+export function fillsSureOf(squad: readonly { positions: readonly Position[] }[], classic: boolean): (player: { positions: readonly Position[] }) => boolean {
+  const missing = classic ? [] : shortOf(squad).filter((need) => SURE_OF.includes(need));
+  return ({ positions }) => missing.some((need) => countsToward(positions, need));
 }
 
 /** Why `teamId` may not take a player as its next pick, under the rules the draft picks under,
@@ -51,7 +64,8 @@ export async function whyNotLegalFor(...args: Parameters<typeof draftCheckFor>):
 }
 
 /** `whyNotLegalFor`'s answer, and what the team's squad still needs from the `undrafted` (S04.75):
- *  those who fill a place it is short of, for an area's minimum or an eleven, and the keepers who
+ *  those who fill a place it is short of, for an area's minimum, an eleven, or a striker or a
+ *  centre-back it has none of (S04.78), and the keepers who
  *  would be its third. Only auto-pick asks the second. */
 async function draftCheckFor(
   ctx: QueryCtx,
@@ -76,14 +90,16 @@ async function draftCheckFor(
         asDraftPlayer(await heldPlayerByCode(ctx, playerCode, `Player ${playerCode}, drafted by team ${of}, isn't in the football data`), drafted.get(playerCode)),
       ),
     );
-  const { squad: squadRules, formations } = await startedRulesOf(ctx, leagueId, started);
+  const { squad: squadRules, formations, classic } = await startedRulesOf(ctx, leagueId, started);
   // With no area minimums the other teams need no one, so their squads aren't read.
   const others = squadRules.minimumByArea === null ? [] : started.teamIds.filter((each) => each !== teamId);
   const [squad, ...otherSquads] = await Promise.all([teamId, ...others].map(squadNow));
   const undraftedNow = await Promise.all(undrafted.map((each) => asDraftPlayer(each)));
   const why = whyNotLegal(squad, picksLeft, squadRules, undraftedNow, otherSquads, formations);
   const needs = (): AutoPickNeeds => {
-    const fills = fillsShort(squad, squadRules.minimumByArea, undraftedNow, formations);
+    const short = fillsShort(squad, squadRules.minimumByArea, undraftedNow, formations);
+    const sure = fillsSureOf(squad, classic);
+    const fills = (player: DraftPlayer) => short(player) || sure(player);
     const keeper = (player: DraftPlayer) => player.areas.includes("goalkeeper");
     const twoKeepers = squad.filter(keeper).length >= 2;
     const codesWhere = (test: (player: DraftPlayer) => boolean) => new Set(undrafted.filter((_, index) => test(undraftedNow[index])).map(({ code }) => code));

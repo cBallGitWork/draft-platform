@@ -209,7 +209,7 @@ export const pickFor = mutation({
 });
 
 /** The player auto-pick takes for the team on the clock: the first in its order (autoPickOrder.ts),
- *  after the queue those who fill a place its squad is short of first and a third keeper last (S04.75),
+ *  after the queue those who fill a place its squad is short of first (S04.75, S04.78) and a third keeper last,
  *  still in the Premier League, held by no team in the league, with a position (`S04.34`), whom the
  *  team may legally take. None is an error: greying out always leaves a legal pick (#1090). */
 async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"drafts">, started: StartedDraft, turn: Turn): Promise<Doc<"players">> {

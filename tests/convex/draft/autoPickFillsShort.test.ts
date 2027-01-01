@@ -20,8 +20,9 @@ import { ROWS_TO_THE_CAP } from "../../support/convex/test.harness";
 const TEAMS = 9;
 const ROUNDS = 16;
 const CLUBS: Club[] = Array.from({ length: 6 }, (_, index) => ({ code: 600 + index, name: `Club ${index}`, shortName: `K${index}` }));
-/** How many of each position the pool holds, best first: the points each starts from. */
-const POOL: [Position, number, number][] = [
+/** How many of each position a pool holds, best first: the points each starts from. */
+type Pool = [Position, number, number][];
+const POOL: Pool = [
   ["W", 40, 300],
   ["GK", 30, 280],
   ["ST", 25, 200],
@@ -30,22 +31,35 @@ const POOL: [Position, number, number][] = [
   ["CM", 30, 100],
   ["CDM", 10, 90],
 ];
-const PLAYERS: (HeldPlayer & { points: number })[] = POOL.flatMap(([position, count, best], kind) =>
-  Array.from({ length: count }, (_, index) => {
-    const code = 20_000 + 100 * kind + index;
-    return { code, name: `${position} ${index}`, fullName: `${position} ${index}`, clubCode: CLUBS[index % CLUBS.length].code, positions: [position], points: best - index };
-  }),
-);
+/** Wingers and full-backs first, strikers and centre-backs last, as the second playtest's pools
+ *  (S04.78): the formations and minimums alone let wingers and full-backs stand in for them. */
+const STRIKERS_LAST: Pool = [
+  ["W", 40, 300],
+  ["GK", 30, 280],
+  ["FB", 50, 250],
+  ["CM", 30, 200],
+  ["CDM", 10, 190],
+  ["CB", 30, 60],
+  ["ST", 25, 50],
+];
+type PoolPlayer = HeldPlayer & { points: number };
+const playersOf = (pool: Pool): PoolPlayer[] =>
+  pool.flatMap(([position, count, best], kind) =>
+    Array.from({ length: count }, (_, index) => {
+      const code = 20_000 + 100 * kind + index;
+      return { code, name: `${position} ${index}`, fullName: `${position} ${index}`, clubCode: CLUBS[index % CLUBS.length].code, positions: [position], points: best - index };
+    }),
+  );
 const FORMATIONS = FIRST_PRESETS.map(({ cells }) => cells);
 const MINIMUMS = HELD_FIRST_RULES.squad.minimumByArea!;
 
-/** A league of nine teams with no manager, drafting 16 rounds from the pool, its draft not started. */
-async function autoPickedLeague() {
+/** A league of nine teams with no manager, drafting 16 rounds from `players`, its draft not started. */
+async function autoPickedLeague(players: readonly PoolPlayer[]) {
   const { t, leagueId, teams } = await freshLeague({ managers: managersNamed(TEAMS), maxTeams: TEAMS });
   await t.run(async (ctx) => {
     await insertClubs(ctx, CLUBS);
-    await insertPlayers(ctx, PLAYERS.map(({ points: _points, ...player }) => player));
-    for (const { code, positions, points } of PLAYERS) await insertSeasonPoints(ctx, 2025, code, { [positions[0]]: points });
+    await insertPlayers(ctx, players.map(({ points: _points, ...player }) => player));
+    for (const { code, positions, points } of players) await insertSeasonPoints(ctx, 2025, code, { [positions[0]]: points });
     for (const team of teams) await ctx.db.patch("teams", team, { managerEmail: undefined });
   });
   await changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, size: { minimum: 11, maximum: ROUNDS }, maxPerClub: null } }));
@@ -53,9 +67,9 @@ async function autoPickedLeague() {
 }
 
 /** Each team's finished squad, by the positions its players hold. */
-async function squadsOf({ t, teams }: { t: Awaited<ReturnType<typeof autoPickedLeague>>["t"]; teams: Id<"teams">[] }) {
+async function squadsOf({ t, teams }: { t: Awaited<ReturnType<typeof autoPickedLeague>>["t"]; teams: Id<"teams">[] }, players: readonly PoolPlayer[]) {
   const rows = await t.run((ctx) => ctx.db.query("squadPlayers").collect());
-  const byCode = new Map(PLAYERS.map((player) => [player.code, player]));
+  const byCode = new Map(players.map((player) => [player.code, player]));
   return teams.map((team) =>
     rows.filter(({ teamId }) => teamId === team).map(({ playerCode }) => {
       const { clubCode, positions } = byCode.get(playerCode)!;
@@ -65,16 +79,17 @@ async function squadsOf({ t, teams }: { t: Awaited<ReturnType<typeof autoPickedL
 }
 
 /** The draft run to its end, every pick auto-picked: each squad, by the positions its players hold. */
-async function draftedSquads(ranked: boolean) {
-  const league = await autoPickedLeague();
+async function draftedSquads(ranked: boolean, pool: Pool = POOL) {
+  const players = playersOf(pool);
+  const league = await autoPickedLeague(players);
   if (ranked) {
     // The admin's ranking is the points order: a ranking holds the same trap.
-    const codes = [...PLAYERS].sort((one, other) => other.points - one.points).map(({ code }) => code);
+    const codes = [...players].sort((one, other) => other.points - one.points).map(({ code }) => code);
     await league.t.run((ctx) => ctx.db.insert("draftRanking", { players: codes.map((code, index) => ({ code, rank: index + 1 })), uploadedAt: Date.now() }));
   }
   await league.start();
   for (let pick = 0; pick <= TEAMS * ROUNDS; pick++) await league.pass(PICK_GAP_MS);
-  return squadsOf(league);
+  return squadsOf(league, players);
 }
 
 describe("nine teams of 16, all on auto-pick (S04.75)", () => {
@@ -88,4 +103,11 @@ describe("nine teams of 16, all on auto-pick (S04.75)", () => {
         expect(fieldsEleven(rest, 0, MINIMUMS, [], FORMATIONS)(last)).toBe(true);
       }
     });
+
+  // For auto-pick, a squad with no striker or no centre-back is short of one too (Craig, 1 Jan 2027:
+  // "Yep keep building"). The pool holds a striker and a centre-back for every team.
+  test("S04.78: with strikers and centre-backs ranked last, every squad ends with a striker and a centre-back", ROWS_TO_THE_CAP, async () => {
+    for (const squad of await draftedSquads(false, STRIKERS_LAST))
+      for (const position of ["ST", "CB"] as const) expect(squad.some(({ positions }) => positions.includes(position))).toBe(true);
+  });
 });
