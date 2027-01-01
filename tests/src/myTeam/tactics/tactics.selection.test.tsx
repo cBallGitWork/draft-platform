@@ -77,7 +77,7 @@ describe("the Selection table", () => {
     expect(within(rowOf(RAYA)).queryByText(leftLeagueWords)).toBeNull();
   });
 
-  it("S12.95: while the squad's figures load, his next match and points show the loading mark, hidden from a screen reader, and no dash", async () => {
+  it("S12.112: while the squad's figures load, his next match and points show the loading mark, hidden from a screen reader, and no dash", async () => {
     await openedPitch({ tactics: SAVED, squadLoading: true });
     for (const cell of Array.from(rowOf(RAYA).cells).slice(2, 5)) {
       expect(cell.textContent).toBe(figureLoadingWords);

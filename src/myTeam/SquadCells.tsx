@@ -39,7 +39,7 @@ export function GoneWords({ player, className }: { player: { gone: boolean }; cl
   return <span className={`font-normal text-event ${className}`}>{leftLeagueWords}</span>;
 }
 
-/** A figure in bold, a muted "—" while there is none, and the loading mark while it is undefined (`S12.95`); `words` writes
+/** A figure in bold, a muted "—" while there is none, and the loading mark while it is undefined (`S12.112`); `words` writes
  *  it, signed for an adjustment. The Squad and Tactics player panels'. */
 export function Figure({ points, words = figureWords }: { points: number | null | undefined; words?: (value: number) => string }) {
   if (points === undefined) return <LoadingMark />;
@@ -48,7 +48,7 @@ export function Figure({ points, words = figureWords }: { points: number | null 
 
 /** His club's next matches, each a cell filled for how hard it is, green for all until
  *  fixture difficulty is worked out (spec/12 S12.60). The loading mark
- *  while `matches` is undefined (`S12.95`). `none` says why there are none, on hover; `fills` draws each the height of its table row on the desk, its
+ *  while `matches` is undefined (`S12.112`). `none` says why there are none, on hover; `fills` draws each the height of its table row on the desk, its
  *  words on the left or in the middle (the approved Tactics and Squad pictures). */
 export function NextMatches({ matches, none = noNextFixtureWords, fills }: { matches: readonly MarkedMatch[] | undefined; none?: string; fills?: "left" | "centre" }) {
   // As tall and as wide as one match's cell, so the row and its columns hold still when it lands.

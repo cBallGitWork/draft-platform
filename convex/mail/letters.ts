@@ -71,7 +71,7 @@ type LetterExtras = {
   /** Those it takes out of the league: their copies show in whichever league's Mail they pick,
    *  with no link, which would open that league, not this one (S16.21). */
   takenOut?: readonly string[];
-  /** Tells of a bid that failed or an offer that closed unaccepted (S16.27). */
+  /** Tells of a bid that failed or a trade that closed without a deal (S16.27). */
   cameToNothing?: boolean;
   /** The draft pick a "you're up next" letter tells, which takes it from Mail once made (S04.77). */
   upNextPick?: number;

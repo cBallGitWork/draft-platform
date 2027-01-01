@@ -25,7 +25,7 @@ const HELD_TICK = "opacity-50";
 /** A squad on the New offer tab (docs/design/approved/trades/1440-new.png), a tick on each player:
  *  one held in a trade under review is greyed with its review group's words, "With the league"
  *  under a league vote (#2654), and can't be ticked. Beside each man, his season points and his
- *  form (spec/08 `S08.41`), the loading mark in their cells while `figures` loads (`S12.95`), his status chip where he is out or doubtful (`S08.55`), and the words saying he has
+ *  form (spec/08 `S08.41`), the loading mark in their cells while `figures` loads (`S12.112`), his status chip where he is out or doubtful (`S08.55`), and the words saying he has
  *  left the Premier League once he has (S12.4). His name opens his card; the
  *  box alone ticks him (#4163). */
 export function SquadTable({

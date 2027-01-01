@@ -103,7 +103,7 @@ moves; the lit and unlit players read "can swap with Mbeumo" / "can't come off" 
 pitch grows to end level with the table, and a formation's empty row closes up (plate.md, The pitch).
 
 1 Jan 2027, Craig, "Yes, build all six": while a man's Next, gameweek and
-Season load, each cell shows a muted "…", its size unchanged (`spec/12` S12.95).
+Season load, each cell shows a muted "…", its size unchanged (`spec/12` S12.112).
 
 ## The Football Manager idea
 

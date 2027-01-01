@@ -71,8 +71,9 @@ letters, newest first. It reports; it never advises.
   doubtful and starts", opening Tactics; claims waiting are not (Craig, 16 Nov 2026, on #2443).
   `S16.7`
 - Home's Needs you also lists, last, each unread letter saying a bid of his failed or a trade offer
-  of his, made or received, closed without a deal: turned down, called off or out of time. It stays
-  until he opens it (Craig, 1 Jan 2027: "Yes, build all six"). `S16.27`
+  of his, made or received, closed without a deal: turned down, called off, out of time, stopped
+  or fallen through once agreed. It stays until he opens it (Craig, 1 Jan 2027: "Yes, build all
+  six"). `S16.27`
   - None of them waits on him, so no count moves: Needs you's own, the menu's or Continue's. Mail's
     Needs you leaves them out; "Nothing needs you." never shows over one. `S16.28`
 - The deadline letter says how your lineup stands, such as "Lineup set, 1 doubt in your eleven"

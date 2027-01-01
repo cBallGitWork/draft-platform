@@ -1,7 +1,7 @@
 import { LoadingMark } from "./LoadingMark";
 import { figureOrNone } from "../shared/words";
 
-/** The room five plates take, kept while the form loads and when it holds fewer (spec/12 `S12.95`),
+/** The room five plates take, kept while the form loads and when it holds fewer (spec/12 `S12.112`),
  *  so no column moves as it lands early in a season. */
 const ROOM = "min-w-34";
 

@@ -83,7 +83,7 @@ describe("a new offer", () => {
     openNewOffer();
     const table = await screen.findByRole("table", { name: squadTableLabel("Team 1") });
     expect(within(table).queryByRole("listitem")).toBeNull();
-    // Each man's points and form say they are loading (S12.95).
+    // Each man's points and form say they are loading (S12.112).
     expect(within(within(table).getByRole("row", { name: new RegExp(SAKA.name) })).getAllByText(figureLoadingWords)).toHaveLength(2);
     await tick("Team 1", SAKA.name);
     expect(within(table).getByRole<HTMLInputElement>("checkbox", { name: tickLabel(SAKA.name) }).checked).toBe(true);

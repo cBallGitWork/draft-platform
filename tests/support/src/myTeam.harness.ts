@@ -53,7 +53,7 @@ export type MyTeamData = TacticsData & {
   /** What making it answers: null once made, or the words why not. */
   makeOwnTeamAnswer?: string | null;
   loading?: boolean;
-  /** His squad's figures alone are still loading (S12.95). */
+  /** His squad's figures alone are still loading (S12.112). */
   squadLoading?: boolean;
 };
 

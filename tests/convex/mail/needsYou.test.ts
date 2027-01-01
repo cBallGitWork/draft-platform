@@ -161,6 +161,17 @@ describe("Needs you and Unread (S16.3)", () => {
     expect((await cameToNothingOf(COMMISSIONER)).subjects).toEqual([]);
   });
 
+  test("S16.27: a trade stopped once agreed is listed to its two managers, not to the rest of the league told of it", async () => {
+    const offerId = await annOffersForSaka();
+    await w.accept(BOB, offerId);
+    await w.block(COMMISSIONER, offerId);
+
+    for (const dealer of [ANN, BOB]) expect((await cameToNothingOf(dealer)).subjects).toHaveLength(1);
+    const [stopped] = (await cameToNothingOf(ANN)).subjects;
+    expect(await unreadOf(CAT)).toContain(stopped);
+    expect((await cameToNothingOf(CAT)).subjects).toEqual([]);
+  });
+
   test(`S16.27: one past the newest ${LATEST_LETTERS} is still listed`, async () => {
     await w.reject(BOB, await annOffersForSaka());
     const commissioner = await actingAs(w.t, COMMISSIONER);

@@ -49,7 +49,7 @@ export const letterFields = {
   /** On the copy to someone its news takes out of its league, such as a manager removed: it shows
    *  in the Mail of whichever league they have picked (S16.21); absent on every other. */
   takenOut: v.optional(v.literal(true)),
-  /** On a letter telling him a bid of his failed or a trade offer closed unaccepted: Home's Needs you
+  /** On a letter telling him a bid of his failed or a trade of his closed without a deal: Home's Needs you
    *  lists it till he opens it (S16.27); absent on every other, and on one filed before it was kept. */
   cameToNothing: v.optional(v.literal(true)),
   /** On a "you're up next" letter, the draft pick it tells: it goes from Mail once that pick is made

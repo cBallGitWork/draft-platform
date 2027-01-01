@@ -18,7 +18,7 @@ const CELL_CLASSES: Record<Column, string> = {
 /** One side of an offer opened on Trades (spec/08 `S08.53`): its label over its players, each with
  *  his season points and his last finished gameweeks' points, as New offer's squads show them
  *  (`S08.41`). `figures` is the squad he comes from, undefined while it loads, when the cells show
- *  the loading mark (`S12.95`); a man no longer in it shows a dash. A pick, or nobody, is drawn as Mail's letter draws it. */
+ *  the loading mark (`S12.112`); a man no longer in it shows a dash. A pick, or nobody, is drawn as Mail's letter draws it. */
 export function FiguredSide({
   label,
   players,

@@ -249,7 +249,7 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     recommendation). `S12.5`
 - A figure still loading shows a muted "…" in its cell, never a dash or a 0, which say he has none:
   Next, the gameweek and Season on Tactics, and Pts and Form on Trades. Nothing moves when it lands
-  (Craig, 1 Jan 2027: "Yes, build all six"). `S12.95`
+  (Craig, 1 Jan 2027: "Yes, build all six"). `S12.112`
 - **The player card** is its own page, with Back, opened from any player's name anywhere (25 Oct
   2026). `S12.66`
   It holds:

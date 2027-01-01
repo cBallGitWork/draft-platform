@@ -100,7 +100,7 @@ describe("an opened offer's figures (S08.53)", () => {
     expect(within(palmer).queryByTitle(noPointsWords)).toBeNull();
   });
 
-  it("S12.95: while one side's figures load, his points and form show the loading mark, hidden from a screen reader, and the other side its figures", async () => {
+  it("S12.112: while one side's figures load, his points and form show the loading mark, hidden from a screen reader, and the other side its figures", async () => {
     const app = openOffers({ view: withOffers([screenOffer()]), figures: OFFER_FIGURES });
     app.trades.useSquadFigures.mockImplementation((_, teamId) => (teamId === MY_TEAM ? OFFER_FIGURES : undefined));
     const title = offerToYouTitle("Team 2");
@@ -118,7 +118,7 @@ describe("an opened offer's figures (S08.53)", () => {
     ["one gameweek has finished", [{ code: PALMER.code, seasonPoints: 9, form: [9] }]],
     ["five have", [{ code: PALMER.code, seasonPoints: 31, form: [9, 1, 6, 12, 3] }]],
     ["he has left the squad", []],
-  ])("S12.95: his form takes the room it was given while loading when %s", async (_, figures) => {
+  ])("S12.112: his form takes the room it was given while loading when %s", async (_, figures) => {
     const title = offerToYouTitle("Team 2");
     const formRoom = async (landed: PlayerFigures[] | undefined) => {
       openOffers({ view: withOffers([screenOffer()]), figures: landed });
