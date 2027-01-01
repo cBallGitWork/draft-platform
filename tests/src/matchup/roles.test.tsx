@@ -7,6 +7,7 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { namedRole, roleIn } from "../../../convex/lineup/roles";
 import { autoSubWords, notCountingLabel, sidePitchLabel, statusLabels, statusWords } from "../../../src/matchup/words";
+import { noRoleBonusWords } from "../../../src/myTeam/tactics/words";
 import { finished as FINISHED, headToHead, lineupRows, poacher as POACHER, roleOf, slot, STRIKER_SLOT, subbed, teamSide } from "../../support/src/matchup.harness";
 import { openMatchup } from "../../support/src/matchupScreen.harness";
 
@@ -44,6 +45,15 @@ describe("each man's role", () => {
       `Singh, 1, ${finished}, ${notCountingLabel}`,
     ]);
     expect(within(screen.getByRole("list", { name: sidePitchLabel("Team 2") })).getByText(TARGET_MAN.name)).toBeTruthy();
+  });
+
+  it("S05.104 S06.21 a starter out of position has his slot and no role bonus where his role would be, and a bench man with no role says nothing", async () => {
+    const filling = teamSide("Team 1", [{ ...slot("Delap", { area: "attack", status: FINISHED, points: 5 }), role: null }], [{ ...slot("Singh", { area: "attack", points: 1, counts: false, status: FINISHED }), role: null }]);
+    openMatchup({ matchup: headToHead({ kind: "scored", team: filling, opponent: team2 }) });
+    await screen.findByRole("region", { name: "Team 1" });
+    const finished = `${statusLabels.finished} ${statusWords.finished}`;
+    expect(lineupRows("Team 1")).toEqual([`Delap, ST ${noRoleBonusWords}, 5, ${finished}`, `Singh, 1, ${finished}, ${notCountingLabel}`]);
+    expect(within(screen.getByRole("list", { name: sidePitchLabel("Team 1") })).getByText(noRoleBonusWords)).toBeTruthy();
   });
 
   it("S05.94 reads a sub who filled a slot saved empty as on for nobody", async () => {

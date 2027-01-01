@@ -70,7 +70,7 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   an auto-sub who plays the slot, then one in his own area, come before him (the same day). `S05.103`
 - A man standing out of position is marked "No role bonus" on Tactics, in the eleven and in a
   formation's preview, before it is used, so he is never a surprise after the deadline (the same
-  day). `S05.104`
+  day). On the matchup his tile says it where his role would be. `S05.104`
 - Then the bench fills the new shape's empty slots: each bench player, in bench order, takes a
   free slot he plays ("yes", Craig, 1 Nov 2026, #1025, asked whether the bench fills the empty
   slots it plays, in bench order).
