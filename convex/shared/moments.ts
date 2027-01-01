@@ -45,8 +45,11 @@ export function londonOffset(at: number): number {
 /** "A", "A and B", "A, B and C": no comma before the last "and". Written out rather than through
  *  Intl.ListFormat, so it reads the same whatever locale data a runtime holds. */
 export function andListWords(items: readonly string[]): string {
-  return items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+  return listWords(items, "and");
 }
+/** "A", "A or B", "A, B or C", as `andListWords` lists them. */
+export const orListWords = (items: readonly string[]) => listWords(items, "or");
+const listWords = (items: readonly string[], last: string) => (items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} ${last} ${items.at(-1)}`);
 
 /** Words with a capital first letter, as a sentence starts them. */
 export const capitalised = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
