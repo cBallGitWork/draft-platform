@@ -90,7 +90,7 @@ describe("the vidiprinter", () => {
     expect([...list.querySelectorAll(".text-figure")].map((figure) => figure.textContent).filter((figure) => figure !== "")).toEqual(["6", "−1"]);
   });
 
-  it("S12.93: a club's letters in a line give its name, on hover and on a tap, at kick-off, half-time and full time", async () => {
+  it("S12.113: a club's letters in a line give its name, on hover and on a tap, at kick-off, half-time and full time", async () => {
     const [HULL, EVERTON] = [{ name: "Hull City", shortName: "HUL" }, { name: "Everton", shortName: "EVE" }];
     const hisMatch: MatchBreakdown = {
       fixtureCode: 1,

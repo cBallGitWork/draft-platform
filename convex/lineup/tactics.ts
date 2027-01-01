@@ -44,7 +44,7 @@ const squadMember = v.object({
   wholeName: v.optional(v.literal(true)),
   /** Null for one the football sync doesn't hold. */
   clubShortName: v.union(v.string(), v.null()),
-  /** Its name in full, which the short one stands for on screen (spec/12 S12.93). */
+  /** Its name in full, which the short one stands for on screen (spec/12 S12.113). */
   clubName: v.union(v.string(), v.null()),
   /** His club's code, which his shirt's colours are found by (clubColours.ts); null
    *  for one the football sync doesn't hold, who wears the shirt of a club with no colours. */

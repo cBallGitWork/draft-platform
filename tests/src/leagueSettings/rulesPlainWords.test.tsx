@@ -5,8 +5,8 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { leagueSettingsOf, type LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
 import { GUIDE_PATH, LINK_ENTRIES, type LinkEntry } from "../../../src/guide/paths";
-import { pickClockLabel, undraftedLabel } from "../../../src/leagueSettings/draft/words";
-import { formatWords } from "../../../src/leagueSettings/fixtures/words";
+import { missedPicksUnitWords, pickClockLabel, undraftedLabel } from "../../../src/leagueSettings/draft/words";
+import { formatWords, gamesLabel, gamesUnit } from "../../../src/leagueSettings/fixtures/words";
 import { notDraftingWords } from "../../../src/leagueSettings/notDrafting/words";
 import { tradeDeadlineRowLabel } from "../../../src/leagueSettings/trades/words";
 import {
@@ -119,6 +119,13 @@ describe("the league's Rules", () => {
     expect(rowSays("Auto-pick")).toBe("Auto-pickNever: the clock runs for every pick.");
     await openTab("trades");
     expect(rowSays(tradeDeadlineRowLabel)).toBe("Trade deadlineNone");
+  });
+
+  it("S03.18: says one head-to-head and one missed pick as one", async () => {
+    await openRules("fixtures", holding({ gamesPerGameweek: 1 }));
+    expect(rowSays(gamesLabel)).toContain(`1${gamesUnit(1)}`);
+    expect(gamesUnit(2)).not.toBe(gamesUnit(1));
+    expect(missedPicksUnitWords(2)).not.toBe(missedPicksUnitWords(1));
   });
 
   it("S03.18: gives the draft's start as its date", async () => {

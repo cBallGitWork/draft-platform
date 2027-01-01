@@ -96,7 +96,7 @@ export function DraftPanel({
                     onChange={(timeoutsBeforeAutoPick) => edit({ ...draft, timeoutsBeforeAutoPick })}
                   />
                   <span aria-hidden={!readOnly} className="text-soft">
-                    {missedPicksUnitWords}
+                    {missedPicksUnitWords(draft.timeoutsBeforeAutoPick)}
                   </span>
                 </>
               )}

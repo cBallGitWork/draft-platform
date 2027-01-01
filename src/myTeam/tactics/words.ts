@@ -37,7 +37,7 @@ export const landingSubject = (name: string, role: string) => `${name} as ${role
  *  voice saying what it sees reaches him (WCAG 2.5.3; S12.14), then his positions and his cell:
  *  "11 PCH ST Haaland IPS (A), ST, in Attack, centre". */
 export const playerOnPitchLabel = (shown: string, positions: readonly string[], area: Area, lane: Lane) => `${shown}, ${onPitchWords(positions, area, lane)}`;
-/** Who his club meets, in full, after what his block shows (S12.93). */
+/** Who his club meets, in full, after what his block shows (S12.113). */
 export const againstClubsWords = (clubs: readonly string[]) => `against ${clubs.join(" and ")}`;
 export const onPitchWords = (positions: readonly string[], area: Area, lane: Lane) => `${shownPositions(positions)}, in ${cellWords(area, lane)}`;
 /** A lit player on the pitch: what his block shows, then the swap (WCAG 2.5.3; S12.14). */

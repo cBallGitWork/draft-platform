@@ -6,24 +6,24 @@ import { ColumnHeads } from "../../../src/ui/ColumnHeads";
 import { PickButton, PickRow } from "../../../src/ui/PickRow";
 import { TAKES_THE_TAP } from "../../../src/ui/ShortFor";
 
-// A club's three letters give its name (#5101, spec/12 S12.93): "NEW" read as the word "new".
+// A club's three letters give its name (#5101, spec/12 S12.113): "NEW" read as the word "new".
 
 const NEW_CLUB = { name: "Newcastle", shortName: "NEW" };
 afterEach(cleanup);
 
 describe("a club's three letters", () => {
-  it("S12.93: give the club's name on hover and to a screen reader", () => {
+  it("S12.113: give the club's name on hover and to a screen reader", () => {
     render(<ClubShort club={NEW_CLUB} />);
     expect(screen.getByTitle("Newcastle").textContent).toBe("NEW");
     expect(screen.getByLabelText("NEW, Newcastle")).toBeTruthy();
   });
 
-  it("S12.93: say whom he meets and where the same way", () => {
+  it("S12.113: say whom he meets and where the same way", () => {
     render(<ClubShort club={NEW_CLUB} atHome={false} />);
     expect(screen.getByTitle("Newcastle").textContent).toBe("NEW (A)");
   });
 
-  it("S12.93: show the name beside them on a tap, until the next tap, Escape or a scroll", async () => {
+  it("S12.113: show the name beside them on a tap, until the next tap, Escape or a scroll", async () => {
     render(<ClubShort club={NEW_CLUB} />);
     const code = screen.getByText("NEW");
     const closings = [
@@ -40,7 +40,7 @@ describe("a club's three letters", () => {
     }
   });
 
-  it("S12.93: name the club on a tap at the head of its column, and no other column's", async () => {
+  it("S12.113: name the club on a tap at the head of its column, and no other column's", async () => {
     render(
       <table>
         <ColumnHeads columns={{ home: { short: "NEW", long: "Newcastle" }, points: { short: "Pts", long: "Points" } }} clubs={["home"]} classOf={() => ""} />
@@ -52,7 +52,7 @@ describe("a club's three letters", () => {
     expect(screen.getByRole("tooltip").textContent).toBe("Newcastle");
   });
 
-  it("S12.93: leave a button, a link and a row that opens something their own tap", async () => {
+  it("S12.113: leave a button, a link and a row that opens something their own tap", async () => {
     const press = vi.fn();
     render(
       <>
@@ -79,7 +79,7 @@ describe("a club's three letters", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
-  it("S12.93: stand over a picked row's button for their hover, and a tap on them still picks the row once", async () => {
+  it("S12.113: stand over a picked row's button for their hover, and a tap on them still picks the row once", async () => {
     const pick = vi.fn();
     render(
       <table>

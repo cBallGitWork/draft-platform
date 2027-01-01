@@ -36,7 +36,7 @@ export const autoPickLabel = "Auto-pick"; // literal-ok: the settings row's labe
 export const autoPickWords = "Auto-pick after missed picks";
 /** The Auto-pick line as 1440-draft.png has it: a tick, "After", the box, then the unit. */
 export const autoPickAfterWords = "After";
-export const missedPicksUnitWords = "missed picks";
+export const missedPicksUnitWords = (misses: number) => (misses === 1 ? "missed pick" : "missed picks");
 export const missedPicksLabel = "Missed picks before auto-pick";
 /** spec/04, Auto-pick. */
 export const missedPicksHint = "A clock that runs out counts as a missed pick. Auto-pick takes from his queue, then the ranking.";

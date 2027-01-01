@@ -48,7 +48,7 @@ type ColumnSort<Column extends string, Sortable extends Column> = {
  *  and named by both (columnHeadName). `shown` defaults to every column; `classOf` gives each head
  *  its cell classes, so a head lines up with the cells under it. An `unseen` column's head draws nothing,
  *  such as the stat column between two clubs, and a `clubs` column's is a club's code, which a tap
- *  names too (S12.93). With `sort`, a sortable column's head is a button,
+ *  names too (S12.113). With `sort`, a sortable column's head is a button,
  *  and the column sorted by says which way, as its mark does too where the table has one order
  *  only (`sortable` empty: the Draft tab's squads). */
 export function ColumnHeads<Column extends string, Sortable extends Column = Column>({

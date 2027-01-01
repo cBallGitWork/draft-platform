@@ -19,7 +19,7 @@ export function ClubName({ club, fullFrom = "sm" }: { club: { name: string; shor
 }
 
 /** A club's three letters, its full name on hover, on a tap and for a screen reader (ShortFor.tsx):
- *  how a player's club or a match's sides are written everywhere (`S12.93`). Given `atHome`, it is a
+ *  how a player's club or a match's sides are written everywhere (`S12.113`). Given `atHome`, it is a
  *  club he meets, and where: "CHE (H)". */
 export function ClubShort({ club, atHome, className }: { club: { name: string; shortName: string }; atHome?: boolean; className?: string }) {
   return <ShortFor short={atHome === undefined ? club.shortName : nextFixtureShort(club.shortName, atHome)} long={club.name} className={className} />;

@@ -329,7 +329,7 @@ From `/grill club colours` (31 Oct 2026).
 - A club's three-letter code gives the club's name wherever it is written: on hover, on a tap, and
   read out after the code. Where a tap already does something, such as picking a man or opening his
   card, it still does only that, and the name is in what the button is read out as (Craig, 1 Jan
-  2027: "Yes, build all six"). `S12.93`
+  2027: "Yes, build all six"). `S12.113`
 - A Premier League match's scoreboard puts each club on its own colour (`spec/10`). The matchup's
   header takes the two teams' own colours (S12.27); their crests stay Later. `S12.31`
 - The player card's title plate stays the plate's colour; his club shows by its mark and his shirt

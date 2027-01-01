@@ -80,7 +80,7 @@ export { playerCardWords } from "../../shared/words";
 export const dragHandleLabel = (playerName: string) => `Drag the bid for ${playerName} to reorder it`;
 export const dragGlyph = "⋮⋮";
 /** A claim's player button: his name and club as it shows them first (WCAG 2.5.3; S12.14), then the
- *  club's name in full (S12.93). */
+ *  club's name in full (S12.113). */
 export const selectClaimLabel = (playerName: string, club: { name: string; shortName: string }) =>
   `${playerName} ${shortThenLongName({ short: club.shortName, long: club.name })}: open the bid`;
 export const claimFailedWords = "That bid couldn't be changed. Try again.";

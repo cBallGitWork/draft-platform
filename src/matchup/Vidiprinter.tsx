@@ -54,7 +54,7 @@ export function Vidiprinter({
   teams?: VidiprinterTeams;
   /** The match page's: each line's minute in its own column, its points inside its words. */
   minutes?: boolean;
-  /** The clubs its lines may write, whose letters then give their names (S12.93). League home's has
+  /** The clubs its lines may write, whose letters then give their names (S12.113). League home's has
    *  none: kick-off, half-time and full time, which write them, move nobody's points. */
   clubs?: readonly LineClub[];
   className?: string;
@@ -214,7 +214,7 @@ function LineWorth({ before, points }: { before: string; points: string }) {
   );
 }
 
-/** A line's words with each club's three letters giving its name (S12.93): "ARS 2–1 CHE". */
+/** A line's words with each club's three letters giving its name (S12.113): "ARS 2–1 CHE". */
 function ClubWords({ text, clubs }: { text: string; clubs: readonly LineClub[] }) {
   return wordsWith(
     text,

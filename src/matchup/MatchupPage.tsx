@@ -121,7 +121,7 @@ function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; s
   );
 }
 
-/** The clubs of both sides' men's matches, each once: every one the feed's lines write (S12.93). One
+/** The clubs of both sides' men's matches, each once: every one the feed's lines write (S12.113). One
  *  the football sync doesn't hold has no name to give. */
 function clubsPlaying(sides: readonly MatchupSide[]) {
   const matches = sides.flatMap((side) => (side.kind === "team" ? [...side.lineup.starters, ...side.lineup.bench].flatMap(({ breakdown }) => breakdown) : []));

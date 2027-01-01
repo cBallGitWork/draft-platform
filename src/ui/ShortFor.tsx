@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { ESCAPE_KEY, KEY_DOWN, POINTER_DOWN, SCROLL } from "../shared/browserEvents";
+import { SCROLL } from "../shared/browserEvents";
 import { shortThenLongName } from "../shared/controls/words";
+import { useClosesAway } from "../shared/useClosesAway";
 
 /** On what already answers a tap where no button or link does: a table's row that opens a man on a
  *  press anywhere, `<tr {...TAKES_THE_TAP} onClick>`. */
@@ -11,31 +12,20 @@ const ALREADY_TAPPED = "a, button, label, [data-takes-the-tap]";
 
 /** A short word standing for a long one, such as a club's three letters: the long one on hover, in
  *  a small plate beside it on a tap, and after the short one for a screen reader (Craig, 1 Jan 2027,
- *  on #5101; spec/12 `S12.93`). Inside a button, a link or a row that opens something the tap is
+ *  on #5101; spec/12 `S12.113`). Inside a button, a link or a row that opens something the tap is
  *  that thing's own, and the long word is in what a screen reader calls it. */
 export function ShortFor({ short, long, className }: { short: string; long: string; className?: string }) {
   const word = useRef<HTMLElement>(null);
   const [plate, setPlate] = useState<CSSProperties | null>(null);
   const open = plate !== null;
+  const close = useCallback(() => setPlate(null), []);
+  // A press on the word itself is left to its own click, which closes the plate too.
+  useClosesAway({ open, close, box: word, toggle: word });
   useEffect(() => {
     if (!open) return;
-    const close = () => setPlate(null);
-    // A press on the word itself is left to its own click, which closes the plate too.
-    const closeOutside = (event: PointerEvent) => {
-      if (!word.current?.contains(event.target as Node)) close();
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === ESCAPE_KEY) close();
-    };
-    document.addEventListener(POINTER_DOWN, closeOutside);
-    document.addEventListener(KEY_DOWN, closeOnEscape);
     document.addEventListener(SCROLL, close, true);
-    return () => {
-      document.removeEventListener(POINTER_DOWN, closeOutside);
-      document.removeEventListener(KEY_DOWN, closeOnEscape);
-      document.removeEventListener(SCROLL, close, true);
-    };
-  }, [open]);
+    return () => document.removeEventListener(SCROLL, close, true);
+  }, [open, close]);
   return (
     <>
       <abbr

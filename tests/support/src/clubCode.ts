@@ -3,7 +3,7 @@ import { shortThenLongName } from "../../../src/shared/controls/words";
 
 type Club = { name: string; shortName: string };
 
-/** A club's three letters as a screen reader says them, its name after them (spec/12 S12.93): "ARS, Arsenal". */
+/** A club's three letters as a screen reader says them, its name after them (spec/12 S12.113): "ARS, Arsenal". */
 export const codeRead = (club: Club) => shortThenLongName({ short: club.shortName, long: club.name });
 /** A club met, and where, the same way: "CHE (A), Chelsea". */
 export const meetingRead = (club: Club, atHome: boolean) => shortThenLongName({ short: nextFixtureShort(club.shortName, atHome), long: club.name });

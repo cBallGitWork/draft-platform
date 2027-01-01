@@ -48,7 +48,7 @@ describe("the chip on the pitch", () => {
     const block = within(blockOf(SALIBA, SALIBAS_CELL));
 
     expect(block.getByText(readingInAll(`${HOME_TO_CHELSEA}, ${AWAY_AT_ARSENAL}`))).toBeTruthy();
-    // The codes are on his button, so a tap picks him up; the clubs' names are in what it's called (S12.93).
+    // The codes are on his button, so a tap picks him up; the clubs' names are in what it's called (S12.113).
     expect(blockOf(SALIBA, SALIBAS_CELL).getAttribute("aria-label")).toContain(againstClubsWords([CHELSEA.name, ARSENAL.name]));
     expect(blockOf(SALIBA, SALIBAS_CELL).textContent).not.toContain(role.shortName);
     expect(block.queryByRole("img", { name: starsLabel(role.name, 4) })).toBeNull();

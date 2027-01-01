@@ -5,7 +5,7 @@ import { TAKES_THE_TAP } from "./ShortFor";
 
 /** On the one button that opens its row and, drawn over all of it, takes a press anywhere. */
 export const OPENS_ROW = "opens-row after:absolute after:inset-0";
-/** On such a button's row: its short words stand over the button, so each keeps its hover (S12.93),
+/** On such a button's row: its short words stand over the button, so each keeps its hover (S12.113),
  *  and a press on one is still a press on the button. Its classes go with the row's own. */
 export const OPENED_BY_ITS_BUTTON = {
   ...TAKES_THE_TAP,

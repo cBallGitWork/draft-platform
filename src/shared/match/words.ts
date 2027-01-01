@@ -121,7 +121,7 @@ export const bestRoleExplained = `The role he has the most stars for. ${starsExp
  *  block's (S12.44). One of his matches, opening its page, named by its clubs and score with its
  *  clock (the approved picture's "NFO 1–0 BRE 67'", "NFO 1–0 BRE FT"); before kickoff, "NFO v BRE
  *  Sat 3pm". With a club the football sync doesn't hold, by its kickoff alone ("Sat 3pm"). This is
- *  how a screen reader says it, each code then its club's name (S12.93). */
+ *  how a screen reader says it, each code then its club's name (S12.113). */
 export const breakdownMatchWords = (match: NamedMatch) =>
   breakdownMatchParts(match)
     .map((part) => (part.kind === "club" ? shortThenLongName({ short: part.club.shortName, long: part.club.name }) : part.words))

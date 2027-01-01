@@ -59,7 +59,7 @@ export function FixturesPanels({
           </SettingRow>
           <ScoringStartRow leagueId={league.leagueId} seam={seam} />
           <SettingRow label={gamesLabel}>
-            <NumberWithUnit label={gamesLabel} unit={gamesUnit} value={draft.gamesPerGameweek} onChange={(gamesPerGameweek) => edit({ ...draft, gamesPerGameweek })} />
+            <NumberWithUnit label={gamesLabel} unit={gamesUnit(draft.gamesPerGameweek)} value={draft.gamesPerGameweek} onChange={(gamesPerGameweek) => edit({ ...draft, gamesPerGameweek })} />
           </SettingRow>
           <SettingRow label={doubleGameweekLabel}>
             <Choice

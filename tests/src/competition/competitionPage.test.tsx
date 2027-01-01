@@ -263,7 +263,7 @@ describe("a gameweek's matches", () => {
     expect(row.children).toHaveLength(4);
     expect(row.textContent).toBe(`${kickoffWords(saturday)}ArsenalARS${versusWords}ChelseaCHE`);
     // The score's link to the match page (#45) is labelled with the match and a club's letters with
-    // its name (S12.93), and nothing else is.
+    // its name (S12.113), and nothing else is.
     expect(row.querySelector("[aria-label]:not([href]):not(abbr), [title*='difficulty' i]")).toBeNull();
   });
 });

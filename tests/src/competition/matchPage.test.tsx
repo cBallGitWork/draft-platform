@@ -223,7 +223,7 @@ describe("the commentary", () => {
     expect(screen.queryByText(commentaryDelayedWords)).toBeNull();
   });
 
-  it("S12.93: a club's letters in a line give its name", async () => {
+  it("S12.113: a club's letters in a line give its name", async () => {
     const lines = [
       { key: "2", text: "FT ARS 3–2 CHE: Saka 11", points: null },
       { key: "1", text: "KO ARS v CHE", points: null },

@@ -150,7 +150,7 @@ function StarterBlock({
   const slotLabel = shownPosition(chip.slotLabel);
   const foot = [fixtures === undefined || fixtures.length === 0 ? null : fixtures.map(({ opponent, home }) => nextFixtureShort(opponent.shortName, home)).join(", "), chip.roleName === null ? noRoleBonusWords : null];
   // His role, his own name where his plate shortens it, and the names of the clubs his match is
-  // against (S12.93), come after what shows (#2649).
+  // against (S12.113), come after what shows (#2649).
   const visible = [player.number, slotLabel, plateName, ...(swapsWith ? [landing.role === null ? noRoleBonusWords : null, pickedPlate] : foot)];
   const inFull = [swapsWith ? null : chip.roleName, plateName !== player.name ? player.name : null, swapsWith || fixtures === undefined || fixtures.length === 0 ? null : againstClubsWords(fixtures.map(({ opponent }) => opponent.name))];
   const shown = [...visible, ...inFull].filter((bit) => bit !== null).join(" ");
