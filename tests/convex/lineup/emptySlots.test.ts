@@ -80,13 +80,13 @@ describe("a slot the lineup names empty", () => {
   };
   const NO_CM: Position[] = ["W", "ST", "CAM", "GK", "CB", "FB"];
 
-  test("S05.94 stands when nobody on the bench plays it, though one fits another formation's slot", () => {
+  test("S05.94 stands when no sub plays it, though one fits another formation's slot", () => {
     const { lineup, positions } = tenWith(NO_CM);
     expect(saveProblems(lineup, positions, IN_GOAL, FIRST_PRESETS, [CENTRAL])).toEqual([]);
     expect(gapFillable(lineup, positions, IN_GOAL, FIRST_PRESETS, [CENTRAL])).toBe(false);
   });
 
-  test("S05.94 is refused with a CM on the bench, who plays it", () => {
+  test("S05.94 is refused with a CM among the subs, who plays it", () => {
     const { lineup, positions } = tenWith(["CM", ...NO_CM.slice(1)]);
     expect(saveProblems(lineup, positions, IN_GOAL, FIRST_PRESETS, [CENTRAL]).map(({ kind }) => kind)).toEqual(["wrongStarterCount"]);
   });
