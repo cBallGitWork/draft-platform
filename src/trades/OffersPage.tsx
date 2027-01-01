@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
+import { TRADES_PATH } from "../frame/menu";
 import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { NoTeam } from "../ui/NoTeam";
 import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
@@ -23,7 +24,6 @@ import {
   noOffersWords,
   offerClosedWords,
   OFFERS_TITLE,
-  openCountWords,
   shutNoticeWords,
   TRADES_TITLE,
   tradesLoadingWords,
@@ -172,17 +172,12 @@ function OffersBody({
   const selected =
     closedAsk || review !== undefined ? null : (chosenRow ?? ordered[0] ?? null);
   return (
-    <PageSection title={TRADES_TITLE} className={PAGE_STACK}>
+    <PageSection title={TRADES_TITLE} tabCounts={{ [TRADES_PATH]: rows.length + reviews.length }} className={PAGE_STACK}>
       {view?.shut != null && <Notice>{shutNoticeWords(view.shut, myTeamOf(view).picks.length > 0)}</Notice>}
       {closedAsk && <Notice>{offerClosedWords}</Notice>}
       <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-news">
         <div className="flex flex-col gap-2">
-          <Panel
-            title={OFFERS_TITLE}
-            aside={
-              <span className="text-soft">{openCountWords(rows.length + reviews.length)}</span>
-            }
-          >
+          <Panel title={OFFERS_TITLE} titleShown={false}>
             {rows.length === 0 && reviews.length === 0 ? (
               <PanelNote>{noOffersWords}</PanelNote>
             ) : (

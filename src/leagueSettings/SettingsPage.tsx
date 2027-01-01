@@ -1,11 +1,11 @@
-import { useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AREAS } from "../../convex/lineup/pitch";
 import { gameModeOf } from "../../convex/rules/gameMode";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
 import { LINE_NAMES } from "../../convex/shared/lineNames";
-import { COMMISSIONER_PATH } from "../frame/menu";
+import { COMMISSIONER_PATH, TABLE_PATH } from "../frame/menu";
 import { BackToLeagues } from "../leagues/LeagueLinks";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
@@ -29,6 +29,7 @@ import { EveryTeamTable } from "../myTeam/claims/EveryTeamTable";
 import type { WaiversView } from "../myTeam/claims/seam";
 import { CLAIMS_TITLE, everyTeamClaimsLoadingWords, noClaimsWords, teamsWithoutClaimsWords, waiverOrderLoadingWords } from "../myTeam/claims/words";
 import {
+  swapMatchupsWords,
   blankAreaMinimumWords,
   blankClubMaximumWords,
   blankDeadlineWords,
@@ -63,7 +64,7 @@ import {
  *  it starts (spec/04; #1087, #1476), how waivers run, beside the waiver order (spec/08; #1200),
  *  how trades do (spec/08; #383), and the commissioner's draft order, which saves at once. The way
  *  back to Your leagues sits beside the league's name (#2348).
- *  `inSection` under the Commissioner section's title plate, which names the league, so its tabs are
+ *  `inSection` under the Commissioner section's title plate, which holds the section's tabs, so its own are
  *  a row of their own, its Edit › opens the section's Gameweeks, and the League tab, last, holds
  *  most teams and who runs it, with `foot` (Delete league) on its right alone
  *  (docs/design/approved/settings/1440-league.png; Craig, 24 Dec 2026, on #1975).
@@ -114,25 +115,29 @@ export function SettingsPage({
         foot={foot}
       />
     );
+  // The way to the Table page, whose matchups the commissioner swaps there (spec/01 S01.15), beside
+  // the tabs while Matchups is open (Craig, 1 Jan 2027).
+  const swapLink = tab === "fixtures" && editable && inCurrentLeague && view !== undefined && gameModeOf(view.part).hasMatchups && (
+    <Link to={TABLE_PATH} className="ml-auto inline-flex min-h-tap items-center px-3 lg:min-h-0">
+      {swapMatchupsWords}
+    </Link>
+  );
   if (inSection) {
     return (
       <div className={PAGE_STACK}>
-        <SectionTabButtons {...tabs} />
+        <SectionTabButtons {...tabs} aside={swapLink} />
         {body}
       </div>
     );
   }
   const aside = (
-    <>
-      <PlateTabs {...tabs} />
-      <span className="flex items-center gap-4 self-center">
-        <span className="text-soft">{league.name}</span>
-        <BackToLeagues className="lg:min-h-0" />
-      </span>
-    </>
+    <span className="flex items-center gap-4 self-center">
+      <span className="text-soft">{league.name}</span>
+      <BackToLeagues className="lg:min-h-0" />
+    </span>
   );
   return (
-    <PageSection title={RULES_TITLE} aside={aside} className={PAGE_STACK}>
+    <PageSection title={RULES_TITLE} tabs={<PlateTabs {...tabs} />} aside={aside} className={PAGE_STACK}>
       {body}
     </PageSection>
   );
@@ -192,7 +197,6 @@ function Editor({
               draft={draft}
               edit={edit}
               bar={bar}
-              swapLink={editable && inCurrentLeague && gameModeOf(view.part).hasMatchups}
             />
           )}
           {tab === "squad" && <SquadPanel draft={draft} edit={edit} bar={bar} />}

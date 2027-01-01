@@ -15,8 +15,6 @@ export const PENDING_CLAIMS_TITLE = "Bids waiting";
 export const CLAIMS_TITLE = "Bids";
 export const HISTORY_TITLE = "History";
 export { newestFirstWords } from "../../shared/words";
-/** The waiting bids' count, as their plate says it: "3". */
-export const claimsCountWords = (claims: number) => `${claims}`;
 export const noClaimsWords = "No bids waiting.";
 export const claimsLoadingWords = "Loading your bids…";
 /** While League settings' Claims panel loads every team's, for a commissioner with no team (#1487). */
@@ -53,6 +51,9 @@ export const runNameWords = (run: FirstRun) =>
   run === null ? noRunWords : run.skippedIf !== null ? `Settles ${afterLastMatchWords(run.skippedIf)}` : `Settles ${runDayWords(run.at)}`;
 /** A run's group in the pending claims: "Wed 11 Nov, 6pm run", and how many it holds. */
 export const runGroupWords = (run: FirstRun) => (run === null || run.skippedIf !== null ? runNameWords(run) : `Settles ${runWords(run.at)}`);
+/** The same over his own bids, whose panel has no title: "Bids, settle Wed 11 Nov, 6pm". */
+export const bidsGroupWords = (run: FirstRun) =>
+  run === null ? `${CLAIMS_TITLE}, ${noRunWords.toLowerCase()}` : `${CLAIMS_TITLE}, settle ${run.skippedIf !== null ? afterLastMatchWords(run.skippedIf) : runWords(run.at)}`;
 export const claimsInWords = (claims: number) => `${claims} ${bidsWord(claims)}`;
 /** Who goes when a claim names nobody. */
 export const freePlaceWords = "No drop";

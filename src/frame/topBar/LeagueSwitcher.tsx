@@ -1,13 +1,13 @@
 import { Link, useRouter, useRouterState, type RouterHistory } from "@tanstack/react-router";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
 import type { Session } from "../../signIn/seam";
-import { ESCAPE_KEY, KEY_DOWN, POINTER_DOWN } from "../../shared/browserEvents";
 import type { LeaguesSeam } from "../../leagues/seam";
 import { LEAGUES_PATH } from "../../leagues/paths";
 import { LEAGUES_TITLE, rolesWords } from "../../leagues/words";
 import { useChange } from "../../shared/useChange";
+import { useClosesAway } from "../../shared/useClosesAway";
 import { LeaveLeague } from "./LeaveLeague";
 import { Problem, TOP_BAR_GIVES } from "../../ui/Panel";
 import { HOME_PATH } from "../menu";
@@ -42,24 +42,8 @@ export function LeagueSwitcher({
   const switcher = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
-  // Escape, or a tap anywhere else, closes the list.
-  useEffect(() => {
-    if (!open) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== ESCAPE_KEY) return;
-      setOpen(false);
-      toggle.current?.focus();
-    };
-    const closeOutside = (event: PointerEvent) => {
-      if (!switcher.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener(KEY_DOWN, closeOnEscape);
-    document.addEventListener(POINTER_DOWN, closeOutside);
-    return () => {
-      document.removeEventListener(KEY_DOWN, closeOnEscape);
-      document.removeEventListener(POINTER_DOWN, closeOutside);
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
+  useClosesAway({ open, close, box: switcher, toggle });
 
   if (!session.signedIn) return null;
   // The server's list (#207), never judged again here: a league being deleted is frozen, so its

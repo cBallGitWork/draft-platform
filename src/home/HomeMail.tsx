@@ -19,11 +19,7 @@ export function HomeMail({ mail, flagged }: { mail: LatestMail | null | undefine
   const starters = startersNeedingYou(flagged);
   const letters = mail?.needsYou ?? [];
   const waiting = starters.length + letters.length;
-  const controls = (
-    <div className="border-b border-panel-rule px-2 py-1.5">
-      <Choice label={mailViewLabel} name={name} options={MAIL_TABS} words={mailTabWords(mail?.unread ?? 0, waiting)} chosen={view} onChoose={setView} labelShown={false} inToolbar />
-    </div>
-  );
+  const controls = <Choice label={mailViewLabel} name={name} options={MAIL_TABS} words={mailTabWords(mail?.unread ?? 0, waiting)} chosen={view} onChoose={setView} labelShown={false} onPlate />;
   let shown;
   if (view === "unread" && mail) shown = <Letters letters={mail.unreadLetters} none={noUnreadWords} />;
   else if (view === "needsYou" && waiting > 0) {

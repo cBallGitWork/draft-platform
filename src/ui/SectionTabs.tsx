@@ -27,12 +27,14 @@ export function SectionTab({ path, label, children }: { path: string; label?: st
 }
 
 /** Section tabs that switch what the page shows, its address staying put: a row of buttons, the
- *  chosen one pressed; `asides` says more after a tab's name, such as the version it holds. */
+ *  chosen one pressed; `asides` says more after a tab's name, such as the version it holds, and
+ *  `aside` sits at the row's far end. */
 export function SectionTabButtons<Tab extends string>({
   label,
   tabs,
   words,
   asides = {},
+  aside,
   chosen,
   choose,
 }: {
@@ -40,6 +42,7 @@ export function SectionTabButtons<Tab extends string>({
   tabs: readonly Tab[];
   words: Record<Tab, string>;
   asides?: Partial<Record<Tab, string>>;
+  aside?: ReactNode;
   chosen: Tab;
   choose: (tab: Tab) => void;
 }) {
@@ -51,6 +54,7 @@ export function SectionTabButtons<Tab extends string>({
           {asides[tab] !== undefined && <span className="ml-2 font-normal text-muted"> {asides[tab]}</span>}
         </button>
       ))}
+      {aside}
     </div>
   );
 }

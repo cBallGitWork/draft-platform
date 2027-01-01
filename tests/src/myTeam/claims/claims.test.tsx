@@ -13,6 +13,7 @@ import { pendingClaimsTabLabel, sectionTabsLabel } from "../../../../src/frame/w
 import { TRANSACTIONS_TITLE } from "../../../../src/myTeam/words";
 import type { PendingClaim, WaiversView } from "../../../../src/myTeam/claims/seam";
 import {
+  bidsGroupWords,
   claimPanelTitle,
   claimsClosedWords,
   claimsNotOpenWords,
@@ -75,10 +76,10 @@ describe("the pending claims", () => {
     open();
 
     expect(await claimRows()).toEqual([
-      `${runGroupWords(made(WED))} 2 bids`,
+      `${bidsGroupWords(made(WED))} 2 bids`,
       "⋮⋮1WSemenyo ARS20WCalvert-Lewin ARS",
       `⋮⋮2WEze ARS20WCalvert-Lewin ARS${failsIfWords(1)}`,
-      `${runGroupWords(made(THU))} 1 bid`,
+      `${bidsGroupWords(made(THU))} 1 bid`,
       "⋮⋮1WKudus ARS20WMbeumo ARS",
     ]);
   });
@@ -184,10 +185,10 @@ describe("the pending claims", () => {
     const app = open({ claims });
 
     expect(await claimRows()).toEqual([
-      `${runGroupWords(mayBeSkipped(WED, 12))} 2 bids`,
+      `${bidsGroupWords(mayBeSkipped(WED, 12))} 2 bids`,
       "⋮⋮1WSemenyo ARS20WMbeumo ARS",
       `⋮⋮2WKudus ARS20WMbeumo ARS${failsIfWords(1)}`,
-      `${runGroupWords(made(THU + 7 * DAY_MS))} 1 bid`,
+      `${bidsGroupWords(made(THU + 7 * DAY_MS))} 1 bid`,
       `⋮⋮1WEze ARS20${freePlaceWords}`,
     ]);
     expect(runGroupWords(mayBeSkipped(WED, 12))).toBe("Settles after GW12's last match");

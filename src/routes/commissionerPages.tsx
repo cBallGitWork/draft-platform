@@ -18,7 +18,7 @@ import { currentRunnersOnly, frameRoute, titled, type ShellContext } from "./roo
 
 /** A tab of the Commissioner section (S12.18), for whoever runs the league the app is in: `page`
  *  draws it for that league from the context, under the section's one title plate, which holds its
- *  tabs and names the league (docs/design/approved/commissioner-gameweeks). */
+ *  tabs (docs/design/approved/commissioner-gameweeks); the league's name is in the menu above it. */
 function commissionerPage<Path extends string>(path: Path, title: string, page: (league: LeagueSummary, context: ShellContext) => ReactNode) {
   const route = createRoute({
     getParentRoute: () => frameRoute,
@@ -27,15 +27,15 @@ function commissionerPage<Path extends string>(path: Path, title: string, page: 
     beforeLoad: currentRunnersOnly,
     component: function CommissionerPage() {
       const context = route.useRouteContext();
-      return <CurrentLeague session={context.session} page={(league) => <CommissionerSection league={league}>{page(league, context)}</CommissionerSection>} />;
+      return <CurrentLeague session={context.session} page={(league) => <CommissionerSection>{page(league, context)}</CommissionerSection>} />;
     },
   });
   return route;
 }
 
-function CommissionerSection({ league, children }: { league: LeagueSummary; children: ReactNode }) {
+function CommissionerSection({ children }: { children: ReactNode }) {
   return (
-    <PageSection title={commissionerMenuWords.commissioner} aside={<span className="self-center text-soft">{league.name}</span>} className={PAGE_STACK}>
+    <PageSection title={commissionerMenuWords.commissioner} className={PAGE_STACK}>
       {children}
     </PageSection>
   );
@@ -58,7 +58,7 @@ const commissionerInvitesRoute = createRoute({
       <CurrentLeague
         session={session}
         page={(league) => (
-          <CommissionerSection league={league}>
+          <CommissionerSection>
             <InvitesPage leagueId={league.leagueId} joining={joining} team={team} inSection />
           </CommissionerSection>
         )}

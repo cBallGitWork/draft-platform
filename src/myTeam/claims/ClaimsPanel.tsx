@@ -13,10 +13,10 @@ import { Chip, CLAIM_ROW, claimCellClass, DropCell, GROUP_ROW, PlayerName } from
 import { EveryTeamTable } from "./EveryTeamTable";
 import type { PendingClaim, WaiversView } from "./seam";
 import {
+  bidsGroupWords,
   claimColumns,
   CLAIMS_TITLE,
   claimsClosedWords,
-  claimsCountWords,
   claimsInWords,
   claimsNotOpenWords,
   claimsTableLabel,
@@ -28,7 +28,6 @@ import {
   noClaimsWords,
   PENDING_CLAIMS_TITLE,
   playersOnWaiversWords,
-  runGroupWords,
   selectClaimLabel,
   teamsWithoutClaimsWords,
   type ClaimsView,
@@ -36,7 +35,8 @@ import {
 
 // The Transactions tab's pending claims (#1200; the waivers picture, 1440.png): the manager's own,
 // grouped by run and ranked within each, a row's handle dragging it within its run; a click on a
-// row selects it, its panel opening on the right (ClaimPanel.tsx). The commissioner switches to
+// row selects it, its panel opening on the right (ClaimPanel.tsx). The tab over it counts them, so
+// it has no plate of its own, each group saying what it is (Craig, 1 Jan 2027). The commissioner switches to
 // every team's (EveryTeamTable.tsx). While claims are closed, the panel says so in a word; in the
 // lock the handles stay, since a claim in can still be ranked or withdrawn, only new ones shut
 // (Craig, 11 Nov 2026, on #1590), and before the draft is over they go (the README's Not drawn).
@@ -84,29 +84,21 @@ export function ClaimsPanel({
   const closed = closedWords(waivers);
   const everyTeam = runsLeague && view === "everyTeam";
   const withoutClaims = (waivers?.teams.length ?? 0) - new Set(claims.map(({ teamId }) => teamId)).size;
-  const aside = everyTeam ? (
-    waivers && <span className="text-soft">{teamsWithoutClaimsWords(withoutClaims)}</span>
-  ) : mine.length > 0 ? (
-    <span className="text-soft">{claimsCountWords(mine.length)}</span>
-  ) : undefined;
   return (
-    <Panel
-      title={
-        <GuideTerm entry={TERM_ENTRIES.bids} className="text-inherit">
-          {runsLeague ? CLAIMS_TITLE : PENDING_CLAIMS_TITLE}
-        </GuideTerm>
-      }
-      aside={aside ?? undefined}>
+    <Panel title={runsLeague ? CLAIMS_TITLE : PENDING_CLAIMS_TITLE} titleShown={false}>
       {runsLeague && (
-        <div className="px-3 py-2">
-          <Choice label={claimsViewLabel} labelShown={false} name="claims-view" options={claimsViews} words={claimsViewWords} chosen={view} onChoose={setView} />
+        <div className="flex flex-wrap items-center justify-between gap-x-3 bg-plate px-3 shadow-bevel-plate lg:min-h-subtab">
+          <Choice label={claimsViewLabel} labelShown={false} name="claims-view" options={claimsViews} words={claimsViewWords} chosen={view} onChoose={setView} onPlate />
+          {everyTeam && waivers && <span className="text-soft">{teamsWithoutClaimsWords(withoutClaims)}</span>}
         </div>
       )}
       {closed !== null && <PanelNote>{closed}</PanelNote>}
       {everyTeam ? (
         <EveryTeamTable claims={claims} waivers={waivers} />
       ) : mine.length === 0 ? (
-        <PanelNote>{noClaimsWords}</PanelNote>
+        <PanelNote>
+          <GuideTerm entry={TERM_ENTRIES.bids}>{noClaimsWords}</GuideTerm>
+        </PanelNote>
       ) : (
         <MineTable claims={mine} rankable={canRank(waivers)} busy={busy} selected={selected} onSelect={onSelect} onReorder={onReorder} />
       )}
@@ -148,7 +140,11 @@ function MineTable({
         <tbody key={groupOf(group)}>
           <tr className={GROUP_ROW}>
             <th scope="rowgroup" colSpan={shown.length} className="px-3 text-left">
-              <span className="font-semibold text-lead">{runGroupWords(group.run)}</span> <span className="ml-1 font-normal text-soft">{claimsInWords(group.claims.length)}</span>
+              <span className="font-semibold text-lead">
+                <GuideTerm entry={TERM_ENTRIES.bids} className="text-inherit">
+                  {bidsGroupWords(group.run)}
+                </GuideTerm>
+              </span> <span className="ml-1 font-normal text-soft">{claimsInWords(group.claims.length)}</span>
             </th>
           </tr>
           {group.claims.map((claim, index) => (

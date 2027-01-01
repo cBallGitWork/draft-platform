@@ -66,7 +66,7 @@ export function AdminHeader({ seam }: { seam: AdminSeam }) {
   return (
     <PageSection
       title={ADMIN_TITLE}
-      aside={
+      tabs={
         <PlateTabLinks label={adminTabsLabel}>
           {tabs.map(({ path, label, waiting }) => {
             const count = waiting?.(held) ?? 0;

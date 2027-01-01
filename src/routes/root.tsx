@@ -30,7 +30,9 @@ import type { MailSeam } from "../mail/seam";
 import type { MatchupSeam } from "../matchup/seam";
 import type { MyTeamSeam } from "../myTeam/seam";
 import { PatchBanner } from "../patches/PatchBanner";
+import { PatchTag } from "../patches/PatchTag";
 import type { PatchesSeam } from "../patches/seam";
+import type { FrameNotice } from "../ui/pageNotice";
 import type { PlayerCardSeam } from "../playerCard/seam";
 import type { CompetitionSeam } from "../competition/seam";
 import type { ScoringSeam } from "../scoring/seam";
@@ -97,14 +99,17 @@ export const rootRoute = createRootRouteWithContext<ShellContext>()({
 /** A route's `head`: the browser tab names the page (UI-184), never only the product. */
 export const titled = (page: string) => () => ({ meta: [{ title: tabTitle(page) }] });
 
+/** The scoring notice, as a page's tag and as the strip of a page with no room for it. */
+const scoringNotice = (seam: PatchesSeam): FrameNotice => ({ tag: (look) => <PatchTag seam={seam} {...look} />, strip: <PatchBanner seam={seam} /> });
+
 /** The app's frame for someone in a league: the menu, its Rules opening the league's rules, read-only
  *  (S03.12), the top bar and the league switcher. */
 function LeagueFrame({ context: { session, auth, leagues, patches, draft } }: { context: ShellContext }) {
   const topBar = useTopBar();
   const leagueSwitcher = <LeagueSwitcher session={session} switchLeague={leagues.switchLeague} leaveLeague={leagues.leaveLeague} />;
-  const banner = <PatchBanner seam={patches} />;
+  const notice = scoringNotice(patches);
   if (!(session.signedIn && session.currentLeagueId !== null)) {
-    return <AppFrame topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} draftInMenu={false} rules={null} />;
+    return <AppFrame topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} notice={notice} draftInMenu={false} rules={null} />;
   }
   return (
     <DraftMenuFrame
@@ -113,7 +118,7 @@ function LeagueFrame({ context: { session, auth, leagues, patches, draft } }: { 
       topBar={topBar}
       onSignOut={auth.signOut}
       leagueSwitcher={leagueSwitcher}
-      banner={banner}
+      notice={notice}
       runsLeague={runsCurrentLeague(session)}
       rules={{ path: rulesPath(session.currentLeagueId), label: RULES_TITLE }}
     />
@@ -196,7 +201,7 @@ export const leaguePagesRoute = createRoute({
     return context.session.signedIn && context.session.inLeague ? (
       <LeagueFrame context={context} />
     ) : (
-      <LeaguelessFrame unreadMail={unreadMail} onSignOut={context.auth.signOut} banner={<PatchBanner seam={context.patches} />} />
+      <LeaguelessFrame unreadMail={unreadMail} onSignOut={context.auth.signOut} notice={scoringNotice(context.patches)} />
     );
   },
   errorComponent: FrameFailed,

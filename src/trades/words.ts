@@ -38,7 +38,6 @@ export const shutNoticeWords = (shut: NonNullable<TradesShut>, picksToSwap: bool
 
 // The Offers tab.
 export const OFFERS_TITLE = "Offers";
-export const openCountWords = (count: number) => `${count} open`;
 export const offersTableLabel = "Your trade offers";
 /** An offer's sides and facts, as the tables' heads and the selected offer's panel say them. */
 const withWords = "With";

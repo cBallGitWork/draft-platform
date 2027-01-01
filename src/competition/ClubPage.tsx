@@ -8,6 +8,7 @@ import { ClubMark } from "../ui/ClubName";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { FormChips, ResultChip } from "../ui/FormChips";
 import { Loading, PAGE_STACK, PageSection, Panel, PANEL_BODY, PanelNote } from "../ui/Panel";
+import { PageNotice } from "../ui/pageNotice";
 import { Placeholder } from "../ui/Placeholder";
 import { ClubLink } from "./ClubLink";
 import { SquadTab, TopScorers } from "./ClubSquad";
@@ -112,6 +113,7 @@ function ClubPlate({ nameId, page: { club, position, points, form }, children }:
           </div>
         </div>
         <ClubDetails club={club} />
+        <PageNotice className="ml-auto" />
       </div>
       {children}
     </div>

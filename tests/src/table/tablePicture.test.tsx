@@ -1,12 +1,12 @@
 // The table and fixtures as their approved picture draws them (#1499; docs/design/approved/table/):
-// the season line at the page plate's far end, F and A always in tenths, and a League head over
-// the gameweek's games.
+// the season line at the page plate's far end, F and A always in tenths, and no second head over the gameweek's
+// games (the "Fewer rows" drawing, 1 Jan 2027).
 
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { leagueTableOf } from "../../../src/table/drawnTable";
 import { seasonLineWords } from "../../../src/shared/when/words";
-import { FIXTURES_TITLE, leagueGamesHead } from "../../../src/table/words";
+import { FIXTURES_TITLE } from "../../../src/table/words";
 import { openTable } from "../../support/src/tableScreen.harness";
 const scored = (scores: [string, number][]) => ({ scores: new Map([[1, new Map(scores)]]) });
 
@@ -31,10 +31,10 @@ describe("the table and fixtures, as the picture draws them", () => {
     expect(screen.queryByText(/after GW1$/)).toBeNull();
   });
 
-  it("heads Fixtures' games League", async () => {
+  it("S12.83: sets no second head over the gameweek's games", async () => {
     openTable({ leagueTable: leagueTableOf(["Ann's", "Bob's", "Cat's", "Dan's"]) });
     const fixtures = await screen.findByRole("region", { name: FIXTURES_TITLE });
-    expect(within(fixtures).getByRole("heading", { level: 4, name: leagueGamesHead })).toBeTruthy();
+    expect(within(fixtures).queryByRole("heading", { level: 4 })).toBeNull();
   });
 });
 

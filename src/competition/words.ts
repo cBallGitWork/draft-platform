@@ -24,7 +24,9 @@ export const COMPETITIONS = ["premierLeague"] as const;
 export type Competition = (typeof COMPETITIONS)[number];
 export const competitionWords: Record<Competition, string> = { premierLeague: PREMIER_LEAGUE_TITLE };
 export const competitionsLabel = "Competitions";
-export const FIXTURES_TITLE = "Fixtures";
+/** Over a competition's fixtures, which name it while it has no tab to (spec/18; Craig, 1 Jan 2027):
+ *  "Premier League fixtures". */
+export const fixturesTitle = (competition: Competition) => `${competitionWords[competition]} fixtures`;
 export const loadingWords = "Loading the Premier League's fixtures…";
 export const loadingGameweekWords = (gameweek: number) => `Loading ${gameweekWords(gameweek)}'s matches…`;
 export const noMatchesWords = (gameweek: number) => `No matches for ${gameweekWords(gameweek)} yet.`;
@@ -95,7 +97,7 @@ export const backLabel = (gameweek: number | null) => `${backWords} to ${PREMIER
 export const matchWhereWords = (gameweek: number | null) => (gameweek === null ? PREMIER_LEAGUE_TITLE : `${PREMIER_LEAGUE_TITLE}, ${gameweekShort(gameweek)}`);
 /** Beside the sheets' points while they are live, until the gameweek's are final (spec/10 S10.10);
  *  "Provisional" on hovering it. */
-export const provWords = "not final";
+export { notFinalInLineWords as provWords } from "../shared/match/words";
 /** Under the scoreboard, a side's scorers in the order they scored, a man's goals after his name
  *  once: "Saka 23', 58', Gyökeres 67'"; an own goal counts for the other side and says so (S10.7). */
 export const scorersWords = (goals: readonly { name: string; minute: string; ownGoal: boolean }[]) => {

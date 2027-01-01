@@ -16,6 +16,7 @@ names the [plate.md](../../docs/design/plate.md) section it draws; the values ar
 - `Panel.tsx`, `PANEL_BODY`, `PANEL_LIST_ROW`, `PANEL_FACT_ROW`, `PAGE_STACK`, `PANEL_COLUMNS`: panels' insides and their 8px gaps (Shape).
 - `Panel.tsx`, `TOP_BAR`, `TOP_BAR_ROW`, `TOP_BAR_GIVES`, `TOP_BAR_LINK`: the top bar's plate and row, its parts cut before it wraps, and its plain links (Colour roles: bar; Shape).
 - `pageTabs.tsx`: a menu section's tabs, handed by the frame to its pages' title plates, which `PageSection` draws in the plate or under it (Shape).
+- `pageNotice.tsx`: the scoring notice's place in a page's title bar, handed by the frame; `PageSection` draws it, and a page with its own head puts a `PageNotice` in it (Shape).
 - `FindPlayerPanel.tsx`: the "Find a player" panel, a name box and the players found, each its caller's row (Shape; Controls), on the admin's dashboard and Squads.
 - `NoTeam.tsx`: a page for someone who runs no team in the league, its title and saying so (Shape; Colour roles: muted).
 - `ColumnHeads.tsx`: a data table's head band, short words with long ones as tooltips (Colour roles: column head).

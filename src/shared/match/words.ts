@@ -37,6 +37,8 @@ export const goalsWords = (score: { state: string; homeGoals: number | null; awa
 export const liveWords = "Live";
 /** Under points, or a table, that a live match may still move: the state, not how it works. */
 export const provisionalWords = "Not final";
+/** The same inside a line: "2026/27, GW9, not final". */
+export const notFinalInLineWords = "not final";
 /** A match at half-time and at full-time, short as a column says it and in full. */
 export const halfTime = { short: "HT", long: "Half-time" } as const;
 export const fullTime = { short: "FT", long: "Full-time" } as const;

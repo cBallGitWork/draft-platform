@@ -1,5 +1,4 @@
 import type { LeaguePosition } from "../../convex/positions/positionTables";
-import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { BesideLabel } from "../ui/BesideLabel";
 import { PANEL_BODY } from "../ui/Panel";
@@ -12,7 +11,6 @@ import {
   availabilityLabel,
   availabilityWords,
   clubLabel,
-  countWords,
   everyClubWords,
   everyPositionWords,
   nameLabel,
@@ -21,7 +19,6 @@ import {
   periodLabel,
   periodWords,
   positionLabel,
-  releasedExplained,
   statLabel,
 } from "./words";
 
@@ -35,9 +32,9 @@ const EVERY = "";
 
 const HELD_BY_FILTERS: readonly HeldByFilter[] = ["all", "freeAgents", "onWaivers", "owned"];
 
-/** The players list's filters, as the approved picture lays them out: who holds him, how many the
- *  view keeps and the name box on the first row; his position, his club, the stat shown and the
- *  period the figures are over on the second. */
+/** The players list's filters, on one row where there is room (Craig, 1 Jan 2027: "Yes, build the
+ *  fewer rows and merge it"): who holds him, his position, his club, the stat shown, the period the
+ *  figures are over and the name box. Each says what it is by what it holds, its label read out. */
 export function Filters({
   filters,
   classic,
@@ -49,10 +46,8 @@ export function Filters({
   show,
   name,
   find,
-  count,
   period,
   choosePeriod,
-  bidOrder,
 }: {
   filters: PlayersFilters;
   /** Whether the league is a classic one, whose players each play one of five positions. */
@@ -66,17 +61,13 @@ export function Filters({
   /** What the name box holds, and a change to it. */
   name: string;
   find: (name: string) => void;
-  /** How many players the list keeps, or undefined while it loads. */
-  count: number | undefined;
   /** What the figures are over, and a change to it. */
   period: Period;
   choosePeriod: (period: Period) => void;
-  /** The league's bid order, which the Released line names, or undefined while it loads. */
-  bidOrder: WaiverOrderType | undefined;
 }) {
   return (
     <div className={`${PANEL_BODY} desk-controls-filter`}>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <Choice
           label={availabilityLabel}
           name="players-availability"
@@ -86,14 +77,7 @@ export function Filters({
           onChoose={(availability) => filterBy({ availability })}
           labelShown={false}
         />
-        {count !== undefined && <span className="text-soft">{countWords(count)}</span>}
-        <BesideLabel id={NAME_ID} label={nameLabel} className="ml-auto">
-          <input id={NAME_ID} type="search" value={name} placeholder={namePlaceholder} onChange={(event) => find(event.target.value)} className="text-box w-full lg:w-44" />
-        </BesideLabel>
-      </div>
-      {filters.availability === "onWaivers" && <p className="text-muted">{releasedExplained(bidOrder)}</p>}
-      <div className="flex flex-wrap gap-x-4 gap-y-3">
-        <BesideLabel id={POSITION_ID} label={positionLabel}>
+        <BesideLabel id={POSITION_ID} label={positionLabel} labelShown={false}>
           <select
             id={POSITION_ID}
             value={filters.position ?? EVERY}
@@ -108,7 +92,7 @@ export function Filters({
             ))}
           </select>
         </BesideLabel>
-        <BesideLabel id={CLUB_ID} label={clubLabel}>
+        <BesideLabel id={CLUB_ID} label={clubLabel} labelShown={false}>
           <select
             id={CLUB_ID}
             value={filters.clubCode ?? EVERY}
@@ -124,7 +108,7 @@ export function Filters({
           </select>
         </BesideLabel>
         <StatBox id={STAT_ID} label={statLabel} noneWords={noStatWords} ownStats={ownStats} scored={scored} stat={stat} show={show} />
-        <BesideLabel id={PERIOD_ID} label={periodLabel}>
+        <BesideLabel id={PERIOD_ID} label={periodLabel} labelShown={false}>
           <select id={PERIOD_ID} value={period} onChange={(event) => choosePeriod(event.target.value as Period)} className="text-box">
             {PERIODS.map((each) => (
               <option key={each} value={each}>
@@ -132,6 +116,9 @@ export function Filters({
               </option>
             ))}
           </select>
+        </BesideLabel>
+        <BesideLabel id={NAME_ID} label={nameLabel} labelShown={false} className="min-w-28 grow basis-28">
+          <input id={NAME_ID} type="search" value={name} placeholder={namePlaceholder} onChange={(event) => find(event.target.value)} className="text-box w-full min-w-0" />
         </BesideLabel>
       </div>
     </div>

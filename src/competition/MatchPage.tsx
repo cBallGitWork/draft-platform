@@ -4,7 +4,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { footballLink, matchPath } from "./paths";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
+import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote, PlatelessNote } from "../ui/Panel";
+import { PageNotice } from "../ui/pageNotice";
 import { Vidiprinter } from "../matchup/Vidiprinter";
 import { OwnerName } from "../ui/OwnerName";
 import { NotFinal } from "../ui/match/NotFinal";
@@ -76,9 +77,13 @@ export function MatchPage({ league, seam, fixtureCode, picked, isAdmin }: { leag
   return (
     <PageSection title={MATCH_TITLE} plate={false} className={PAGE_STACK}>
       {match === undefined ? (
-        <Loading>{loadingMatchWords}</Loading>
+        <PlatelessNote>
+          <Loading>{loadingMatchWords}</Loading>
+        </PlatelessNote>
       ) : match === null ? (
-        <p className="text-muted">{noMatchWords}</p>
+        <PlatelessNote>
+          <p className="text-muted">{noMatchWords}</p>
+        </PlatelessNote>
       ) : (
         <HeldMatch match={match} picking={picking} mark={isAdmin ? <AbandonedMark seam={seam} fixtureCode={fixtureCode} abandoned={match.abandoned} /> : null} />
       )}
@@ -154,13 +159,14 @@ function Overview({ match: { home, away, men, teamStats, commentary }, prov, vie
  *  picture's Back row): "◄ Back  Premier League, GW11". */
 function BackRow({ gameweek }: { gameweek: number | null }) {
   return (
-    <p className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <Link {...footballLink(gameweek)} aria-label={backLabel(gameweek)} className="secondary-action gap-1 lg:min-h-8 lg:px-3 lg:text-data">
         <span aria-hidden="true">{previousGlyph}</span>
         {backWords}
       </Link>
       <span className="text-soft">{matchWhereWords(gameweek)}</span>
-    </p>
+      <PageNotice className="ml-auto" />
+    </div>
   );
 }
 

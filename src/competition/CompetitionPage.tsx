@@ -5,6 +5,7 @@ import { FIRST_GAMEWEEK } from "../../convex/gameweeks/usedGameweeks";
 import { GameweekStepper } from "../ui/GameweekStepper";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { ClubMark } from "../ui/ClubName";
+import { PageNotice } from "../ui/pageNotice";
 import { PlateTabs } from "../ui/PlateTabs";
 import { ClubLink } from "./ClubLink";
 import { openingGameweek } from "../shared/openingGameweek";
@@ -18,7 +19,7 @@ import {
   competitionsLabel,
   competitionWords,
   dayWords,
-  FIXTURES_TITLE,
+  fixturesTitle,
   FOOTBALL_TITLE,
   goalsWords,
   liveWords,
@@ -33,7 +34,7 @@ import {
 } from "./words";
 
 /** The Football section (spec/18), the real competitions: a tab for each the league plays on the
- *  title plate, which is the tabs only, then the competition's fixtures and results, a gameweek at
+ *  title plate, which is the tabs only, and no plate while there is one (Craig, 1 Jan 2027), then the competition's fixtures and results, a gameweek at
  *  a time, beside its table (docs/design/approved/premier-league/). No fixture difficulty and no
  *  count of owned players here (spec/18). Its fixtures open on the gameweek the address `asked` for,
  *  as the match page's Back does, while the season has it; else on the current one by the deadlines
@@ -44,17 +45,23 @@ export function CompetitionPage({ seam, asked, leagueId }: { seam: CompetitionSe
   const [competition, choose] = useState<Competition>(COMPETITIONS[0]);
   return (
     <PageSection title={FOOTBALL_TITLE} plate={false} className={PAGE_STACK}>
-      <div className="flex min-h-13 bg-plate text-lead shadow-bevel-plate">
-        <PlateTabs label={competitionsLabel} tabs={COMPETITIONS} words={competitionWords} chosen={competition} choose={choose} alone />
-      </div>
+      {COMPETITIONS.length > 1 && (
+        <div className="flex min-h-13 bg-plate text-lead shadow-bevel-plate">
+          <PlateTabs label={competitionsLabel} tabs={COMPETITIONS} words={competitionWords} chosen={competition} choose={choose} alone />
+        </div>
+      )}
+      {/* With no title plate the scoring notice stands on the Table's (TablePanel.tsx), which on a
+          phone is a screen down, so there it opens the page. */}
+      <PageNotice className="self-start lg:hidden" />
       <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-football">
         {gameweeks === undefined || deadlines === undefined ? (
-          <Panel title={FIXTURES_TITLE}>
+          <Panel title={fixturesTitle(competition)}>
             <Loading className="px-3 py-2">{loadingWords}</Loading>
           </Panel>
         ) : (
           <GameweekMatches
             seam={seam}
+            competition={competition}
             opening={asked !== undefined && asked >= FIRST_GAMEWEEK && asked <= gameweeks.seasonGameweeks ? asked : openingGameweek(gameweeks.firstKickoffs, Date.now(), deadlines)}
             last={gameweeks.seasonGameweeks}
           />
@@ -68,14 +75,14 @@ export function CompetitionPage({ seam, asked, leagueId }: { seam: CompetitionSe
 /** One gameweek's matches under the ◄ GW ► stepper on the panel's plate, over the season's
  *  gameweeks to its `last`, opening on `opening`; live, so a score moves as the feeds read it, and
  *  Live after the title while one of them is being played. */
-function GameweekMatches({ seam, opening, last }: { seam: CompetitionSeam; opening: number; last: number }) {
+function GameweekMatches({ seam, competition, opening, last }: { seam: CompetitionSeam; competition: Competition; opening: number; last: number }) {
   const [gameweek, choose] = useState(opening);
   const matches = seam.useGameweekMatches(gameweek);
   // Being played, as matchScores.ts's isPlaying says on the server, which the browser can't import.
   const live = matches?.some(({ score }) => score?.state === "live" || score?.state === "halfTime") ?? false;
   const title = (
     <>
-      {FIXTURES_TITLE}
+      {fixturesTitle(competition)}
       {live && <span className="ml-3 text-data font-semibold text-event">{liveWords}</span>}
     </>
   );

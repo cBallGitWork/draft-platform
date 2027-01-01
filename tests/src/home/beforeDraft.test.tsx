@@ -54,13 +54,13 @@ describe("S12.79 League home until the draft is over", () => {
     expect(region(new RegExp(`^${MATCHUP_PANEL_TITLE}`))).toBeNull();
     expect(region(THIS_GAMEWEEK_TITLE)).toBeNull();
     expect(region(recapTitle(1))).toBeNull();
-    expect((await boxes())[1]).toBe(`${stripBoxes(draftBoxLabel)[1]}${noFigureWords}`);
+    expect((await boxes())[1]).toBe(`${stripBoxes(draftBoxLabel)[1]} ${noFigureWords}`);
     expect(screen.queryByText(lineupNotSetWords)).toBeNull();
   });
 
   it("S12.79 with no start set, the first box says so in words", async () => {
     withHome({ ...seasonBoxes, stage: { kind: "draft", startsAt: null }, beforeDraft });
-    expect((await boxes())[0]).toBe(`${draftBoxLabel}${noDraftStartWords}`);
+    expect((await boxes())[0]).toBe(`${draftBoxLabel} ${noDraftStartWords}`);
   });
 
   it("S12.79 once the draft is over they are back", async () => {

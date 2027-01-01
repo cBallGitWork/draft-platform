@@ -71,7 +71,7 @@ export const clubLabel = "Club";
 export const everyClubWords = "Every club";
 /** The stat shown as a season total beside the list, and sorted by (spec/19, "sortable by any stat"). */
 export const statLabel = STAT_WORD;
-export const noStatWords = "None";
+export const noStatWords = "Any stat";
 /** What the list's figures, his panel's per 90 and Compare are over (the approved picture's
  *  Period; #1028, story 3): "Period: Season" (SPEC.md Glossary, Craig, 18 Nov 2026). */
 export const periodLabel = "Period";

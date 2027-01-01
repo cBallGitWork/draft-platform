@@ -26,7 +26,6 @@ import {
   unscoredWords,
   TABLE_PAGE_TITLE,
   TABLE_TITLE,
-  afterWords,
   tableTabsLabel,
   tableTabWords,
   FIXTURES_TITLE,
@@ -34,9 +33,9 @@ import {
   tooFewTeamsWords,
   yourTeamWords,
 } from "../../../src/table/words";
-import { gameweekWords } from "../../../src/shared/when/words";
+import { gameweekWords, seasonLineWords } from "../../../src/shared/when/words";
 import { autoTeamWords, awayModeHoverWords, noFigureWords } from "../../../src/shared/words";
-import { formLabel, provisionalWords, scoreWords } from "../../../src/shared/match/words";
+import { formLabel, notFinalInLineWords, provisionalWords, scoreWords } from "../../../src/shared/match/words";
 
 const FIVE = ["Ann's", "Bob's", "Cat's", "Dan's", "Eve's"];
 const fixtureLines = (gameweek: number) =>
@@ -162,18 +161,20 @@ describe("the table", () => {
 
   it("shows each team's form as chips, and the gameweek the table counts up to", async () => {
     const scores = new Map([[1, new Map([["Ann's", 10], ["Bob's", 30.5]])]]);
-    openTable({ leagueTable: leagueTableOf(["Ann's", "Bob's"], { scores }) });
+    openTable({ leagueTable: leagueTableOf(["Ann's", "Bob's"], { season: 2026, scores }) });
     expect(await screen.findByRole("img", { name: formLabel(["won"]) })).toBeTruthy();
     expect(screen.getByRole("img", { name: formLabel(["lost"]) })).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: TABLE_TITLE })).getByText(afterWords(1))).toBeTruthy();
+    expect(screen.getByText(seasonLineWords(2026, { gameweek: 1, live: false }))).toBeTruthy();
+    expect(screen.queryByText(notFinalInLineWords)).toBeNull();
   });
 
   it("while live, marks each team's last result provisional, and the fixtures say Live", async () => {
     const scores = new Map([[1, new Map([["Ann's", 10], ["Bob's", 30.5]])]]);
-    openTable({ leagueTable: leagueTableOf(["Ann's", "Bob's"], { scores, provisional: ["Bob's"], gameweeks: [1] }) });
+    openTable({ leagueTable: leagueTableOf(["Ann's", "Bob's"], { season: 2026, scores, provisional: ["Bob's"], gameweeks: [1] }) });
     expect(await screen.findByRole("img", { name: formLabel(["won"], [true]) })).toBeTruthy();
     expect(screen.getByRole("img", { name: formLabel(["lost"], [true]) })).toBeTruthy();
-    expect(screen.queryByText(afterWords(1))).toBeNull();
+    const line = screen.getByText(notFinalInLineWords).parentElement!;
+    expect(line.textContent).toBe(`${seasonLineWords(2026, { gameweek: 1, live: true })}, ${notFinalInLineWords}`);
     expect(within(screen.getByRole("region", { name: FIXTURES_TITLE })).getByText(liveWords)).toBeTruthy();
   });
 });

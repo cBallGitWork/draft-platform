@@ -95,12 +95,8 @@ export const autoPickWords = `, ${autoWords}`;
 export { placeWords as rankWords, slotWords } from "../shared/words";
 export const TOTAL_POINTS_PAGE_TITLE = TABLE_TITLE;
 
-/** On the table's plate: the last gameweek it counts, while none is live. */
+/** On My team's Fixtures: the last gameweek its season counts, while none is live. */
 export const afterWords = (gameweek: number) => `After ${gameweekShort(gameweek)}`;
-
-/** Over a gameweek's league games in Matchups (the approved picture); a cup's games follow under
- *  their own head once cups are built. */
-export const leagueGamesHead = tableTabWords.league;
 
 /** The teams with a bye in a gameweek: one a game, so several when a league plays more than one. */
 export const byeWords = (teamNames: readonly string[]) => `${andListWords(teamNames)} ${teamNames.length === 1 ? "has" : "have"} a bye.`;

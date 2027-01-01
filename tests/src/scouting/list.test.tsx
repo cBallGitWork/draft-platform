@@ -205,12 +205,14 @@ describe("the filters ask the server", () => {
   });
 
   it("says in one line what released means, only while Released is chosen (#2655)", async () => {
-    openScouting();
+    const james = { ...RICE, code: 9, name: "James", onWaivers: { firstRun: THURSDAY_TO_COME } };
+    openScouting({ ...HELD, players: [...HELD.players!, james] });
     await screen.findByRole("radio", { name: availabilityWords.onWaivers });
     const line = releasedExplained("reverseStandings");
     expect(screen.queryByText(line)).toBeNull();
     await userEvent.click(screen.getByRole("radio", { name: availabilityWords.onWaivers }));
-    expect(screen.getByText(line)).toBeTruthy();
+    // Under the list (S08.35; Craig, 1 Jan 2027).
+    expect(table().compareDocumentPosition(screen.getByText(line)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await userEvent.click(screen.getByRole("radio", { name: availabilityWords.all }));
     expect(screen.queryByText(line)).toBeNull();
   });

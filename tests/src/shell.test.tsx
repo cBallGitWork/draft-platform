@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { PRODUCT_NAME } from "../../convex/shared/product";
 import type { TopBarState } from "../../src/frame/topBar/topBarState";
-import { HOME_CALENDAR_PATH, HOME_NEWS_PATH, HOME_PATH, MAIL_PATH, MY_TEAM_PATH, TRADES_PATH } from "../../src/frame/menu";
+import { HOME_CALENDAR_PATH, HOME_NEWS_PATH, HOME_PATH, MAIL_PATH, MY_TEAM_PATH, TRADES_NEW_PATH, TRADES_PATH } from "../../src/frame/menu";
 import {
   continueLabel,
   mainMenuLabel,
@@ -155,12 +155,12 @@ describe("a signed-in manager", () => {
     expect(within(screen.getByRole("navigation", { name: mainMenuLabel })).getByRole("link", { current: "page" }).textContent).toBe(RULES_TITLE);
   });
 
-  // The approved pictures: Home's and My team's tabs are a row under the page's title plate, Trades'
-  // are in it, and no page has them in the top bar.
+  // The approved pictures: My team's tabs are a row under the page's title plate, Home's and
+  // Trades' are in it (Craig, 1 Jan 2027), and no page has them in the top bar.
   it.each([
-    [HOME_PATH, false],
-    [HOME_NEWS_PATH, false],
-    [HOME_CALENDAR_PATH, false],
+    [HOME_PATH, true],
+    [HOME_NEWS_PATH, true],
+    [HOME_CALENDAR_PATH, true],
     [MY_TEAM_PATH, false],
     [TRADES_PATH, true],
   ])("on %s, sees the section's tabs after the page's title, in its plate: %s", async (path, inPlate) => {
@@ -170,6 +170,17 @@ describe("a signed-in manager", () => {
     expect(screen.getByRole("banner").contains(tabs)).toBe(false);
     expect(title.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(title.parentElement === tabs.parentElement).toBe(inPlate);
+  });
+
+  it("S12.47: reaches the tabs in a title bar by name and from the keyboard, straight after the title", async () => {
+    const app = openApp(TRADES_PATH, manager);
+    const tabs = within(await screen.findByRole("navigation", { name: sectionTabsLabel }));
+    const [offers, newOffer] = tabs.getAllByRole("link");
+    offers.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(newOffer);
+    await userEvent.keyboard("{Enter}");
+    expect(app.path()).toBe(TRADES_NEW_PATH);
   });
 
   it("on a section's tab, sees that tab marked, and the section still marked in the menu", async () => {

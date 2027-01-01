@@ -15,7 +15,7 @@ import { SCORING_TAB_TITLE } from "../../src/scoring/words";
 import { COMPARE_YOURS_TITLE, compareWithYourWords, scoutingTabsLabel, scoutingTabWords, selectPlayerLabel, STAT_RACE_TITLE } from "../../src/scouting/words";
 import { tableTabLink } from "../../src/table/paths";
 import { SAKA } from "../support/smoke/previewSaka";
-import { closeBreakdownLabel, LINEUP_TITLE, openBreakdownLabel } from "../../src/matchup/words";
+import { closeBreakdownLabel, openBreakdownLabel } from "../../src/matchup/words";
 import { nothingEarnedWords } from "../../src/shared/match/words";
 import { previewOpponent } from "../../src/shared/previewDraw";
 import { LETTERS_TITLE } from "../../src/mail/words";
@@ -80,7 +80,6 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
     const name = heading.getByRole("link", { name: previewOpponent, exact: true });
     await expect(name).toBeVisible();
     expect((await name.boundingBox())!.width).toBeGreaterThan(1);
-    await expect(heading.getByText(LINEUP_TITLE)).toBeHidden();
     await expectFitsThePhone(page);
   });
 

@@ -8,8 +8,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { TRADES_PATH } from "../../../src/frame/menu";
+import { sectionTabsLabel } from "../../../src/frame/words";
 import { reviewClosesWords } from "../../../src/shared/trade/words";
-import { noTeamWords } from "../../../src/shared/words";
+import { countedTabWords, noTeamWords } from "../../../src/shared/words";
 import {
   againstWords,
   blockQuestion,
@@ -19,7 +20,6 @@ import {
   OFFERS_TITLE,
   offersTableLabel,
   offerToYouTitle,
-  openCountWords,
   takeBackWords,
   toReviewWords,
   tradeBetweenTitle,
@@ -51,10 +51,11 @@ describe("the To review group", () => {
     expect(await panel(tradeBetweenTitle("Team 3", "Team 4"))).toBeTruthy();
   });
 
-  it("S08.2: counts its trades in the Offers bar's open figure with his own offers (#4180)", async () => {
+  it("S08.2: counts its trades on the Offers tab with his own offers (#4180)", async () => {
     const offers = ["offer-1", "offer-2", "offer-3"].map((offerId) => screenOffer({ offerId: offerId as never }));
     openOffers({ view: { ...quietTrades, offers }, reviews: [tradeToReview()] });
-    expect((await panel(OFFERS_TITLE)).textContent).toContain(openCountWords(4));
+    const tabs = await screen.findByRole("navigation", { name: sectionTabsLabel });
+    expect(within(tabs).getByRole("link", { current: "page" }).textContent).toBe(countedTabWords(OFFERS_TITLE, 4));
   });
 
   it("gives way to one of his own offers when he picks it", async () => {

@@ -9,6 +9,8 @@ import { FormChips } from "../ui/FormChips";
 import { standingOf } from "../myTeam/header/teamStanding";
 import { tenthsFigure } from "../shared/figures";
 import { AutoTeamChip } from "../ui/AutoTeamChip";
+import { listSeparator } from "../shared/words";
+import { notFinalInLineWords } from "../shared/match/words";
 import { NotFinal } from "../ui/match/NotFinal";
 import { ManagerName } from "../ui/ManagerName";
 import { TeamLink } from "../myTeam/TeamLink";
@@ -21,7 +23,6 @@ import { TotalOverridePanel } from "./TotalOverridePanel";
 import { FIRST_TAB, tableTabLink } from "./paths";
 import type { LeagueTable, ReportSeason, TableScreenSeam } from "./seam";
 import {
-  afterWords,
   columns,
   differenceWords,
   draftLoadingWords,
@@ -89,17 +90,15 @@ export function TablePage({
   const tab = tabs.includes(asked) || (asked === "draft" && report === undefined) ? asked : FIRST_TAB;
   const onScoring = tab === "scoring";
   const onDraft = tab === "draft";
+  const plateTabs = leagueTable && <PlateTabs label={tableTabsLabel} tabs={tabs} words={tableTabWords} chosen={tab} choose={(to) => void navigate(tableTabLink(to))} />;
   const aside = leagueTable && (
     <>
-      <PlateTabs label={tableTabsLabel} tabs={tabs} words={tableTabWords} chosen={tab} choose={(to) => void navigate(tableTabLink(to))} />
-      {leagueTable.season !== null && !onScoring && !onDraft && (
-        <span className="self-center text-soft">{seasonLineWords(leagueTable.season, latestOf(leagueTable.results))}</span>
-      )}
+      {!onScoring && !onDraft && <TableState leagueTable={leagueTable} />}
       {onDraft && report && <SeasonSwitch report={report} choose={setSeason} />}
     </>
   );
   return (
-    <PageSection title={totalPoints ? TOTAL_POINTS_PAGE_TITLE : TABLE_PAGE_TITLE} aside={aside} className={PAGE_STACK}>
+    <PageSection title={totalPoints ? TOTAL_POINTS_PAGE_TITLE : TABLE_PAGE_TITLE} tabs={plateTabs} aside={aside} className={PAGE_STACK}>
       {leagueTable === undefined ? (
         <Loading>{loadingWords}</Loading>
       ) : (
@@ -125,22 +124,28 @@ function latestOf(results: LeagueTable["results"]): { gameweek: number; live: bo
   return latest && { gameweek: latest.gameweek, live: latest.teams.some((team) => team.provisional) };
 }
 
-/** The gameweek the table counts up to, or Provisional while a live gameweek's points may move. */
-function TableState({ results }: { results: LeagueTable["results"] }) {
+/** At the plate's far end: the season and the gameweek the table counts up to, and that a live one's
+ *  points may still move. */
+function TableState({ leagueTable: { season, results } }: { leagueTable: LeagueTable }) {
   const latest = latestOf(results);
-  if (latest === undefined) return null;
-  return latest.live ? (
-    <NotFinal className="text-event" />
-  ) : (
-    <span className="text-soft">{afterWords(latest.gameweek)}</span>
+  return (
+    <span className="flex items-center self-center text-soft">
+      {season !== null && seasonLineWords(season, latest)}
+      {latest?.live && (
+        <>
+          {season !== null && <span className="whitespace-pre">{listSeparator}</span>}
+          <NotFinal className="text-event">{season === null ? undefined : notFinalInLineWords}</NotFinal>
+        </>
+      )}
+    </span>
   );
 }
 
 function StandingsPanel({ leagueId, leagueTable, mine }: { leagueId: string; leagueTable: LeagueTable; mine: string | null }) {
-  const { format, table, results, unscored } = leagueTable;
+  const { format, table, unscored } = leagueTable;
   const shown = COLUMNS_OF[format];
   return (
-    <Panel title={TABLE_TITLE} aside={<TableState results={results} />}>
+    <Panel title={TABLE_TITLE} titleShown={false}>
       {unscored.map(({ gameweek, reason }) => (
         <p key={gameweek} className="px-3 py-2 text-event">
           {unscoredWords(gameweek, reason)}
