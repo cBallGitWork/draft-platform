@@ -6,7 +6,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { DraftBoard } from "../../../src/draft/seam";
-import { closeMissedPickLabel, missedPickWords, onAutoPickWords, PLAYERS_TITLE } from "../../../src/draft/words";
+import { closePanelLabel, missedPickWords, onAutoPickWords, PLAYERS_TITLE } from "../../../src/draft/words";
 import { emptyBoard, liveDraft, YOUR_TEAM } from "../../support/src/draft.harness";
 import { openPickingRoom } from "../../support/src/draftScreen.harness";
 
@@ -30,7 +30,7 @@ describe("the missed-pick notice", () => {
 
   it("S04.79: goes when he closes it", async () => {
     openAfterMiss(2);
-    await userEvent.click(await screen.findByRole("button", { name: closeMissedPickLabel }));
+    await userEvent.click(await screen.findByRole("button", { name: closePanelLabel }));
     expect(notice()).toBeNull();
   });
 

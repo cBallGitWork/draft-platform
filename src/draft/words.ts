@@ -183,12 +183,12 @@ export const emailsOffWords = (backAt: number) => ({
   rest: "The site has used up today's emails. You'll still get a letter in Mail when you're up. Keep an eye on the draft room.",
 });
 /** The notice after a missed pick (S04.79), its first sentence in orange: who auto-pick took for
- *  him ("your pick" when the football data has lost him), then his missed picks so far. */
+ *  him ("Auto-pick made your pick." when the football data has lost him), then his missed picks
+ *  so far. */
 export const missedPickWords = (name: string | null, missed: number, limit: number | null) => ({
   lead: "Time's up.",
-  rest: `Auto-pick took ${name ?? "your pick"} for you. ${missedPicksHead} ${missed}${limit === null ? "" : ` of ${limit}`}.`,
+  rest: `${name === null ? "Auto-pick made your pick." : `Auto-pick took ${name} for you.`} ${missedPicksHead} ${missed}${limit === null ? "" : ` of ${limit}`}.`,
 });
-export const closeMissedPickLabel = "Close";
 export const turnOnAutoPickWords = "Turn auto-pick on";
 export const takeControlBackWords = "Take control back";
 

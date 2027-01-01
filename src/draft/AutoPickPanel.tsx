@@ -7,7 +7,7 @@ import type { BoardPick, DraftBoard, DraftSeam } from "./seam";
 import {
   AUTO_PICK_TITLE,
   autoPickAside,
-  closeMissedPickLabel,
+  closePanelLabel,
   missedPickWords,
   missedPicksHead,
   missedPicksWords,
@@ -82,7 +82,7 @@ export function MissedPickNotice({ missed, board, close }: { missed: BoardPick; 
       <p className="grow">
         <span className="font-bold">{lead}</span> <span className="text-fact">{rest}</span>
       </p>
-      <CloseButton label={closeMissedPickLabel} close={close} className="lg:min-h-8 lg:min-w-8" />
+      <CloseButton label={closePanelLabel} close={close} className="lg:min-h-8 lg:min-w-8" />
     </div>
   );
 }
