@@ -9,7 +9,21 @@ import { CategoryLines, RoleWords, TotalLine } from "../ui/match/Breakdown";
 import { opponentWords, pointsOf, scoreOf } from "./gameLog";
 import type { PlayedMatch, PlayerCardSeam } from "./seam";
 import { MatchName } from "./MatchName";
-import { breakdownLabel, figureWords, liveWords, matchTitle, noFigureWords, notArrivedWords, overriddenWords, provisionalWords, roleLineLabel, rolePointsExplained, RULED_GOALS_LABEL, ruledGoalWords } from "./words";
+import {
+  breakdownLabel,
+  figureWords,
+  liveWords,
+  matchTitle,
+  noFigureWords,
+  notArrivedWords,
+  overriddenWords,
+  provisionalWords,
+  roleLineLabel,
+  rolePointsExplained,
+  RULED_GOALS_LABEL,
+  ruledGoalWords,
+  STAT_POINTS_WORDS,
+} from "./words";
 
 /** Whose card it is, and where. */
 type Whose = { leagueId: Id<"leagues">; playerCode: number; seam: Pick<PlayerCardSeam, "useRuledGoals"> };
@@ -29,13 +43,17 @@ function RuledGoals({ leagueId, playerCode, fixtureCode, seam }: Whose & { fixtu
 
 /** The selected match's breakdown, at the top of the right column (the approved picture): its
  *  title with his points, a line for each category he earned or lost points in, saying why, the
- *  version it was scored under, his role's points apart from his stat points where his team started
- *  him (spec/05), their total, and the league's override with its reason. `children` is what whoever runs the
+ *  version it was scored under, where his team started him his stat points, then his role's and his
+ *  team's instructions' points (spec/05), the Total his team got from him, and the league's
+ *  override with its reason. `children` is what whoever runs the
  *  league does to it: the override (#32). */
 export function MatchBreakdown({ match, shown, clubCode, children, ...whose }: Whose & { match: PlayedMatch; shown: number; clubCode: number; children?: ReactNode }) {
   const opponent = opponentWords(match, clubCode);
   const total = pointsOf(match, shown);
   const { override } = match;
+  // What his team got from him, the matchup's Total (SPEC.md's Glossary), where his role or his
+  // team's instructions moved it; else his Total is his stat points alone (#5055).
+  const forTeam = override === null && total !== null && (match.role !== undefined || (match.instructions?.length ?? 0) > 0) ? match.forTeam : undefined;
   return (
     <Panel
       title={opponent === null ? <MatchName match={match} /> : matchTitle(match.gameweek, opponent, scoreOf(match))}
@@ -62,6 +80,7 @@ export function MatchBreakdown({ match, shown, clubCode, children, ...whose }: W
         </div>
       )}
       {(match.stats?.[GOALS] ?? 0) > 0 && <RuledGoals {...whose} fixtureCode={match.fixtureCode} />}
+      {forTeam !== undefined && total !== null && <TotalLine label={STAT_POINTS_WORDS} points={total} className="border-t border-panel-rule px-3 py-2" />}
       {override === null && match.role !== undefined && match.points[shown].total !== null && (
         <>
           <p aria-label={roleLineLabel(match.role.name)} className="border-t border-panel-rule px-3 pt-2 text-soft">
@@ -77,7 +96,13 @@ export function MatchBreakdown({ match, shown, clubCode, children, ...whose }: W
           <p className="px-3 pb-2 text-muted">{rolePointsExplained}</p>
         </>
       )}
-      {override === null && total !== null && <TotalLine points={total} className="border-t border-panel-rule px-3 py-2" />}
+      {forTeam !== undefined &&
+        (match.instructions ?? []).map((instruction) => (
+          <p key={instruction.name} aria-label={instruction.name} className="border-t border-panel-rule px-3 py-2 text-soft">
+            <RoleWords role={instruction} />
+          </p>
+        ))}
+      {override === null && total !== null && <TotalLine points={forTeam ?? total} className="border-t border-panel-rule px-3 py-2" />}
       {override !== null && <p className="border-t border-panel-rule px-3 py-2 text-event">{overriddenWords(override.points, override.reason)}</p>}
       {children}
     </Panel>
