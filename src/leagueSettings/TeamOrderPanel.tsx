@@ -29,8 +29,9 @@ import {
  *  likes until the draft starts, and an "I'll pick" tick on each team with no manager, the mark the
  *  draft room's commissioner panel saves (spec/04). A move, a draw or a tick saves at once, apart
  *  from the settings' Save, and says "Saved". Once the draft has started, the order and the ticks
- *  are fixed; after "We're not drafting" none has, so the order stays open (S04.67). */
-export function TeamOrderPanel({ leagueId, seam }: { leagueId: Id<"leagues">; seam: LeagueSettingsSeam }) {
+ *  are fixed; after "We're not drafting" none has, so the order stays open (S04.67). On Rules, not
+ *  `editable`, it is the order alone: no moves, draw, ticks or "Saved" (S03.17). */
+export function TeamOrderPanel({ leagueId, seam, editable }: { leagueId: Id<"leagues">; seam: LeagueSettingsSeam; editable: boolean }) {
   const order = seam.useTeamOrder(leagueId);
   const saving = useChange();
   if (order === undefined) {
@@ -41,6 +42,7 @@ export function TeamOrderPanel({ leagueId, seam }: { leagueId: Id<"leagues">; se
     );
   }
   const { teams, started, over } = order;
+  const open = editable && !started;
   function move(from: number, to: number) {
     const teamIds = swapped(teams, from, to).map((team) => team.teamId);
     void saving.run(() => seam.saveTeamOrder(leagueId, teamIds));
@@ -51,13 +53,13 @@ export function TeamOrderPanel({ leagueId, seam }: { leagueId: Id<"leagues">; se
       {teams.length === 0 ? (
         <p className="p-3">{noTeamsWords}</p>
       ) : (
-        <TeamTable teams={teams} busy={saving.busy} move={started ? null : move} mark={started ? null : mark} />
+        <TeamTable teams={teams} busy={saving.busy} ticks={editable} move={open ? move : null} mark={open ? mark : null} />
       )}
       <div className={PANEL_BODY}>
         <div className="flex items-center gap-3">
           <p className="grow text-muted">{over ?draftOverOrderWords : started ? draftStartedWords : teamOrderHint}</p>
-          {!started && <Status words={saving.busy || saving.problem !== null ? null : orderSavedWords} className="text-soft" />}
-          {!started && teams.length > 1 && (
+          {open && <Status words={saving.busy || saving.problem !== null ? null : orderSavedWords} className="text-soft" />}
+          {open && teams.length > 1 && (
             <button type="button" disabled={saving.busy} onClick={() => void saving.run(() => seam.drawTeamOrder(leagueId))} className={MOVE_ACTION}>
               {drawOrderWords}
             </button>
@@ -92,20 +94,22 @@ const CELLS: Record<Column, string> = {
 
 /** The teams first pick first, each with its "I'll pick" tick where it has no manager, and its
  *  moves; none where `move` is null, and the ticks fixed where `mark` is: a fixed order. With every
- *  team managed, the "I'll pick" column isn't drawn at all (S04.49). */
+ *  team managed (S04.49), or no `ticks` (S03.17), the "I'll pick" column isn't drawn at all. */
 function TeamTable({
   teams,
   busy,
+  ticks,
   move,
   mark,
 }: {
   teams: TeamInOrder[];
   busy: boolean;
+  ticks: boolean;
   move: ((from: number, to: number) => void) | null;
   mark: ((teamId: Id<"teams">, marked: boolean) => void) | null;
 }) {
-  const anyUnmanaged = teams.some(({ commissionerPicks }) => commissionerPicks !== null);
-  const shown = anyUnmanaged ? COLUMNS : COLUMNS.filter((column) => column !== "iPick");
+  const withTicks = ticks && teams.some(({ commissionerPicks }) => commissionerPicks !== null);
+  const shown = withTicks ? COLUMNS : COLUMNS.filter((column) => column !== "iPick");
   return (
     <table className="w-full border-collapse">
       <ColumnHeads columns={teamOrderColumns} shown={shown} unseen={["place", "moves"]} classOf={(column) => `${CELLS[column]} h-row`} />
@@ -116,7 +120,7 @@ function TeamTable({
             <th scope="row" className={CELLS.team}>
               {name}
             </th>
-            {anyUnmanaged && (
+            {withTicks && (
               <td className={CELLS.iPick}>
                 {commissionerPicks !== null && (
                   <TickBox checked={commissionerPicks} disabled={busy || mark === null} labelHidden inTableRow onChange={(marked) => mark?.(teamId, marked)}>

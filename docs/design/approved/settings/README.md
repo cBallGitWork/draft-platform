@@ -110,6 +110,8 @@ organisation, never its colours.
 - **Formation presets widget:** the league's presets by name, read-only.
 - **League tab:** for whoever runs the league, not on the managers' read-only page, which shows the
   rules alone (`spec/03` S03.12).
+- **Draft order on Rules:** the order alone, with no moves, draw, ticks or "Saved" (`spec/03` S03.17;
+  Craig, 1 Jan 2027).
 - **Most teams:** a number box, with the teams in the league now beside it. A refusal shows by it.
 - **Co-commissioner:** Nobody, each manager with his team, then "Someone else, by email", which opens
   the email box. Only the commissioner and the admin can change it; it saves with Most teams, at
