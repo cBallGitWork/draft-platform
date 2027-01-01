@@ -19,6 +19,7 @@ import { heldListsOf } from "../draft/draftLists";
 import { isNumberedName } from "../shared/teamNumbered";
 import { askStanding, askStandingShape } from "../leagues/commissionerAsks";
 import { deadlineOf, leagueDeadlines } from "../gameweeks/leagueDeadlines";
+import { draftReportOf, heldDraftReport } from "./draftReportLine";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { FIRST_GAMEWEEK, lastPlayedGameweek, scoredGameweeksOf } from "../gameweeks/usedGameweeks";
@@ -135,6 +136,8 @@ export const leagueHome = v.object({
    *  first (S12.80): whether it keeps the name `teamNumbered` gave it, and whether its queue is
    *  empty; null once the draft is over, or for someone running no team in it. */
   beforeDraft: v.union(v.null(), v.object({ nameToSet: v.boolean(), queueEmpty: v.boolean() })),
+  /** Whether Home links to the draft report: from the draft's end to the next deadline (S04.84). */
+  draftReport: v.boolean(),
 });
 export type LeagueHome = Infer<typeof leagueHome>;
 
@@ -173,8 +176,8 @@ async function latestSquadMoves(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek
  *  #4427), and while this is the first it plays, every earlier one's too (`gameweeksAhead`, #4504):
  *  empty after the last, or with no gameweek. homeAt.ts puts them together at the screen's minute. */
 export const heldLeagueHome = leagueHome
-  .omit("matchday", "recap", "yours", "nextDeadline")
-  .extend({ recap: v.union(v.null(), heldRecap), yours: v.union(v.null(), heldYourGameweek), nextDeadlines: v.array(gameweekDeadline) });
+  .omit("matchday", "recap", "yours", "nextDeadline", "draftReport")
+  .extend({ recap: v.union(v.null(), heldRecap), yours: v.union(v.null(), heldYourGameweek), nextDeadlines: v.array(gameweekDeadline), draftReport: heldDraftReport });
 export type HeldLeagueHome = Infer<typeof heldLeagueHome>;
 
 /** League home's first slice, its head-to-heads `gameweek`'s: homeAt.ts's `clockAt` says which. */
@@ -220,10 +223,10 @@ export const ofLeague = query({
       yours: team ? await yourGameweekOf(ctx, leagueId, team, gameweek === null ? undefined : { gameweek, opponents: current ? opponentsIn(current, team._id) : [] }, following, season, deadlines) : null,
       askToRun: await askStanding(ctx, league, email),
       beforeDraft: team && (await draftToCome(ctx, leagueId)) ? { nameToSet: isNumberedName(team.name), queueEmpty: (await heldListsOf(ctx, team._id)).queue.length === 0 } : null,
+      draftReport: await draftReportOf(ctx, leagueId, deadlines),
     };
   },
 });
-
 /** The reader's flagged starters in `gameweek`, as `ofLeague` sends them, for Mail's Needs you
  *  (S16.7), so an open Mail doesn't read the rest of league home; none for someone running no team. */
 export const flaggedStarters = query({

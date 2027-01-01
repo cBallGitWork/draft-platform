@@ -64,6 +64,10 @@ describe("letterLinkTarget", () => {
     expect(letterLinkTarget({ to: "report", writtenAt: 7 }, inNone)).toEqual({ target: { to: SCOUTING_PATH, search: { report: 7 } }, words: letterLinkWords.report });
   });
 
+  it("S16.12, S04.84: opens the draft report on the Table page's Draft tab", () => {
+    expect(letterLinkTarget({ to: "draftReport" }, inNone)).toEqual({ target: { to: TABLE_PATH, search: { tab: "draft" } }, words: letterLinkWords.draftReport });
+  });
+
   it("S16.5: opens a result at the team's matchup in that gameweek", () => {
     const teamId = "team-1" as Id<"teams">;
     expect(letterLinkTarget({ to: "matchup", teamId, gameweek: 7 }, inNone)).toEqual({ target: matchupLink(teamId, 7), words: letterLinkWords.matchup });

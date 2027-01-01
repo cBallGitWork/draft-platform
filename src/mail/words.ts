@@ -6,7 +6,7 @@ import { LEAGUES_SHOWN } from "../../convex/leagues/leagueLimits";
 import type { LetterKind, LetterPlace } from "../../convex/mail/letterShape";
 import type { LetterSummary } from "../../convex/mail/mail";
 import { PRODUCT_NAME } from "../../convex/shared/product";
-import { doubtKindWords, failedWords, menuWords, notHeldLabel, noUnreadWords, nothingNeedsYouWords, readRecapLink, unreadFigure, type MailTab } from "../shared/words";
+import { doubtKindWords, failedWords, menuWords, notHeldLabel, noUnreadWords, nothingNeedsYouWords, readDraftReportLink, readRecapLink, unreadFigure, type MailTab } from "../shared/words";
 import { countdownWords, dateWords, dayWords, timeOfDayWords } from "../shared/when/words";
 
 export { MAIL_TITLE, doubtKindWords } from "../shared/words";
@@ -100,10 +100,11 @@ export const letterLinkWords = {
   leagues: "Open Your leagues",
   news: "Open League news",
   report: "Read the report",
+  draftReport: readDraftReportLink,
   recap: readRecapLink,
   matchup: "Open your matchup",
   settings: "Open the league's rules",
-} as const satisfies Record<LetterPlace | "report" | "recap" | "matchup" | "settings", string>;
+} as const satisfies Record<LetterPlace | "report" | "draftReport" | "recap" | "matchup" | "settings", string>;
 /** Under a deadline letter's subject while the deadline is to come (S16.4): "Deadline in 1d 2h".
  *  The Glossary says "deadline", never "locks", for the moment itself. */
 export const deadlineInWords =(left: number) => `Deadline ${countdownWords(left)}`;

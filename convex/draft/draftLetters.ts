@@ -103,9 +103,10 @@ async function tellEmailsStopped(ctx: MutationCtx, league: Doc<"leagues">): Prom
   await fileLetter(ctx, league, "draft", await wholeLeague(ctx, league), (tell) => upNextEmailsStoppedLetter(backAt, tell));
 }
 
-/** Tells the whole league the draft is over, after its `picks` picks. */
+/** Tells the whole league the draft is over, after its `picks` picks, the letter opening the draft
+ *  report where the draft's other letters open the draft room (S16.12, S04.84). */
 export async function tellDraftOver(ctx: MutationCtx, league: Doc<"leagues">, picks: number): Promise<void> {
-  await fileLetter(ctx, league, "draft", await wholeLeague(ctx, league), draftOverLetter(picks));
+  await fileLetter(ctx, league, "draft", await wholeLeague(ctx, league), draftOverLetter(picks), { link: { to: "draftReport" } });
 }
 
 /** Tells the commissioner (with none, everyone: `fileCommissionerLetter`) the draft's end moved the league's scoring start (scoringStart.ts). */

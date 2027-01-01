@@ -1,8 +1,10 @@
-import { type ReactNode, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { SECOND_MS } from "../../convex/shared/time";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { useMinute } from "../shared/useMinute";
+import { tableTabLink } from "../table/paths";
 import { Loading, PAGE_STACK, PageSection } from "../ui/Panel";
 import { isSlowDraft, pickMakers, picksOf, pickInRoundOf, roundOf } from "./board";
 import { AutoPickNotice, MissedPickNotice, missedPickOf, onAutoPickOf } from "./AutoPickPanel";
@@ -30,6 +32,7 @@ import {
   noStartWords,
   onTheClockHead,
   pickOfHead,
+  readDraftReportLink,
   roundPickWords,
   setByCommissionerWords,
   startsHead,
@@ -54,7 +57,7 @@ type Live = Extract<DraftState, { status: "live" }>;
 type Waiting = Extract<DraftState, { status: "waiting" }>;
 
 /** The title and the draft's state sit centred beside the taller facts, as the pictures draw them.
- *  With none, once it's over, the title is the whole plate and keeps its full width. */
+ *  Once it's over, the way to the draft report sits there in their place (S04.84). */
 const TITLE_CENTRED = "[&_h1]:self-center";
 
 export function DraftPage({ league, seam }: { league: LeagueSummary; seam: DraftSeam }) {
@@ -66,6 +69,7 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
   const board = seam.useBoard(league.leagueId);
   // The missed pick whose notice the reader closed (S04.79).
   const [closedMiss, closeMiss] = useState<number | null>(null);
+  useToReportAtEnd(draft?.status);
   // An old link to the room of a league that said "We're not drafting" (S04.68).
   const noDraft = draft?.status === "waiting" && draft.notDrafting === true;
   if (draft === undefined || board === undefined || noDraft) {
@@ -91,6 +95,11 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
       <LiveFacts draft={draft} board={board} onTheClock={onTheClock} paused={paused} />
     ) : draft.status === "waiting" ? (
       <WaitingFacts draft={draft} board={board} now={now} />
+    ) : draft.status === "over" ? (
+      // An old link to a finished draft's room stays, with the way to its report (S04.84).
+      <Link {...tableTabLink("draft")} className="flex min-h-tap items-center self-center font-semibold">
+        {readDraftReportLink}
+      </Link>
     ) : undefined;
   // On auto-pick, the notice under the title bar, pinned with it (S04.29); not once it is over.
   const yoursNow = draft.status === "live" && draft.onTheClock.teamId === board.yourTeamId;
@@ -124,6 +133,18 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
       </PickRoom>
     </PageSection>
   );
+}
+
+/** Takes whoever is in the room to the draft report on the Table page's Draft tab as the last
+ *  pick's 10 seconds run out, the draft going from ending to over (S04.84); a room opened on a
+ *  finished draft stays. */
+function useToReportAtEnd(status: DraftState["status"] | undefined) {
+  const navigate = useNavigate();
+  const was = useRef(status);
+  useEffect(() => {
+    if (was.current === "ending" && status === "over") void navigate(tableTabLink("draft"));
+    if (status !== undefined) was.current = status;
+  }, [status, navigate]);
 }
 
 /** Under the title bar while "you're up next" emails are off till `backAt`, as the auto-pick notice is drawn (S11.3). */

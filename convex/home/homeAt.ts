@@ -9,6 +9,7 @@ import { DAY_MS, HOUR_MS } from "../shared/time";
 import type { HeldLeagueHome, LeagueHome } from "./leagueHome";
 import { londonDay } from "../shared/moments";
 import { matchdayAt } from "./matchday";
+import { draftReportAt } from "./draftReportLine";
 import type { FlaggedStarter, HeldYourGameweek, YourGameweek } from "./yourGameweek";
 
 // League home as the screen shows it at its minute (#1550). A query taking the minute runs again,
@@ -87,9 +88,10 @@ export type HeldMatchday = { gameweek: number; commentary: HeldHomeCommentary } 
 /** League home at `now`, from `ofLeague`'s read and the open matchday's, its lineup's flagged
  *  starters those not yet kicked off (`flaggedStartersAt`). */
 export function leagueHomeAt(held: HeldLeagueHome, matchday: HeldMatchday, now: number): LeagueHome {
-  const { recap, yours, nextDeadlines, ...home } = held;
+  const { recap, yours, nextDeadlines, draftReport, ...home } = held;
   return {
     ...home,
+    draftReport: draftReportAt(draftReport, now),
     nextDeadline: nextDeadlineAt(nextDeadlines, home.stage, now),
     yours: yours === null ? null : yoursAt(yours, held.deadline, now),
     matchday: matchday === null ? null : { gameweek: matchday.gameweek, commentary: commentaryAt(matchday.commentary, now) },

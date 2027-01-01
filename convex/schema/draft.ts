@@ -67,6 +67,10 @@ export const draftTables = {
      *  agents: the free agent window opens then, until the next deadline, mid-season too (S04.52).
      *  ../draft/pickWindow.ts writes it as the draft ends; absent otherwise. */
     freeAgentsFrom: v.optional(v.number()),
+    /** When the draft ended, its last pick's 10 seconds up: Home links to the draft report from then
+     *  until the first deadline after it (S04.84). ../draft/pickWindow.ts writes it; absent before,
+     *  and from drafts that ended before it was held. */
+    endedAt: v.optional(v.number()),
     /** The pick on the clock (spec/04, The picks; #1091): its number, when its clock starts, 10
      *  seconds after the pick before it, and when it runs out, and the scheduled job that makes the
      *  pick for its team then, or as its clock starts for a team with no manager. Absent before the
