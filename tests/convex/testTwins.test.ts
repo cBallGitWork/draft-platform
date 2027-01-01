@@ -139,7 +139,6 @@ const STILL_TWINNED: string[] = [
   "tests/src/matchup/paths.test.ts defines team",
   "tests/src/matchup/teamOverride.test.tsx defines GAMEWEEK, matchupOf",
   "tests/src/myTeam/fixtures.test.tsx defines cells",
-  "tests/src/myTeam/header/autoTeamSwitch.test.tsx defines openPanel",
   "tests/src/myTeam/otherTeam.test.tsx defines table",
   "tests/src/myTeam/squad/squadWidgets.test.tsx defines openPanel",
   "tests/src/myTeam/tactics/classicFormationLineup.test.ts defines NUMBER_TEN",
