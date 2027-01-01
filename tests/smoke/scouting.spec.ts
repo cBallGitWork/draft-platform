@@ -4,12 +4,13 @@
 // on any console or page error (errorsTest.ts).
 
 import { expect } from "@playwright/test";
-import { JUST_PAST_PHONE, NARROWEST_DESK } from "../../scripts/viewports.mjs";
+import { DESK, JUST_PAST_PHONE, LAPTOP, NARROWEST_DESK, PHONE } from "../../scripts/viewports.mjs";
 import { SCOUTING_PATH } from "../../src/frame/menu";
+import { confirmSignWords, pickUpWords, whoGoesLabel } from "../../src/playerCard/words";
 import { previousPageWords } from "../../src/shared/controls/words";
 import { COMPARE_YOURS_TITLE, compareTakeWords, compareWithYourWords, nameLabel, PLAYERS_TITLE, positionLabel, selectPlayerLabel } from "../../src/scouting/words";
 import { test } from "../support/smoke/errorsTest";
-import { expectPageSound } from "../support/smoke/pageChecks";
+import { expectNothingUnderASecondPress, expectPageSound } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
 
 /** How many players a page holds. */
@@ -37,6 +38,17 @@ test.describe("Scouting's Players tab, on the dev server's preview", { tag: "@de
     await expect(compare.getByRole("columnheader", { name: /^Saka/ })).toBeVisible();
     await expect(compare.getByRole("button", { name: compareTakeWords("pickUp", "Salah", null) })).toBeVisible();
   });
+
+  // The question once took the Drop list's line, so Get a scout report moved up to where Sign was.
+  for (const viewport of [PHONE, LAPTOP, DESK]) {
+    test(`S08.59: pressing Sign twice sends no scout, ${viewport.width} wide`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(previewUrl(SCOUTING_PATH, "manager"));
+      await page.getByRole("button", { name: selectPlayerLabel("Raya", "GK") }).click();
+      await page.getByLabel(whoGoesLabel).selectOption({ label: "Saka" });
+      await expectNothingUnderASecondPress(page, page.getByRole("button", { name: pickUpWords, exact: true }), page.getByText(confirmSignWords("Raya", "Saka")));
+    });
+  }
 
   test("turns to the next page of players and back", async ({ page }) => {
     await page.goto(previewUrl(SCOUTING_PATH, "manager"));

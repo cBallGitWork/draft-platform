@@ -3,7 +3,7 @@
 // each category that scores there or for every stat held, a postponed match keeping its row, and
 // the selected match's breakdown in the right column, his role's line apart.
 
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import {
@@ -21,8 +21,10 @@ import {
   provisionalWords,
   roleLineLabel,
   SEASON_TITLE,
+  seasonTotalWords,
+  statPointsColumn,
 } from "../../../src/playerCard/words";
-import { logRowKey, logRowsOf } from "../../../src/playerCard/gameLog";
+import { logRowKey, logRowsOf, seasonFigures } from "../../../src/playerCard/gameLog";
 import { nothingEarnedWords, scoredUnderWords } from "../../../src/shared/match/words";
 import { ARSENAL, CHELSEA, COVENTRY } from "../../support/convex/footballRows.harness";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
@@ -35,6 +37,7 @@ import {
   CATEGORIES,
   category,
   LOG_CATEGORIES,
+  NOT_ARRIVED,
   openCard,
   perAction,
   PRICED,
@@ -55,6 +58,8 @@ const cellsOf = (season: ReturnType<typeof within>, index = 0, opponent = PRICED
   within(season.getAllByRole("rowheader", { name: opponent })[index].closest("tr")!)
     .getAllByRole("cell")
     .map((cell) => cell.textContent);
+/** The game log's match rows' heads, newest first: every row's but the season total's under them. */
+const matchHeadsIn = (season: ReturnType<typeof within>): HTMLElement[] => season.getAllByRole("rowheader").filter((head: HTMLElement) => head.textContent !== seasonTotalWords);
 /** The scoring columns at a winger's or an attacking midfielder's position: all but clean sheets. */
 const SCORING_HEADS = LOG_CATEGORIES.filter((each) => each.stat !== "clean_sheets").map(({ shortCode, name }) => ({ short: shortCode, long: name }));
 
@@ -64,7 +69,7 @@ describe("this season", () => {
     const { panel, season } = await seasonOf();
 
     expect(panel.querySelectorAll("p:not([aria-label])")).toHaveLength(0);
-    expectColumnHeads(panel, [columns.gameweek, columns.opponent, columns.score, columns.minutes, ...SCORING_HEADS, columns.points]);
+    expectColumnHeads(panel, [columns.gameweek, columns.opponent, columns.score, columns.minutes, ...SCORING_HEADS, statPointsColumn]);
     // His goal, his assist, no yellow card, then his points.
     expect(cellsOf(season)).toEqual(["2", "2–1", "90", "1", "1", "0", "11"]);
     expect(breakdownLines(2)).toEqual(["Goals 1 at 5 each 5", "Assists 1 at 4 each for W 4", "Minutes 90, 2 points for 60 minutes or more 2", scoredUnderWords(PRICED_VERSION)]);
@@ -189,6 +194,56 @@ describe("this season", () => {
   });
 });
 
+describe("his points and his season's total (S12.110, S12.111)", () => {
+  const second = {
+    ...AT_W,
+    fixtureCode: 21,
+    gameweek: 4,
+    minutes: 70,
+    stats: { minutes: 70, goals_scored: 2, expected_goals: 0.2, touches: 30 },
+    points: [{ position: "W" as const, total: 8, categories: [category("goals_scored", "Goals", 10, perAction(2, 5)), category("assists", "Assists", 0, perAction(0, 4)), category("yellow_cards", "Yellow cards", -2, perAction(2, -1))] }],
+  };
+  const first = { ...AT_W, stats: { ...AT_W.stats, expected_goals: 0.1 } };
+  const openOn = (matches: typeof AT_ONE.matches, more: Partial<typeof AT_ONE> = {}) => openCard(AT_ONE, { cards: [{ ...AT_ONE, ...more, matches }] });
+  const totalIn = (season: ReturnType<typeof within>) => cellsOf(season, 0, seasonTotalWords);
+
+  it("S12.110: heads his points as stat points where his role and instructions score, and only Pts in a classic league", async () => {
+    openOn([AT_W]);
+    expect((await seasonOf()).season.getByText(statPointsColumn.short)).toBeTruthy();
+    cleanup();
+    openOn([AT_W], { mode: { ...AT_ONE.mode, scoresRoles: false, scoresInstructions: false, showsStars: false, classic: true } });
+    const { panel, season } = await seasonOf();
+    expect(columnHeadIn(panel, columns.points)).toBeTruthy();
+    expect(season.queryByText(statPointsColumn.short)).toBeNull();
+  });
+
+  it("S12.111: adds up his minutes, each scoring stat and his points, the same as beside his name", async () => {
+    openOn([second, first]);
+    const { season } = await seasonOf();
+    expect(totalIn(season)).toEqual(["160", "3", "1", "2", "19"]);
+    expect(seasonFigures([second, first], 0)).toMatchObject({ minutes: 160, seasonPoints: 19 });
+  });
+
+  it("S12.111: adds up every stat he has under All stats, with no floating point's noise", async () => {
+    openOn([second, first]);
+    const { season } = await seasonOf();
+    await userEvent.click(season.getByRole("radio", { name: logViews.all }));
+    expect(totalIn(season)).toEqual(["160", "3", "0.3", "1", "84", "19"]);
+  });
+
+  it("S12.111: leaves out a match still being played and one not yet in, and takes the league's override", async () => {
+    const live = { ...second, fixtureCode: 22, gameweek: 5, live: true, provisional: true };
+    const notIn = { ...NOT_ARRIVED, points: [NOT_ARRIVED.points[1]] };
+    openOn([live, notIn, { ...first, override: { points: 20, reason: "A goal the feed gave someone else" } }]);
+    expect(totalIn((await seasonOf()).season)).toEqual(["90", "1", "1", "0", "20"]);
+  });
+
+  it("S12.111: has no total before a match of his counts", async () => {
+    openOn([{ ...AT_W, live: true, provisional: true }]);
+    expect((await seasonOf()).season.queryByText(seasonTotalWords)).toBeNull();
+  });
+});
+
 describe("the game log (#1027)", () => {
   it("names each match from his club's side, at home or away, and one from before he moved by both clubs", async () => {
     const away = { ...PRICED, fixtureCode: 5, gameweek: 4, home: CHELSEA, away: ARSENAL };
@@ -196,7 +251,7 @@ describe("the game log (#1027)", () => {
     openCard(SAKA, { cards: [{ ...SAKA, matches: [away, PRICED, elsewhere] }] });
     const { season } = await seasonOf();
 
-    expect(season.getAllByRole("rowheader").map((head) => head.textContent)).toEqual([`${CHELSEA.shortName} (A)`, PRICED_OPPONENT, `${CHELSEA.shortName} v ${COVENTRY.shortName}`]);
+    expect(matchHeadsIn(season).map((head) => head.textContent)).toEqual([`${CHELSEA.shortName} (A)`, PRICED_OPPONENT, `${CHELSEA.shortName} v ${COVENTRY.shortName}`]);
   });
 
   it("Scoring shows the categories that score at his position; All stats every stat his records hold", async () => {
@@ -216,7 +271,7 @@ describe("the game log (#1027)", () => {
       { short: "G", long: "Goals" },
       { short: "A", long: "Assists" },
       { short: "Tch", long: "Touches" },
-      columns.points,
+      statPointsColumn,
     ]);
     expect(cellsOf(season)).toEqual(["2", "2–1", "90", "1", "1", "54", "11"]);
   });
@@ -237,7 +292,7 @@ describe("the game log (#1027)", () => {
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [later, AT_W], postponed: [postponed] }] });
     const { season } = await seasonOf();
 
-    const rows = season.getAllByRole("rowheader").map((head) => head.closest("tr")!.textContent);
+    const rows = matchHeadsIn(season).map((head) => head.closest("tr")!.textContent);
     expect(rows[1]).toBe(`3${CHELSEA.shortName} (A)${postponedWords}: ${CHELSEA.name}`);
     expect(rows).toHaveLength(3);
   });
@@ -247,7 +302,7 @@ describe("the game log (#1027)", () => {
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [later, { ...AT_W, gameweek: 2 }], noMatch: [3] }] });
     const { season } = await seasonOf();
 
-    const rows = season.getAllByRole("rowheader").map((head) => head.closest("tr")!.textContent);
+    const rows = matchHeadsIn(season).map((head) => head.closest("tr")!.textContent);
     expect(rows.map((row) => row!.slice(0, 1))).toEqual(["4", "3", "2"]);
     expect(rows[1]).toBe(`3${noFigureWords}${noMatchRowWords}`);
   });
@@ -259,7 +314,7 @@ describe("the game log (#1027)", () => {
     openCard(AT_ONE, { cards: [card] });
     const { season } = await seasonOf();
 
-    const rows = season.getAllByRole("rowheader").map((head) => head.closest("tr")!.textContent);
+    const rows = matchHeadsIn(season).map((head) => head.closest("tr")!.textContent);
     expect(rows[1]).toBe(`3${CHELSEA.shortName} (A)${postponedWords}: ${CHELSEA.name}`);
     expect(rows).toHaveLength(3);
     const keys = logRowsOf(card).map(logRowKey);
@@ -271,7 +326,7 @@ describe("the game log (#1027)", () => {
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [AT_W], postponed: [postponed] }] });
     const { season } = await seasonOf();
 
-    const row = season.getAllByRole("rowheader").map((head) => head.closest("tr")!.textContent).find((text) => text!.startsWith("3"));
+    const row = matchHeadsIn(season).map((head) => head.closest("tr")!.textContent).find((text) => text!.startsWith("3"));
     expect(row!.endsWith(postponedWords)).toBe(true);
     expect(row).not.toContain(`${postponedWords}:`);
   });

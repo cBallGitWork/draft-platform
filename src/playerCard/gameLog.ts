@@ -58,11 +58,14 @@ export const scoreOf = (match: Pick<PlayedMatch, "score">) => (match.score === n
  *  null while his record hasn't arrived. */
 export const pointsOf = (match: PlayedMatch, shown: number) => match.override?.points ?? match.points[shown].total;
 
-/** His minutes over the matches whose record has arrived, as his points skip the rest (the game log
- *  shows those matches' minutes as no figure); null while none has. */
-function minutesOf(matches: readonly PlayedMatch[]) {
-  const known = matches.flatMap((match) => (match.minutes === null ? [] : [match.minutes]));
-  return known.length === 0 ? null : known.reduce((sum, minutes) => sum + minutes, 0);
+/** His matches a season total counts: not one before full time, which waits for it (#4463). */
+const countedIn = (matches: readonly PlayedMatch[]) => matches.filter((match) => !match.live);
+
+/** One stat added up over the matches his season points count, as `countOf` reads it in each (null
+ *  where his record there hasn't arrived); null while none has. For counts only, never a rate. */
+export function seasonCount(matches: readonly PlayedMatch[], countOf: (match: PlayedMatch) => number | null): number | null {
+  const known = countedIn(matches).map(countOf).filter((count) => count !== null);
+  return known.length === 0 ? null : known.reduce((sum, count) => sum + count, 0);
 }
 
 /** His figures beside his name (spec/12 S12.1; #1027), at the `shown`th position: his base points
@@ -76,7 +79,7 @@ export function seasonFigures(matches: readonly PlayedMatch[], shown: number) {
   return {
     seasonPoints: counted.length === 0 ? null : total,
     aMatch: counted.length === 0 ? null : inTenths(total / counted.length),
-    minutes: minutesOf(matches.filter((match) => !match.live)),
+    minutes: seasonCount(matches, (match) => match.minutes),
     lastFive: priced.slice(0, LAST_MATCHES_SHOWN).map(({ match, points }) => ({ fixtureCode: match.fixtureCode, points })).toReversed(),
   };
 }

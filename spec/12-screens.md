@@ -350,6 +350,13 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     "just common sense, so strikers don't see CS"), then his base points; a switch shows every stat
     we hold instead. A postponed or blank gameweek keeps its row, saying so (Claude's call, 7 Nov
     2026);
+  - over the game log's points, in a league that plays roles and team instructions, "Stat points", as
+    they leave both out; a classic league has neither, so it says "Pts" (Craig, 1 Jan 2027: "Yes,
+    build all six"). `S12.110`
+  - his season added up as the game log's last row, under Scoring and All stats alike: his minutes,
+    each stat and his points, over the matches his figures beside his name count, so a match still
+    being played waits for full time (Craig, 1 Jan 2027: "Yes, build all six", in place of the
+    approved picture's "No season total on the card"). `S12.111`
   - one line of last season's totals, under the site's scoring as it stands (`spec/14`);
   - his role stars and the manager's latest scout report on him, where the manager can see them
     (`spec/19`), and the club captain hint `spec/17` adds after the mini beta, from Sportmonks'

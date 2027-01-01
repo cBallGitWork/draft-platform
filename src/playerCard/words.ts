@@ -6,7 +6,7 @@ import { shownPosition } from "../../convex/positions/positionTables";
 import { hoursWords } from "../../convex/shared/time";
 import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import type { FirstRun } from "../myTeam/claims/words";
-import { bottomBidsFirstWords, figureWords, placeWords, SEASON_POINTS_WORDS, signedWords, statNames, thousandsWords } from "../shared/words";
+import { bottomBidsFirstWords, figureWords, placeWords, SEASON_POINTS_WORDS, signedWords, STAT_POINTS_WORDS, statNames, thousandsWords } from "../shared/words";
 import { noMatchWords, versusWords } from "../shared/match/words";
 import { afterLastMatchWords, gameweekColumn, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
 
@@ -69,6 +69,11 @@ export const columns = {
   points: { short: "Pts", long: "Points" },
 } as const;
 export { notArrivedWords } from "../shared/match/words";
+/** His points' head where the league plays roles and team instructions, whose points the card leaves
+ *  out (`S12.110`): the one place it says so. */
+export const statPointsColumn = { short: STAT_POINTS_WORDS, long: "Points without his role or team instructions, unless the league has overridden them" } as const;
+/** The game log's last row, his season added up (`S12.111`). */
+export const seasonTotalWords = "Season total";
 /** A match his club's postponement took out, kept as its row, naming the side he'd have met:
  *  "Postponed: Newcastle". No reason, as no feed gives one (Craig, 12 Nov 2026, on #1496). */
 export const postponedWords = "Postponed";
@@ -136,6 +141,11 @@ export const dropGoesWords = {
 export const keepWords = "Keep him";
 export const claimWords = "Bid";
 export const pickUpWords = "Sign";
+/** Sign's question where a man goes for him, asked as Drop's is (`S08.59`): "Sign Solanke, drop Wilson?". */
+export const confirmSignWords = (name: string, dropName: string) => `${pickUpWords} ${name}, drop ${dropName}?`;
+export { cancelWords as cancelSignWords } from "../shared/controls/words";
+/** Once he has signed, and who went for him, or nobody (`S08.60`). */
+export const signedHimWords = (name: string, dropName: string | null) => `${name} is yours.${dropName === null ? "" : ` You dropped ${dropName}.`}`;
 /** Where Sign or Bid would be, for a player nobody drafted who is still to go on waivers (S08.38). */
 export { undraftedHeldWords } from "../../convex/waivers/undraftedWords";
 /** There too, once bids on him have closed and until they settle (S08.39). */

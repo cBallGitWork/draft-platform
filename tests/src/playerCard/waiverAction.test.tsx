@@ -7,14 +7,17 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { pickUpRefusals } from "../../../convex/waivers/freeAgents";
 import { dropRefusals } from "../../../convex/waivers/waivers";
 import type { CardAction } from "../../../src/playerCard/seam";
 import {
   bidInWords,
   bidOrderWords,
   bidsClosedWords,
+  cancelSignWords,
   claimWords,
   confirmDropWords,
+  confirmSignWords,
   chooseDropWords,
   dropGoesWords,
   dropNobodyWords,
@@ -22,6 +25,7 @@ import {
   keepWords,
   pickUpWords,
   promisedDropWords,
+  signedHimWords,
   whoGoesLabel,
   withdrawOneWords,
   withdrawWords,
@@ -208,19 +212,82 @@ describe("S08.19: a full squad names who goes", () => {
 
     await userEvent.selectOptions(whoGoes, "Wissa");
     await userEvent.click(button);
+    if (kind === "pickUp") await userEvent.click(screen.getByRole("button", { name: pickUpWords })); // asked first (S08.59)
     expect(app.playerCard.waiverChanges[kind]).toHaveBeenCalledExactlyOnceWith(league.leagueId, RICE.code, SQUAD.find(({ playerName }) => playerName === "Wissa")!.playerCode);
   });
 });
 
 describe("a free agent", () => {
-  it("is picked up, nobody going unless named", async () => {
-    const app = openCard(RICE, withAction(RICE.code, { kind: "pickUp", squad: SQUAD, full: false }));
-    await userEvent.click(await screen.findByRole("button", { name: pickUpWords }));
-    expect(app.playerCard.waiverChanges.pickUp).toHaveBeenLastCalledWith(league.leagueId, RICE.code, null);
-
-    await userEvent.selectOptions(screen.getByLabelText(whoGoesLabel), "Mbeumo");
+  const FREE: CardAction = { kind: "pickUp", squad: SQUAD, full: false };
+  /** The card opened on him as a free agent, and who goes named. */
+  async function openNaming(dropName: string, refusal: string | null = null) {
+    const app = openCard(RICE, withAction(RICE.code, FREE, refusal));
+    await userEvent.selectOptions(await screen.findByLabelText(whoGoesLabel), dropName);
     await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
-    expect(app.playerCard.waiverChanges.pickUp).toHaveBeenLastCalledWith(league.leagueId, RICE.code, 2001);
+    return app;
+  }
+
+  it("is picked up, nobody going unless named", async () => {
+    const app = openCard(RICE, withAction(RICE.code, FREE));
+    await userEvent.click(await screen.findByRole("button", { name: pickUpWords }));
+    expect(app.playerCard.waiverChanges.pickUp).toHaveBeenCalledExactlyOnceWith(league.leagueId, RICE.code, null);
+  });
+
+  it("S08.59: asks before a signing that drops a man, and Cancel signs nobody", async () => {
+    const app = await openNaming("Mbeumo");
+    expect(screen.getByText("Sign Declan Rice, drop Mbeumo?")).toBeTruthy(); // one-home-ok: pins the whole line a manager reads
+    expect(app.playerCard.waiverChanges.pickUp).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: cancelSignWords }));
+    expect(screen.queryByText(confirmSignWords(RICE.name, "Mbeumo"))).toBeNull();
+    expect(app.playerCard.waiverChanges.pickUp).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
+    expect(app.playerCard.waiverChanges.pickUp).toHaveBeenCalledExactlyOnceWith(league.leagueId, RICE.code, 2001);
+  });
+
+  it("S08.59: asks no more once the man it names has left the squad", async () => {
+    const app = await openNaming("Wissa");
+    app.playerCard.showActions(new Map([[RICE.code, { ...FREE, squad: SQUAD.filter(({ playerName }) => playerName !== "Wissa") }]]));
+    expect(screen.queryByText(confirmSignWords(RICE.name, "Wissa"))).toBeNull();
+    expect(screen.getByLabelText<HTMLSelectElement>(whoGoesLabel).selectedOptions[0]?.text).toBe(dropNobodyWords);
+  });
+
+  it("S08.60: says he is yours and who went, in a live region that was there before, as his card turns to Drop", async () => {
+    await openNaming("Mbeumo");
+    const empty = screen.getAllByRole("status").filter((region) => region.textContent === "");
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
+    expect(await screen.findByRole("button", { name: dropWords })).toBeTruthy();
+    const line = screen.getByText("Declan Rice is yours. You dropped Mbeumo."); // one-home-ok: pins the whole line a manager reads
+    expect(empty).toContain(line);
+
+    await userEvent.click(screen.getByRole("button", { name: dropWords }));
+    expect(screen.queryByText(signedHimWords(RICE.name, "Mbeumo"))).toBeNull(); // not while asking to drop him
+  });
+
+  it("S08.60: with nobody going, says only that he is yours, and not once he has gone again", async () => {
+    const app = openCard(RICE, withAction(RICE.code, FREE));
+    await userEvent.click(await screen.findByRole("button", { name: pickUpWords }));
+    expect(await screen.findByText("Declan Rice is yours.")).toBeTruthy(); // one-home-ok: pins the whole line a manager reads
+    app.playerCard.showActions(new Map([[RICE.code, FREE]]));
+    expect(screen.queryByText(signedHimWords(RICE.name, null))).toBeNull();
+  });
+
+  it("S08.60: a refused signing says why, and never that he is yours, even once another team has him", async () => {
+    const refusal = pickUpRefusals.notFreeAgent(RICE.name);
+    const app = await openNaming("Mbeumo", refusal);
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
+    expect(await screen.findByText(refusal)).toBeTruthy();
+    app.playerCard.showActions(new Map([[RICE.code, { kind: "none" }]]));
+    expect(screen.getByText(refusal)).toBeTruthy();
+    expect(screen.queryByText(signedHimWords(RICE.name, "Mbeumo"))).toBeNull();
+  });
+
+  it("S08.59: a bid that names a man to go is never asked about", async () => {
+    const app = openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: SQUAD, full: false, ...REVERSE }));
+    await userEvent.selectOptions(await screen.findByLabelText(whoGoesLabel), "Wissa");
+    await userEvent.click(screen.getByRole("button", { name: claimWords }));
+    expect(app.playerCard.waiverChanges.claim).toHaveBeenCalledOnce();
   });
 
   it("drops a choice made for a claim once he leaves waivers", async () => {
