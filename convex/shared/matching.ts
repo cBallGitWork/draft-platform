@@ -5,10 +5,8 @@
 
 /** How a left looks through its candidates. `inOrder` (Kuhn's): each candidate in turn, taken if
  *  open or if its holder can move elsewhere. `openFirst`: the first open candidate if any, and only
- *  then each held one in turn, so a left placed earlier moves only when it must. `fewestMoves`:
- *  as `openFirst`, but where it must move others it moves the fewest (the shortest chain, found
- *  breadth first, each left's candidates in its order), so no one moves who needn't (#4204). */
-export type TieBreak = "inOrder" | "openFirst" | "fewestMoves";
+ *  then each held one in turn, so a left placed earlier moves only when it must. */
+export type TieBreak = "inOrder" | "openFirst";
 
 /** Each left matched to one of its candidates, no candidate twice, as many matched as can be
  *  (augmenting paths). Lefts are placed in the order given and one placed earlier may move to
@@ -46,38 +44,7 @@ export function matched<Left, Right, Key>(
       return true;
     });
   };
-  /** The left placed by the shortest chain of moves to an open candidate, if there is one. */
-  type Move = { mover: Left; from?: Key };
-  const placeByFewest = (left: Left): void => {
-    const reached = new Map<Key, Move & { right: Right }>();
-    for (let movers: Move[] = [{ mover: left }]; movers.length > 0; ) {
-      const next: Move[] = [];
-      for (const { mover, from } of movers) {
-        for (const right of candidatesOf(mover)) {
-          const key = keyOf(right);
-          if (reached.has(key)) continue;
-          reached.set(key, { right, mover, from });
-          const held = holder.get(key);
-          if (held !== undefined) {
-            next.push({ mover: held, from: key });
-            continue;
-          }
-          // Each mover along the chain takes the candidate reached through him.
-          for (let step: Key | undefined = key; step !== undefined; ) {
-            const link: Move & { right: Right } = reached.get(step)!;
-            take(link.mover, link.right);
-            step = link.from;
-          }
-          return;
-        }
-      }
-      movers = next;
-    }
-  };
-  for (const left of lefts) {
-    if (tieBreak === "fewestMoves") placeByFewest(left);
-    else place(left, new Set());
-  }
+  for (const left of lefts) place(left, new Set());
   return matchOf;
 }
 

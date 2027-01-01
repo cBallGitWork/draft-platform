@@ -32,7 +32,7 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
   test("a full squad fills the 4-4-2 in the order it was picked, the rest on the bench in that order", () => {
     const { order, positions } = pickedInOrder(
       [1, ["ST"]], [2, ["GK"]], [3, ["CB"]], [4, ["FB"]], [5, ["CM"]], [6, ["CB"]], [7, ["WM"]], [8, ["ST"]],
-      [9, ["GK"]], [10, ["CB"]], [11, ["CM"]], [12, ["CM"]], [13, ["FB"]], [14, ["ST"]], [15, ["CM"]],
+      [9, ["GK"]], [10, ["CB"]], [11, ["CM"]], [12, ["WM"]], [13, ["FB"]], [14, ["ST"]], [15, ["CM"]],
     );
     expect(firstLineup(order, positions, RULES)).toEqual({
       starters: [
@@ -104,7 +104,7 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
 describe("a squad that leaves a 4-4-2 slot empty takes the first preset it fills", () => {
   test("a wing back who would leave the midfield a man short fills it, in the league's 4-4-2", () => { // one-home-ok: a test's name, not the screen's words
     const { order, positions } = pickedInOrder(
-      [1, ["GK"]], [2, ["WB"]], [3, ["CB"]], [4, ["CB"]], [5, ["CB"]], [6, ["CB"]], [7, ["CM"]], [8, ["CM"]], [9, ["CM"]], [10, ["ST"]], [11, ["ST"]],
+      [1, ["GK"]], [2, ["WB"]], [3, ["CB"]], [4, ["CB"]], [5, ["CB"]], [6, ["CB"]], [7, ["CM"]], [8, ["CM"]], [9, ["WM"]], [10, ["ST"]], [11, ["ST"]],
     );
     expect(firstLineup(order, positions, NO_FALLBACK).starters).toHaveLength(10);
     expect(firstLineup(order, positions, RULES)).toEqual({
@@ -118,16 +118,16 @@ describe("a squad that leaves a 4-4-2 slot empty takes the first preset it fills
     });
   });
 
-  /** Three centre backs and two holding men: no 4-4-2, but a 3-5-2. */
+  /** Three centre backs and two wide midfielders: no 4-4-2, but a 3-4-1-2. */
   const BACK_THREE_SQUAD = pickedInOrder(
-    [1, ["GK"]], [2, ["CB"]], [3, ["CB"]], [4, ["CB"]], [5, ["CDM"]], [6, ["CDM"]], [7, ["CM"]], [8, ["CM"]], [9, ["CM"]], [10, ["ST"]], [11, ["ST"]], [12, ["ST"]],
+    [1, ["GK"]], [2, ["CB"]], [3, ["CB"]], [4, ["CB"]], [5, ["WM"]], [6, ["CM"]], [7, ["CM"]], [8, ["WM"]], [9, ["CAM"]], [10, ["ST"]], [11, ["ST"]], [12, ["ST"]],
   );
 
   test("the first preset in the league's order the squad fills, the rest on the bench in pick order", () => {
     const { order, positions } = BACK_THREE_SQUAD;
-    const threeFiveTwo = presetNamed("3-5-2").cells;
+    const threeFourOneTwo = presetNamed("3-4-1-2").cells;
     expect(firstLineup(order, positions, RULES)).toEqual({
-      starters: standing([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], threeFiveTwo),
+      starters: standing([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], threeFourOneTwo),
       bench: [12],
     });
   });
@@ -137,7 +137,7 @@ describe("a squad that leaves a 4-4-2 slot empty takes the first preset it fills
     // Only three centre backs: every preset the squad fills has a back three.
     const aBackFour: FirstLineupRules = { ...openLimits({ defence: { minimum: 4, maximum: 5 } }), presets: FIRST_PRESETS };
     expect(firstLineup(order, positions, aBackFour)).toEqual(firstLineup(order, positions, NO_FALLBACK));
-    // The 4-4-2's one gap is in its back four: its midfield takes the holding men.
+    // The 4-4-2's one gap is in its back four: its midfield is full.
     expect(firstLineup(order, positions, aBackFour).starters).toHaveLength(10);
   });
 
@@ -211,7 +211,7 @@ describe("a pick benched for having no positions stays there once he has some", 
 
   test("a player kept on the bench fills no preset either", () => {
     const { order, positions } = pickedInOrder(
-      [1, ["GK"]], [2, ["CB"]], [3, ["CB"]], [4, ["CB"]], [5, ["CDM"]], [6, ["CDM"]], [7, ["CM"]], [8, ["CM"]], [9, ["CM"]], [10, ["ST"]], [11, ["ST"]],
+      [1, ["GK"]], [2, ["CB"]], [3, ["CB"]], [4, ["CB"]], [5, ["WM"]], [6, ["WM"]], [7, ["CM"]], [8, ["CM"]], [9, ["CAM"]], [10, ["ST"]], [11, ["ST"]],
     );
     expect(firstLineup(order, positions, RULES).starters).toHaveLength(11);
     expect(firstLineup(order, positions, RULES, new Set([5]))).toEqual(firstLineup(order, positions, NO_FALLBACK, new Set([5])));

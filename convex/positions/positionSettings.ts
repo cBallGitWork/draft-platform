@@ -15,8 +15,8 @@ import { internal } from "../_generated/api";
 // alone to change and saved with every platform setting (#200), and the gameweek boundary changes
 // are judged at.
 
-/** Spec/06: at first, positions from starts wait for the admin. */
-const FIRST_APPROVE_MODE: ApproveMode = "proposals";
+/** Positions from real starts count at once until the admin says otherwise (spec/06 `S06.22`). */
+const FIRST_APPROVE_MODE: ApproveMode = "countAtOnce";
 
 /** Why thresholds are refused, as the admin is told it. */
 export const thresholdRefusals = {

@@ -65,11 +65,11 @@ describe("the thresholds", () => {
   test("setting them leaves how starts count as it was, and the other way round", async () => {
     const t = freshConvex();
     await setThresholds(t, 2, 4);
-    expect((await queueOf(t)).approveMode).toBe("proposals");
+    expect((await queueOf(t)).approveMode).toBe("countAtOnce");
 
-    await (await asAdmin(t)).mutation(api.positions.positionSettings.setApproveMode, { approveMode: "countAtOnce" });
+    await (await asAdmin(t)).mutation(api.positions.positionSettings.setApproveMode, { approveMode: "proposals" });
 
-    expect(await queueOf(t)).toMatchObject({ approveMode: "countAtOnce", thresholds: { flagAfter: 2, removeAfter: 4 } });
+    expect(await queueOf(t)).toMatchObject({ approveMode: "proposals", thresholds: { flagAfter: 2, removeAfter: 4 } });
   });
 
   test("are the admin's alone to set", async () => {

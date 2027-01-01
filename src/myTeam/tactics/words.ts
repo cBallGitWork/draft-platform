@@ -188,7 +188,9 @@ export const playerCardLabel = (name: string) => `${name}'s player card`;
 /** The mark after a player's name while one of his positions is at stake (#23; Craig, 6 Nov 2026),
  *  read on hover and by screen readers. */
 export const flaggedMarkLabel = (position: string, startsElsewhere: number) => `${shownPosition(position)} at risk: his last ${startsElsewhere} starts were elsewhere`;
-export const outOfPositionMarkLabel = (position: string) => `Out of position: no longer plays ${shownPosition(position)}`;
+/** In a starter's role's place while he stands out of position (spec/05 `S05.104`). */
+export const noRoleBonusWords = "No role bonus";
+export const outOfPositionMarkLabel = (position: string) => `${noRoleBonusWords}: out of position at ${shownPosition(position)}`;
 
 /** The toolbar's alert while the eleven can't stand as it is: "No keeper", "Two men short, no
  *  keeper", then each area outside the league's limits; null while there is nothing to say. */

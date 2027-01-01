@@ -16,7 +16,7 @@ import { gameweekOver, holdGameweeks, KICKS_OFF_IN } from "../../support/convex/
 import { deletes } from "../../support/convex/leagueDeletion.harness";
 import { ADMIN, COMMISSIONER, actingAs, addManager, lettersTo, teamName, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { FIRST_SUB } from "../../support/convex/lineup.harness";
-import { availabilityIs, FOUR_FOUR_TWO, FREE_AGENT, holdPlayers, holdSquad, NEXT, passNextDeadline, REVERSED_BENCH, sent, squadMoves, STARTERS } from "../../support/convex/lineupSquad.harness";
+import { availabilityIs, FOUR_FOUR_TWO, FREE_AGENT, holdPlayers, holdSquad, NEXT, passNextDeadline, REVERSED_BENCH, sent, squadMoves, STARTERS, playOnlyIn, STARTER_POSITIONS } from "../../support/convex/lineupSquad.harness";
 import { expectRefused, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
 import { keptAtDeadline } from "../../../convex/stars/deadlineStars";
 import { autoTeamFailedLog } from "../../../convex/lineup/autoTeam";
@@ -182,6 +182,7 @@ describe("switched on by a person", () => {
     await setAvailability(OUT_MIDFIELDER, "out");
     await passDeadline();
     await holdPlayers(t, [FREE_AGENT]);
+    await playOnlyIn(t, [FREE_AGENT], STARTER_POSITIONS.get(OUT_MIDFIELDER)!);
     await t.run(async (ctx) => {
       const his = (await ctx.db.query("squadPlayers").collect()).find(({ playerCode }) => playerCode === OUT_MIDFIELDER)!;
       await ctx.db.delete("squadPlayers", his._id);

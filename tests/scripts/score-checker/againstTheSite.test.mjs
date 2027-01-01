@@ -34,6 +34,17 @@ test("S05.5 S05.29 S05.52 every team in random leagues gets the same total from 
   expect(subs).toBeGreaterThan(LEAGUES * 10);
 });
 
+test("S06.21 both score a gameweek kept before men could play out of position by the slot, as it was", () => {
+  let moved = 0;
+  for (let seed = 1; seed <= LEAGUES; seed++) {
+    const teams = randomLeague(seed).map((each) => ({ ...each, outOfPosition: false }));
+    const { league, week } = rowsOf(teams);
+    expect({ seed, wrong: checkGameweek(league, week).wrong }).toEqual({ seed, wrong: [] });
+    moved += teams.filter((each) => bySite(each).total !== bySite({ ...each, outOfPosition: true }).total).length;
+  }
+  expect(moved).toBeGreaterThan(0);
+});
+
 test("S05.41 a formation allows and starts on the same instructions, and prices its back line the same", () => {
   const random = seededRandom("formations");
   const edited = FIRST_PRESETS.map(({ cells }) => {

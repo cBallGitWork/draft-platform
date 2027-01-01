@@ -1,7 +1,7 @@
 // One player's points in one match, worked out from spec/14 (How a rule scores) and spec/05 (Roles,
 // Team instructions), importing nothing of the site's (values.mjs says why).
 
-import { DEFENCE_AREA, KEEPER_AREA, positionOf } from "./pitch.mjs";
+import { DEFENCE_AREA, KEEPER_AREA, ownSlots, positionOf } from "./pitch.mjs";
 import { STAT } from "./values.mjs";
 
 /** Goes by the club's half-time score, for men who started the match only (S05.16; Craig's answer on
@@ -68,26 +68,33 @@ const barsReached = ({ parts, bars }, count) => {
   return bars.filter((bar) => mix >= bar).length;
 };
 
-function instructionPoints({ lines }, slot, count) {
+function instructionPoints({ lines }, slot, count, costsOnly) {
   return lines.reduce((sum, { positions, stats, every, points, most, minMinutes = 0 }) => {
     if (positions && !positions.includes(positionOf(slot))) return sum;
     if (count(STAT.minutes) < minMinutes) return sum;
     const times = Math.trunc(exact(weighted(count, stats) / every));
-    return sum + Math.max(Math.min(times * points, most ?? Infinity), -(most ?? Infinity));
+    const given = Math.max(Math.min(times * points, most ?? Infinity), -(most ?? Infinity));
+    return costsOnly ? sum + Math.min(given, 0) : sum + given;
   }, 0);
 }
 
+/** His points in one match out of position: as whichever of his own positions pays him most, with no
+ *  role (S06.21). */
+export const outOfPositionPoints = (record, set, positions, { instructions, backLine }) =>
+  Math.max(...ownSlots(positions).map((slot) => matchPoints(record, set, { slot, instructions, backLine, costsOnly: true })));
+
 /**
  * His points in one match he played. `slot` is where he stands, `role` what he plays there,
- * `instructions` the keys his team picked, and `backLine` two at the back's prices or null.
+ * `instructions` the keys his team picked, and `backLine` two at the back's prices or null. With
+ * `costsOnly` no instruction pays him, though one still costs him (S06.20).
  */
-export function matchPoints({ stats, started }, set, { slot, role, instructions = [], backLine = null }) {
+export function matchPoints({ stats, started }, set, { slot, role, instructions = [], backLine = null, costsOnly = false }) {
   const count = counter(stats, set);
   const base = set.rules.reduce((sum, rule) => sum + rulePoints(repriced(rule, slot, backLine), slot, count), 0);
   const played = set.roles?.find((each) => each.role === role);
   const onRole = played ? barsReached(played.bonus, count) - barsReached(played.cost, count) : 0;
   const onInstructions = (set.instructions ?? [])
     .filter(({ instruction }) => instructions.includes(instruction) && (started || instruction !== STARTERS_ONLY_INSTRUCTION))
-    .reduce((sum, each) => sum + instructionPoints(each, slot, count), 0);
+    .reduce((sum, each) => sum + instructionPoints(each, slot, count, costsOnly), 0);
   return inTenths(base + onRole + onInstructions);
 }

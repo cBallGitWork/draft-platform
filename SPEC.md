@@ -102,9 +102,6 @@ One file per feature in [spec/](spec/); this page is the index. A feature's stat
   player (spec/19).
 - **Saved views** on Scouting's players list (spec/19).
 - **Another team's My team tabs**, read-only, for scouting rivals (spec/12; `docs/to-grill.md`, Every squad on one page). Before the deadline they show his squad, never his lineup (spec/10).
-- **Makeshift positions**, after the rest is built: a player outside his areas, at a penalty, so a
-  good side's forward isn't parked at the back for easy clean sheets. Craig's starting point, "a 2
-  area rule": his own area and the next, no further (spec/05; `docs/to-grill.md`).
 - **Cups**, after the beta, with a plate competition beside them (Craig, 20 Oct 2026). Their
   own `/grill` then (`docs/to-grill.md`).
 - **Other leagues**: leagues on Italy's, Spain's and Germany's football, on Sportmonks' Starter

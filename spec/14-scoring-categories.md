@@ -40,7 +40,8 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
 ## How a rule scores
 
 - A player is scored by the **slot he starts in** for that team (`spec/05`), never by his own
-  positions: a centre-back played at full-back scores as a full-back.
+  positions: a centre-back played at full-back scores as a full-back. The one exception is a man out
+  of position, who scores as his own (`spec/06` `S06.21`; Craig, 1 Jan 2027). `S14.49`
 - Each rule chooses how finely it is priced: the same for all, by area, or by position. A slot's
   position comes from its area and lane, left and right alike:
 

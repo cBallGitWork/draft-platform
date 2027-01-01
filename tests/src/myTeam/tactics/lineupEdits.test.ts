@@ -142,10 +142,16 @@ describe("a preset picked (spec/05; Craig, 26 Oct 2026)", () => {
     });
   });
 
-  it("never puts a starter in a cell of his own area he doesn't play", () => {
+  it("S05.102 puts a starter in a cell he doesn't play before benching him, out of position and so on no role", () => {
     const wingBack = { positionsOf: () => ["WB"] as Position[] };
+    const draft = { starters: [{ playerCode: 4, area: "midfield", lane: "left", role: "crosser" } as const], bench: [] };
+    expect(reshaped(draft, [cell("midfield", "centre")], wingBack, NO_STARS)).toEqual({ starters: [{ playerCode: 4, ...cell("midfield", "centre") }], bench: [] });
+  });
+
+  it("S06.20 never puts a man who isn't a defender at the back: the slot stays empty", () => {
+    const winger = { positionsOf: () => ["W"] as Position[] };
     const draft = { starters: [{ playerCode: 4, area: "midfield", lane: "left" } as const], bench: [] };
-    expect(reshaped(draft, [cell("midfield", "centre")], wingBack, NO_STARS)).toEqual({ starters: [], bench: [4], vacated: [cell("midfield", "centre")] });
+    expect(reshaped(draft, [cell("defence", "left")], winger, NO_STARS)).toEqual({ starters: [], bench: [4], vacated: [cell("defence", "left")] });
   });
 });
 
@@ -188,11 +194,11 @@ describe("a preset picked falls back to best fit when own area first leaves a st
     });
   });
 
-  it("keeps own area first where best fit starts no more and fills no more", () => {
+  it("S05.102 fills a starter in out of position before benching him for a man who plays there", () => {
     const draft = { starters: [{ playerCode: 9, area: "defence", lane: "left" } as const, { playerCode: 8, area: "defensiveMidfield", lane: "centre" } as const], bench: [5] };
     expect(reshaped(draft, [cell("defensiveMidfield", "centre"), cell("attack", "centre")], PLAYS, NO_STARS)).toEqual({
-      starters: [{ playerCode: 8, area: "defensiveMidfield", lane: "centre" }, { playerCode: 5, area: "attack", lane: "centre" }],
-      bench: [9],
+      starters: [{ playerCode: 9, area: "attack", lane: "centre" }, { playerCode: 8, area: "defensiveMidfield", lane: "centre" }],
+      bench: [5],
     });
   });
 });

@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import spec from "../../SPEC.md?raw";
+import { noRoleBonusWords } from "../../src/myTeam/tactics/words";
 import { avoidedIn, shownText, WORDS_FILES } from "../support/wordsFiles";
 
 /** The Glossary table's cells, row by row: Term, Meaning, Avoid. */
@@ -30,6 +31,9 @@ function avoidedWords(markdown: string): string[] {
   return [...new Set(avoid.filter((word) => word !== "" && !word.includes("(") && !terms.has(word.toLowerCase())))];
 }
 
+/** The one place "role bonus" is said: the mark on a man out of position, in the spec's own words (spec/05 `S05.104`). */
+const THE_MARK = `"${noRoleBonusWords}"`;
+
 describe("the Glossary's Avoid column", () => {
   const words = avoidedWords(spec);
 
@@ -44,7 +48,7 @@ describe("the Glossary's Avoid column", () => {
     const someOfEach = ["src/scoring/words.ts", "convex/mail/letterWords.ts"];
     expect(Object.keys(WORDS_FILES)).toEqual(expect.arrayContaining(someOfEach));
     const found = Object.entries(WORDS_FILES).flatMap(([path, source]) =>
-      avoidedIn(shownText(source), words).map((word) => `${path}: "${word}"`),
+      avoidedIn(shownText(source.replace(THE_MARK, '""')), words).map((word) => `${path}: "${word}"`),
     );
     expect(found).toEqual([]);
   });

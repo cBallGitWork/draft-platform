@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { slotLabelOf } from "../lineup/pitch";
+import { positionOfSlot, slotLabelOf } from "../lineup/pitch";
 import { namedRole, roleIn, type Role } from "../lineup/roles";
 import type { SlotPoints } from "../scoring/teamPoints";
 import { isPlaying } from "../football/matches/matchScores";
@@ -15,16 +15,21 @@ import type { MatchBreakdown, MatchupPlace, MatchupSlot, SlotStatus } from "./ma
 // The parts of a matchup slot that matchup.ts reads beside the scorer's points: his role, his
 // place, his shirt, his status and his breakdown, which My team's Last GW block shows too (S12.44).
 
-/** The role the scorer priced him in at his cell, so the matchup and the table never disagree. Its
- *  run is read from the role set at his place (spec/05 Runs), so only its key is sent. */
-export function pricedRole({ playerCode, cell, role }: SlotPoints): Pick<Role, "key" | "name"> {
+/** The role the scorer priced him in at his cell, so the matchup and the table never disagree; null
+ *  out of position, where he takes none (spec/06 `S06.21`). Its run is read from the role set at his
+ *  place (spec/05 Runs), so only its key is sent. */
+export function pricedRole({ playerCode, cell, role, pricedCells }: SlotPoints): Pick<Role, "key" | "name"> | null {
+  if (pricedCells !== undefined) return null;
   if (role === undefined) throw new Error(`player ${playerCode} plays at ${cell.area} ${cell.lane}, which has no roles`);
   return namedRole(roleIn(cell, role));
 }
 
 /** The slot he plays in: its lane and its label by the role he plays there, as the Tactics pitch
- *  labels it (spec/06 `S06.10`). */
-export const placeOf = ({ cell, role }: SlotPoints): MatchupPlace => ({ lane: cell.lane, label: slotLabelOf(cell, roleIn(cell, role).key) });
+ *  labels it (spec/06 `S06.10`); by its position alone out of position, with no role to label it by. */
+export const placeOf = ({ cell, role, pricedCells }: SlotPoints): MatchupPlace => ({
+  lane: cell.lane,
+  label: pricedCells === undefined ? slotLabelOf(cell, roleIn(cell, role).key) : positionOfSlot(cell),
+});
 
 /** His shirt on the matchup's pitch (#1026): his club, whose colours it wears and whose names the
  *  Stats view writes after his (spec/10 `S10.14`), and `number`, the one on it. `clubCode` is the club the

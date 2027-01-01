@@ -28,20 +28,55 @@ const PLAYS = {
   CB: { defence: ANY },
   FB: { defence: ANY },
   WB: { defence: ANY, defensiveMidfield: WIDE, midfield: WIDE },
-  CDM: { defensiveMidfield: ANY, midfield: ANY },
-  CM: { midfield: ANY, defensiveMidfield: CENTRE, attackingMidfield: CENTRE },
+  CDM: { defensiveMidfield: CENTRE, midfield: CENTRE },
+  CM: { midfield: CENTRE, defensiveMidfield: CENTRE, attackingMidfield: CENTRE },
   WM: { midfield: ANY, attackingMidfield: WIDE },
-  CAM: { attackingMidfield: ANY, attack: ANY },
+  CAM: { attackingMidfield: CENTRE, attack: CENTRE },
   W: { attackingMidfield: ANY, midfield: WIDE },
-  SS: { attackingMidfield: ANY, attack: ANY },
+  SS: { attackingMidfield: CENTRE, attack: ANY },
   ST: { attack: ANY, attackingMidfield: CENTRE },
 };
 
-export const canPlay = (positions, { area, lane }) => positions.some((position) => PLAYS[position]?.[area]?.includes(lane));
+/** The spots added with playing out of position (S06.23): a DM's and an AM's in the middle of each
+ *  other's row, an AM's in the middle of midfield, and a full-back's at wing back. */
+const PLAYS_SINCE = {
+  FB: { defensiveMidfield: WIDE },
+  CDM: { attackingMidfield: CENTRE },
+  CAM: { defensiveMidfield: CENTRE, midfield: CENTRE },
+};
+
+/** The wide slots a man with no wide position had until S06.25, which came in with S06.23's spots. */
+const PLAYED_UNTIL = {
+  CDM: { defensiveMidfield: WIDE, midfield: WIDE },
+  CM: { midfield: WIDE },
+  CAM: { attackingMidfield: WIDE, attack: WIDE },
+  SS: { attackingMidfield: WIDE },
+};
+
+/** Whether one of his positions plays the slot; `since` is whether the gameweek's deadline passed with
+ *  S06.23's spots and S06.25 in the rules. */
+export const canPlay = (positions, { area, lane }, since) =>
+  positions.some((position) => PLAYS[position]?.[area]?.includes(lane) || (since ? PLAYS_SINCE : PLAYED_UNTIL)[position]?.[area]?.includes(lane));
+
+/** Whether an outfield man may stand in the slot out of position: anywhere but defence and goal (S06.20). */
+export const mayFillIn = (positions, { area }) => positions.length > 0 && !positions.includes("GK") && ![KEEPER_AREA, DEFENCE_AREA].includes(area);
+
+/** A slot of each of his own positions, where he's priced out of position (S06.21). A support striker
+ *  has no slot of his own: he plays behind the striker and up front (S06.9). */
+export function ownSlots(positions) {
+  const own = positions.flatMap((position) => (position === "SS" ? ["CAM", "ST"] : [position]));
+  return AREAS.flatMap((area) => LANES.map((lane) => ({ area, lane }))).filter((slot) => own.includes(positionOf(slot)));
+}
 
 /** The areas a position only fills in: a forward's behind the striker, a central midfielder's either
- *  side of his own row (S06.18, S06.19). */
-const FILLS_IN = { ST: ["attackingMidfield"], CM: ["defensiveMidfield", "attackingMidfield"] };
+ *  side of his own row (S06.18, S06.19), and S06.23's. */
+const FILLS_IN = {
+  ST: ["attackingMidfield"],
+  CM: ["defensiveMidfield", "attackingMidfield"],
+  FB: ["defensiveMidfield"],
+  CDM: ["attackingMidfield"],
+  CAM: ["defensiveMidfield", "midfield"],
+};
 
 /** Whether none of his positions has the slot's area for its own: he only fills in there. */
 export const onlyFillsIn = (positions, { area }) => positions.every((position) => !PLAYS[position]?.[area] || FILLS_IN[position]?.includes(area));

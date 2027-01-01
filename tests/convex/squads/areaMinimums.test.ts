@@ -57,6 +57,11 @@ describe("the minimums", () => {
     expect(minimumsFilled([areas("CAM"), areas("ST")], minimums)).toEqual(["attackingMidfield", "attack"]);
   });
 
+  test("S06.24: being allowed to stand there out of position fills nothing: a forward is no midfielder, and a winger no forward", () => {
+    expect(areasShort([areas("ST")], { ...NO_AREA_MINIMUMS, midfield: 1 })).toEqual([{ area: "midfield", players: 0, minimum: 1 }]);
+    expect(areasShort([areas("W")], { ...NO_AREA_MINIMUMS, attack: 1 })).toEqual([{ area: "attack", players: 0, minimum: 1 }]);
+  });
+
   test("one wing back can't fill both defence and midfield", () => {
     expect(areasShort([WING_BACK], { ...NO_AREA_MINIMUMS, defence: 1, midfield: 1 })).toEqual([{ area: "midfield", players: 0, minimum: 1 }]);
   });

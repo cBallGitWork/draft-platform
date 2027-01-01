@@ -39,8 +39,8 @@ export function offPitch({ lineup: { starters, bench } }: TeamSide): TileMan[] {
   });
 }
 
-/** A man as the runs read him: his cell and his role. */
-const asStarter = ({ playerCode, area, place, role }: OnPitch) => ({ playerCode, area, lane: place.lane, role: role?.key });
+/** A man as the runs read him: his cell and his role, none out of position. */
+const asStarter = ({ playerCode, area, place, role }: OnPitch) => ({ playerCode, area, lane: place.lane, role: role?.key ?? null });
 
 /** `picking` is whose breakdown is open, marked here, his run the phone's; `runsShown` is the
  *  side's switch. A `classic` league's men stand in their positions' five rows, as on its Tactics pitch. */

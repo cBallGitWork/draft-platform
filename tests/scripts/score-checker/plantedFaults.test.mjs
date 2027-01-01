@@ -26,6 +26,7 @@ const FAULTS = {
   "roles score nothing": (each) => ({ ...each, set: { ...each.set, roles: [] } }),
   "team instructions score nothing": withTeam(() => ({ instructions: [] })),
   "two at the back isn't repriced": withTeam(() => ({ backLine: null })),
+  "a man out of position scores by his slot": (each) => ({ ...each, outOfPosition: false }),
   "nobody comes on": withTeam(() => ({ bench: [] })),
   "the bench comes on in the wrong order": withTeam(({ bench }) => ({ bench: bench.toReversed() })),
   "a sub may break the league's limits": withTeam(({ limits }) => ({

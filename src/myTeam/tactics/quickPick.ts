@@ -6,7 +6,7 @@
 // picked as an out one is (Craig, 24 Dec 2026, on #3794). A man's own position comes before stars
 // (Craig, 27 Dec 2026: "Yes, own position").
 
-import { byPitchOrder, playsCell, playsOwnPosition, type Cell } from "../../../convex/lineup/pitch";
+import { byPitchOrder, isOutOfPosition, mayStand, playsCell, playsOwnPosition, type Cell } from "../../../convex/lineup/pitch";
 import { rolesFor } from "../../../convex/lineup/roles";
 import { bestRoleIn, droppedStarter, starsIn } from "../../../convex/shared/bestRole";
 import { isOut, onStandingCells, standingIn, startersInOrder, type EditedLineup, type SquadMember, type Starter } from "./lineupEdits";
@@ -15,25 +15,34 @@ import { mostValue } from "../../../convex/shared/matching";
 /** What Quick Pick reads of each squad player. */
 export type PickedFrom = Pick<SquadMember, "playerCode" | "positions" | "stars" | "availability" | "unheld" | "gone" | "notPlaying">;
 
-/** His stars in the cell, on the role he has the most for there; "?" and "—" below any star. */
+/** Below any star. */
+const NO_STARS = -1;
+
+/** His stars in the cell, on the role he has the most for there; "?" and "—" below any star, as is a
+ *  man out of position, who has no role there. */
 function starsThere(member: PickedFrom, cell: Cell, shape: readonly Cell[]): number {
+  if (isOutOfPosition(member.positions, cell)) return NO_STARS;
   const stars = starsIn(cell, bestRoleIn(cell, rolesFor(cell, shape, member.positions), member.stars).key, member.stars);
-  return typeof stars === "number" ? stars : -1;
+  return typeof stars === "number" ? stars : NO_STARS;
 }
 
 /** What a man in a cell is worth to the eleven, each step outweighing all below it over a whole
- *  side: a slot filled, then a man who is fit, then one in his own position (spec/05 `S05.89`). */
-const FILLED = 10_000;
+ *  side: a slot filled, then by a man who plays it, so nobody stands out of position but in a slot
+ *  otherwise empty (`S05.103`), then one who is fit, then one in his own position (`S05.89`). */
+const FILLED = 1_000_000;
+const PLAYS_IT = 10_000;
 const FIT = 100;
 const OWN_POSITION = 1;
 
 /** His worth in the cell before stars are weighed; null where he can't stand. */
 const worthIn = (cell: Cell, member: PickedFrom): number | null =>
-  playsCell(member.positions, cell) ? FILLED + (isOut(member) ? 0 : FIT) + (playsOwnPosition(member.positions, cell) ? OWN_POSITION : 0) : null;
+  mayStand(member.positions, cell)
+    ? FILLED + (playsCell(member.positions, cell) ? PLAYS_IT : 0) + (isOut(member) ? 0 : FIT) + (playsOwnPosition(member.positions, cell) ? OWN_POSITION : 0)
+    : null;
 
 /** The lineup with the shape's cells filled by the best eleven by stars (spec/05): the best player
- *  and slot first, each pick only where the whole side still fills as many slots, with as many fit
- *  men and as many in their own positions, as it can, each landing on his best-star role there. A starter kept in his own cell keeps his role. Starters left out go to the
+ *  and slot first, each pick only where the whole side still fills as many slots, with as many men
+ *  who play theirs, as many fit and as many in their own positions, as it can, each landing on his best-star role there. A starter kept in his own cell keeps his role. Starters left out go to the
  *  front of the bench, back to front, then the bench as it was; a cell nobody can fill stays empty.
  *  The classic formation and instructions stay, as the shape does. */
 export function quickPick(draft: EditedLineup, shape: readonly Cell[], squad: readonly PickedFrom[]): EditedLineup {
@@ -50,7 +59,7 @@ export function quickPick(draft: EditedLineup, shape: readonly Cell[], squad: re
   let worthLeft = mostValue(cells, players, worthIn);
   while (worthLeft > 0) {
     const pairs = cells
-      .flatMap((cell) => players.filter((member) => playsCell(member.positions, cell)).map((member) => ({ cell, member })))
+      .flatMap((cell) => players.filter((member) => mayStand(member.positions, cell)).map((member) => ({ cell, member })))
       .toSorted(
         (one, other) =>
           Number(isOut(one.member)) - Number(isOut(other.member)) ||

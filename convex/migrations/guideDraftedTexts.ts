@@ -4,7 +4,7 @@ import { heldText, holdText } from "../guide/entryTexts";
 import { FIRST_GUIDE } from "../guide/firstEntries";
 import { entriesOf, sectionsOf } from "../guide/guide";
 
-// The one-off for #4052, #4258, #4262 and #4467 (spec/23 S23.12): an entry whose drafted words changed in
+// The one-off for #4052, #4258, #4262, #4467 and playing out of position (spec/23 S23.12): an entry whose drafted words changed in
 // guide/firstEntries.ts after a deployment loaded the Guide gets today's words, as
 // migrations/guideFirstEntries leaves an entry already held alone. It changes one only while its
 // text is still, word for word, one Claude drafted before, so the admin's edits win and running it
@@ -25,7 +25,16 @@ export const DRAFTED_BEFORE: readonly { title: string; was: readonly string[] }[
       "When teams are level on points, the tie-breaks split them: Points for, Head-to-head and Points against. Your league sets their order. See [Rules].\n\nA change to the order counts from the next gameweek. Places in gameweeks already played stay as they were.",
     ],
   },
-  { title: "Roles", was: [ROLES_FIRST, `${ROLES_FIRST}\n\nWhether your league plays roles is in its [Rules].`] },
+  // Roles' last text, and Auto-subs': playing out of position came after (spec/06 `S06.20`, spec/05 `S05.103`).
+  {
+    title: "Roles",
+    was: [
+      ROLES_FIRST,
+      `${ROLES_FIRST}\n\nWhether your league plays roles is in its [Rules].`,
+      "Every position on the pitch has a role, the keeper's too. A role is the job you give the player there, such as Poacher, Target man or Wing-back. The pitch shows each player's role under his name.\n\nPress a player's role, on the pitch or in the list, for a menu of every role in that position with his stars in each. Press one to change his role. More about roles, at the foot of the menu, opens the role card. The card shows what each role scores more and less for, and what he'd have scored in it over his recent matches.\n\nA player you move into a position starts in the role he has the most stars for.\n\nWhether your league plays roles is in its [Rules].",
+    ],
+  },
+  { title: "Auto-subs", was: ["If a player in your XI plays no minutes, the first player in your bench order who can play his position comes on and takes his role. If nobody fits, the first who keeps your formation legal comes on in his own position, in his best role.\n\nIf nobody can come on, that position scores nothing. So your bench order matters."] },
   {
     title: "Stat points",
     was: [

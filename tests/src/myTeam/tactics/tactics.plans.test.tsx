@@ -25,7 +25,7 @@ import {
   YOUR_PRESETS,
 } from "../../../../src/myTeam/tactics/formationWindow/words";
 import { allFormationsWords, presetLabel, presetsWords, rolesLostWords, savePresetWords } from "../../../../src/myTeam/tactics/words";
-import { sameCell } from "../../../../convex/lineup/pitch";
+import { isOutOfPosition, sameCell } from "../../../../convex/lineup/pitch";
 import { presetCells } from "../../../support/convex/lineup.harness";
 import { league } from "../../../support/src/shell.harness";
 import { OPEN_PICKED, openTactics } from "../../../support/src/tactics.harness";
@@ -117,7 +117,11 @@ describe("loading a plan", () => {
       startersOf().map(({ playerCode }) => playerCode),
     );
     expect(saved.starters.length).toBeGreaterThan(0);
-    for (const starter of saved.starters) expect(starter.role).toBe(PRESS.slots.find((slot) => sameCell(slot, starter))!.role);
+    // One out of position takes no role (S06.20).
+    const positionsOf = (playerCode: number) => IN_A_442.tactics.squad.find((each) => each.playerCode === playerCode)!.positions;
+    const inARole = saved.starters.filter((starter) => !isOutOfPosition(positionsOf(starter.playerCode), starter));
+    expect(inARole.length).toBeGreaterThan(0);
+    for (const starter of inARole) expect(starter.role).toBe(PRESS.slots.find((slot) => sameCell(slot, starter))!.role);
     // A plan saved before the instructions holds none: the pitch's own stay, as on a formation change.
     expect(saved.instructions).toEqual(OPEN_PICKED);
     // A move after loading changes only this week's lineup: the plan isn't saved again.

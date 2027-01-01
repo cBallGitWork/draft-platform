@@ -134,7 +134,7 @@ describe("with the only keeper released", () => {
 });
 
 // The third playtest (#5050): Ann's 4-3-3 with its central midfield slot empty, her two central
-// midfielders either side of it. Nobody on her bench plays CM, though her CAM fits a slot of
+// midfielders either side of it. Nobody on her bench plays CM, though her second striker fits a slot of
 // another formation the ten stand in; the slot she sends empty is the one that counts.
 describe("a 4-3-3 with its central midfield slot sent empty", () => {
   const CENTRAL = { area: "midfield", lane: "centre" } as const;
@@ -154,7 +154,7 @@ describe("a 4-3-3 with its central midfield slot sent empty", () => {
   const saveTen = async () => (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: { ...sent(TEN), empty: [CENTRAL] } });
 
   test("S05.94 saves with no sub who plays CM, and stays ten at the deadline with the auto team off", async () => {
-    await tenWithBench([["CAM"], ["GK"], ["CB"], ["FB"]]);
+    await tenWithBench([["SS"], ["GK"], ["CB"], ["FB"]]);
     expect(await saveTen()).toBe(NEXT);
     await passNextDeadline(t);
     await elapse(t, 0);

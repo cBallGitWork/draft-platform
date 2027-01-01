@@ -26,8 +26,8 @@ function drafted(...squad: Position[][]) {
 }
 
 // Ann's: 2 keepers, 3 centre-backs, 2 full-backs, 1 central midfielder, 4 wingers (two also a
-// number ten) and 3 strikers, the two strikers up front picked before the winger-tens.
-const ann = drafted(["GK"], ["GK"], ["CB"], ["CB"], ["CB"], ["FB"], ["FB"], ["CM"], ["W"], ["W"], ["ST"], ["ST"], ["W", "CAM"], ["W", "CAM"], ["ST"]);
+// second striker) and 3 strikers, the two strikers up front picked before those two.
+const ann = drafted(["GK"], ["GK"], ["CB"], ["CB"], ["CB"], ["FB"], ["FB"], ["CM"], ["W"], ["W"], ["ST"], ["ST"], ["W", "SS"], ["W", "SS"], ["ST"]);
 const WINGERS = [9, 10, 13, 14];
 
 describe("a squad no formation fits", () => {
@@ -63,7 +63,7 @@ describe("a squad no formation fits", () => {
   });
 
   test("S05.49 S05.94 with the third striker gone it is ten, and saves", () => {
-    const { positions, first } = drafted(["GK"], ["GK"], ["CB"], ["CB"], ["CB"], ["CB"], ["CM"], ["CM"], ["CM"], ["ST"], ["ST"]);
+    const { positions, first } = drafted(["GK"], ["GK"], ["CB"], ["CB"], ["CB"], ["CB"], ["CM"], ["CM"], ["WM"], ["ST"], ["ST"]);
     expect(first.starters).toHaveLength(STARTER_COUNT - 1);
     expect(judged(first, positions)).toEqual([]);
   });

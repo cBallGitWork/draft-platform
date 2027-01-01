@@ -133,7 +133,7 @@ export async function commentaryByMatch(
  *  is (scoreTeam; spec/05); a starter subbed off keeps them, as his slot does. */
 export function lineupMan(name: string, slot: SlotPoints, matches: readonly HeldMatch[], scored: Pick<TeamInGameweek, "scoring" | "instructions" | "team">): VidiprinterPlayer {
   const benched = !slot.counts && scored.team.bench.some(({ playerCode }) => playerCode === slot.playerCode);
-  return { name, cell: slot.cell, role: slot.role, line: slot.line, inLineup: true, inMatch: inMatchOf(slot, matches), team: benched ? undefined : vidiprinterTeam(scored) };
+  return { name, cell: slot.cell, role: slot.role, line: slot.line, inLineup: true, inMatch: inMatchOf(slot, matches), team: benched ? undefined : vidiprinterTeam(scored, slot.pricedCells !== undefined) };
 }
 
 /** Each man on a team's lineup and the matches whose lines show in its column: for one whose points

@@ -6,7 +6,7 @@
 // as illegal. It is reported alone, so a caller can set it aside. A save sets it aside for a
 // starter left where he stood, until the next deadline (`withUnmovedSetAside`; spec/06 `S06.7`).
 
-import { AREAS, cellKey, cellOf, playsCell, sameCell, type Area, type Cell, type Lane } from "./pitch";
+import { AREAS, cellKey, cellOf, isOutOfPosition, mayStand, sameCell, type Area, type Cell, type Lane } from "./pitch";
 import { BACK_THREE, centreBacksIn, everyRoleOf, isRole, needsBackThree, roleIn, takesRole } from "./roles";
 import { LINE_NAMES, type Line } from "../shared/lineNames";
 import type { Position } from "../positions/positionTables";
@@ -149,9 +149,9 @@ export function lineupProblems(lineup: Lineup, positions: PlayerPositions, { are
 
     const playerPositions = positions.get(playerCode);
     if (playerPositions === undefined) problems.push({ kind: "positionsUnknown", playerCode });
-    else if (!playsCell(playerPositions, cell)) {
+    else if (!mayStand(playerPositions, cell)) {
       problems.push({ kind: "outsideHisAreas", playerCode, area, lane, positions: playerPositions });
-    } else if (!takesRole(playerPositions, roleIn(cell, role).key)) {
+    } else if (!isOutOfPosition(playerPositions, cell) && !takesRole(playerPositions, roleIn(cell, role).key)) {
       problems.push({ kind: "roleNotHis", playerCode, role: roleIn(cell, role).key, positions: playerPositions });
     }
   }

@@ -11,7 +11,7 @@ import type { RawFixture } from "../../../../convex/football/feed/sportmonksRaw"
 import { DAY_MS } from "../../../../convex/shared/time";
 import { CRON_TRIGGER, PING_URL_ENV } from "../../../../convex/heartbeats/heartbeat";
 import { START_WINDOW } from "../../../../convex/positions/positions";
-import { asAdmin, heldPositions } from "../../../support/convex/positionsSync.harness";
+import { asAdmin, heldPositions, startsWaitForApproval } from "../../../support/convex/positionsSync.harness";
 import { PREMIER_LEAGUE, SCOTTISH } from "../../../support/convex/sportmonks.harness";
 import { freshConvex, pendingJobs, silenceConsoleError, SLOW_TEST, type TestConvex } from "../../../support/convex/test.harness";
 import { LINEUPS, sportmonksLineupsMatch } from "../../../support/recorded/sportmonksLineups.payloads";
@@ -229,6 +229,7 @@ const CDM = LINEUPS.rangers4231[5];
 
 test("S06.2 S06.3 S06.4 each man plays on Sportmonks' label until the admin approves his starts' positions: a 4-2-3-1's deepest midfielder DM, a 4-3-3's CM", async () => {
   const t = freshConvex();
+  await startsWaitForApproval(t);
   await read(t);
   const admin = await asAdmin(t);
 

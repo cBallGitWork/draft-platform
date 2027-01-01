@@ -25,15 +25,15 @@ const AWAY_AT_ARSENAL = nextFixtureShort(ARSENAL.shortName, false);
 describe("a starter's chip", () => {
   it("carries his slot's position, and his role's short name and name (#2649)", () => {
     const role = roleIn(SALIBAS_CELL, "ballPlayingDefender");
-    expect(pitchChipOf(SALIBAS_CELL, role.key)).toMatchObject({ position: "CB", shortName: "Ball-playing centre-back", roleName: role.name });
+    expect(pitchChipOf(SALIBAS_CELL, role.key, ["CB"])).toMatchObject({ position: "CB", shortName: "Ball-playing centre-back", roleName: role.name });
   });
 
   it("names the number 10 as managers say it, No. 10, never N10 (SPEC.md Glossary, role; #2649)", () => {
-    expect(pitchChipOf({ area: "attackingMidfield", lane: "centre" }, "numberTen")).toMatchObject({ position: "CAM", shortName: "No. 10", roleName: "Number 10" });
+    expect(pitchChipOf({ area: "attackingMidfield", lane: "centre" }, "numberTen", ["CAM"])).toMatchObject({ position: "CAM", shortName: "No. 10", roleName: "Number 10" });
   });
 
   it("plays the slot's first role where he was given none", () => {
-    expect(pitchChipOf(SALIBAS_CELL, undefined)).toMatchObject({ shortName: roleIn(SALIBAS_CELL, undefined).shortName });
+    expect(pitchChipOf(SALIBAS_CELL, undefined, ["CB"])).toMatchObject({ shortName: roleIn(SALIBAS_CELL, undefined).shortName });
   });
 });
 

@@ -19,7 +19,8 @@ import { elapse } from "../../support/convex/test.harness";
 // filling the pitch whatever deadline passes. One left by a man who has gone stays empty while no
 // one fits it, the rest of the lineup kept, week after week (`S09.2`).
 
-const MIDFIELDER = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerCode;
+/** A central one, whose slot the bench's central midfielders play. */
+const MIDFIELDER = FOUR_FOUR_TWO.starters.find(({ area, lane }) => area === "midfield" && lane === "leftCentre")!.playerCode;
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;

@@ -84,6 +84,8 @@ function workedOut(league, week, teamId) {
       limits: rules.classic ? (rules.lineLimits ?? FIRST_LINE_LIMITS) : rules.areaLimits,
       classic: rules.classic,
       leftLines: new Map(week.leftLines),
+      // A gameweek whose deadline passed before men could play out of position is worked out without it.
+      outOfPosition: kept.outOfPosition === true,
       instructions: formation.instructions,
       // Two at the back's prices came in with the instructions' own values (Craig, 9 Nov 2026, on #990).
       backLine: set.instructions === undefined ? null : formation.backLine,

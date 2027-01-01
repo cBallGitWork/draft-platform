@@ -123,8 +123,10 @@ describe("the roles a player is shown for (#5058)", () => {
   });
 
   // S05.67
-  test("a centre-mid still lists the wide midfield roles, as he plays the whole row", () => {
-    expect([...shownKeys(["CM"])]).toEqual(expect.arrayContaining([...keysOf("CM"), ...keysOf("WM")]));
+  test("S06.25: a centre-mid lists no wide midfield role, as he plays only the middle of the row", () => {
+    const shown = shownKeys(["CM"]);
+    expect([...shown]).toEqual(expect.arrayContaining(keysOf("CM")));
+    expect(keysOf("WM").filter((key) => shown.has(key))).toEqual([]);
   });
 
   // S05.67

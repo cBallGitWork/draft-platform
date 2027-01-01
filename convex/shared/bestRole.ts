@@ -2,7 +2,7 @@
 // most stars for there. Pure and apart from the rating, so the Tactics screen picks as the server
 // does without loading the scorer.
 
-import type { Cell } from "../lineup/pitch";
+import { isOutOfPosition, playsCell, type Cell } from "../lineup/pitch";
 import type { PlayerPositions } from "../lineup/lineup";
 import { isRole, rolesFor, rolesOfSlot, type Formation, type Role } from "../lineup/roles";
 import type { Position } from "../positions/positionTables";
@@ -28,9 +28,11 @@ export function bestRoleIn(cell: Cell, roles: readonly Role[], ratings: readonly
 /** The role a player with these positions dropped into this slot of this formation (the cells the
  *  eleven stand in once he is there) is saved on: his best-star role among those he may take
  *  (roles.ts's rolesFor), its key, or undefined for the slot's first, which a starter with none
- *  given plays (roles.ts's roleIn). Saved when he is dropped, never worked out when his points are,
+ *  given plays (roles.ts's roleIn), or for one out of position there, who takes none (spec/06
+ *  `S06.20`), by `plays` (pitch.ts's isOutOfPosition). Saved when he is dropped, never worked out when his points are,
  *  so a change of stars never changes his points. */
-export function droppedRole(cell: Cell, formation: Formation, ratings: readonly RoleStars[], positions: readonly Position[]): string | undefined {
+export function droppedRole(cell: Cell, formation: Formation, ratings: readonly RoleStars[], positions: readonly Position[], plays = playsCell): string | undefined {
+  if (isOutOfPosition(positions, cell, plays)) return undefined;
   const best = bestRoleIn(cell, rolesFor(cell, formation, positions), ratings);
   return best === rolesOfSlot(cell, formation)[0] ? undefined : best.key;
 }
@@ -43,8 +45,9 @@ export function droppedStarter(
   formation: Formation,
   ratings: readonly RoleStars[],
   positions: readonly Position[],
+  plays = playsCell,
 ): Cell & { playerCode: number; role?: string } {
-  const role = droppedRole({ area, lane }, formation, ratings, positions);
+  const role = droppedRole({ area, lane }, formation, ratings, positions, plays);
   return { playerCode, area, lane, ...(role !== undefined && { role }) };
 }
 

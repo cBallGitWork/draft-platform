@@ -15,9 +15,10 @@ import type { TeamInGameweek } from "../gameweekScorer/teamGameweek";
 import type { PricedLine, VidiprinterPlayer, VidiprinterTeam } from "./vidiprinter";
 
 
-/** A lineup's instructions as its men's lines price them: undefined for a team with none. */
-export function vidiprinterTeam({ scoring, instructions }: Pick<TeamInGameweek, "scoring" | "instructions">): VidiprinterTeam | undefined {
-  return scoring === undefined ? undefined : { scoring, instructions };
+/** A lineup's instructions as its men's lines price them: undefined for a team with none. None pays a
+ *  man out of position (spec/06 `S06.20`), as his slot's points have it. */
+export function vidiprinterTeam({ scoring, instructions }: Pick<TeamInGameweek, "scoring" | "instructions">, outOfPosition: boolean): VidiprinterTeam | undefined {
+  return scoring === undefined ? undefined : { scoring: outOfPosition ? { ...scoring, costsOnly: true } : scoring, instructions };
 }
 
 /** Where an instruction's lines go: the line that moved it, by its key, and its minute. */
@@ -52,7 +53,7 @@ export function instructionStep(
   const { team } = player;
   if (team === undefined) return [];
   const position = positionOfSlot(player.cell);
-  const pointsOf = (record: MatchStats, instruction: string) => instructionPoints(record, set, instruction, position, statIn(record, MINUTES_STAT))?.points ?? 0;
+  const pointsOf = (record: MatchStats, instruction: string) => instructionPoints(record, set, instruction, position, statIn(record, MINUTES_STAT), team.scoring.costsOnly)?.points ?? 0;
   return team.scoring.instructions.flatMap((instruction) => {
     const points = inTenths(pointsOf(after, instruction) - pointsOf(before, instruction));
     if (points === 0) return [];

@@ -12,7 +12,7 @@ import type { Position } from "../../../convex/positions/positionTables";
 import { pricedRole } from "../../support/convex/scoring.example";
 import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
 import { everyJobRuns, freshConvex, pendingJobs, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
-import { asAdmin } from "../../support/convex/positionsSync.harness";
+import { asAdmin, startsWaitForApproval } from "../../support/convex/positionsSync.harness";
 import { CENTRE_BACK, HOLDING, played, times } from "../../support/convex/positionStarts.harness";
 import { ARSENAL, insertPlayers } from "../../support/convex/footballRows.harness";
 import {
@@ -316,6 +316,7 @@ describe("S05.67 the admin changing positions has the stars follow at once, neve
 
   test("a shorter run elsewhere taking a position drops its roles", async () => {
     const t = await rated();
+    await startsWaitForApproval(t);
     const admin = await asAdmin(t);
     await t.run(async (ctx) => {
       const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", STEADY.code)).unique())!;

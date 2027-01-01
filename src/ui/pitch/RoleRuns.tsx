@@ -19,8 +19,9 @@ const RUN_LINE = { vectorEffect: "non-scaling-stroke", strokeDasharray: RUN_DASH
 
 const pointsOf = (points: readonly PitchPoint[]) => points.map(({ x, y }) => `${x},${y}`).join(" ");
 
-/** A starter as a run needs him: where he stands, in which role. */
-type RunningStarter = Cell & { playerCode: number; role?: string };
+/** A starter as a run needs him: where he stands, in which role: none given is the slot's first, and
+ *  null a man out of position, who takes none and so has no run (spec/06 `S06.20`). */
+type RunningStarter = Cell & { playerCode: number; role?: string | null };
 
 /** `starters` are who stands where in which role, the Tactics pitch's or a matchup side's; `runs`
  *  are the roles' runs in the site's scoring set; `rows` are how the pitch's rows share its length;
@@ -42,6 +43,7 @@ export function RoleRuns({
   return (
     <svg aria-hidden="true" viewBox={`0 0 ${width} ${length}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full">
       {starters.map((starter) => {
+        if (starter.role === null) return null;
         const { key } = roleIn(starter, starter.role);
         const run = runs.find(({ role }) => role === key);
         const shows = runShows(starter.playerCode === tapped, switchedOn);

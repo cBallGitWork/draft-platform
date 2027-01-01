@@ -64,13 +64,10 @@ describe("a slot left empty by a starter who left the squad", () => {
   });
 
   test("with no legal sub, no one comes on and the slot scores nothing, as if he hadn't played", () => {
-    // A midfielder can't play up front, a fifth in midfield breaks its maximum, and the rows either
-    // side, where he fills in (S06.19), take nobody.
-    const nobody = { minimum: 0, maximum: 0 };
-    const fourInMidfield = openLimits({ midfield: { minimum: 0, maximum: 4 }, defensiveMidfield: nobody, attackingMidfield: nobody });
-    const { lineup, positions } = withBench(["CM"]);
+    // Only a keeper waits, who stands nowhere but in goal (S06.20).
+    const { lineup, positions } = withBench(["GK"]);
     const { held, vacated } = leftSquad(lineup, STRIKER);
-    const result = autoSubs(held, positions, plays(held, []), fourInMidfield, vacated);
+    const result = autoSubs(held, positions, plays(held, []), openLimits(), vacated);
 
     expect(result.substitutions).toEqual([]);
     expect(result.unfilled).toEqual([STRIKER]);

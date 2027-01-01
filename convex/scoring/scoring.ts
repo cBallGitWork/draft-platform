@@ -92,7 +92,8 @@ export const pricedCell = (at: Cell | Line): Cell => (typeof at === "string" ? L
 
 /**
  * A player's points for one match, by the slot he starts in, whatever his own positions: a
- * centre-back played at full-back scores as a full-back. In a classic league `at` is his line
+ * centre-back played at full-back scores as a full-back. A man out of position is handed here at his
+ * own position's slot instead (teamPoints.ts; spec/14 `S14.49`). In a classic league `at` is his line
  * instead, and he scores by its row whatever slot he fills, with no back line (spec/22 `S22.19`,
  * `S22.8`). `record` is null while his whole record
  * for the match hasn't arrived: every category is then "—" and so is the total, never a guess.
@@ -122,7 +123,7 @@ export function scoreMatch(record: MatchStats | null, set: ScoringSet, at: Cell 
   });
   const base = sum(categories.map((category) => category.points));
   const adjusted = role === undefined ? undefined : rolePoints(record, set, role);
-  const instructed = (team?.instructions ?? []).flatMap((key) => instructionPoints(record, set, key, slot.position, minutes) ?? []);
+  const instructed = (team?.instructions ?? []).flatMap((key) => instructionPoints(record, set, key, slot.position, minutes, team?.costsOnly) ?? []);
   const total = inTenths(base + (adjusted?.points ?? 0) + sum(instructed.map(({ points }) => points)));
   return { total, categories, ...(adjusted !== undefined && { role: adjusted }), ...(instructed.length > 0 && { instructions: instructed }) };
 }

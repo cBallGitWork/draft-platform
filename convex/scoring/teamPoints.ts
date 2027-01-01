@@ -5,8 +5,9 @@
 // points (spec/05, #10).
 
 import type { Lineup } from "../lineup/lineup";
-import { cellKey, cellOf, type Cell } from "../lineup/pitch";
+import { cellKey, cellOf, isOutOfPosition, ownCellsOf, type Cell } from "../lineup/pitch";
 import { roleIn } from "../lineup/roles";
+import type { Position } from "../positions/positionTables";
 import type { Line } from "../shared/lineNames";
 import type { PlayerCode } from "../football/clubs/players";
 import type { ScoringSet } from "./scoringSet";
@@ -67,15 +68,23 @@ export interface TeamPointsInput {
    *  line's row whatever slot he fills (`S22.19`), with no role, instructions or back line (`S22.8`).
    *  None in any other league. */
   lines?: ReadonlyMap<PlayerCode, Line | null>;
+  /** Each man's positions at the deadline: one standing where they don't play is out of position, so he
+   *  scores as his own, with no role (spec/06 `S06.21`). None prices every man by his slot, as a
+   *  gameweek whose deadline passed before the rule. Never read in a classic league. */
+  positions?: ReadonlyMap<PlayerCode, readonly Position[]>;
 }
 
 /** One player's gameweek in the team. */
 export interface SlotPoints {
   playerCode: PlayerCode;
-  /** The cell he is priced at: his slot, the one he came on in, or his bench cell. */
+  /** The cell he is priced at: his slot, the one he came on in, or his bench cell. A man out of
+   *  position only stands in it: see `pricedCells`. */
   cell: Cell;
+  /** Only for a man out of position (spec/06 `S06.21`): the cell each of `matches` is priced at, his
+   *  own position's slot, the one of his positions that pays him most in that match. */
+  pricedCells?: Cell[];
   /** The role he is priced in at `cell`: the one he was given, else the slot's first (spec/05
-   *  Roles). None at a cell off the pitch, which has no roles. In a classic league, which scores no
+   *  Roles). None out of position, nor at a cell off the pitch, which has no roles. In a classic league, which scores no
    *  roles (spec/22 `S22.8`), it is only the slot's, for the screens that name it. */
   role?: string;
   /** The line he is priced by in a classic league (`S22.19`), in place of `cell`. */
@@ -141,12 +150,15 @@ export function scoreTeam(input: TeamPointsInput): TeamPoints {
 }
 
 /** His points at `cell`, his role adjustment included: the role he was given, or the slot's first
- *  (spec/05 Roles). A bench player who hasn't come on is priced the same way, greyed, but without
+ *  (spec/05 Roles). Out of position he scores as his own position, with no role and no instruction
+ *  that pays (spec/06 `S06.20`, `S06.21`): the one place a slot becomes a price. A bench player who hasn't come on is priced the same way, greyed, but without
  *  the team's instructions and back line, which score starters and those who come on (spec/05). */
 function slotPoints(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, counts: boolean, role?: string, team?: TeamScoring): SlotPoints {
   // A cell off the pitch has no roles: scoreMatch refuses it, with the reason.
   const playing = cellOf(cell) === null ? undefined : roleIn(cell, role).key;
   if (input.lines !== undefined) return { ...classicSlotPoints(input, input.lines, playerCode, cell, counts), role: playing };
+  const positions = input.positions?.get(playerCode) ?? [];
+  if (isOutOfPosition(positions, cell)) return pricedAt(input, playerCode, cell, ownCellsOf(positions), counts, undefined, team && { ...team, costsOnly: true });
   return { ...pricedAt(input, playerCode, cell, cell, counts, playing, team), role: playing };
 }
 
@@ -160,18 +172,30 @@ function classicSlotPoints(input: TeamPointsInput, lines: ReadonlyMap<PlayerCode
   return { ...pricedAt(input, playerCode, cell, line ?? cell, counts), ...(line !== null && { line }) };
 }
 
+const isCells = (at: Cell | Line | readonly Cell[]): at is readonly Cell[] => Array.isArray(at);
+
 /** A record with nothing on it. */
 const NOTHING: MatchStats = {};
 
-/** His points priced `at` a cell or a line, standing in `cell`. */
-function pricedAt(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, at: Cell | Line, counts: boolean, playing?: string, team?: TeamScoring): SlotPoints {
+/** A match's points at whichever of `cells` gives him most, the first on a tie, with that cell. */
+function bestOf(cells: readonly Cell[], scoredAt: (cell: Cell) => MatchPoints): { points: MatchPoints; cell: Cell } {
+  return cells.map((cell) => ({ cell, points: scoredAt(cell) })).reduce((best, each) => ((each.points.total ?? 0) > (best.points.total ?? 0) ? each : best));
+}
+
+/** His points priced `at` a cell or a line, or at the best for him in each match of several cells,
+ *  standing in `cell`. */
+function pricedAt(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, at: Cell | Line | readonly Cell[], counts: boolean, playing?: string, team?: TeamScoring): SlotPoints {
   const playerMatches = input.matches.get(playerCode);
   if (playerMatches === undefined) throw new Error(`player ${playerCode} has no entry in the gameweek's matches`);
   const unreplaced = input.unfilled?.includes(playerCode) ?? false;
+  const pricedCells: Cell[] = [];
   const matches = playerMatches.map((match) => {
     // An unreplaced starter's slot scores nothing but an override: his record is priced as empty.
     const record = unreplaced && match.override === undefined && match.record !== null ? NOTHING : match.record;
-    const scored = { ...scoreMatch(record, input.set, at, playing, team), ...(match.neverPlayed && { neverPlayed: true as const }) };
+    const scoredAt = (where: Cell | Line) => scoreMatch(record, input.set, where, playing, team);
+    const best = isCells(at) ? bestOf(at, scoredAt) : null;
+    if (best !== null) pricedCells.push(best.cell);
+    const scored = { ...(best?.points ?? scoredAt(at as Cell | Line)), ...(match.neverPlayed && { neverPlayed: true as const }) };
     // An override is the match's whole score: no role or instruction line shows beside a total it isn't in.
     if (match.override === undefined) return scored;
     const { role: _overridden, instructions: _alsoOverridden, ...rest } = scored;
@@ -182,6 +206,7 @@ function pricedAt(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, at
   return {
     playerCode,
     cell,
+    ...(isCells(at) && { pricedCells }),
     counts,
     matches,
     matchesCounted: countedMatches(matches, input.doubleGameweekRule),

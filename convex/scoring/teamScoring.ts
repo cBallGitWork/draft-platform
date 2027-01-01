@@ -24,6 +24,8 @@ export interface TeamScoring {
   /** The values that replace the set's clean sheet and goals conceded for its keeper and defence
    *  slots, with the formation that holds them; null for none. */
   backLine: { formation: string; scoring: BackLineScoring } | null;
+  /** For a man out of position: no instruction pays him, though one still costs him (spec/06 `S06.20`). */
+  costsOnly?: true;
 }
 
 /** The slots a formation's back line scores (Craig, 9 Nov 2026, on #990: "a two-at-the-back side's
@@ -67,8 +69,9 @@ export function withBackLine(rules: readonly ScoringRule[], scoring: BackLineSco
 /** An instruction's points for this record, own stats worked out, at a slot standing for
  *  `position` (spec/05, Team instructions): each of its lines that scores the slot gives its points
  *  for each whole `every` of its weighed count, held to its most, and nothing below its minimum
- *  minutes. Undefined when the set doesn't score it. */
-export function instructionPoints(record: MatchStats, set: ScoringSet, key: string, position: SlotPosition, minutes: number): InstructionPoints | undefined {
+ *  minutes. With `costsOnly` a line that would pay him gives nothing. Undefined when the set doesn't
+ *  score it. */
+export function instructionPoints(record: MatchStats, set: ScoringSet, key: string, position: SlotPosition, minutes: number, costsOnly = false): InstructionPoints | undefined {
   const scoring = set.instructions?.find((each) => each.instruction === key);
   if (scoring === undefined) return undefined;
   const lines = scoring.lines.flatMap((line) => {
@@ -76,7 +79,7 @@ export function instructionPoints(record: MatchStats, set: ScoringSet, key: stri
     if (line.minMinutes !== undefined && minutes < line.minMinutes) return [];
     const uncut = Math.floor(weighedCount(record, line.stats) / line.every) * line.points;
     const points = line.most === undefined ? uncut : Math.max(-line.most, Math.min(line.most, uncut));
-    if (points === 0) return [];
+    if (points === 0 || (costsOnly && points > 0)) return [];
     return [{ points, stats: line.stats.map(({ stat }) => ({ stat, actions: statIn(record, stat) })).filter(({ actions }) => actions !== 0) }];
   });
   return { instruction: key, points: lines.reduce((total, line) => total + line.points, 0), lines };

@@ -31,7 +31,7 @@ describe("S05.89 a man's own position when the shape changes", () => {
     expect(laneOf(reshaped(chosen, FOUR, rules, NO_STARS))).toEqual({ [ONE]: "left", [LEFT]: "leftCentre", [TWO]: "rightCentre", [RIGHT]: "right" });
   });
 
-  it("S05.89 a 5-3-2 pressed to 4-5-1 by best fit keeps Van Dijk at right centre-back and starts all ten (#4204)", () => {
+  it("S05.89 a 5-3-2 pressed to 4-5-1 by best fit keeps Van Dijk at right centre-back and starts all eleven (#4204)", () => {
     const shape = (name: string) => FIRST_PRESETS.find((preset) => preset.name === name)!.cells;
     const [KEEPER_CODE, KERKEZ, GUEHI, KONATE, VAN_DIJK, FRIMPONG, MID_LEFT, MID_CENTRE, MID_RIGHT, STRIKER_LEFT, STRIKER_RIGHT] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
     const positions: Record<number, Position[]> = {
@@ -52,7 +52,8 @@ describe("S05.89 a man's own position when the shape changes", () => {
     const after = reshaped(fiveThreeTwo, shape("4-5-1"), { positionsOf: (playerCode) => positions[playerCode] }, NO_STARS);
     const cellOf = (playerCode: number) => after.starters.find((starter) => starter.playerCode === playerCode);
     expect(cellOf(VAN_DIJK)).toMatchObject({ area: "defence", lane: "rightCentre" });
-    expect(after.starters).toHaveLength(10);
+    // The second striker goes out wide, out of position, rather than to the bench (`S05.102`).
+    expect(after.starters).toHaveLength(11);
     // Konaté's slot has gone, so he goes to left-back and Kerkez moves up; nobody else moves.
     expect(cellOf(KONATE)).toMatchObject({ area: "defence", lane: "left" });
     expect(cellOf(KERKEZ)).toMatchObject({ area: "midfield", lane: "left" });

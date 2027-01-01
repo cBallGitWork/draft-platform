@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { slotsSetIn } from "../../../convex/lineup/lineup";
+import { isOutOfPosition } from "../../../convex/lineup/pitch";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
 import { markedBy } from "./focusMarks";
 import { FormationWindow } from "./formationWindow/FormationWindow";
@@ -46,8 +47,9 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         const member = squad.get(playerCode);
         return member !== undefined && isOut(member);
       },
+      seasonPointsOf: (playerCode) => season?.get(playerCode)?.seasonPoints,
     }),
-    [tactics.areaLimits, squad],
+    [tactics.areaLimits, squad, season],
   );
   /** Each squad player's stars, which pick the role he starts on when dropped into a slot, and show on a lit player (#11). */
   const ratingsOf: RatingsOf = (playerCode) => squad.get(playerCode)?.stars ?? [];
@@ -85,11 +87,14 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
     onRoleMenu: hand.toggleRoleMenu,
   };
   const formationsOpen = windowOpen === "formations" || windowOpen === "saving";
-  const roleCardFor = typeof windowOpen === "object" ? draft.starters.find(({ playerCode }) => playerCode === windowOpen?.roleCard) : undefined;
-  // Benched or gone from the squad, his card closes for good, so no later move opens it again.
+  /** The starter who plays a role: one out of position takes none to open (spec/06 `S06.20`). */
+  const inARole = (playerCode: number | undefined) =>
+    draft.starters.find((starter) => starter.playerCode === playerCode && !isOutOfPosition(rules.positionsOf(starter.playerCode), starter));
+  const roleCardFor = typeof windowOpen === "object" ? inARole(windowOpen?.roleCard) : undefined;
+  // Benched, out of position or gone from the squad, his card closes for good, so no later move opens it again.
   if (typeof windowOpen === "object" && windowOpen !== null && roleCardFor === undefined) hand.closeWindow();
   const { roleMenu } = hand;
-  const roleMenuFor = roleMenu === null ? undefined : draft.starters.find(({ playerCode }) => playerCode === roleMenu.playerCode);
+  const roleMenuFor = roleMenu === null ? undefined : inARole(roleMenu.playerCode);
   if (roleMenu !== null && roleMenuFor === undefined) hand.closeRoleMenu();
   const { pickPreset, pickClassicFormation, pickInstruction, pickRole, lineupIn, plans } = useFormationPicks({
     leagueId: league.leagueId,

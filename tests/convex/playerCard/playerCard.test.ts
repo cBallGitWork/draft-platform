@@ -199,8 +199,8 @@ test("a second striker, whose position no slot prices yet, is priced once at his
   const { pricedAt, matches } = (await cardAs(ANN, SUPPORT.code))!;
 
   expect(pricedAt).toEqual([]);
-  // His cells are attacking midfield's and the attack's: a winger's 11 beats a striker's 9.
-  expect(matches[0].points).toMatchObject([{ position: "W", total: 11 }]);
+  // His cells are attacking midfield's middle and the attack's: an attacking midfielder's 11 beats a striker's 9.
+  expect(matches[0].points).toMatchObject([{ position: "CAM", total: 11 }]);
 });
 
 /** Gameweek 1 begun for the league, so its table scores it (#577), the set adjusting an inside

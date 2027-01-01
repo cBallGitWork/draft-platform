@@ -168,15 +168,15 @@ describe("what he still needs (S04.48)", () => {
     expect(fact(stillNeedHead)).toBe("GK, 2 CB, CM, ST, then 1 defender"); // one-home-ok: pins the spec's words
   });
 
-  it("S04.83 an attacking midfielder's panel says he isn't a midfielder while one is needed, and not after", async () => {
+  // He plays central midfield himself since spec/06 `S06.23`, so he does count as one.
+  it("S04.83 S06.23 an attacking midfielder's panel never says he isn't a midfielder, while one is needed or after", async () => {
     const app = forEleven({ stillNeedForEleven: [{ position: "CM", count: 1 }] });
     await selectPlayer(PALMER.name);
     const panel = screen.getByRole("region", { name: `${PALMER.name}${CHELSEA.shortName}` });
     const squadLine = () => within(panel).getByText(yourSquadHead).nextElementSibling?.textContent;
-    expect(squadLine()).toBe(`${emptySquadWords}${notAMidfielderWords}`);
-    expect(notAMidfielderWords).toBe(", doesn't count as a midfielder"); // one-home-ok: pins the spec's words
-    app.draft.boardHolds({ ...emptyBoard, stillNeedForEleven: [{ position: "ST", count: 1 }] });
-    await waitFor(() => expect(squadLine()).toBe(emptySquadWords));
+    expect(squadLine()).toBe(emptySquadWords);
+    app.draft.boardHolds({ ...emptyBoard, stillNeed: [{ area: "midfield", count: 1 }] });
+    await waitFor(() => expect(squadLine()).toBe(`${emptySquadWords}${countsAsWords(["midfield"])}`));
   });
 
   it("S04.83 a midfielder's panel never says it", async () => {

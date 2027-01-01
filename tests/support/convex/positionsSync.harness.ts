@@ -43,6 +43,10 @@ export function asAdmin(t: TestConvex) {
   return actingAs(t, ADMIN);
 }
 
+/** Positions from starts waiting for the admin's yes, as he can have them (spec/06 `S06.22` has them count at once). */
+export const startsWaitForApproval = async (t: TestConvex) =>
+  (await asAdmin(t)).mutation(api.positions.positionSettings.setApproveMode, { approveMode: "proposals" });
+
 /** A player's positions, as `{position: source}` with "?" on each unconfirmed, e.g. `{W: "label?"}`. */
 export async function heldPositions(t: TestConvex, code: number): Promise<Record<string, string>> {
   const { positions } = await (await asAdmin(t)).query(api.positions.playerPositions.ofPlayer, { code });

@@ -18,22 +18,6 @@ competition, not the design plate (`docs/design/plate.md`).
 - Rounds, legs and ties, against the double-gameweek rule (`spec/03`). Draft Fantasy's cups and
   US consolation brackets: `docs/research/draft-competitors.md`.
 
-**Makeshift positions, after the rest is built** (Craig, 24-25 Oct 2026; SPEC.md, Later). For now
-a player fills only his own areas, and only a keeper plays in goal, both ways (`spec/05`).
-- What it must stop: "we want to stop people just playing players in good teams at the back to get
-  easy clean sheets", but not "oh he didnt play cb so no points"; "i like the fun idea of putting
-  someobdy as a make shift striker".
-- Craig's starting point: "maybe a 2 area rule, like haaland could go am (still a penalty) but
-  further than that, same for cb, could go dm i guess, needs a think".
-- Claude's earlier proposal, the gap rule: the slot's price, but where it's priced higher than his own
-  position, only part of the gap. Craig took these as starting points (25 Oct 2026): his own
-  position's price is the best of his positions ("some players will have multi roles"); where the
-  slot's priced lower, he gets the slot's lower price; he is natural where the real team sheet put him
-  (Sportmonks' lineups: formation position, detailed position; Craig, 9 Nov 2026, on #1196); a sub counts by his own positions; auto-subs take the first bench
-  player who can play the area, as now. Other punishments for an extreme shape wait until it plays.
-- It reopens three answers: scoring by the slot (`spec/14`), no out-of-position penalty
-  (`spec/05`), the areas each position can play (`spec/06`). The site owns it (`spec/14`).
-
 **A project manager tool**: for how we build, not the game (Craig, 27 Oct 2026: "a tool where
 can define what you're building add project scaffolding to mvp and audit what agents actually did
 to get you there"). It lives in this repo; the rest is open.

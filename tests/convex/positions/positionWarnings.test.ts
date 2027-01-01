@@ -17,7 +17,7 @@ import { DAY_MS, HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
 import { addManager, addManagers, adminCreatesLeague, COMMISSIONER, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
-import { asAdmin } from "../../support/convex/positionsSync.harness";
+import { asAdmin, startsWaitForApproval } from "../../support/convex/positionsSync.harness";
 import { CENTRE_BACK, HOLDING, movedToFullBack, played, RIGHT_BACK, startsFrom, times } from "../../support/convex/positionStarts.harness";
 import { elapse, pendingJobs } from "../../support/convex/test.harness";
 import { NEXT } from "../../support/convex/lineupSquad.harness";
@@ -299,6 +299,7 @@ describe("the admin approving a player", () => {
       const row = (await ctx.db.query("playerPositions").first())!;
       await ctx.db.patch("playerPositions", row._id, { approved: [], plLabel: "Right Full Back" });
     });
+    await startsWaitForApproval(t);
     const admin = await asAdmin(t);
     expect((await admin.query(api.positions.playerPositions.queue, {})).waiting.map(({ proposals }) => proposals.map((each) => each.position))).toEqual([["FB"]]);
 

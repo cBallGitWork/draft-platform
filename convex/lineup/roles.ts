@@ -6,7 +6,7 @@
 // role is for.
 
 import type { Position } from "../positions/positionTables";
-import { positionOfSlot, slotLabelOf, SUPPORT_STRIKER_ROLE, type Cell, type SlotLabel, type SlotPosition } from "./pitch";
+import { isOutOfPosition, positionOfSlot, slotLabelOf, SUPPORT_STRIKER_ROLE, type Cell, type SlotLabel, type SlotPosition } from "./pitch";
 
 export interface Role {
   /** Saved with a lineup, so never renamed: a new name is a new role. */
@@ -162,6 +162,10 @@ export function takesRole(positions: readonly Position[], key: string): boolean 
   if (!DEFAULT_ROLES.ST.some((each) => each.key === key)) return true;
   return positions.includes("ST") || positions.includes("SS") || (key === FALSE_NINE &&positions.includes("CAM"));
 }
+
+/** Whether he may play the role standing in this cell: one he may take, and never out of position,
+ *  where he takes none (spec/06 `S06.20`). */
+export const takesRoleAt = (positions: readonly Position[], cell: Cell, key: string): boolean => !isOutOfPosition(positions, cell) && takesRole(positions, key);
 
 /** The roles this slot offers in this formation that a player with these positions may take, in the
  *  slot's order: the Role ▾ (spec/05 `S05.29`: "A role a player can't take isn't offered to him").
