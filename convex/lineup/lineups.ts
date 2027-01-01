@@ -10,7 +10,7 @@ import { squadAt, squadCodes, squadMovesSince, type MovesSinceOf, type SquadMove
 import { lostPlayerName, playerNameOf } from "../football/clubs/players";
 import { line, placementShape } from "../schema";
 import { namedCodes, reconciled, withUnmovedSetAside, type LineupMode, type PlayerPositions } from "./lineup";
-import { cellsOnPitch, gapsSaved, saveProblems } from "./emptySlots";
+import { cellsOnPitch, emptySlotsNamed, gapsSaved, saveProblems } from "./emptySlots";
 import { linesAsLeft, withLinesSet, withMovedLinesSetAside } from "./standing";
 import { firstLineup, keptOnBenchOf, withDroppedRoles } from "./firstLineup";
 import { lineupPlayersIn } from "../shared/lineupPlayers";
@@ -180,8 +180,8 @@ async function checkedPositions(
   // The lineup in force's starters too, whose lines say how far out it is now (`S22.6`).
   const codes = [...new Set([...namedCodes(lineup), ...(existing?.starters ?? []).map(({ playerCode }) => playerCode)])];
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, codes);
-  // A slot nobody on the bench can fill stays empty and saves (spec/05 `S05.49`; #4114).
-  const unmoved = withUnmovedSetAside(saveProblems(lineup, positions, { ...rules, mode }, rules.presets), lineup.starters, existing, fromGameweek);
+  // A slot nobody on the bench can fill stays empty and saves (spec/05 `S05.49`, `S05.94`; #4114).
+  const unmoved = withUnmovedSetAside(saveProblems(lineup, positions, { ...rules, mode }, rules.presets, emptySlotsNamed(lineup.empty, existing?.starters)), lineup.starters, existing, fromGameweek);
   const { problems, kept } = withMovedLinesSetAside(unmoved.problems, lineup.starters, mode, existing, fromGameweek);
   if (problems.length > 0) refuse(problems.map((problem) => problemWords(problem, nameOf)).join(" "));
   return { kept: [...new Set([...unmoved.kept, ...kept])], positions, mode };

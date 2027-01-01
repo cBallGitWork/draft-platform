@@ -30,18 +30,30 @@ const EMPTY_SLOT_KINDS: ReadonlySet<LineupProblem["kind"]> = new Set(["wrongStar
  *  slots when nobody on the bench can fill one: such a slot stays empty and never makes the lineup
  *  illegal. A bench man fills one when he plays an empty slot of one of `presets`, the league's in
  *  force, that the starters stand in where they are (in classic mode, which has none, when he has
- *  a line) and, put there, the lineup's counts still stand but for the slots left empty (#4793). */
-export function saveProblems(lineup: Lineup, positions: PlayerPositions, rules: RulesInMode, presets: readonly Preset[]): LineupProblem[] {
+ *  a line) and, put there, the lineup's counts still stand but for the slots left empty (#4793).
+ *  Where `gaps` names every empty slot, as the Tactics tab sent them or the row holds them, only
+ *  those decide, never a slot of another formation the starters stand in (`S05.94`; #5050). */
+export function saveProblems(lineup: Lineup, positions: PlayerPositions, rules: RulesInMode, presets: readonly Preset[], gaps: readonly Cell[] = []): LineupProblem[] {
   const problems = lineupProblems(lineup, positions, rules);
   const counts = countProblems(problems);
   const short = lineup.starters.length < STARTER_COUNT;
-  if (!short || !onlyEmptySlots(counts) || gapFillable(lineup, positions, rules, presets)) return problems;
+  if (!short || !onlyEmptySlots(counts) || gapFillable(lineup, positions, rules, presets, gaps)) return problems;
   return problems.filter(({ kind }) => !EMPTY_SLOT_KINDS.has(kind));
 }
 
-/** Whether a man on the bench can fill one of the lineup's empty slots (`fills`). */
-export const gapFillable = (lineup: Lineup, positions: PlayerPositions, rules: RulesInMode, presets: readonly Preset[]): boolean =>
-  lineup.starters.length < STARTER_COUNT && lineup.bench.some((playerCode) => fills(playerCode, lineup, positions, rules, presets));
+/** Whether a man on the bench can fill one of the lineup's empty slots (`fills`): only those `gaps`
+ *  names, where it names them all (`slotsKnown`). */
+export function gapFillable(lineup: Lineup, positions: PlayerPositions, rules: RulesInMode, presets: readonly Preset[], gaps: readonly Cell[] = []): boolean {
+  const known = slotsKnown(lineup, gaps);
+  return lineup.starters.length < STARTER_COUNT && lineup.bench.some((playerCode) => fills(playerCode, lineup, positions, rules, presets, known));
+}
+
+/** Of `gaps`, the cells no starter holds, where they are as many as the lineup is short of eleven;
+ *  else null, the empty slots unknown, so a slot of any preset the starters stand in may be one. */
+function slotsKnown(lineup: Lineup, gaps: readonly Cell[]): Cell[] | null {
+  const open = gaps.filter((gap, index) => !lineup.starters.some((starter) => sameCell(starter, gap)) && gaps.findIndex((each) => sameCell(each, gap)) === index);
+  return open.length > 0 && open.length === STARTER_COUNT - lineup.starters.length ? open : null;
+}
 
 /** In a classic league, the men who go into `lineup`'s empty slots at the deadline, though their
  *  manager never opened Tactics (spec/22 `S22.30`): the first on the bench, in bench order, whose
@@ -53,7 +65,7 @@ export function classicGapsFilled(lineup: Lineup, positions: PlayerPositions, ru
   const added: Placement[] = [];
   let current = lineup;
   while (current.starters.length < STARTER_COUNT) {
-    const playerCode = current.bench.find((code) => fills(code, current, positions, rules, []));
+    const playerCode = current.bench.find((code) => fills(code, current, positions, rules, [], null));
     const cell = ALL_CELLS.find((each) => !current.starters.some((starter) => sameCell(starter, each)));
     if (playerCode === undefined || cell === undefined) break;
     const starter = { playerCode, area: cell.area, lane: cell.lane };
@@ -89,6 +101,14 @@ const emptySlotCode = (index: number): PlayerCode => -(index + 1);
 
 /** Whether the row's starter is a slot saved empty (`emptySlotCode`), no player. */
 export const isEmptySlot = ({ playerCode }: Pick<Placement, "playerCode">): boolean => playerCode < 0;
+
+/** The empty slots a save names: those the Tactics tab sent `empty`, where all are on the pitch,
+ *  and those the row in force holds saved empty. `saveProblems` judges a gap by them where they are
+ *  all the lineup's (`S05.94`; #5050). */
+export const emptySlotsNamed = (empty: readonly { area: string; lane: string }[] = [], row: readonly Placement[] = []): Cell[] => [
+  ...(cellsOnPitch(empty) ?? []),
+  ...row.filter(isEmptySlot).map(heldCell),
+];
 
 /** The empty slots a save keeps on the row: `gapsKept`'s, for men gone, then, each under its
  *  `emptySlotCode`, `emptySlotsKept`'s, for those the Tactics tab sent `empty`, and any other its
@@ -156,12 +176,13 @@ function emptySlotsKept(
 }
 
 /** Whether the bench man, started in a free cell he plays that leaves the starters in one of
- *  `presets`, leaves only empty slots against the lineup's counts. Classic mode reads his line,
- *  never a cell. */
-function fills(playerCode: PlayerCode, lineup: Lineup, positions: PlayerPositions, rules: RulesInMode, presets: readonly Preset[]): boolean {
+ *  `presets`, or in one of the `known` empty slots where they are known, leaves only empty slots
+ *  against the lineup's counts. Classic mode reads his line, never a cell. */
+function fills(playerCode: PlayerCode, lineup: Lineup, positions: PlayerPositions, rules: RulesInMode, presets: readonly Preset[], known: readonly Cell[] | null): boolean {
   const free = ALL_CELLS.filter((cell) => !lineup.starters.some((starter) => sameCell(starter, cell)));
   const { mode } = rules;
-  const inAPreset = (cell: Cell) => presets.some((preset) => withinShape([...lineup.starters, cell], preset.cells));
+  const inAPreset = (cell: Cell) =>
+    known === null ? presets.some((preset) => withinShape([...lineup.starters, cell], preset.cells)) : known.some((gap) => sameCell(gap, cell));
   const cells = mode.classic
     ? (mode.lines.get(playerCode) ?? null) === null ? [] : free.slice(0, 1)
     : free.filter((cell) => playsCell(positions.get(playerCode) ?? [], cell) && inAPreset(cell));
