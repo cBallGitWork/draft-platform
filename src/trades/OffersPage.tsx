@@ -65,6 +65,7 @@ function Offers({ leagueId, seam, asked }: PageProps) {
       changes={changes}
       asked={asked}
       useOfferClosed={seam.useOfferClosed}
+      useSquadFigures={seam.useSquadFigures}
     />
   );
 }
@@ -85,6 +86,7 @@ function ReviewsOnly({ leagueId, seam, asked }: PageProps) {
       changes={changes}
       asked={asked}
       useOfferClosed={seam.useOfferClosed}
+      useSquadFigures={seam.useSquadFigures}
     />
   );
 }
@@ -104,6 +106,7 @@ function OffersBody({
   changes,
   asked,
   useOfferClosed,
+  useSquadFigures,
 }: {
   leagueId: Id<"leagues">;
   /** The manager's own offers; null for a commissioner with no team. */
@@ -112,6 +115,7 @@ function OffersBody({
   changes: TradeChanges;
   asked?: Id<"tradeOffers">;
   useOfferClosed: TradesSeam["useOfferClosed"];
+  useSquadFigures: TradesSeam["useSquadFigures"];
 }) {
   const listed = [...reviews.map((trade) => trade.offerId), ...(view?.offers.map((offer) => offer.offerId) ?? [])];
   const isOpen = (offerId: Id<"tradeOffers">) => listed.includes(offerId);
@@ -205,6 +209,7 @@ function OffersBody({
               leagueId={leagueId}
               trade={review}
               changes={changes}
+              useSquadFigures={useSquadFigures}
             />
           )}
           {view !== null && selected !== null && (
@@ -217,6 +222,8 @@ function OffersBody({
               squadMaximum={view.squadMaximum}
               open={!shutTo(view.shut, selected.offer.pickTerms !== null)}
               changes={changes}
+              myTeamId={view.myTeamId}
+              useSquadFigures={useSquadFigures}
             />
           )}
         </div>

@@ -155,6 +155,8 @@ export const finishedTrade = (rest: Partial<FinishedTrade> = {}): FinishedTrade 
  *  `rest` says. */
 export const tradeToReview = (rest: Partial<TradeToReview> = {}): TradeToReview => ({
   offerId: "review-1" as Id<"tradeOffers">,
+  fromTeamId: "team-3" as Id<"teams">,
+  toTeamId: "team-4" as Id<"teams">,
   fromTeamName: "Team 3",
   toTeamName: "Team 4",
   gives: [RICE],
