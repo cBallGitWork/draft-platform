@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { annsScoredGame, GAMEWEEK, HULL_SCORER, keepDeadline, scoresLeague, slotOf } from "../../support/convex/gameweekScores.harness";
+import { annsScoredGame, GAMEWEEK, HULL_SCORER, keepDeadline, matchupAs, scoresLeague, slotOf } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, lockMatch } from "../../support/convex/gameweekScoresMatch.harness";
 import { HULL } from "../../support/convex/matchStats.harness";
 import { actingAs, ANN } from "../../support/convex/leagues.harness";
@@ -120,6 +120,17 @@ test("S09.18: a gameweek Away mode didn't set shows no auto team, though it is s
   const game = await annsScoredGame(league, GAMEWEEK);
   expect(game.team).toMatchObject({ autoTeam: false });
   expect(game.opponent).toMatchObject({ autoTeam: false });
+});
+
+// Before the deadline the matchup sends no side at all (matchup.deadline.test.ts), so a team
+// switched on now has no lineup to mark until the deadline keeps its gameweek.
+test("S09.18: before the deadline a team switched on now has no side on the matchup to mark, so only the kept gameweek marks it", async () => {
+  const league = await scoresLeague();
+  await league.t.run((ctx) => ctx.db.patch("teams", league.annsTeam, { autoTeam: { by: ANN } }));
+
+  const read = await matchupAs(league, ANN, { teamId: league.annsTeam, gameweek: GAMEWEEK + 1 });
+  expect(read?.kind === "headToHead" && read.game.kind).toBe("notBegun");
+  expect(read?.kind === "headToHead" && "team" in read.game).toBe(false);
 });
 
 test("S25.12: each side carries its manager's display name as he last set it, and none for a team with no manager", async () => {
