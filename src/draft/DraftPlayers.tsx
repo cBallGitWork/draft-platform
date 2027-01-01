@@ -29,11 +29,13 @@ import {
 } from "./playersView";
 import { PositionTabs } from "./PositionTabs";
 import type { DraftSeam, GreyedPlayer, RoomFigures } from "./seam";
+import { stillToDraft, type StillNeeds } from "./stillToDraft";
 import {
   draftColumns,
   findLabel,
   findPlaceholder,
   lastSeasonPointsColumn,
+  leavesShortWords,
   listedCountWords,
   pointsInSeasonColumn,
   loadingPlayersWords,
@@ -98,6 +100,7 @@ export function DraftPlayers({
   flags,
   started,
   whyNot,
+  needs,
   queue,
   selected,
   select,
@@ -111,6 +114,8 @@ export function DraftPlayers({
   /** Whether the draft has started, so the count is of those left. */
   started: boolean;
   whyNot: WhyNot;
+  /** What the reader's squad must still draft. */
+  needs: StillNeeds;
   /** The reader's queue, by code, first choice first. */
   queue: readonly number[];
   selected: ListedPlayer | null;
@@ -174,6 +179,7 @@ export function DraftPlayers({
                   flag={flags.get(player.code)}
                   shown={shown}
                   whyNot={whyNot.get(player.code)}
+                  needs={needs}
                   queuePlace={queuePlace.get(player.code)}
                   current={selected?.code === player.code}
                   select={select}
@@ -206,10 +212,13 @@ const undrafted = ({ ownerTeamName, positioned }: ListedPlayer) => ownerTeamName
 export const whyNotOf = (player: ListedPlayer, whyNot: GreyedPlayer["reason"] | undefined): { on: string } | GreyedPlayer["reason"] | null =>
   player.ownerTeamName !== null ? { on: player.ownerTeamName } : (whyNot ?? null);
 
-/** whyNotOf in the reader's words; null when his team can take the player. */
-export const whyNotWords = (player: ListedPlayer, whyNot: GreyedPlayer["reason"] | undefined): string | null => {
+/** whyNotOf in the reader's words, naming what his squad still `needs` for a man who would leave it
+ *  short (S04.86); null when his team can take the player. */
+export const whyNotWords = (player: ListedPlayer, whyNot: GreyedPlayer["reason"] | undefined, needs: StillNeeds): string | null => {
   const why = whyNotOf(player, whyNot);
-  return why === null ? null : typeof why === "object" ? takenWords(why.on) : notLegalWords[why];
+  if (why === null) return null;
+  if (typeof why === "object") return takenWords(why.on);
+  return why === "areasShort" ? leavesShortWords(stillToDraft(needs, player.positions)) : notLegalWords[why];
 };
 
 /** A figure's cell words: the figure, or "—" where there is none. */
@@ -222,6 +231,7 @@ function PlayerRow({
   flag,
   shown,
   whyNot,
+  needs,
   queuePlace,
   current,
   select,
@@ -230,11 +240,12 @@ function PlayerRow({
   flag: HisFlag | undefined;
   shown: readonly Column[];
   whyNot: GreyedPlayer["reason"] | undefined;
+  needs: StillNeeds;
   queuePlace: number | undefined;
   current: boolean;
   select: (player: RoomPlayer) => void;
 }) {
-  const note = whyNotWords(player, whyNot);
+  const note = whyNotWords(player, whyNot, needs);
   const greyed = note !== null;
   return (
     <tr aria-current={current || undefined} className={`border-t border-panel-rule aria-current:bg-name-plate aria-current:shadow-current-edge lg:h-row ${greyed ? "text-muted" : ""}`}>
@@ -260,7 +271,7 @@ function PlayerRow({
                 <ClubShort club={player.club} className="ml-1 text-muted" />
                 <StatusChip flag={flag} className="ml-1.5 size-3 align-middle" />
                 {note !== null ? (
-                  <span className="ml-2 text-muted">{note}</span>
+                  <span className="ml-2 whitespace-normal text-muted">{note}</span>
                 ) : (
                   queuePlace !== undefined && <span className="ml-2 text-soft">{queueMarkWords(queuePlace)}</span>
                 )}

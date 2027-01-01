@@ -8,14 +8,11 @@ import { cardLinesIn } from "../positions/playerLines";
 import { leaguePosition, tradedPick } from "../schema";
 import { memberOf, ownTeamOrNone } from "../shared/leagueAccess";
 import { clubsByCode, playerByCode, wholeNameOf } from "../football/clubs/players";
-import { areaShape, slotPosition } from "../lineup/pitchShape";
-import { areasShort, minimumAreas } from "../squads/areaMinimums";
-import { draftsUnder } from "./draftLegal";
-import { positionsShort } from "./fieldsEleven";
 import { picksAtClockStart } from "./draftClock";
 import { pickSecondsOf } from "./draftPickTime";
 import { draftIsOver, draftOf, liveClockOf, turnAfter, turnNow } from "./draftRow";
 import { fullClockToRun, isOnAutoPick, timeoutCountOf } from "./draftTimeouts";
+import { needsOf, NO_NEEDS, teamNeeds } from "./stillNeed";
 
 // The draft room's reads (spec/04, The draft room; #1098), beside the draft's own (draftStart.ts
 // `ofLeague`): the picks made, for the board, and whether the room is in the menu. The room is in
@@ -64,18 +61,9 @@ const draftBoard = v.object({
   maxPerClub: v.union(v.number(), v.null()),
   /** When the last pick was made, for a slow draft's "Last pick" line; null before the first. */
   lastPickAt: v.union(v.number(), v.null()),
-  /** While the draft is live, each area the caller's own team is still short of its minimum in,
-   *  back to front, and by how many (S04.48): under the squad rules the draft started under, each
-   *  pick at the positions he had when drafted (S04.27), one who plays two areas in whichever
-   *  helps. Empty once every minimum is met, before the start, once it is over, for a caller who
-   *  runs no team and in a league with no minimums. */
-  stillNeed: v.array(v.object({ area: areaShape, count: v.number() })),
-  /** Each position the caller's own team lacks to field eleven, back to front, and how many, in the
-   *  formation it is nearest to filling, the league's first on a tie. The title bar names them only
-   *  once `stillNeed` is empty (S04.76); an attacking midfielder's panel reads them from the first
-   *  round (S04.83). Empty once it can field eleven, before the start, once it is over, for a caller
-   *  who runs no team and in a classic league. */
-  stillNeedForEleven: v.array(v.object({ position: slotPosition, count: v.number() })),
+  /** What the caller's own team must still draft; empty before the start, once the draft is over
+   *  and for a caller who runs no team. */
+  ...teamNeeds.fields,
 });
 export type DraftBoard = Infer<typeof draftBoard>;
 
@@ -119,22 +107,9 @@ export const ofLeague = query({
         ...(fullClockToRun(timeouts, team._id) && { fullClock: true as const }),
       };
     }
-    // What he still needs, from his picks' own saved positions: a drafted man always has one
-    // (S04.34), so today's positions aren't read, as every pick reruns this for everyone.
     // None before the start or once every pick is made.
     const live = started !== undefined && draft !== null && turnAfter(draft, rows.length) !== null;
-    const under = live && team ? draftsUnder(latest, started) : null;
-    const yours = rows.filter(({ teamId }) => teamId === team?._id);
-    const minimums = under?.squad.minimumByArea ?? null;
-    const stillNeed =
-      minimums === null
-        ? []
-        : areasShort(
-            yours.map(({ positions }) => minimumAreas(positions, null)),
-            minimums,
-          ).map(({ area, players, minimum }) => ({ area, count: minimum - players }));
-    // What it lacks for eleven (S04.76, S04.83).
-    const stillNeedForEleven = under === null ? [] : positionsShort(yours, under.formations);
+    const needs = live && team ? needsOf(rows.filter(({ teamId }) => teamId === team._id), latest, started) : NO_NEEDS;
     return {
       picks,
       yourTeamId: team?._id ?? null,
@@ -143,8 +118,7 @@ export const ofLeague = query({
       tradedPicks: draft?.tradedPicks ?? [],
       maxPerClub: squad?.maxPerClub ?? null,
       lastPickAt: rows.at(-1)?.at ?? null,
-      stillNeed,
-      stillNeedForEleven,
+      ...needs,
     };
   },
 });

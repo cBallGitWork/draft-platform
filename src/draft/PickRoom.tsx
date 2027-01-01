@@ -1,9 +1,7 @@
 import { type ReactNode, useMemo, useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
-import { AREA_OF_POSITION, areasOf, type Area } from "../../convex/lineup/pitch";
+import { AREA_OF_POSITION, type Area } from "../../convex/lineup/pitch";
 import { cardOpensAt } from "../../convex/playerCard/cardPoints";
-import type { Position } from "../../convex/positions/positionTables";
-import { isLine } from "../../convex/shared/lineNames";
 import type { ListedPlayer } from "../scouting/seam";
 import { useKeptView } from "../shared/keptView";
 import { AutoPickPanel } from "./AutoPickPanel";
@@ -13,6 +11,7 @@ import { DraftPlayers, type WhyNot } from "./DraftPlayers";
 import { PickPanel, type YourSquad, type YourTurn, type YourUndo } from "./PickPanel";
 import { outOfReach, QueuePanel } from "./QueuePanel";
 import type { DraftBoard, DraftSeam, DraftState } from "./seam";
+import { areasPlayed } from "./stillToDraft";
 import { slotWords } from "./words";
 
 // Under the board (the approved draft room picture; #1099): the players list, and beside it the
@@ -70,7 +69,7 @@ function yourSquad(board: DraftBoard, player: ListedPlayer): YourSquad {
   if (board.yourTeamId === null) return null;
   const yours = board.picks.flatMap(({ teamId, player: picked }) => (teamId === board.yourTeamId && picked !== null ? [picked] : []));
   const main = cardOpensAt(player.positions);
-  const his = areasOf(player.positions.filter((position): position is Position => !isLine(position)));
+  const his = areasPlayed(player.positions);
   return {
     size: yours.length,
     atPosition: yours.filter(({ position }) => position === main).length,
@@ -144,6 +143,7 @@ export function PickRoom({
         flags={flags}
         started={draft.status !== "waiting"}
         whyNot={whyNot}
+        needs={board}
         queue={queue}
         selected={selected}
         select={setSelected}
@@ -163,6 +163,7 @@ export function PickRoom({
               statsSeason={figures?.statsSeason ?? null}
               squad={yourSquad(board, selected)}
               whyNot={whyNot.get(selected.code)}
+              needs={board}
               turn={yourTurn(draft, board, onTheClock)}
               undo={yourUndo(draft, board)}
               waitOn={waitOnOf(draft)}

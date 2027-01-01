@@ -85,6 +85,8 @@ FPL Draft: a column a team, a row a round. Their organisation, never their colou
   neither short, it says nothing more.
 - Under the Draft button, for an injured, suspended or doubtful player: his mark and why, "Out: Knee
   Injury - Expected back 22 Nov" (`S04.85`; Craig, 1 Jan 2027). He can still be drafted. Not drawn.
+- A player who'd leave the squad short says what to draft, "You still need 1 goalkeeper", on his row
+  and his Draft button (`S04.86`; Craig, 1 Jan 2027). Not drawn.
 - Board: six rounds show, the pick on the clock outlined in cyan; All rounds shows the lot.
   A traded pick sits in the column of the team it came from, where that team's turn comes, named
   for the team that owns it now "via" that team (`S04.33`).

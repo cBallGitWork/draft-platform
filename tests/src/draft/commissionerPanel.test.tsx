@@ -217,7 +217,7 @@ describe("while it runs", () => {
       const app = openAs(commissioner, { draft: liveDraft(), board: oneTaken, players: [RICE], greyed: [], greyedOnTheClock: [{ code: RICE.code, reason: "clubFull" }] });
       await select("Rice");
       expect((await pickFor()).hasAttribute("disabled")).toBe(true);
-      expect(within(await commissionerPanel()).getByText(pickForWhyNotWords("Rice", "Team 2", "clubFull"))).toBeTruthy();
+      expect(within(await commissionerPanel()).getByText(pickForWhyNotWords("Rice", "Team 2", "clubFull", []))).toBeTruthy();
       expect(app.draft.useGreyedOnTheClock).toHaveBeenCalledWith(league.leagueId);
     });
 
@@ -231,13 +231,26 @@ describe("while it runs", () => {
 
     it("S04.44: says each squad rule the pick would break as a sentence naming the player and the team (#4941)", () => {
       const reasons = Object.keys(notLegalWords) as (keyof typeof notLegalWords)[];
-      expect(reasons.map((why) => pickForWhyNotWords("Rice", "Team 2", why))).toEqual([
+      expect(reasons.map((why) => pickForWhyNotWords("Rice", "Team 2", why, [{ area: "goalkeeper", count: 1 }]))).toEqual([
         "Team 2 has a full squad", // one-home-ok: the test pins each sentence as a manager reads it
         "Team 2 can't take another player from Rice's club", // one-home-ok: the test pins each sentence as a manager reads it
-        "Rice would leave Team 2 short in a position", // one-home-ok: the test pins each sentence as a manager reads it
+        "Team 2 still needs 1 goalkeeper", // one-home-ok: the test pins each sentence as a manager reads it
         "Team 2 couldn't complete its squad after Rice", // one-home-ok: the test pins each sentence as a manager reads it
         "Rice would leave another team short", // one-home-ok: the test pins each sentence as a manager reads it
       ]);
+    });
+
+    it("S04.86: names what the team on the clock must still draft, not what his own does", async () => {
+      openAs(commissioner, {
+        draft: liveDraft(),
+        board: { ...oneTaken, stillNeed: [{ area: "attack", count: 1 }] },
+        players: [RICE],
+        greyed: [],
+        greyedOnTheClock: [{ code: RICE.code, reason: "areasShort" }],
+        commissioner: { ...commissionerView, onTheClockNeeds: { stillNeed: [{ area: "goalkeeper", count: 2 }], stillNeedForEleven: [] } },
+      });
+      await select("Rice");
+      expect(within(await commissionerPanel()).getByText("Team 2 still needs 2 goalkeepers")).toBeTruthy(); // one-home-ok: pins the words the spec gives
     });
 
     it("says why the pick is refused", async () => {

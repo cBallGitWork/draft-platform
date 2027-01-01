@@ -321,6 +321,12 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   his player card does: his mark, what's wrong and when he's due back, where the site holds it. It
   warns and never blocks. A tester drafted three injured men and found out afterwards (Craig, 1 Jan
   2027: "Yes, build the six draft fixes and merge it"). `S04.85`
+- A player refused because he'd leave the squad short says what the manager must still draft, on his
+  row and his Draft button: "You still need 1 goalkeeper, 2 forwards", as the title bar names it
+  (`S04.48`, `S04.76`). Where the minimums alone wouldn't explain it, it names the positions the
+  eleven lacks too: a full-back is refused for "a centre-back", not "1 defender". The commissioner's
+  Pick for says the same of the team on the clock: "Saka Potatoes still needs 1 goalkeeper" (Craig,
+  1 Jan 2027: "Yes, build the six draft fixes and merge it"). `S04.86`
 - Its player list is Scouting's players list (`spec/19`). It opens on a short overview, with a way
   into the other stats: "dont overblow it, maybe a easy to see view first, and section to allow
   user to deepdive, dont want it overwhelming on launch" (Craig, 4 Nov 2026). It shows no upcoming

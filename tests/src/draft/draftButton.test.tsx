@@ -5,7 +5,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { addToQueueWords, draftPlayerWords, notLegalWords, pausedPickWords, takenWords } from "../../../src/draft/words";
+import { addToQueueWords, draftPlayerWords, notLegalWords, pausedPickWords, selectLabel, takenWords } from "../../../src/draft/words";
 import { draftOrder, emptyBoard, liveDraft, waitingDraft } from "../../support/src/draft.harness";
 import { draftAt, draftButton, openPickingRoom, RICE, SAKA, selectPlayer } from "../../support/src/draftScreen.harness";
 
@@ -22,10 +22,19 @@ describe("the Draft button", () => {
   });
 
   it("can't be pressed for a greyed-out player", async () => {
-    openPickingRoom({ draft: draftAt(true), greyed: [{ code: RICE.code, reason: "areasShort" }] });
+    openPickingRoom({ draft: draftAt(true), greyed: [{ code: RICE.code, reason: "clubFull" }] });
     await selectPlayer(RICE.name);
     expect(draftButton(RICE.name)).toHaveProperty("disabled", true);
-    expect(screen.getAllByText(notLegalWords.areasShort).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(notLegalWords.clubFull).length).toBeGreaterThan(0);
+  });
+
+  it("S04.86: names what he must still draft on the button and the row of a player who'd leave him short", async () => {
+    openPickingRoom({ draft: draftAt(true), board: { ...emptyBoard, stillNeed: [{ area: "goalkeeper", count: 1 }, { area: "attack", count: 2 }] }, greyed: [{ code: RICE.code, reason: "areasShort" }] });
+    await selectPlayer(RICE.name);
+    const words = "You still need 1 goalkeeper, 2 forwards"; // one-home-ok: pins the words the spec gives
+    expect(draftButton(RICE.name)).toHaveProperty("disabled", true);
+    expect(draftButton(RICE.name).textContent).toContain(words);
+    expect(screen.getByRole("button", { name: selectLabel(RICE.name) }).closest("tr")?.textContent).toContain(words);
   });
 
   it("holds the pick and the time left under his name, as its description", async () => {

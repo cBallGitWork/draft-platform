@@ -16,6 +16,7 @@ import { StatusLine } from "../ui/StatusLine";
 import { ClockLeft, clockStartOf, type Countdown, type OnTheClock, useCountdown } from "./ClockLeft";
 import { DESK_ACTION, DESK_ACTION_IDLE } from "./deskAction";
 import { whyNotWords } from "./DraftPlayers";
+import type { StillNeeds } from "./stillToDraft";
 import type { DraftChanges, DraftList, DraftListChanges, DraftLists, GreyedPlayer, RoomFigure } from "./seam";
 import {
   addToQueueWords,
@@ -90,6 +91,7 @@ export function PickPanel({
   statsSeason,
   squad,
   whyNot,
+  needs,
   turn,
   undo,
   waitOn,
@@ -110,6 +112,8 @@ export function PickPanel({
   statsSeason: number | null;
   squad: YourSquad;
   whyNot: GreyedPlayer["reason"] | undefined;
+  /** What the reader's squad must still draft. */
+  needs: StillNeeds;
   /** Null off the clock, which shows no Draft button. */
   turn: YourTurn | null;
   /** The 10 seconds to undo the reader's own last pick, and the man it takes back (null when the
@@ -129,7 +133,7 @@ export function PickPanel({
 }) {
   const change = useChange();
   const lineId = useId();
-  const blocked = whyNotWords(player, whyNot);
+  const blocked = whyNotWords(player, whyNot, needs);
   const undoLeft = useCountdown(undo);
   // Until the next clock starts, his Draft is off and counts down to it (S04.60).
   const waitLeft = useCountdown(turn === null ? null : clockStartOf(turn.onTheClock.clock));

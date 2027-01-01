@@ -15,6 +15,7 @@ import { clockStartOf, useCountdown } from "./ClockLeft";
 import { DESK_ACTION, DESK_ACTION_IDLE } from "./deskAction";
 import { whyNotOf } from "./DraftPlayers";
 import type { CommissionerView, DraftBoard, DraftSeam, DraftState } from "./seam";
+import { stillToDraft } from "./stillToDraft";
 import {
   badPickTimeWords,
   changeStartWords,
@@ -205,7 +206,7 @@ function LiveActions({
         )}
       </div>
       {team !== null && selected === null && <p className="text-soft">{pickForNobodyWords}</p>}
-      {team !== null && selected !== null && whyNot !== null && <p className="text-soft">{pickForWhyNotWords(selected.name, team, whyNot)}</p>}
+      {team !== null && selected !== null && whyNot !== null && <p className="text-soft">{pickForWhyNotWords(selected.name, team, whyNot, stillToDraft(view.onTheClockNeeds, selected.positions))}</p>}
       <LastPick draft={draft} board={board} />
       {forAutoPick.length > 0 && <AutoPickBox teams={forAutoPick} busy={busy} putOnAutoPick={putOnAutoPick} />}
       {onAutoPick.length > 0 && <p className="text-soft">{onAutoPickTeamsWords(onAutoPick.map(({ name }) => name))}</p>}
