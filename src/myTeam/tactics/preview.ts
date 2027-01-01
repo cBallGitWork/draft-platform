@@ -204,7 +204,7 @@ const subscribe = (listener: () => void) => {
 
 const changes = {
   save: previewSaves(async (_leagueId: unknown, lineup: EditedLineup) => {
-    const problems = saveProblems(lineup, positionsOf, { areaLimits: FIRST_RULES.areaLimits, mode: lineupModeOf(previewRules, linesOf) }, FIRST_RULES.presets);
+    const problems = saveProblems(lineup, positionsOf, { areaLimits: FIRST_RULES.areaLimits, mode: lineupModeOf(previewRules, linesOf) }, FIRST_RULES.presets, lineup.vacated);
     if (problems.length > 0) return problems.map((problem) => problemWords(problem, nameOf)).join(" ");
     tactics = tacticsWith(lineup);
     for (const listener of listeners) listener();

@@ -14,6 +14,7 @@ import { actingAs, ANN, COMMISSIONER, freshLeague, lettersTo, type TestConvex } 
 import { FIRST_SUB, KEEPER_CELL, presetCells, presetNamed } from "../../support/convex/lineup.harness";
 import { availabilityIs, FOUR_FOUR_TWO, holdPlayers, playOnlyIn, holdSquad, NEXT, passNextDeadline, sent, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
 import { elapse, expectRefused } from "../../support/convex/test.harness";
+import type { Position } from "../../../convex/positions/positionTables";
 
 // Saving a lineup with a slot nobody can fill (spec/05 `S05.49`, `S05.94`; #4114): it stays empty, scores
 // nothing and never makes the lineup illegal, so every other change still saves. One a spare man
@@ -128,6 +129,45 @@ describe("with the only keeper released", () => {
     const slots = slotsSetIn(await annsLineup(NEXT));
     expect(presetNameOf(slots, FIRST_RULES.presets)).toBe("2-3-5");
     expect(backLineOf(slots, FIRST_RULES.presets)).toEqual(presetNamed("2-3-5").backLine);
+  });
+});
+
+// The third playtest (#5050): Ann's 4-3-3 with its central midfield slot empty, her two central
+// midfielders either side of it. Nobody on her bench plays CM, though her CAM fits a slot of
+// another formation the ten stand in; the slot she sends empty is the one that counts.
+describe("a 4-3-3 with its central midfield slot sent empty", () => {
+  const CENTRAL = { area: "midfield", lane: "centre" } as const;
+  const [WIDE_LEFT, LEFT_CM, RIGHT_CM, WIDE_RIGHT] = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "midfield").map(({ playerCode }) => playerCode);
+  const STRIKER = FOUR_FOUR_TWO.starters.find(({ area }) => area === "attack")!.playerCode;
+  const OTHER_STRIKER = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "attack")[1].playerCode;
+  const BACK_FIVE = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "goalkeeper" || area === "defence").map(({ playerCode }) => playerCode);
+  // The 4-3-3's cells in order: keeper, back four, central three, wide pair, lone striker.
+  const codes = [...BACK_FIVE, LEFT_CM, RIGHT_CM, WIDE_LEFT, WIDE_RIGHT, STRIKER];
+  const TEN: Lineup = {
+    starters: presetCells("4-3-3").filter((cell) => !sameCell(cell, CENTRAL)).map((cell, index) => ({ playerCode: codes[index], ...cell })),
+    bench: [OTHER_STRIKER, ...FOUR_FOUR_TWO.bench],
+  };
+  const tenWithBench = async (benchPositions: Position[][]) => {
+    await holdSquad(t, leagueId, annsTeam);
+    await playOnlyIn(t, [WIDE_LEFT, WIDE_RIGHT], ["W"]);
+    for (const [index, positions] of benchPositions.entries()) await playOnlyIn(t, [FOUR_FOUR_TWO.bench[index]], positions);
+  };
+  const saveTen = async () => (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: { ...sent(TEN), empty: [CENTRAL] } });
+
+  test("S05.94 saves with nobody on the bench who plays CM, and stays ten at the deadline with the auto team off", async () => {
+    await tenWithBench([["CAM"], ["GK"], ["CB"], ["FB"]]);
+    expect(await saveTen()).toBe(NEXT);
+    await passNextDeadline(t);
+    await elapse(t, 0);
+
+    const { starters } = await annsLineup(NEXT);
+    expect(starters).toEqual(TEN.starters);
+    expect((await lettersTo(t, ANN)).map(({ subject }) => subject).filter((subject) => subject.startsWith("Away mode set"))).toEqual([]);
+  });
+
+  test("S05.94 is refused with a CM on the bench, who could fill it", async () => {
+    await tenWithBench([["CM"], ["GK"], ["CB"], ["FB"]]);
+    await expectRefused(saveTen(), problemWords({ kind: "wrongStarterCount", starterCount: STARTER_COUNT - 1 }, String));
   });
 });
 

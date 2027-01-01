@@ -12,9 +12,10 @@ type Limits = LineupRules["areaLimits"];
 type Rules = { areaLimits: Limits; presets: readonly Preset[] };
 
 /** The save's own check (convex/lineup/lineup.ts), a slot nobody on the bench can fill set aside as
- *  the save sets it aside (emptySlots.ts, spec/05 `S05.49`). */
+ *  the save sets it aside (emptySlots.ts, spec/05 `S05.49`), judged by the slots the pitch shows
+ *  empty, as the save is by the slots it sends (`S05.94`). */
 const problemsIn = (draft: EditedLineup, squad: ReadonlyMap<number, SquadMember>, { areaLimits, presets }: Rules): LineupProblem[] =>
-  saveProblems(draft, new Map([...squad].map(([playerCode, member]) => [playerCode, member.positions])), { areaLimits, mode: NOT_CLASSIC }, presets);
+  saveProblems(draft, new Map([...squad].map(([playerCode, member]) => [playerCode, member.positions])), { areaLimits, mode: NOT_CLASSIC }, presets, draft.vacated);
 
 /** What stops the eleven on the pitch standing before the deadline, in words, from the check the
  *  save makes: short of men or a keeper, and each area a changed league limit leaves it outside

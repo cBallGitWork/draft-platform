@@ -20,6 +20,7 @@ import { draftIsLive } from "../draft/draftRow";
 import { standingProblems, withLinesStoodOn } from "./standing";
 import { autoTeamLineup, sameLineup, withGaps, type AutoTeamLineup } from "./autoTeamLineup";
 import { namedCodes } from "./lineup";
+import { heldCell } from "./pitch";
 import { classicGapsFilled, gapFillable, onlyEmptySlots } from "./emptySlots";
 import { lineupsInGameweek, type HeldLineup } from "./lineups";
 import { asManagerLeftIt, storeAutoTeamLineup } from "./lineupRows";
@@ -132,7 +133,7 @@ async function runTeam(
   // An empty slot the first lineup left is never illegal (`S05.49`); one its manager saved empty, as
   // nobody fitted it, is until a man on the bench can fill it (#4203). One left since it was saved is.
   const gapsSaved = from.vacated.every(({ playerCode }) => from.savedGaps?.includes(playerCode) === true);
-  const gapsIllegal = from.vacated.length > 0 && (!gapsSaved || gapFillable(from, positions, rulesInMode, rules.presets));
+  const gapsIllegal = from.vacated.length > 0 && (!gapsSaved || gapFillable(from, positions, rulesInMode, rules.presets, from.vacated.map(heldCell)));
   // A classic lineup short of eleven takes a man signed since who fits, at the deadline (`S22.30`).
   // A team with no lineup row at all has no lineup to start short, so it is left as it was.
   const classicGap = from.fromGameweek !== null && classicGapsFilled(withGaps(from), positions, rulesInMode).length > 0;
