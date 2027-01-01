@@ -31,6 +31,7 @@ import {
   versusWords,
 } from "../../../src/competition/words";
 import { fullTime, halfTime, ownGoalWords } from "../../../src/shared/match/words";
+import { codeRead } from "../../support/src/clubCode";
 import { FIXTURE, matchOf, openMatch } from "../../support/src/matchPage.harness";
 import { styledColour } from "../../support/src/styledColour";
 import { headToHead, playing, slot, teamSide } from "../../support/src/matchup.harness";
@@ -220,6 +221,16 @@ describe("the commentary", () => {
     const list = await screen.findByRole("list", { name: COMMENTARY_TITLE });
     expect(within(list).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["62' GOAL Saka, assist Ødegaard +5", "KO ARS v CHE"]);
     expect(screen.queryByText(commentaryDelayedWords)).toBeNull();
+  });
+
+  it("S12.93: a club's letters in a line give its name", async () => {
+    const lines = [
+      { key: "2", text: "FT ARS 3–2 CHE: Saka 11", points: null },
+      { key: "1", text: "KO ARS v CHE", points: null },
+    ];
+    openMatch({ match: matchOf({ commentary: { kind: "read", lines, delayed: false } }) });
+    const list = await screen.findByRole("list", { name: COMMENTARY_TITLE });
+    for (const club of [ARSENAL, CHELSEA]) expect(within(list).getAllByLabelText(codeRead(club)).map((code) => code.title)).toEqual([club.name, club.name]);
   });
 
   it("puts each man's points after his name, and a lone figure at the line's end", async () => {

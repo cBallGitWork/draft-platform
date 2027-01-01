@@ -5,7 +5,10 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { leagueSettingsOf, type LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
 import { GUIDE_PATH, LINK_ENTRIES, type LinkEntry } from "../../../src/guide/paths";
+import { pickClockLabel, undraftedLabel } from "../../../src/leagueSettings/draft/words";
+import { formatWords } from "../../../src/leagueSettings/fixtures/words";
 import { notDraftingWords } from "../../../src/leagueSettings/notDrafting/words";
+import { tradeDeadlineRowLabel } from "../../../src/leagueSettings/trades/words";
 import {
   autoSubsGuideWords,
   clubLimitLabel,
@@ -87,7 +90,7 @@ describe("the league's Rules", () => {
   it("S03.18: says each setting in the words the commissioner's page offers it in", async () => {
     await openRules("fixtures", ALL_ON);
     expect(rowSays("Format")).toContain("Head-to-head");
-    expect(rowSays("Format")).not.toContain("Total points");
+    expect(rowSays("Format")).not.toContain(formatWords.totalPoints);
     expect(rowSays(deadlineLabel)).toBe("Deadline15minutes before the gameweek's first kick-off");
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(expect.arrayContaining(["1Points for", "2Head-to-head", "3Points against"]));
 
@@ -96,15 +99,15 @@ describe("the league's Rules", () => {
     expect(within(screen.getByRole("table")).getAllByRole("row")[1]!.textContent).toMatch(/^Goalkeeper\d+\d+\d+$/);
 
     await openTab("draft");
-    expect(rowSays("Time for each pick")).toContain("90 seconds");
+    expect(rowSays(pickClockLabel)).toContain("90 seconds");
     expect(rowSays("Auto-pick")).toContain("After2missed picks");
-    expect(rowSays("Undrafted players go to")).toBe("Undrafted players go toWaivers");
+    expect(rowSays(undraftedLabel)).toBe("Undrafted players go toWaivers");
 
     await openTab("waivers");
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(expect.arrayContaining(["Wednesday 6pm", "Thursday 6pm"]));
 
     await openTab("trades");
-    expect(rowSays("Trade deadline")).toContain("No trades afterGW30");
+    expect(rowSays(tradeDeadlineRowLabel)).toContain("No trades afterGW30");
   });
 
   it("S03.18: says a setting that is off, and a start not set, in words too", async () => {
@@ -112,10 +115,10 @@ describe("the league's Rules", () => {
     expect(rowSays(clubLimitLabel)).toBe("Players from one clubNo limit");
     await openTab("draft");
     expect(rowSays(draftStartLabel)).toBe("StartsNot set");
-    expect(rowSays("Time for each pick")).toContain("An hour");
+    expect(rowSays(pickClockLabel)).toContain("An hour");
     expect(rowSays("Auto-pick")).toBe("Auto-pickNever: the clock runs for every pick.");
     await openTab("trades");
-    expect(rowSays("Trade deadline")).toBe("Trade deadlineNone");
+    expect(rowSays(tradeDeadlineRowLabel)).toBe("Trade deadlineNone");
   });
 
   it("S03.18: gives the draft's start as its date", async () => {

@@ -7,7 +7,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import type { TeamsCommentary } from "../../../convex/matchup/matchupShape";
+import type { MatchBreakdown, TeamsCommentary } from "../../../convex/matchup/matchupShape";
 import {
   closeBreakdownLabel,
   commentaryColumnWords,
@@ -20,6 +20,7 @@ import {
   unreadCommentaryWords,
   VIDIPRINTER_TITLE,
 } from "../../../src/matchup/words";
+import { codeRead } from "../../support/src/clubCode";
 import { commentaryLine, headToHead, liveMatchup, slot, teamSide } from "../../support/src/matchup.harness";
 import { openMatchup, tileOf } from "../../support/src/matchupScreen.harness";
 
@@ -87,6 +88,35 @@ describe("the vidiprinter", () => {
     const list = await screen.findByRole("list", { name: VIDIPRINTER_TITLE });
     expect(vidiprinterLines()).toEqual(["FT HUL 1–0 EVE: Coyle 6, Van Dijk −1", "KO HUL v EVE: Coyle, Van Dijk"]);
     expect([...list.querySelectorAll(".text-figure")].map((figure) => figure.textContent).filter((figure) => figure !== "")).toEqual(["6", "−1"]);
+  });
+
+  it("S12.93: a club's letters in a line give its name, on hover and on a tap, at kick-off, half-time and full time", async () => {
+    const [HULL, EVERTON] = [{ name: "Hull City", shortName: "HUL" }, { name: "Everton", shortName: "EVE" }];
+    const hisMatch: MatchBreakdown = {
+      fixtureCode: 1,
+      kickoff: null,
+      home: HULL.shortName,
+      away: EVERTON.shortName,
+      homeName: HULL.name,
+      awayName: EVERTON.name,
+      score: null,
+      points: null,
+      minutes: null,
+      counted: true,
+      categories: [],
+      override: null,
+    };
+    const playing = slot("Coyle", { area: "attack", breakdown: [hisMatch] });
+    const lines = [commentaryLine("3", "FT HUL 1–0 EVE: Coyle 6"), commentaryLine("2", "45' HT HUL 0–0 EVE"), commentaryLine("1", "KO HUL v EVE: Coyle")];
+    openMatchup({ matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [playing], []), opponent: teamSide("Kroos Control", [], []), commentary: { kind: "read", lines, delayed: false } }) });
+    const list = await screen.findByRole("list", { name: VIDIPRINTER_TITLE });
+    for (const club of [HULL, EVERTON]) {
+      const codes = within(list).getAllByLabelText(codeRead(club));
+      expect(codes.map((code) => [code.textContent, code.title])).toEqual(lines.map(() => [club.shortName, club.name]));
+    }
+    expect(vidiprinterLines()).toEqual(["FT HUL 1–0 EVE: Coyle 6", "45' HT HUL 0–0 EVE", "KO HUL v EVE: Coyle"]);
+    await userEvent.click(within(list).getAllByText(HULL.shortName)[0]);
+    expect(screen.getByRole("tooltip").textContent).toBe(HULL.name);
   });
 
   it("marks the tapped man's lines with the cyan edge until his breakdown closes", async () => {
