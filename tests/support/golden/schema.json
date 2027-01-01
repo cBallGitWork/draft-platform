@@ -10230,6 +10230,10 @@
                 {
                   "type": "literal",
                   "value": "roles"
+                },
+                {
+                  "type": "literal",
+                  "value": "draft"
                 }
               ]
             },

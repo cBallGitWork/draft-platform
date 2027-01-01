@@ -8,7 +8,7 @@
 import type { GuideTerm } from "./terms";
 
 /** One entry as drafted: its title down the left, its text, and the term whose hover help it is
- *  (terms.ts). */
+ *  or the key a screen's link opens it by (terms.ts). */
 export type DraftEntry = { title: string; term?: GuideTerm; text: string };
 
 /** Tactics, the section that also lists an entry per formation and classic side (S23.7). */
@@ -28,7 +28,9 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
         text: "Your commissioner can email you an invite, for a team already in the league or a new one. You join the first time you sign in. It lasts 7 days. If yours has run out or been cancelled, ask your commissioner for a new one.\n\nA league can also have an invite link. Open it, sign in and ask to join. Your commissioner says yes or no, and you get an email once you're in.",
       },
       {
-        title: "The draft",        text: "Before the season, the teams take turns picking players until every squad is full. Your queue is your own ranked list. If it's your turn and you're not there, auto-pick takes the top player left on it. When your queue runs out, auto-pick uses the site's ranking.\n\nAuto-pick never takes a player on your do-not-draft list. A player you can't fit in your squad is greyed out.",
+        title: "The draft",
+        term: "draft",
+        text: "Before the season, the teams take turns picking players until every squad is full. Your queue is your own ranked list. If it's your turn and you're not there, auto-pick takes the top player left on it. When your queue runs out, auto-pick uses the site's ranking.\n\nAuto-pick never takes a player on your do-not-draft list. A player you can't fit in your squad is greyed out.",
       },
       {
         title: "Draft order",
