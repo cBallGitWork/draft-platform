@@ -70,9 +70,9 @@ export const columns = {
 } as const;
 export { notArrivedWords } from "../shared/match/words";
 /** His points' head where the league plays roles and team instructions, whose points the card leaves
- *  out (`S12.89`): the one place it says so. */
-export const statPointsColumn = { short: STAT_POINTS_WORDS, long: "Points without his role or team instructions" } as const;
-/** The game log's last row, his season added up (`S12.90`). */
+ *  out (`S12.110`): the one place it says so. */
+export const statPointsColumn = { short: STAT_POINTS_WORDS, long: "Points without his role or team instructions, unless the league has overridden them" } as const;
+/** The game log's last row, his season added up (`S12.111`). */
 export const seasonTotalWords = "Season total";
 /** A match his club's postponement took out, kept as its row, naming the side he'd have met:
  *  "Postponed: Newcastle". No reason, as no feed gives one (Craig, 12 Nov 2026, on #1496). */

@@ -93,9 +93,9 @@ const cellClasses = (left: boolean) => cellClassOf(left);
 /** This season's matches as a game log, as FPL and Fantrax show it (spec/12): newest first, a row
  *  a match with his minutes, a column a stat and his base points, at the position the switch picks.
  *  A postponed match keeps its row. Pressing a match shows its breakdown in the right column;
- *  `selected` is the one shown. His season added up is the last row (`S12.90`), and last season's one
+ *  `selected` is the one shown. His season added up is the last row (`S12.111`), and last season's one
  *  line sits under it. Where the league plays roles and team instructions, the points' head says they
- *  are his stat points alone (`S12.89`). */
+ *  are his stat points alone (`S12.110`). */
 export function Season({
   card,
   pricedAt: { chosen, choose, shown },
@@ -207,7 +207,7 @@ function LogLine({
   );
 }
 
-/** His season added up under the game log (`S12.90`): his minutes, each stat shown and his points, over
+/** His season added up under the game log (`S12.111`): his minutes, each stat shown and his points, over
  *  the matches his figures beside his name count, so the two agree. Nothing until one counts. */
 function SeasonTotal({ matches, view, shown, statColumns }: { matches: readonly PlayedMatch[]; view: LogView; shown: number; statColumns: readonly StatColumn[] }) {
   const { seasonPoints, minutes } = seasonFigures(matches, shown);

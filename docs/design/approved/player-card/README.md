@@ -14,7 +14,7 @@ saying what has to happen for the bid to work (Craig: "Yes, build all twelve fix
 
 1 Jan 2027: three changes over the picture (Craig: "Yes, build all six"). The game log's points are headed
 "Stat points", the Glossary's words on screen for the picture's "Base points", as they leave out his role and
-his team's instructions (spec/12 `S12.89`). His season is added up in a last row under the game log (`S12.90`).
+his team's instructions (spec/12 `S12.110`). His season is added up in a last row under the game log (`S12.111`).
 Signing him asks first where a man goes for him, and then says he is yours and who you dropped (spec/08
 `S08.59`, `S08.60`).
 

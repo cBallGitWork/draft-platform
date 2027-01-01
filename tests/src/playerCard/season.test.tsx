@@ -194,7 +194,7 @@ describe("this season", () => {
   });
 });
 
-describe("his points and his season's total (S12.89, S12.90)", () => {
+describe("his points and his season's total (S12.110, S12.111)", () => {
   const second = {
     ...AT_W,
     fixtureCode: 21,
@@ -207,7 +207,7 @@ describe("his points and his season's total (S12.89, S12.90)", () => {
   const openOn = (matches: typeof AT_ONE.matches, more: Partial<typeof AT_ONE> = {}) => openCard(AT_ONE, { cards: [{ ...AT_ONE, ...more, matches }] });
   const totalIn = (season: ReturnType<typeof within>) => cellsOf(season, 0, seasonTotalWords);
 
-  it("S12.89: heads his points as stat points where his role and instructions score, and only Pts in a classic league", async () => {
+  it("S12.110: heads his points as stat points where his role and instructions score, and only Pts in a classic league", async () => {
     openOn([AT_W]);
     expect((await seasonOf()).season.getByText(statPointsColumn.short)).toBeTruthy();
     cleanup();
@@ -217,28 +217,28 @@ describe("his points and his season's total (S12.89, S12.90)", () => {
     expect(season.queryByText(statPointsColumn.short)).toBeNull();
   });
 
-  it("S12.90: adds up his minutes, each scoring stat and his points, the same as beside his name", async () => {
+  it("S12.111: adds up his minutes, each scoring stat and his points, the same as beside his name", async () => {
     openOn([second, first]);
     const { season } = await seasonOf();
     expect(totalIn(season)).toEqual(["160", "3", "1", "2", "19"]);
     expect(seasonFigures([second, first], 0)).toMatchObject({ minutes: 160, seasonPoints: 19 });
   });
 
-  it("S12.90: adds up every stat he has under All stats, with no floating point's noise", async () => {
+  it("S12.111: adds up every stat he has under All stats, with no floating point's noise", async () => {
     openOn([second, first]);
     const { season } = await seasonOf();
     await userEvent.click(season.getByRole("radio", { name: logViews.all }));
     expect(totalIn(season)).toEqual(["160", "3", "0.3", "1", "84", "19"]);
   });
 
-  it("S12.90: leaves out a match still being played and one not yet in, and takes the league's override", async () => {
+  it("S12.111: leaves out a match still being played and one not yet in, and takes the league's override", async () => {
     const live = { ...second, fixtureCode: 22, gameweek: 5, live: true, provisional: true };
     const notIn = { ...NOT_ARRIVED, points: [NOT_ARRIVED.points[1]] };
     openOn([live, notIn, { ...first, override: { points: 20, reason: "A goal the feed gave someone else" } }]);
     expect(totalIn((await seasonOf()).season)).toEqual(["90", "1", "1", "0", "20"]);
   });
 
-  it("S12.90: has no total before a match of his counts", async () => {
+  it("S12.111: has no total before a match of his counts", async () => {
     openOn([{ ...AT_W, live: true, provisional: true }]);
     expect((await seasonOf()).season.queryByText(seasonTotalWords)).toBeNull();
   });

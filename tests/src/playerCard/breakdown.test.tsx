@@ -128,7 +128,7 @@ describe("the Total under the breakdown", () => {
   const started: PlayedMatch = { ...AT_W, points: [{ ...AT_W.points[0], total: 6 }], role, instructions, forTeam: 0 };
   /** The breakdown's line starting with `words`, as it reads. */
   const lineOf = (words: string) => breakdown().getByText(words).parentElement!.textContent;
-  /** The breakdown's panel, apart from the game log, whose points' head says "Stat points" too (S12.89). */
+  /** The breakdown's panel, apart from the game log, whose points' head says "Stat points" too (S12.110). */
   const breakdown = () => within(screen.getByLabelText(breakdownLabel(AT_W.gameweek)).closest("section")!);
 
   async function openWith(match: PlayedMatch) {
