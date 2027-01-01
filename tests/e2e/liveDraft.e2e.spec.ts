@@ -19,7 +19,6 @@ import {
   AUTO_PICK_TITLE,
   addToQueueWords,
   pauseWords,
-  pickOfHead,
   queueListLabel,
   resumeWords,
   selectLabel,
@@ -33,7 +32,7 @@ import {
 import { autoWords } from "../../src/shared/words";
 import { COMMISSIONER_SQUADS_PATH, DRAFT_PATH } from "../../src/frame/menu";
 import { MANAGER_TITLE, noManagerWords, removeWords, squadTableLabel, TEAMS_TITLE } from "../../src/squads/words";
-import { boardOn, expectHisPick, expectOnTheClock, expectTakenToReport, inDraftRoom, pressDraft, secondsLeft, selectFirstPlayer, setPickClock, startedDraft } from "../support/e2eDraft";
+import { boardOn, expectHisPick, expectOnTheClock, expectTakenToReport, inDraftRoom, pressDraft, secondsLeft, selectFirstPlayer, setPickClock, startedDraft, picksInDraft } from "../support/e2eDraft";
 import { caughtEmails, type E2ESeed, freshPage, newSeed, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
 
 /** The journey's pick clock: long enough for a pick, its undo and the pick again, short enough to run out. */
@@ -67,13 +66,6 @@ const select = (page: Page, name: string) => page.getByRole("button", { name: se
 async function queue(page: Page, name: string) {
   await page.getByRole("button", { name: addToQueueWords, exact: true }).click();
   await expect(page.getByRole("list", { name: queueListLabel }).getByText(name)).toBeVisible({ timeout: WAIT_MS });
-}
-
-/** How many picks the draft on `page` has, from its header: "Pick 1 of 80". */
-async function picksInDraft(page: Page): Promise<number> {
-  const head = page.locator("dt").filter({ hasText: new RegExp(`^${pickOfHead(0, 0).replaceAll("0", "\\d+")}$`) });
-  await expect(head).toBeVisible({ timeout: WAIT_MS });
-  return Number((await head.innerText()).trim().split(" ").at(-1));
 }
 
 test("J3, S04.29, S04.28, S04.19: four managers draft live: a pick shows on every screen, an undo, a clock run out into auto-pick from the queue, a pause, and every finished squad full and legal", async ({ browser, baseURL }) => {

@@ -7,7 +7,7 @@
 
 import { expect, type Page } from "@playwright/test";
 import { DRAFT_PATH } from "../../src/frame/menu";
-import { BOARD_TITLE, clockAPickHead, draftPlayerWords, notLegalWords, PLAYERS_TITLE, selectLabel, statsLabel } from "../../src/draft/words";
+import { BOARD_TITLE, draftPlayerWords, notLegalWords, onTheClockHead, PLAYERS_TITLE, selectLabel, statsLabel } from "../../src/draft/words";
 import { currentLeagueLabel } from "../../src/frame/words";
 import { LEAGUES_TITLE } from "../../src/leagues/words";
 import { DESK, NARROWEST_DESK, PHONE } from "../../scripts/viewports.mjs";
@@ -56,7 +56,7 @@ test.describe("the draft room, on the dev server's preview", { tag: "@dev" }, ()
       expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(SCROLLED_WELL_DOWN);
 
       const title = page.getByRole("heading", { level: 1 });
-      const clock = page.getByText(clockAPickHead(LIVE_PICK_SECONDS));
+      const clock = page.locator("dt").filter({ hasText: onTheClockHead }).locator("xpath=following-sibling::dd[1]").getByText(/^\d:\d\d$/);
       const heads = players.locator("thead");
       for (const shown of [title, clock, heads, page.getByRole("button", { name: draftPlayerWords(SALAH) })]) await expect(shown).toBeInViewport();
       // The heads sit under the title bar, none of them behind it.
@@ -115,8 +115,6 @@ test.describe("the draft room on a phone, on the dev server's preview", { tag: "
 const SCROLLED_WELL_DOWN = 200;
 /** How long a press waits for its league to be uncovered before it fails, well under the test's own. */
 const HIT_TIMEOUT_MS = 3000;
-/** The preview's pick time (src/draft/preview.ts). */
-const LIVE_PICK_SECONDS = 90;
 
 /** Scrolls the window to the foot of the page, the players list's last rows. */
 const scrollToFoot = (page: Page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

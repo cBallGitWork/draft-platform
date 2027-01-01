@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { SECOND_MS } from "../../convex/shared/time";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
@@ -10,6 +10,7 @@ import { isSlowDraft, pickMakers, picksOf, pickInRoundOf, roundOf } from "./boar
 import { AutoPickNotice, MissedPickNotice, missedPickOf, onAutoPickOf } from "./AutoPickPanel";
 import { ClockLeft, pausedAtOf, type OnTheClock } from "./ClockLeft";
 import { CommissionerPanel } from "./CommissionerPanel";
+import { DESK_ACTION } from "./deskAction";
 import { DraftBoard } from "./DraftBoard";
 import { usePinnedHead } from "./pinnedHead";
 import { PickRoom } from "./PickRoom";
@@ -17,7 +18,6 @@ import type { DraftBoard as Board, DraftSeam, DraftState } from "./seam";
 import {
   afterBreakWords,
   aPickWords,
-  clockAPickHead,
   clockHead,
   DRAFT_TITLE,
   draftOrderHead,
@@ -30,7 +30,8 @@ import {
   noDraftWords,
   noStartWords,
   onTheClockHead,
-  pickOfHead,
+  pickHead,
+  pickOfWords,
   readDraftReportLink,
   roundPickWords,
   setByCommissionerWords,
@@ -39,16 +40,17 @@ import {
   stillNeedForElevenWords,
   stillNeedHead,
   stillNeedWords,
-  thenWords,
   youPickHead,
   youPickWords,
   yourNextHead,
   youTagWords,
+  wholeBoardWords,
 } from "./words";
 
 // The draft room (spec/04, The draft room; #1098), built to the approved pictures
-// (docs/design/approved/draft-room/): its header, the draft's state and where it stands, and the
-// board; under it the players list and beside it the right-hand column: the selected player's panel,
+// (docs/design/approved/draft-room/): its title bar, the draft's state and where it stands, the
+// whole board's button and the scoring notice (Craig, 1 Jan 2027: "Yes, build the fewer rows and
+// merge it"), and the board; under it the players list and beside it the right-hand column: the selected player's panel,
 // where the reader picks, then his queue, do-not-draft list and auto-pick (PickRoom.tsx; #1099,
 // #1100), and for whoever runs the league, the commissioner's panel at its foot
 // (CommissionerPanel.tsx; #1101).
@@ -69,6 +71,7 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
   const board = seam.useBoard(league.leagueId);
   // The missed pick whose notice the reader closed (S04.79).
   const [closedMiss, closeMiss] = useState<number | null>(null);
+  const [whole, setWhole] = useState(false);
   useToReportAtEnd(draft?.status);
   // An old link to the room of a league that said "We're not drafting" (S04.68).
   const noDraft = draft?.status === "waiting" && draft.notDrafting === true;
@@ -120,11 +123,21 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
   return (
     <PageSection
       title={title}
-      aside={facts}
+      beside={
+        <>
+          {facts}
+          {draft.rounds !== null && (
+            <button type="button" aria-pressed={whole} onClick={() => setWhole(!whole)} className={`${DESK_ACTION} shrink-0 self-center whitespace-nowrap max-lg:mr-3 lg:mx-3 lg:min-h-bar-control`}>
+              {wholeBoardWords}
+            </button>
+          )}
+        </>
+      }
+      shortNotice
       className={facts === undefined ? PAGE_STACK : `${PAGE_STACK} ${TITLE_CENTRED}`}
       pinned={{ className: "pinned-head", ref: pinnedHead, under: notice }}
     >
-      <DraftBoard draft={draft} picks={board.picks} tradedPicks={board.tradedPicks} yourTeamId={board.yourTeamId} onTheClock={onTheClock} />
+      <DraftBoard draft={draft} picks={board.picks} tradedPicks={board.tradedPicks} yourTeamId={board.yourTeamId} onTheClock={onTheClock} whole={whole} />
       <PickRoom leagueId={league.leagueId} seam={seam} draft={draft} board={board} onTheClock={onTheClock}>
         {(selected, unselect) =>
           league.powers.runs &&
@@ -177,20 +190,19 @@ function TeamName({ name }: { name: string }) {
   );
 }
 
-/** The header's readings; on the desk they fill the title plate to its right edge, over its padding.
- *  From 1440 they keep to one line, the team names cut short when it is tight (S04.88);
+/** The header's readings, which fill the title plate's height. From 1440 they keep to one line, the team names cut short when it is tight (S04.88);
  *  narrower, they wrap. */
 const WIDE_ONE_LINE = "min-[90rem]:ml-4 min-[90rem]:flex-1 min-[90rem]:flex-nowrap min-[90rem]:justify-end";
 const WIDE_WHOLE = "min-[90rem]:shrink-0 min-[90rem]:whitespace-nowrap";
 function Facts({ children }: { children: ReactNode }) {
-  return <dl className={`flex min-w-0 flex-wrap items-stretch lg:-mr-4 ${WIDE_ONE_LINE}`}>{children}</dl>;
+  return <dl className={`flex min-w-0 flex-wrap items-stretch ${WIDE_ONE_LINE}`}>{children}</dl>;
 }
 
 /** The team names of the order, by id. */
 const namesOf = (order: DraftState["order"]) => new Map<Id<"teams">, string>(order.map(({ teamId, name }) => [teamId, name]));
 
-/** While it runs: the pick and round on the clock, whose turn it is, the clock (muted while paused,
- *  S04.42), who is next, the reader's next pick, and what his squad still needs (S04.48). */
+/** While it runs: the pick on the clock, whose turn it is and the clock (muted while paused,
+ *  S04.42), the team next, the reader's next pick, and what his squad still needs (S04.48). */
 function LiveFacts({ draft, board, onTheClock, paused }: { draft: Live; board: Board; onTheClock: OnTheClock; paused: boolean }) {
   const { order, rounds } = draft;
   const teams = order.length;
@@ -198,36 +210,28 @@ function LiveFacts({ draft, board, onTheClock, paused }: { draft: Live; board: B
   const names = namesOf(order);
   const teamIds = order.map((team) => team.teamId);
   const yours = teamId === board.yourTeamId;
-  const upcoming = pickMakers(teamIds, rounds, board.tradedPicks)
-    .slice(pick, pick + 2)
-    .map((each) => names.get(each)!);
+  const next = pickMakers(teamIds, rounds, board.tradedPicks)[pick];
   const yourNext = board.yourTeamId === null ? undefined : picksOf(board.yourTeamId, teamIds, rounds, board.tradedPicks).find((each) => each > pick);
   // A slow draft counts the wait in days or hours, at the full pick time for each pick to come.
   const { pickSeconds } = board;
   const inWordsTo = (picks: number) => (isSlowDraft(pickSeconds) ? inAboutWords(picks * pickSeconds * SECOND_MS) : inPicksWords(picks));
   return (
     <Facts>
-      <Fact head={pickOfHead(pick, teams * rounds)}>{roundPickWords(draft.onTheClock.round, pickInRoundOf(pick, teams))}</Fact>
+      <Fact head={pickHead}>{pickOfWords(pick, teams * rounds)}</Fact>
       <Fact head={onTheClockHead} underlined={yours} shortens>
-        <span className="flex min-w-0 display-face">
-          <TeamName name={name} />
-          {yours && <span className="shrink-0">{youTagWords}</span>}
+        <span className="flex min-w-0 items-center">
+          <span className="flex min-w-0 display-face">
+            <TeamName name={name} />
+            {yours && <span className="shrink-0">{youTagWords}</span>}
+          </span>{" "}
+          <span className={`ml-3 shrink-0 text-title ${paused ? "text-muted" : "text-derived"}`}>
+            <ClockLeft onTheClock={onTheClock} />
+          </span>
         </span>
       </Fact>
-      {/* The draft's pick time, never the clock's length: an undone pick's clock keeps what it had left (S04.44; #4941). */}
-      <Fact head={clockAPickHead(pickSeconds)}>
-        <span className={`text-title ${paused ? "text-muted" : "text-derived"}`}>
-          <ClockLeft onTheClock={onTheClock} />
-        </span>
-      </Fact>
-      {upcoming.length > 0 && (
+      {next !== undefined && (
         <Fact head={nextHead} shortens>
-          {upcoming.map((team, index) => (
-            <Fragment key={index}>
-              {index > 0 && <span className="shrink-0">{thenWords}</span>}
-              <TeamName name={team} />
-            </Fragment>
-          ))}
+          <TeamName name={names.get(next)!} />
         </Fact>
       )}
       {yourNext !== undefined && (

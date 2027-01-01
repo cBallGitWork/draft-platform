@@ -9,7 +9,7 @@ import { MINUTE_MS } from "../../convex/shared/time";
 import { DRAFT_WAIT_MS } from "../../scripts/e2e.mjs";
 import { ADMIN_TEST_PATH } from "../../src/admin/paths";
 import { leagueResetWords, resetLeagueAsked, resetLeagueWords } from "../../src/admin/testTab/words";
-import { BOARD_TITLE, clockHead, roundsShownWords, startNowWords, stateWords, theOrderRoundsWords } from "../../src/draft/words";
+import { BOARD_TITLE, clockHead, startNowWords, stateWords, wholeBoardWords } from "../../src/draft/words";
 import { DRAFT_PATH } from "../../src/frame/menu";
 import { expectTakenToReport } from "../support/e2eDraft";
 import { e2eSeed, freshPage, newDrafted, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
@@ -23,12 +23,14 @@ const slotsToCome = (page: Page) => cells(page).filter({ hasText: /^\d+\.\d\d$/ 
 /** The draft's state beside the page's title. */
 const stateShown = (page: Page, state: string) => page.getByText(state, { exact: true });
 
-/** The number of rounds the board's aside gives, "Rounds 1 to 3 of 15" or "The order, rounds 1 to 3 of 15". */
+/** The number of rounds the draft has: the board's rows with every round shown. */
 async function roundsOf(page: Page): Promise<number> {
-  const of = new RegExp(`^(${roundsShownWords(0, 0, 0).split(" ")[0]}|${theOrderRoundsWords(0, 0, 0).split(",")[0]}).* of (\\d+)$`);
-  const aside = boardOn(page).getByText(of);
-  await expect(aside).toBeVisible({ timeout: WAIT_MS });
-  return Number((await aside.innerText()).match(of)![2]);
+  const allRounds = page.getByRole("button", { name: wholeBoardWords });
+  await allRounds.click({ timeout: WAIT_MS });
+  await expect(allRounds).toHaveAttribute("aria-pressed", "true");
+  const rounds = (await boardOn(page).getByRole("row").count()) - 1; // the teams' row
+  await allRounds.click();
+  return rounds;
 }
 
 test("S20.26: test mode's reset opens a drafted league's draft room fresh, the same teams and rounds, no picks, and its draft starts again", async ({ page, browser, request, baseURL }) => {
