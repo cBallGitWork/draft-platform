@@ -153,6 +153,9 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
   still saying who came in and who dropped out (Craig, 29 Dec 2026: "Yes file all", to "the second
   press wipes the line saying who came in and who went out, and just says 'No changes'. I'd keep the
   line up."). `S05.96`
+- Best XI's line says it picks by stars, as the list beside it shows points and the two can differ:
+  Palmer, on 63 points, can sit out for a man with more stars (Craig, 1 Jan 2027, on the third
+  playtest: "Yes", to building all six). `S05.98`
 - After a change of formation, the same line says who came in and who dropped out, in Best XI's
   words, beside anything it says about instructions: a 4-2-3-1 that benches Gross says "Out:
   Gross." (Craig, 24 Dec 2026, on #3799: "file them"). `S05.80`
@@ -548,6 +551,9 @@ From Craig, 1 Nov 2026.
 - Tactics says what happens if a manager does nothing: "Leave it and your XI plays GW7. Subs cover
   anyone missing." It gives way to what a move did, and isn't said while Away mode is on
   (Craig, 27 Dec 2026: "I'd do it all"). `S05.91`
+- With a slot empty, Tactics says how many men short he is and which slot, in place of "Leave it and
+  your XI plays GW7": "A man short: nobody can play DM." (Craig, 1 Jan 2027, on the third playtest:
+  "Yes", to building all six). `S05.99`
 - Ann's laptop clock is 2 minutes slow. The deadline countdown goes by the server's time, so she
   sees the same time left as everyone else (Craig, 14 Nov 2026, grill batch 3, on #2211). `S05.50`
 - Gameweek N is Sportmonks' round N as first scheduled, a date window running from its deadline

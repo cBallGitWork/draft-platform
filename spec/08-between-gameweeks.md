@@ -158,6 +158,11 @@ From `/grill trades` (25 Oct 2026).
   gameweeks beside his name, in both squads, so a manager can weigh up a deal without leaving the
   page. A trade's players elsewhere still show only their position and club (Craig, 24 Dec 2026, on
   the bots' playtest: "Yes, build and ship"). `S08.41`
+- An offer opened on Trades shows the same two figures for each man on both sides, so a manager can
+  weigh it up before he answers (Craig, 1 Jan 2027, on the third playtest: "Yes", to building all
+  six). It replaces S08.41's last line there. `S08.53`
+- On Signings, a man's points are headed as his last six gameweeks', not just "Pts", as Scouting's
+  are for the season (Craig, 1 Jan 2027, on the third playtest: "Yes", to building all six). `S08.54`
 - Accept asks "are you sure?" before the trade goes through, naming who comes in and who goes, as
   Reject asks first (Craig, 24 Dec 2026, #3796: "Build both"). `S08.42`
 - A half-made offer is still there after a look at another page. A reload clears it (Craig, 30 Dec
