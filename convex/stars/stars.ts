@@ -59,6 +59,16 @@ export function ratedRoles(positions: readonly Position[]): RatedRole[] {
   return rated;
 }
 
+/** The ratings of roles whose slot a player with these positions may stand in (pitch.ts's
+ *  `playsCell`, as Tactics checks): what his card, report and best role show. A winger is rated in
+ *  midfield's centre roles too, as he plays its wide lanes (ratedRoles), but never shows them. The
+ *  rest are kept as rated, so no one's stars change. */
+export function playableRatings<Rating extends { area: Area; role: string }>(positions: readonly Position[], ratings: readonly Rating[]): Rating[] {
+  return ratings.filter(({ area, role }) =>
+    cellsOf(area, LANES).some((cell) => playsCell(positions, cell) && everyRoleOf(cell).some(({ key }) => key === role)),
+  );
+}
+
 /** A match record as the rating reads it: held whole or not, final (locked) or not, and when its
  *  match kicked off. */
 export type RatedRecord = Pick<Doc<"playerMatchStats">, "state" | "played" | "arrived" | "workedOut" | "stats"> & { kickoff: number };

@@ -16,7 +16,7 @@ import { expectRefused } from "../../support/convex/test.harness";
 import { COMMISSIONER, actingAs, type TestConvex, ANN, freshLeague } from "../../support/convex/leagues.harness";
 import { UNHELD } from "../../support/convex/footballRows.harness";
 import { availabilityIs, BENCH_POSITION, FOUR_FOUR_TWO, holdSquad, leavesLeague, nameOf, NEXT, SQUAD, STARTER_POSITIONS } from "../../support/convex/lineupSquad.harness";
-import { ratedRoles } from "../../../convex/stars/stars";
+import { playableRatings, ratedRoles } from "../../../convex/stars/stars";
 import { NO_DATA } from "../../../convex/shared/starsShape";
 import type { Position } from "../../../convex/positions/positionTables";
 import { movedToFullBack } from "../../support/convex/positionStarts.harness";
@@ -32,8 +32,12 @@ import { tacticsOf } from "../../support/convex/screenReads.harness";
 // deadline, the league's area limits and presets in it, the squad with each player's positions,
 // and the lineup held for it.
 
-/** A player with no counted match yet: "—" for every role his positions play (#11). */
-const noStarsYet = (positions: readonly Position[]) => ratedRoles(positions).map(({ area, role }) => ({ area, role, stars: NO_DATA }));
+/** A player with no counted match yet: "—" for every role whose slot he can stand in (#11, #5058). */
+const noStarsYet = (positions: readonly Position[]) =>
+  playableRatings(
+    positions,
+    ratedRoles(positions).map(({ area, role }) => ({ area, role, stars: NO_DATA })),
+  );
 const CLUB = { code: 1, name: "Arsenal", shortName: "ARS" };
 
 let t: TestConvex;
