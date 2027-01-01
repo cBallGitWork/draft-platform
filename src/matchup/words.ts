@@ -214,13 +214,13 @@ export const statsColumnWords = {
   minutes: { short: "Min", long: "Minutes" },
   role: { short: "Role +", long: "Role points" },
   instructions: { short: "Inst +", long: "Instruction points" },
-  howHeScored: { short: "How he scored", long: "How he scored" },
+  howHeScored: { short: "Points from", long: "Points from" },
   points: { short: "Pts", long: "Points" },
 } as const;
 /** The switch in the tab bar from the lean view to the full table (S10.17). */
 export const everyStatWords = "Every stat";
 
-/** How a stat that earned or cost him points reads in the lean view's How he scored: one, and
+/** How a stat that earned or cost him points reads in the lean view's Points from column: one, and
  *  more than one. A stat not here reads "3 " and its name, as the vidiprinter's steps do. */
 const SCORED_STAT_WORDS: Record<string, { one: string; many: (count: number) => string }> = {
   [GOALS]: { one: "goal", many: (count) => `${count} goals` },

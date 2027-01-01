@@ -94,12 +94,13 @@ describe("Mail", () => {
     const failed: LetterSummary = { ...mailLetter(4, false, null, "waivers"), subject: "Your bid for Pino failed" };
     const closed: LetterSummary = { ...mailLetter(3, false, null, "trade"), subject: "Offer closed: Delap for Jackson" };
 
-    it("S16.27: with nothing waiting, Needs you lists them, still counts none and never says nothing needs you", async () => {
+    it("S16.27: with nothing waiting, Needs you counts none and says nothing needs you, then lists them", async () => {
       const app = withHome({}, { mail: { letters: [letter], unreadLetters: [letter], unread: 3, needsYou: [], cameToNothing: [failed, closed] } });
       const mail = await panel(MAIL_TITLE);
       expect(within(mail).getAllByRole("listitem").map((row) => row.textContent)).toEqual([expect.stringContaining(failed.subject), expect.stringContaining(closed.subject)]);
       expect(needsYouTab(mail).labels?.[0].textContent).toBe(needsYouCountWords(0));
-      expect(within(mail).queryByText(nothingNeedsYouWords)).toBeNull();
+      const says = within(mail).getByText(nothingNeedsYouWords);
+      expect(says.compareDocumentPosition(within(mail).getByText(failed.subject, { exact: false })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       await userEvent.click(within(mail).getByRole("link", { name: new RegExp(failed.subject) }));
       expect(app.path()).toBe(MAIL_PATH);
     });

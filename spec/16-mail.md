@@ -75,7 +75,9 @@ letters, newest first. It reports; it never advises.
   or fallen through once agreed. It stays until he opens it (Craig, 1 Jan 2027: "Yes, build all
   six"). `S16.27`
   - None of them waits on him, so no count moves: Needs you's own, the menu's or Continue's. Mail's
-    Needs you leaves them out; "Nothing needs you." never shows over one. `S16.28`
+    Needs you leaves them out. On Home, with nothing else there, "Nothing needs you." stands
+    above them (the playtest, 1 Jan 2027: a manager read "Needs you (0)"
+    over a closed offer as a mistake). `S16.28`
 - The deadline letter says how your lineup stands, such as "Lineup set, 1 doubt in your eleven"
   (Craig, 9 Nov 2026: "Yes, show it"). `S16.4`
 - A letter leaves Needs you once nothing waits on you any more: the offer is answered or closed,
