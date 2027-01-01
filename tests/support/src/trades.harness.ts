@@ -26,7 +26,7 @@ import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "./teams.harness";
 export { ARSENAL, CHELSEA } from "../convex/footballRows.harness";
 
 /** The flag of a man who can play. */
-export const FIT: TradedPlayer["flag"] = { availability: "available", availabilityReason: null, sidelineKind: null };
+export const NO_FLAG: TradedPlayer["flag"] = { availability: "available", availabilityReason: null, sidelineKind: null };
 
 export const SAKA: TradedPlayer = {
   code: 1001,
@@ -34,7 +34,7 @@ export const SAKA: TradedPlayer = {
   position: "W",
   club: ARSENAL,
   gone: false,
-  flag: FIT,
+  flag: NO_FLAG,
 };
 export const RICE: TradedPlayer = {
   code: 1002,
@@ -42,7 +42,7 @@ export const RICE: TradedPlayer = {
   position: "CDM",
   club: ARSENAL,
   gone: false,
-  flag: FIT,
+  flag: NO_FLAG,
 };
 export const PALMER: TradedPlayer = {
   code: 1003,
@@ -50,7 +50,7 @@ export const PALMER: TradedPlayer = {
   position: "CAM",
   club: CHELSEA,
   gone: false,
-  flag: FIT,
+  flag: NO_FLAG,
 };
 export const JAMES: TradedPlayer = {
   code: 1004,
@@ -58,7 +58,7 @@ export const JAMES: TradedPlayer = {
   position: "FB",
   club: CHELSEA,
   gone: false,
-  flag: FIT,
+  flag: NO_FLAG,
 };
 
 export const MY_TEAM = "team-1" as Id<"teams">;
