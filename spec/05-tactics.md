@@ -59,8 +59,8 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   4-4-2 turned 4-2-3-1 benched its midfield: "it just put players on the bench, left half the
   team out").
 - Everyone takes a slot in his own area before anyone moves across, and of two areas as near, a
-  player moving across takes the deeper (Craig, 1 Nov 2026). A plain CM takes a
-  4-2-3-1's DM or AM slot (`S06.19`). `S05.100`
+  player moving across takes the deeper (Craig, 1 Nov 2026). A plain CM has no slot of his own in a
+  4-2-3-1, so he fills in at DM or AM (`S06.19`, `S05.102`). `S05.100`
 - A change of formation keeps on as many of the eleven as it can: in slots they play first, then out
   of position (`S06.20`) before one is dropped for a man who plays there. If someone has to go, it is
   the weakest: a man who is out before a fit one, then the fewest points this season, and on level
@@ -84,9 +84,9 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   window and the Guide. Claude drafts each from the formation's or side's real history, and
   Craig's edits win (Craig, 18 Nov 2026: "Claude drafts, you edit"). `S05.61`
 - The game should not get in the way of managers: a defender can fill any slot in defence, so a
-  centre-back can fill a full-back's cell. Further up, a wide slot is natural only for a man who plays
-  wide (`S06.25`), and a man up to a row away may fill in there out of position (`S06.20`, `S06.26`).
-  `S05.105`
+  centre-back can fill a full-back's cell. Further up, a wide slot is natural only for a man who
+  plays wide (`S06.25`), and a man up to a row away may fill in there out of position, never a plain
+  striker (`S06.20`, `S06.26`). `S05.105`
 - Only a keeper plays in goal, and a keeper plays only in goal, always: "only keeper goes keeper"
   (25 Oct 2026).
 - Each area's minimum and maximum are league rules. There are no defaults yet: leagues get a lot

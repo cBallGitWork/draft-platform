@@ -7,9 +7,8 @@ import { FIRST_SUB, openLimits, withPositions } from "../../support/convex/lineu
 import type { Area, Lane } from "../../../convex/lineup/pitch";
 
 // autoSubs.harness's 4-4-2, which numbers its starters 1 to 11; each plays his area's usual
-// position. These are the two only this file names.
+// position. This is the one only this file names.
 const RIGHT_BACK = 5;
-const RIGHT_MIDFIELDER = 9;
 
 /** The 4-4-2 with one starter moved to another cell. */
 function moved(playerCode: number, area: string, lane: string): Lineup {
@@ -44,35 +43,38 @@ describe("where a player may stand", () => {
     expect(lineupProblems(fourFourTwo, keeperWhoStrikes, openLimits())).toEqual([]);
   });
 
-  // Each cell free in the 4-4-2, or the wing back's own.
-  const WING_BACK_CELLS: [Area, Lane, number][] = [
-    ["defence", "centre", LEFT_MIDFIELDER],
-    ["defensiveMidfield", "left", LEFT_MIDFIELDER],
-    ["defensiveMidfield", "right", LEFT_MIDFIELDER],
-    ["midfield", "left", LEFT_MIDFIELDER],
-    ["midfield", "right", RIGHT_MIDFIELDER],
+  // Each cell free in the 4-4-2.
+  const WING_BACK_CELLS: [Area, Lane][] = [
+    ["defence", "centre"],
+    ["defensiveMidfield", "left"],
+    ["defensiveMidfield", "right"],
   ];
-  test.each(WING_BACK_CELLS)("a wing back stands in %s, %s", (area, lane, playerCode) => {
-    const wingBack = withPositions(positions, playerCode, ["WB"]);
+  test.each(WING_BACK_CELLS)("a wing back stands in %s, %s", (area, lane) => {
+    const wingBack = withPositions(positions, LEFT_MIDFIELDER, ["WB"]);
 
-    expect(lineupProblems(moved(playerCode, area, lane), wingBack, openLimits())).toEqual([]);
+    expect(lineupProblems(moved(LEFT_MIDFIELDER, area, lane), wingBack, openLimits())).toEqual([]);
   });
 
   const NOT_WING_BACK_CELLS: [Area, Lane][] = [
     ["defensiveMidfield", "centre"],
     ["midfield", "centre"],
+    ["midfield", "left"],
   ];
   test.each(NOT_WING_BACK_CELLS)("S06.20 a wing back may stand out of position in %s, %s", (area, lane) => {
     const wingBack = withPositions(positions, LEFT_MIDFIELDER, ["WB"]);
     expect(lineupProblems(moved(LEFT_MIDFIELDER, area, lane), wingBack, openLimits())).toEqual([]);
   });
 
-  test("S06.26 Evanilson, a striker, is refused in wide midfield, two rows back, and may stand wide in attacking midfield", () => {
+  test("S06.20 Evanilson, whose only position is ST, is refused everywhere but up front, in wide midfield and behind the striker alike; an AM and ST fills in on the wing", () => {
     const evanilson = withPositions(positions, LEFT_MIDFIELDER, ["ST"]);
     expect(lineupProblems(moved(LEFT_MIDFIELDER, "midfield", "left"), evanilson, openLimits())).toEqual([
       { kind: "outsideHisAreas", playerCode: LEFT_MIDFIELDER, area: "midfield", lane: "left", positions: ["ST"] },
     ]);
-    expect(lineupProblems(moved(LEFT_MIDFIELDER, "attackingMidfield", "left"), evanilson, openLimits())).toEqual([]);
+    for (const lane of ["left", "centre"] as const) {
+      expect(lineupProblems(moved(LEFT_MIDFIELDER, "attackingMidfield", lane), evanilson, openLimits())).toMatchObject([{ kind: "outsideHisAreas", positions: ["ST"] }]);
+    }
+    const joaoPedro = withPositions(positions, LEFT_MIDFIELDER, ["CAM", "ST"]);
+    expect(lineupProblems(moved(LEFT_MIDFIELDER, "attackingMidfield", "left"), joaoPedro, openLimits())).toEqual([]);
   });
 
   test("S06.26 one a line-up saved before it left too far away never makes it illegal at the deadline, and a save leaves him there once", () => {

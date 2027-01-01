@@ -196,7 +196,7 @@ export const SAVED_LINE = new RegExp(`^Line-up saved ${TWELVE_HOUR}$`);
 /** Eleven standing in the 4-4-2, each playing his cell's area, none on the bench. */
 export const IN_A_442 = (() => {
   const starters = FIRST_RULES.presets.find(({ name }) => name === "4-4-2")!.cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));
-  const squad = starters.map(({ playerCode, area }) => member(playerCode, `Player ${playerCode}`, area === "goalkeeper" ? ["GK"] : area === "defence" ? ["CB", "FB"] : area === "attack" ? ["ST"] : ["CM", "WM"]));
+  const squad = starters.map(({ playerCode, area }) => member(playerCode, `Player ${playerCode}`, area === "goalkeeper" ? ["GK"] : area === "defence" ? ["CB", "FB"] : area === "attack" ? ["CAM", "ST"] : ["CM", "WM"]));
   return { tactics: openTactics({ squad, lineup: { ...SAVED.lineup, starters, bench: [] } }) };
 })();
 

@@ -44,14 +44,23 @@ describe("an eleven in one of the league's formations", () => {
 
   test("S04.74: the minimums and the eleven are met together, never each alone", () => {
     // A keeper and a striker short of the minimums, a central midfielder short of the eleven, and
-    // three picks: a winger leaves the minimums reachable, and the eleven, but not both. No attacking
-    // midfielder is left, who plays up front and in central midfield (spec/06 S06.23) and so meets either.
-    const left = EVERY_KIND.filter(({ positions }) => !positions.includes("CAM"));
+    // three picks: a winger leaves the minimums reachable, and the eleven, but not both.
     const squad = ONE_KEEPER.slice(0, -1);
-    const legal = mayPick(squad, 3, rules, left, [], formations);
+    const legal = mayPick(squad, 3, rules, EVERY_KIND, [], formations);
     for (const needed of [GK, ST, CM]) expect(legal(needed)).toBe(true);
     expect(legal(W)).toBe(false);
-    expect(mayPick(squad, 3, rules, left)(W)).toBe(true);
+    expect(mayPick(squad, 3, rules, EVERY_KIND)(W)).toBe(true);
+  });
+
+  test("S04.74: the only man left who plays both places a squad is short of isn't counted on while another team may take him", () => {
+    // A defender short of the minimum and a central midfielder short of the eleven, with two picks.
+    const squad = [...many(2, "GK"), ...many(2, "CB"), ...many(2, "FB"), CM, ...many(4, "W"), ...many(3, "ST")];
+    const both: DraftPlayer = { clubCode: 1, areas: areasOf(["CB", "CM"]), positions: ["CB", "CM"] };
+    const legal = (left: number, others: DraftPlayer[][]) => mayPick(squad, 2, { ...rules, minimumByArea: { ...rules.minimumByArea, midfield: 1 } }, [...EVERY_KIND, ...Array.from({ length: left }, () => both)], others, formations);
+    expect(legal(1, [])(W)).toBe(true);
+    expect(legal(1, [[]])(W)).toBe(false);
+    for (const needed of [CB, CM, both]) expect(legal(1, [[]])(needed)).toBe(true);
+    expect(legal(2, [[]])(W)).toBe(true);
   });
 
   test("S04.74: with no finish that fields eleven, the other checks alone apply and there's still a legal pick", () => {

@@ -2,12 +2,11 @@ import type { ReactNode } from "react";
 import { cellKey, isOutOfPosition, positionOfSlot, sameCell } from "../../../../convex/lineup/pitch";
 import type { BackLineScoring } from "../../../../convex/lineup/presets";
 import { roleIn } from "../../../../convex/lineup/roles";
-import { PositionChip } from "../../../ui/PositionChip";
+import { MARK_COLOURS, PositionChip } from "../../../ui/PositionChip";
 import { standingIn, type EditedLineup, type ReshapeRules, type PresetShape as Shape, type RatingsOf } from "../lineupEdits";
 import { reshaped } from "../reshape";
 import { PitchLines } from "../../../ui/pitch/PitchLines";
 import { cellGridOf, rowLayoutOf } from "../../../ui/pitch/rowLayout";
-import { MARK_COLOURS } from "../positionMarks";
 import { noRoleBonusWords } from "../words";
 import { cellsDrawn } from "./FormationTile";
 import {

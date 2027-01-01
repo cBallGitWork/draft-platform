@@ -14,7 +14,7 @@ const { squad, lineup } = IN_A_442.tactics;
 const LEAVE_IT = leaveItWords(TACTICS_GAMEWEEK);
 const DM = { area: "defensiveMidfield" as const, lane: "centre" as const };
 const WB = { area: "defensiveMidfield" as const, lane: "left" as const };
-// The 4-4-2's centre midfielders, who play midfield and the middle of the rows either side (S06.19), never wing back.
+// The 4-4-2's centre midfielders, who play the middle of midfield (S06.19), never wing back.
 const [cm, otherCm] = lineup.starters.filter(({ area, lane }) => area === "midfield" && lane !== "left" && lane !== "right");
 const nine = lineup.starters.filter((starter) => starter !== cm && starter !== otherCm);
 const members = (without: readonly number[]) => new Map(squad.filter(({ playerCode }) => !without.includes(playerCode)).map((member) => [member.playerCode, member]));

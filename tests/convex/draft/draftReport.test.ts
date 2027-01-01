@@ -90,11 +90,11 @@ describe("the report's figures (S04.69, S04.72)", () => {
   });
 
   test("S04.69: the best eleven is the best of the league's formations", () => {
-    // GK 10, four CBs at 10, three CMs at 10, STs at 30, 20 and 10. A 4-4-2 leaves a midfield slot
-    // and the third ST out (130); a 4-3-1-2 stands the third ST behind the other two (140).
+    // GK 10, four CBs at 10, three CMs at 10, STs at 30 and 20 and an AM at 10. A 4-4-2 leaves a midfield
+    // slot and the AM out (130); a 4-3-1-2 stands him behind the two strikers (140).
     const squad: WeighedPick[] = [
       ...(["GK", "CB", "CB", "CB", "CB", "CM", "CM", "CM"] as const).map((position, index) => ({ position, points: 10, index })),
-      ...[30, 20, 10].map((points, index) => ({ position: "ST" as const, points, index: 8 + index })),
+      ...[30, 20, 10].map((points, index) => ({ position: index < 2 ? ("ST" as const) : ("CAM" as const), points, index: 8 + index })),
       // Neither a dash nor a minus adds to it.
       { position: "GK" as const, points: null, index: 11 },
       { position: "CB" as const, points: -5, index: 12 },

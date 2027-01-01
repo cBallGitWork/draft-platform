@@ -39,7 +39,7 @@ type Admin = Awaited<ReturnType<typeof asAdmin>>;
 
 beforeEach(() => vi.useFakeTimers());
 
-const STRIKER_ROLES = [...DEFAULT_ROLES.ST.map((role) => `attack/${role.key}`), ...DEFAULT_ROLES.CAM.map((role) => `attackingMidfield/${role.key}`)];
+const STRIKER_ROLES = DEFAULT_ROLES.ST.map((role) => `attack/${role.key}`);
 /** His stars, the same for every striker's role while no role adjustment is in force. */
 async function asOne(t: TestConvex, playerCode: number) {
   const stars = await starsOf(t, playerCode);

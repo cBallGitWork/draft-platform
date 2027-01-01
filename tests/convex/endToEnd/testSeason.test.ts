@@ -94,7 +94,8 @@ async function asPlayed(t: TestConvex) {
 
 /** The league drafts, starting and picking as the admin does: its bots pick for themselves, and he
  *  takes a man for each of SQUAD_SHAPE's places, the midfielders last, so his smaller squad still
- *  meets a new league's minimums (S03.13), passing over any the draft room greys out for him (S04.35). */
+ *  meets a new league's minimums (S03.13), passing over any the draft room greys out for him (S04.35), and
+ *  where that is a whole line, for an eleven he still needs (S04.74), taking any man it allows. */
 async function drafted(t: TestConvex, leagueId: Id<"leagues">, myTeam: Id<"teams">) {
   const { start, pick, pass } = draftSteps(() => ({ t, leagueId }));
   await start(ADMIN);
@@ -105,7 +106,8 @@ async function drafted(t: TestConvex, leagueId: Id<"leagues">, myTeam: Id<"teams
     if (read.status === "live" && read.onTheClock.teamId === myTeam) {
       const taken = new Set((await t.run((ctx) => ctx.db.query("draftPicks").collect())).map(({ playerCode }) => playerCode));
       const greyed = new Set((await (await asAdmin(t)).query(api.draft.draftPlayers.greyedOnTheClock, { leagueId })).map(({ code }) => code));
-      await pick(ADMIN, menOf(places.shift() ?? "midfield").find((code) => !taken.has(code) && !greyed.has(code))!);
+      const free = (codes: readonly number[]) => codes.find((code) => !taken.has(code) && !greyed.has(code));
+      await pick(ADMIN, (free(menOf(places.shift() ?? "midfield")) ?? free((Object.keys(SQUAD_SHAPE) as SquadLine[]).flatMap((line) => menOf(line))))!);
     }
     await pass(BETWEEN_LOOKS_MS);
   }

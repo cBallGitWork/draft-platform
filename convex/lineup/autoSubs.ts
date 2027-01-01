@@ -7,7 +7,7 @@ import type { Position } from "../positions/positionTables";
 import { hasPosition } from "../positions/lines";
 import { STARTER_COUNT, type ClassicLineup, type Lineup, type LineupMode, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
 import { isWorse, linesHeLeft, standingProblems } from "./standing";
-import { ALL_CELLS, AREAS, byPitchOrder, cellKey, GOALKEEPER_AREA, heldCell, LANES, LINE_OF_AREA, isOutOfPosition, mayStand, onlyFillsIn, playedCellBefore, playsCell, type Area, type Cell, type Lane } from "./pitch";
+import { ALL_CELLS, AREAS, byPitchOrder, cellKey, GOALKEEPER_AREA, heldCell, LANES, LINE_OF_AREA, isOutOfPosition, mayStand, onlyFilledInBefore, onlyFillsIn, playedCellBefore, playsCell, type Area, type Cell, type Lane } from "./pitch";
 import { roleIn, takesRole } from "./roles";
 import { droppedStarter } from "../shared/bestRole";
 import type { RoleStars } from "../shared/starsShape";
@@ -203,6 +203,7 @@ function firstLegalSub(
   outOfPosition: boolean,
 ): { substitution: AutoSub; lineup: Lineup } | undefined {
   const plays = outOfPosition ? playsCell : playedCellBefore;
+  const fillsInOnly = outOfPosition ? onlyFillsIn : onlyFilledInBefore;
   const slot = heldCell(absentee);
   // The hard rule (spec/05): a wing back plays only the wide lanes of a midfield row, so "can play
   // the slot's area" means can stand in the slot's own cell.
@@ -227,8 +228,8 @@ function firstLegalSub(
   for (const playerCode of available) {
     const playerPositions = positionsOf(positions, playerCode);
     const his = freeCells.filter((free) => plays(playerPositions, free));
-    const fillsIn = ({ area }: Cell) => onlyFillsIn(playerPositions, area);
-    // His own areas first, however near one he only fills in is (spec/06 `S06.18`, `S06.19`).
+    const fillsIn = ({ area }: Cell) => fillsInOnly(playerPositions, area);
+    // His own areas first, however near one he only fills in is (spec/06 `S06.23`).
     for (const cell of [...his.filter((free) => !fillsIn(free)), ...his.filter(fillsIn)]) {
       const formation = [...lineup.starters.filter((starter) => starter !== absentee).map(heldCell), cell];
       const tried = legalSubstitution(lineup, absentee, droppedStarter(playerCode, cell, formation, ratingsOf(playerCode), playerPositions, plays), "hisOwnArea", positions, rules);

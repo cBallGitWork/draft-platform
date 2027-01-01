@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { DeadlineRatings } from "../../../convex/lineup/autoSubs";
-import { FIRST, STRIKER, STRIKERS_CELL, plays, subbed, withBench } from "../../support/convex/autoSubs.harness";
+import { FIRST, LEFT_CENTRE_BACK, STRIKER, STRIKERS_CELL, plays, subbed, withBench } from "../../support/convex/autoSubs.harness";
 
 // An auto-sub's role (spec/05 Auto-subs; Craig, 1 Nov 2026): one coming on in his own area plays
 // the role he had the most stars for at the deadline; one into the empty slot takes its role.
@@ -16,16 +16,15 @@ const starterOn = (result: ReturnType<typeof subbed>, playerCode: number) => res
 
 describe("a sub who comes on in his own area", () => {
   test("plays the role he had the most stars for there at the deadline", () => {
-    // A winger never plays up front (spec/05 `S05.29`), so he comes on in his own area.
-    const { lineup, positions } = withBench(["W"]);
-    const result = subbed(lineup, positions, plays(lineup, [STRIKER]), undefined, SHADOW_AT_DEADLINE);
+    const { lineup, positions } = withBench(["CAM"]);
+    const result = subbed(lineup, positions, plays(lineup, [LEFT_CENTRE_BACK]), undefined, SHADOW_AT_DEADLINE);
 
     expect(starterOn(result, FIRST)).toEqual({ playerCode: FIRST, ...NUMBER_TEN_SLOT, role: "attackingMidfieldShadowStriker" });
   });
 
   test("with no stars kept at the deadline, a gameweek locked before they were, plays the slot's first role", () => {
-    const { lineup, positions } = withBench(["W"]);
-    expect(starterOn(subbed(lineup, positions, plays(lineup, [STRIKER])), FIRST)).toEqual({ playerCode: FIRST, ...NUMBER_TEN_SLOT });
+    const { lineup, positions } = withBench(["CAM"]);
+    expect(starterOn(subbed(lineup, positions, plays(lineup, [LEFT_CENTRE_BACK])), FIRST)).toEqual({ playerCode: FIRST, ...NUMBER_TEN_SLOT });
   });
 });
 

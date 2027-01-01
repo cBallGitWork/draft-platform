@@ -7,6 +7,7 @@ import type { Position } from "../../../convex/positions/positionTables";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 import { matched } from "../../../convex/shared/matching";
+import { presetNamed } from "../../support/convex/lineup.harness";
 import { seededRandom } from "../../support/seededDraw";
 
 // A squad no formation fits (spec/05 `S05.49`, `S05.94`; #4793): the gap stands unless a man on the
@@ -16,8 +17,8 @@ import { seededRandom } from "../../support/seededDraw";
 const RULES: FirstLineupRules = { areaLimits: FIRST_RULES.areaLimits, mode: NOT_CLASSIC, presets: FIRST_PRESETS };
 /** What the save refuses, less a role: the first lineup holds none yet, and each starter is given
  *  one he may take after (firstLineup.ts). */
-const judged = (lineup: FirstLineup, positions: PlayerPositions) =>
-  saveProblems(lineup, positions, RULES, RULES.presets).filter(({ kind }) => kind !== "roleNotHis");
+const judged = (lineup: FirstLineup, positions: PlayerPositions, gaps: readonly Cell[] = []) =>
+  saveProblems(lineup, positions, RULES, RULES.presets, gaps).filter(({ kind }) => kind !== "roleNotHis");
 
 /** A squad picked in this order, codes from 1, and its first lineup. */
 function drafted(...squad: Position[][]) {
@@ -51,8 +52,8 @@ describe("a squad no formation fits", () => {
     expect(judged(annsSquad.first, annsSquad.positions)).toEqual([]);
   });
 
-  test("S05.103 4 centre-backs, 2 central midfielders and 5 strikers still start eleven, and save", () => {
-    const squad = drafted(["GK"], ["GK"], ["CB"], ["CB"], ["CB"], ["CB"], ["CM"], ["CM"], ["ST"], ["ST"], ["ST"], ["ST"], ["ST"]);
+  test("S05.103 4 centre-backs, 3 central midfielders and 3 wingers, with no striker, still start eleven, and save", () => {
+    const squad = drafted(["GK"], ["GK"], ["CB"], ["CB"], ["CB"], ["CB"], ["CM"], ["CM"], ["CM"], ["W"], ["W"], ["W"]);
     expect(squad.first.starters).toHaveLength(STARTER_COUNT);
     expect(strays(squad).length).toBeGreaterThan(0);
     expect(judged(squad.first, squad.positions)).toEqual([]);
@@ -81,12 +82,12 @@ describe("a squad no formation fits", () => {
     expect(judged(swapped, ann.positions)).toEqual([]);
   });
 
-  test("S05.49 S05.94 2 keepers, 4 centre-backs, 3 central midfielders and 3 strikers save", () => {
+  test("S05.49 S05.94 2 keepers, 4 centre-backs, 3 central midfielders and 3 strikers leave the wide slots empty, and save", () => {
     const { positions, first } = drafted(["GK"], ["GK"], ["CB"], ["CB"], ["CB"], ["CB"], ["CM"], ["CM"], ["CM"], ["ST"], ["ST"], ["ST"]);
-    // The third striker plays behind the other two, so a 4-3-1-2 fits after all (`S06.18`).
-    expect(first.starters).toHaveLength(STARTER_COUNT);
-    expect(first.starters.filter(({ area }) => area === "attackingMidfield")).toEqual([expect.objectContaining({ lane: "centre" })]);
-    expect(judged(first, positions)).toEqual([]);
+    // The third striker plays up front or not at all (`S06.18`, `S06.20`), and no central midfielder plays wide.
+    const gaps = presetNamed("4-4-2").cells.filter((cell) => !first.starters.some((starter) => sameCell(starter, cell)));
+    expect(gaps).toEqual([{ area: "midfield", lane: "left" }, { area: "midfield", lane: "right" }]);
+    expect(judged(first, positions, gaps)).toEqual([]);
   });
 
   test("S05.49 S05.94 with the third striker gone it is ten, and saves", () => {

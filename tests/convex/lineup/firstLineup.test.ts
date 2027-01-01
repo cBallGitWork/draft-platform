@@ -103,9 +103,9 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
 });
 
 describe("a squad that leaves a 4-4-2 slot empty takes the first preset it fills", () => {
-  test("a wing back who would leave the midfield a man short fills it, in the league's 4-4-2", () => { // one-home-ok: a test's name, not the screen's words
+  test("a full-back and wide midfielder who would leave the midfield a man short fills it, in the league's 4-4-2", () => { // one-home-ok: a test's name, not the screen's words
     const { order, positions } = pickedInOrder(
-      [1, ["GK"]], [2, ["WB"]], [3, ["CB"]], [4, ["CB"]], [5, ["CB"]], [6, ["CB"]], [7, ["CM"]], [8, ["CM"]], [9, ["WM"]], [10, ["ST"]], [11, ["ST"]],
+      [1, ["GK"]], [2, ["FB", "WM"]], [3, ["CB"]], [4, ["CB"]], [5, ["CB"]], [6, ["CB"]], [7, ["CM"]], [8, ["CM"]], [9, ["WM"]], [10, ["ST"]], [11, ["ST"]],
     );
     expect(firstLineup(order, positions, NO_FALLBACK).starters).toHaveLength(10);
     expect(firstLineup(order, positions, RULES)).toEqual({

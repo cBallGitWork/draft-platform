@@ -104,9 +104,9 @@ describe("out of position", () => {
     expect(scored(TWO_GOALS_AND_A_CLEAN_SHEET, LEFT_WING, ["CAM", "W"], withARole)).toMatchObject({ role: "winger", points: priceAt(TWO_GOALS_AND_A_CLEAN_SHEET, LEFT_WING) + 2 });
   });
 
-  test("S06.23 a fill-in spot is natural: an attacking midfielder in central midfield keeps his role and the slot's points", () => {
+  test("S06.6 a slot of nearly the same job is natural: a holding midfielder in central midfield keeps his role and the slot's points", () => {
     const withARole = { lineup: { starters: [{ playerCode: MAN, ...IN_MIDFIELD, role: "attackingEight" }], bench: [] }, set: { ...SET, roles: [pricedRole("attackingEight", "goals_scored", 1)] } };
-    const man = scored(TWO_GOALS_AND_A_CLEAN_SHEET, IN_MIDFIELD, ["CAM"], withARole);
+    const man = scored(TWO_GOALS_AND_A_CLEAN_SHEET, IN_MIDFIELD, ["CDM"], withARole);
     expect(man).toMatchObject({ role: "attackingEight", points: priceAt(TWO_GOALS_AND_A_CLEAN_SHEET, IN_MIDFIELD) + 2 });
     expect(man.pricedCells).toBeUndefined();
   });

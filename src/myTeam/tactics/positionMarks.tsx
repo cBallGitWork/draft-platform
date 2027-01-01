@@ -1,5 +1,6 @@
 import { playsCell, positionOfSlot, type Cell } from "../../../convex/lineup/pitch";
 import { shownPosition, type Position } from "../../../convex/positions/positionTables";
+import { MARK_COLOURS } from "../../ui/PositionChip";
 import type { SquadMember } from "./lineupEdits";
 import { flaggedMarkLabel, outOfPositionMarkLabel } from "./words";
 
@@ -18,9 +19,6 @@ export function positionMarksOf(member: Pick<SquadMember, "positions" | "flagged
   const out: PositionMark[] = cell !== null && !playsCell(member.positions, cell) ? [{ kind: "outOfPosition", position: positionOfSlot(cell) }] : [];
   return [...out, ...member.flagged.map(({ position, startsElsewhere }) => ({ kind: "flagged" as const, position, startsElsewhere }))];
 }
-
-/** A mark's colours: the event colour, solid (plate.md, Marks). */
-export const MARK_COLOURS = "bg-event text-ground";
 
 const labelOf = (mark: PositionMark) => (mark.kind === "flagged" ? flaggedMarkLabel(mark.position, mark.startsElsewhere) : outOfPositionMarkLabel(mark.position));
 

@@ -48,7 +48,7 @@ interface RatedRole {
 export function ratedRoles(positions: readonly Position[]): RatedRole[] {
   const rated: RatedRole[] = [];
   for (const area of areasOf(positions)) {
-    // One who only fills in there is rated in the middle, never on the wing (S06.18, S06.19).
+    // One who only fills in there is rated on the spots he plays: a full-back at wing back, never in the middle (S06.23).
     const his = cellsOf(area, LANES).filter((cell) => !onlyFillsIn(positions, area) || playsCell(positions, cell));
     for (const cell of his) {
       for (const { key } of everyRoleOf(cell)) {

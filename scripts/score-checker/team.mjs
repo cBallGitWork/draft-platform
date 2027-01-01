@@ -89,7 +89,7 @@ export function afterAutoSubs({ slots, bench, men, played, stars, limits, classi
   /** In his own area, on the role he has most stars for there, the formation changing with him. A
    *  keeper comes on only for a keeper, and only a keeper for him (S05.5). A man who plays several areas
    *  takes the free spot nearest the empty one, as the site does: spec/05 doesn't say which. His own
-   *  areas come before one he only fills in (S06.19). */
+   *  areas come before one he only fills in (S06.23). */
   function ownAreaSub({ slot }, others) {
     if (slot.area === KEEPER_AREA) return null;
     const taken = others.map((each) => each.slot);
@@ -98,7 +98,7 @@ export function afterAutoSubs({ slots, bench, men, played, stars, limits, classi
     for (const playerCode of waiting) {
       const { positions } = men.get(playerCode);
       const his = free.filter((each) => canPlay(positions, each, outOfPosition));
-      const nearest = his.find((each) => !onlyFillsIn(positions, each)) ?? his[0];
+      const nearest = his.find((each) => !onlyFillsIn(positions, each, outOfPosition)) ?? his[0];
       if (nearest) return { playerCode, ...bestStarRole(rolesIn(nearest, positions, others), stars.get(playerCode)) };
     }
     return null;

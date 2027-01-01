@@ -84,8 +84,8 @@ describe("the roles a player is rated for", () => {
     expect(keysIn(["CB"], "defence")).toEqual([...DEFAULT_ROLES.FB, ...DEFAULT_ROLES.CB].map((role) => role.key));
   });
 
-  test("a wing-back is rated in defence and both midfield rows", () => {
-    expect([...new Set(ratedRoles(["WB"]).map((rated) => rated.area))]).toEqual(["defence", "defensiveMidfield", "midfield"]);
+  test("S06.6: a wing-back is rated in defence and defensive midfield", () => {
+    expect([...new Set(ratedRoles(["WB"]).map((rated) => rated.area))]).toEqual(["defence", "defensiveMidfield"]);
     expect(keysIn(["WB"], "defensiveMidfield")).toEqual([...DEFAULT_ROLES.WB, ...DEFAULT_ROLES.CDM].map((role) => role.key));
   });
 
@@ -115,11 +115,12 @@ describe("the roles a player is shown for (#5058)", () => {
   const keysOf = (position: keyof typeof DEFAULT_ROLES) => DEFAULT_ROLES[position].map(({ key }) => key);
 
   // S05.67
-  test("a winger lists no central or holding midfield role, only the wide midfield's and attacking midfield's", () => {
+  test("a winger lists no central or holding midfield role, nor a number ten's, only the wide ones'", () => {
     const shown = shownKeys(["W"]);
     expect(keysOf("CM").filter((key) => shown.has(key))).toEqual([]);
     expect(keysOf("CDM").filter((key) => shown.has(key))).toEqual([]);
-    expect([...shown]).toEqual(expect.arrayContaining([...keysOf("WM"), ...keysOf("W"), ...keysOf("CAM")]));
+    expect([...shown]).toEqual(expect.arrayContaining([...keysOf("WM"), ...keysOf("W")]));
+    expect(keysOf("CAM").filter((key) => shown.has(key))).toEqual([]);
   });
 
   // S05.67
@@ -130,10 +131,8 @@ describe("the roles a player is shown for (#5058)", () => {
   });
 
   // S05.67
-  test("a striker still lists the roles behind the striker he fills in for, never the wide ones", () => {
-    const shown = shownKeys(["ST"]);
-    expect([...shown]).toEqual(expect.arrayContaining(keysOf("CAM")));
-    expect(keysOf("W").some((key) => shown.has(key))).toBe(false);
+  test("S06.18: a striker lists a striker's roles and no one else's", () => {
+    expect([...shownKeys(["ST"])]).toEqual(keysOf("ST"));
   });
 
   // S05.67

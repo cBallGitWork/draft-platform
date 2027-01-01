@@ -37,8 +37,8 @@ export function minimumsFilled(playersAreas: readonly (readonly Area[])[], minim
   /** One entry for each place in a minimum: its area. */
   const places = AREAS.flatMap((area) => Array.from({ length: minimums[area] }, () => area));
   const players = playersAreas.map((_, player) => player);
-  /** The places a player could fill, by index into `places`, in his areas' order: a forward's up
-   *  front before those behind the striker (`areasOf`). */
+  /** The places a player could fill, by index into `places`, in his areas' order, his own area's
+   *  before one he also plays (`areasOf`). */
   const placesFor = (player: number) => playersAreas[player].flatMap((his) => places.flatMap((area, index) => (area === his ? [index] : [])));
   const placeOf = matched(players, placesFor, (index) => index);
   return players.map((player) => {

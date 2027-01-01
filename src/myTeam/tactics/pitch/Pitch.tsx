@@ -1,13 +1,12 @@
 import type { CSSProperties } from "react";
 import { cellKey, GOALKEEPER_AREA, isOutOfPosition, LANES, sameCell, type Cell } from "../../../../convex/lineup/pitch";
-import { chipColoursOf } from "../../../ui/PositionChip";
+import { chipColoursOf, MARK_COLOURS } from "../../../ui/PositionChip";
 import { shownPosition } from "../../../../convex/positions/positionTables";
 import { PitchLines } from "../../../ui/pitch/PitchLines";
 import { RoleRuns } from "../../../ui/pitch/RoleRuns";
 import { cellGridOf, EVEN_ROWS, ROWS_DRAWN, rowLayoutOf } from "../../../ui/pitch/rowLayout";
 import { StarRating } from "../../../ui/StarRating";
 import { menuGlyph } from "../../../shared/controls/words";
-import { MARK_COLOURS } from "../positionMarks";
 import { dropTarget, type Moving } from "./moving";
 import { PlayerBlock } from "./PlayerBlock";
 import { pitchChipOf, type PitchChip } from "./pitchChip";

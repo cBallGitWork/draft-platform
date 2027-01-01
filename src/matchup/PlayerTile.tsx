@@ -1,10 +1,9 @@
 import type { MatchupBenchSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
 import { shownPosition } from "../../convex/positions/positionTables";
-import { MARK_COLOURS } from "../myTeam/tactics/positionMarks";
-import { noRoleBonusWords } from "../myTeam/tactics/words";
+import { noRoleBonusWords } from "../shared/words";
 import { LineRule } from "../ui/pitch/LinePitch";
 import { Shirt } from "../ui/pitch/Shirt";
-import { chipColoursOf } from "../ui/PositionChip";
+import { chipColoursOf, MARK_COLOURS } from "../ui/PositionChip";
 import { autoSubWords, badgeText, figureWords, noFigureWords, notCountingLabel, offWords, overriddenLabel, pitchPlayerLabel, statusLabels, statusText, tileButtonLabel } from "./words";
 
 // A man on the matchup as FPL's points pitch draws him (the approved picture; Craig, 8 Nov 2026:

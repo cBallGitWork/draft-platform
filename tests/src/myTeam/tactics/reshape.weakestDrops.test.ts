@@ -62,13 +62,13 @@ describe("S05.102 who a change of formation drops", () => {
 });
 
 describe("S05.102 out of position before the bench", () => {
-  /** Ten in a 4-4-2 of two strikers, no bench winger: a 4-3-3 has room for one of them up front. */
+  /** Eleven in a 4-4-2, its second man up front an AM and ST: a 4-3-3 has room for one of them there. */
   const TWO_UP = presetCells("4-4-2").map((cell, index) => ({ playerCode: index + 1, ...cell }));
   const positionsOf = (playerCode: number): Position[] => {
     const { area, lane } = TWO_UP[playerCode - 1] ?? { area: "attackingMidfield", lane: "left" };
     if (area === "goalkeeper") return ["GK"];
     if (area === "defence") return ["CB", "FB"];
-    if (area === "attack") return ["ST"];
+    if (area === "attack") return lane === "leftCentre" ? ["ST"] : ["CAM", "ST"];
     return area === "midfield" && (lane === "leftCentre" || lane === "rightCentre") ? ["CM"] : ["W"];
   };
   const BENCH_WINGER = 12;
@@ -76,9 +76,15 @@ describe("S05.102 out of position before the bench", () => {
   it("S05.102 keeps all eleven, never benching one for a man who plays the slot", () => {
     const after = reshaped({ starters: TWO_UP, bench: [BENCH_WINGER] }, presetCells("4-3-3"), { positionsOf }, () => []);
     expect(after.bench).toEqual([BENCH_WINGER]);
-    // As few as can be are out of position: a winger in the middle, which is too far back for a
-    // striker (`S06.26`), and the second striker in the winger's place.
-    expect(after.starters.filter((starter) => isOutOfPosition(positionsOf(starter.playerCode), starter))).toHaveLength(2);
+    // As few as can be are out of position: João Pedro, an AM and ST, in midfield.
+    expect(after.starters.filter((starter) => isOutOfPosition(positionsOf(starter.playerCode), starter)).map(({ playerCode }) => playerCode)).toEqual([11]);
+  });
+
+  it("S06.20 a second man up front who is only a striker goes to the bench, and the winger there comes on", () => {
+    const PLAIN_STRIKER = 11;
+    const after = reshaped({ starters: TWO_UP, bench: [BENCH_WINGER] }, presetCells("4-3-3"), { positionsOf: (playerCode) => (playerCode === PLAIN_STRIKER ? ["ST"] : positionsOf(playerCode)) }, () => []);
+    expect(after.bench).toEqual([PLAIN_STRIKER]);
+    expect(after.starters.map(({ playerCode }) => playerCode)).toContain(BENCH_WINGER);
   });
 
   it("S06.26 to a 5-4-1, Evanilson goes to the bench with a slot left empty, never out to wide midfield", () => {

@@ -14,16 +14,18 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   midfielder), AM, W (winger), SS, ST. DM and AM, not CDM and CAM: Craig left it to the site's
   voice ("match voice decision", 10 Dec 2026), and its readers chose DM and AM as what UK fans and
   FPL players say; CDM and CAM read as a game's menu. Craig's quotes below keep his words. `S06.13`
-- Areas each position can play (`spec/05`): GK in goal; CB in defence; FB in defence, and
-  at wing back, the wide lanes of defensive midfield (`S06.23`); WB in defence and
-  the wide lanes of defensive midfield and midfield; DM in the middle slots of defensive midfield and midfield
-  ("every CDM can play CM", Craig, 1 Nov 2026, after Wieffer and Lavia could only go in defensive
-  midfield); CM in the middle slots of midfield, and of defensive and attacking midfield (`S06.19`);
-  WM in midfield and the wide lanes of attacking midfield; AM in the middle slots of attacking midfield, and of attack as false 9 only (`spec/05` Roles; "any AM", Craig, 9 Nov 2026,
-  on #1196), and in the middle slots of midfield (`S06.23`); W in attacking midfield and the wide lanes of midfield ("yes", Craig, 1 Nov
-  2026, #1025, asked whether a W can fill a 4-4-2's wide-midfield slots and a WM the wide
-  attacking-midfield ones); SS in the middle slots of attacking midfield and in attack; ST in attack, and in the middle slot
-  behind the striker (`S06.18`). Wide slots are `S06.25`'s. `S06.6`
+- A man's natural spots are his own listed positions, plus only those that are nearly the same job
+  (`spec/05`): GK in goal; CB in defence; FB and WB in defence and at wing back, the wide lanes of
+  defensive midfield; DM in the middle slots of defensive midfield and midfield ("every CDM can play
+  CM", Craig, 1 Nov 2026); CM in the middle slots of midfield; WM and W both in the wide slots of
+  midfield and of attacking midfield ("any winger can play WM"); AM in the middle slots of attacking
+  midfield, and of attack as false 9 only (`spec/05` Roles; "any AM", Craig, 9 Nov 2026, on #1196);
+  SS in the middle slots of attacking midfield and in attack; ST in attack. Anywhere else is natural
+  only with that position on his own list: "It's also what makes players unique, like haaland should
+  just be a FWD never played anywhere else. Foden can be am lw RW or even false 9" (Craig, 1 Jan
+  2027). That replaces what each position played before: WB in wide midfield, W in the middle of
+  attacking midfield, WM in the middle of midfield, and the spots `S06.18`, `S06.19` and `S06.23` had
+  added. Gameweeks already played keep the spots they were played on. `S06.6`
 - A player can have more than one position.
 - The same in every league. The admin corrects them; there is no per-league override.
 
@@ -61,41 +63,47 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - Support striker (SS): any forward (ST) or attacking midfielder (AM, for now; not W) can play
   there, with its own scoring, rules and tactics (Craig, 22 Oct 2026). Nobody marks him by hand.
   He sits in both attacking midfield and attack, as `S06.6` has it (Craig, 18 Nov 2026: "Yes,
-  both"). `S06.9`
-- A plain forward plays the middle slot behind the striker, never the wide ones, and counts as both
-  a forward and an attacking midfielder towards a squad's minimums (Craig, 30 Dec 2026: "Yes, and
-  counts as both"). `S06.18`
-- A central midfielder plays the middle slots of defensive midfield and attacking midfield too, never
-  the wide ones, so a 4-2-3-1 no longer benches him: "Grob can play DM, cm/DM very similar", then "Or
-  AM too" (Craig, 1 Jan 2027, on Groß). CM stays his own position, so he goes there first, in a new
-  shape and as an auto-sub. Towards a squad's minimums he fills one, whichever helps (`spec/03`). `S06.19`
-- An AM also plays the middle slots of midfield, and a full-back plays wing back. These are natural
-  spots, so he keeps his role and the slot's points there. Groß, a DM and CM, plays all three rows
-  ("grob can be any of those mid options"), but an AM can't play DM, nor a DM AM: that's two rows
-  (`S06.26`), and a tester's 4-1-4-1 put João Pedro, an AM and ST, at DM with his full role bonus (Craig, 1
-  Jan 2027: "Yes", to stopping both). `S06.23`
-- Outside defence a wide slot is a natural spot only for a man with a wide position: FB, WB, WM or W
-  (FB and W as `S06.6` has them). Anyone else there is out of position (`S06.20`): Rice at wing back or
-  João Pedro, an AM and ST, on the wing. A man with several positions is natural wherever any of them
-  is, so Palmer, an AM and W, is natural on the wing (Craig, 1 Jan 2027: "Sure", to "Shall I make wide
-  spots count only for men who play wide?"). `S06.25`
-- Elsewhere in midfield and attack, an outfield man may fill in **out of position**, up to a row from
-  his own (`S06.26`). Only defenders (CB, FB, WB) play in defence, and only keepers in goal: a
-  striker at centre-back would still outscore most defenders, so nobody would draft one (Craig, 1 Jan 2027: "we do need to have
-  limits", then "Yes, build it"). `S06.20`
-- He fills in at most one row from a row of his own. The rows, back to front: CB and FB; DM and WB; CM
-  and WM; AM, W and SS; ST. So a striker fills in at AM or W, never WM, CM, DM or WB; a W or AM up
-  front or in midfield; a CM or WM at DM, WB, AM or W, never up front; a DM in midfield or at WB; a CB
-  or FB at DM or WB. A man with several positions counts from any of them, and his natural spots don't
+  both"). Since 1 Jan 2027 a plain ST plays up front only (`S06.18`), so behind the striker the role
+  is for a man with AM or SS on his list. `S06.9`
+- A plain forward plays up front and nowhere else, and counts only as a forward towards a squad's
+  minimums ("haaland should just be a FWD never played anywhere else", Craig, 1 Jan 2027). This
+  replaces his answer of 30 Dec 2026, which put him behind the striker too ("Yes, and counts as
+  both"). `S06.18`
+- A central midfielder plays the middle slots of midfield, and plays at DM or AM only with that
+  position on his list; without it he fills in there (`S06.20`). Craig, 1 Jan 2027, as `S06.6`. This
+  replaces his answer on Groß earlier the same day ("Grob can play DM, cm/DM very similar", then "Or
+  AM too"), which gave every CM all three rows. `S06.19`
+- A full-back also plays wing back, a natural spot, so he keeps his role and the slot's points there.
+  An AM no longer plays the middle of midfield as his own: he fills in there, with no role bonus
+  (Craig, 1 Jan 2027, as `S06.6`, replacing his answer earlier the same day). An AM can't play DM, nor
+  a DM AM: that's two rows (`S06.26`), and a tester's 4-1-4-1 put João Pedro, an AM and ST, at DM with
+  his full role bonus ("Yes", to stopping both). `S06.23`
+- Outside defence a wide slot is a natural spot only for a man with a wide position: FB, WB, WM or
+  W, each where `S06.6` has him. Anyone else there is out of position (`S06.20`): Rice at wing back
+  or João Pedro, an AM and ST, on the wing. A man with several positions is natural wherever any of
+  them is, so Palmer, an AM and W, is natural on the wing (Craig, 1 Jan 2027: "Sure", to "Shall I
+  make wide spots count only for men who play wide?"). `S06.25`
+- Elsewhere in midfield and attack, an outfield man may fill in **out of position**, up to a row
+  from his own (`S06.26`). Only defenders (CB, FB, WB) play in defence, and only keepers in goal: a
+  striker at centre-back would still outscore most defenders, so nobody would draft one (Craig, 1
+  Jan 2027: "we do need to have limits", then "Yes, build it"). A man whose only position is ST
+  never fills in: he plays up front or not at all. One with ST and another position fills in from
+  the other alone (Craig, the same day, as `S06.18`). `S06.20`
+- He fills in at most one row from a row of his own. The rows, back to front: CB and FB; DM and WB;
+  CM and WM; AM, W and SS; ST. So a W or AM fills in up front or in midfield; a CM or WM at DM, WB,
+  AM or W, never up front; a DM in midfield or at WB; a CB or FB at DM or WB; a WB in midfield. A
+  man with several positions counts from any of them but ST (`S06.20`), and his natural spots don't
   change. Left further away by a line-up saved before, he stays as a man who lost his position does
   (`S06.7`). It began with a tester's 5-4-1 and "evanilson wouldn't be a WM" (Craig, 1 Jan 2027:
-  "Sure", to one row away at most; in October, "maybe a 2 area rule, like haaland could go am ... but
-  further than that" no). `S06.26`
+  "Sure", to one row away at most; in October, "maybe a 2 area rule, like haaland could go am ...
+  but further than that" no). It first had a striker filling in at AM or W, which `S06.20` replaces.
+  `S06.26`
 - Out of position he scores as what he is, with no role bonus or cost, and no team instruction's
-  bonus or cost: everything priced by area or position counts as it does in his own position, not the slot's
-  (Craig, 1 Jan 2027: "no role bonus if you played haaland wing?"). With a goal at 5, Haaland on the
-  wing with two goals and a clean sheet gets 12, as up front without his role. A man with several
-  positions scores as whichever of them gets him most in that match (Craig, 25 Oct 2026: "some players will have multi roles"). `S06.21`
+  bonus or cost: everything priced by area or position counts as it does in his own position, not
+  the slot's (Craig, 1 Jan 2027: "no role bonus if you played haaland wing?"). With a goal at 5,
+  João Pedro, an AM and ST, on the wing for 90 minutes with two goals gets 12, as in his own slot
+  without his role. A man with several positions scores as whichever of them gets him most in that
+  match (Craig, 25 Oct 2026: "some players will have multi roles"). `S06.21`
 - Out of position counts for nothing else: not a squad's minimums, nor the men the draft says he still
   needs, nor his stars. `S06.24`
 - The admin can still give or take a player's SS by hand, as with any position (Craig, 1 Dec 2026:

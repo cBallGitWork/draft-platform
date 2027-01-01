@@ -60,7 +60,7 @@ describe("a man out of position", () => {
       await userEvent.click(tile);
       break;
     }
-    // The 4-3-3 has one slot up front for the 4-4-2's two strikers, so one goes out wide.
+    // The 4-3-3 has one slot up front for the 4-4-2's two forwards, each an AM too, so one goes out wide.
     expect(window.getAllByText(noRoleBonusWords)).toHaveLength(1);
   });
 

@@ -106,9 +106,9 @@ describe("who comes on", () => {
     expect(result.substitutions).toEqual([strikerReplacedBy(FIRST)]);
   });
 
-  test("a wing back can't take a central midfield slot, only a wide one", () => {
+  test("a wide midfielder can't take a central midfield slot, only a wide one", () => {
     const leftCentreMidfielder = LEFT_MIDFIELDER + 1;
-    const { lineup, positions } = withBench(["WB"], ["CM"]);
+    const { lineup, positions } = withBench(["WM"], ["CM"]);
     const centralSlot = subbed(lineup, positions, plays(lineup, [leftCentreMidfielder]));
     const wideSlot = subbed(lineup, positions, plays(lineup, [LEFT_MIDFIELDER]));
 
@@ -138,23 +138,25 @@ describe("when no one on the bench can play the slot", () => {
     ]);
   });
 
-  test("S06.19: a central midfielder comes on behind the striker, where he fills in, only when midfield takes no more", () => {
-    const { lineup, positions } = withBench(["CM"]);
-    const fourInMidfield = openLimits({ midfield: { minimum: 0, maximum: 4 } });
-    const result = subbed(lineup, positions, plays(lineup, [STRIKER]), fourInMidfield);
+  test("S06.23: a full-back comes on at wing back, where he fills in, only when defence takes no more", () => {
+    const { lineup, positions } = withBench(["FB"]);
+    const room = subbed(lineup, positions, plays(lineup, [STRIKER]));
+    expect(room.substitutions).toEqual([{ off: STRIKER, on: FIRST, area: "defence", lane: "centre", into: "hisOwnArea" }]);
+    const fourAtTheBack = openLimits({ defence: { minimum: 0, maximum: 4 } });
+    const result = subbed(lineup, positions, plays(lineup, [STRIKER]), fourAtTheBack);
 
     expect(result.substitutions).toEqual([
-      { off: STRIKER, on: FIRST, area: "attackingMidfield", lane: "leftCentre", into: "hisOwnArea" },
+      { off: STRIKER, on: FIRST, area: "defensiveMidfield", lane: "left", into: "hisOwnArea" },
     ]);
   });
 
   test("he takes the slot's lane in his own area when it is free", () => {
-    // A winger never plays up front (spec/05 `S05.29`), so he can't take the striker's slot.
-    const { lineup, positions } = withBench(["W"]);
-    const result = subbed(lineup, positions, plays(lineup, [STRIKER]));
+    // A number ten plays no slot in defence.
+    const { lineup, positions } = withBench(["CAM"]);
+    const result = subbed(lineup, positions, plays(lineup, [LEFT_CENTRE_BACK]));
 
     expect(result.substitutions).toEqual([
-      { off: STRIKER, on: FIRST, area: "attackingMidfield", lane: "leftCentre", into: "hisOwnArea" },
+      { off: LEFT_CENTRE_BACK, on: FIRST, area: "attackingMidfield", lane: "leftCentre", into: "hisOwnArea" },
     ]);
   });
 
