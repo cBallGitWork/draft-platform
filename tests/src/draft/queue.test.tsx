@@ -157,6 +157,27 @@ describe("the queue", () => {
     expect((await queueRows()).map((row) => row.textContent)).toEqual(["⠿1WMitomaARS✕", "⠿2WKudusARS✕", "⠿3WB. FernandesARS✕"]);
   });
 
+  it("a moved man's handle lets the keyboard go once the manager clicks away, even onto nothing (#5030)", async () => {
+    const app = openDraft();
+    let queue = LISTS.queue;
+    app.draft.listChanges.move.mockImplementation(async (_leagueId, code, place) => {
+      const rest = queue.filter((player) => player.code !== code);
+      queue = [...rest.slice(0, place - 1), queue.find((player) => player.code === code)!, ...rest.slice(place - 1)];
+      app.draft.listsHold({ ...LISTS, queue });
+      return null;
+    });
+    within(await queuePanel()).getByRole("button", { name: moveLabel("B. Fernandes", 1) }).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    const handle = within(await queuePanel()).getByRole("button", { name: moveLabel("B. Fernandes", 2) });
+    expect(document.activeElement).toBe(handle);
+    // A click on empty space: the keyboard goes nowhere.
+    handle.blur();
+    // Another change moves his row, as another tab's edit would.
+    app.draft.listsHold({ ...LISTS, queue: [FERNANDES, MITOMA, KUDUS] });
+    await within(await queuePanel()).findByRole("button", { name: moveLabel("B. Fernandes", 1) });
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("the arrow keys on a row's handle move him a place, never past either end", async () => {
     const app = openDraft();
     const panel = await queuePanel();

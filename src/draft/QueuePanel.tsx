@@ -170,11 +170,16 @@ function QueueRow({
   onRemove: () => void;
 }) {
   const handle = useRef<HTMLButtonElement>(null);
+  // Set by his arrow key until nothing is saving: his row moves as the move lands, before that.
+  const moving = useRef(false);
   const out = outOfReach(player);
   // His row moves in the list once the move saves, which can drop the keyboard: give it back (#5030).
   useEffect(() => {
     if (held && document.activeElement !== handle.current) handle.current?.focus();
   }, [held, place]);
+  useEffect(() => {
+    if (!busy) moving.current = false;
+  }, [busy]);
   const allowDrop = (event: DragEvent) => event.preventDefault();
   const drop = (event: DragEvent) => {
     event.preventDefault();
@@ -191,11 +196,12 @@ function QueueRow({
     if (event.key === ARROW_UP_KEY && place > 1) onMove(place - 1);
     else if (event.key === ARROW_DOWN_KEY && !last) onMove(place + 1);
     else return;
+    moving.current = true;
     event.preventDefault();
   };
-  // Only the keyboard going to something else lets go; his row moving, which sends it nowhere, doesn't.
+  // Any blur lets go but his own row moving while his move saves, which sends the keyboard nowhere.
   const letGo = (event: FocusEvent) => {
-    if (event.relatedTarget !== null) onLetGo();
+    if (event.relatedTarget !== null || !moving.current) onLetGo();
   };
   return (
     <li
