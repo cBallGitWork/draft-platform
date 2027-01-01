@@ -2,7 +2,7 @@ import { playsCell, positionOfSlot, type Cell } from "../../../convex/lineup/pit
 import { shownPosition, type Position } from "../../../convex/positions/positionTables";
 import { MARK_COLOURS } from "../../ui/PositionChip";
 import type { SquadMember } from "./lineupEdits";
-import { flaggedMarkLabel, outOfPositionMarkLabel } from "./words";
+import { flaggedMarkLabel, flaggedMarkWords, outOfPositionMarkLabel } from "./words";
 
 // A player's positions at stake (#23; spec/06, When positions change; Craig, 6 Nov 2026), marked
 // after his name on My team's Tactics and Squad tabs: flagged by a run of starts elsewhere, or out
@@ -22,12 +22,18 @@ export function positionMarksOf(member: Pick<SquadMember, "positions" | "flagged
 
 const labelOf = (mark: PositionMark) => (mark.kind === "flagged" ? flaggedMarkLabel(mark.position, mark.startsElsewhere) : outOfPositionMarkLabel(mark.position));
 
-/** Each mark as a square solid chip in the event colour reading the position at stake, the size of
- *  a position chip (plate.md, Marks), named on hover and for screen readers. */
+/** Out of position, a square solid chip in the event colour reading the position he stands at, the
+ *  size of a position chip (plate.md, Marks); a position he could lose, its words in that colour
+ *  with no chip, "ST?", so neither is taken for the other (S06.27). Each is named in full on hover
+ *  and for screen readers. */
 export function PositionMarks({ marks }: { marks: readonly PositionMark[] }) {
   return marks.map((mark) => (
-    <span key={`${mark.kind} ${mark.position}`} title={labelOf(mark)} className={`ml-1 inline-block min-w-chip px-1 text-center font-bold ${MARK_COLOURS}`}>
-      <span aria-hidden="true">{shownPosition(mark.position)}</span>
+    <span
+      key={`${mark.kind} ${mark.position}`}
+      title={labelOf(mark)}
+      className={`ml-1 inline-block font-bold ${mark.kind === "flagged" ? "text-event" : `min-w-chip px-1 text-center ${MARK_COLOURS}`}`}
+    >
+      <span aria-hidden="true">{mark.kind === "flagged" ? flaggedMarkWords(mark.position) : shownPosition(mark.position)}</span>
       <span className="sr-only">{labelOf(mark)}</span>
     </span>
   ));

@@ -1,7 +1,7 @@
 // A player's positions at stake, marked on My team's Tactics and Squad tabs (#23; spec/06, When
-// positions change), as Craig answered on #23 (6 Nov 2026): a square orange chip after his name
-// reading the position, named "Flagged at FB: 3 starts in a row elsewhere" or "No role bonus: out
-// of position at FB" (`S05.104`); both tabs show both, out of position read from the lineup the next save is
+// positions change), as Craig answered on #23 (6 Nov 2026): after his name, a square orange chip
+// reading "FB", named "No role bonus: out of position at FB" (`S05.104`), or orange words reading
+// "FB?", named "Could lose FB: his last 3 starts were elsewhere" (`S06.27`); both tabs show both, out of position read from the lineup the next save is
 // for.
 
 import { screen, within } from "@testing-library/react";
@@ -44,11 +44,23 @@ describe("on the Tactics tab", () => {
   it("a flagged player's row carries a chip reading the position, named for hover and screen readers", async () => {
     openTacticsTab({ tactics: tacticsWithSaliba(flaggedSaliba) });
     await screen.findByRole("table", { name: /squad/i });
-    const chip = markIn(rowOf(flaggedSaliba), flaggedMarkLabel("CB", 3));
-    expect(chip.className).toContain("bg-event");
-    expect(within(chip).getByText("CB").getAttribute("aria-hidden")).toBe("true");
-    expect(within(chip).getByText(flaggedMarkLabel("CB", 3))).toBeTruthy();
-    expect(within(rowOf(RICE)).queryByTitle(/Flagged|out of position/)).toBeNull();
+    const mark = markIn(rowOf(flaggedSaliba), flaggedMarkLabel("CB", 3));
+    expect(within(mark).getByText("CB?").getAttribute("aria-hidden")).toBe("true");
+    expect(within(mark).getByText(flaggedMarkLabel("CB", 3))).toBeTruthy();
+    expect(within(rowOf(RICE)).queryByTitle(/Could lose|out of position/)).toBeNull();
+  });
+
+  it("S06.27: a position he could lose reads and looks unlike one he is out of position at", async () => {
+    // Saliba stands at centre-back, which he has lost, and could lose defensive midfield too.
+    const both: Member = { ...lostSaliba, flagged: [{ position: "CDM", startsElsewhere: 4 }] };
+    openTacticsTab({ tactics: tacticsWithSaliba(both) });
+    await screen.findByRole("table", { name: /squad/i });
+    const atRisk = markIn(rowOf(both), "Could lose DM: his last 4 starts were elsewhere"); // one-home-ok: pins the words the spec gives
+    const out = markIn(rowOf(both), outOfPositionMarkLabel("CB"));
+    expect(within(atRisk).getByText("DM?")).toBeTruthy();
+    expect(within(out).getByText("CB")).toBeTruthy();
+    expect(out.className).toContain("bg-event");
+    expect(atRisk.className).not.toContain("bg-event");
   });
 
   it("a starter who lost his slot's position stays in it, marked out of position", async () => {

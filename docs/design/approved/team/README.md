@@ -73,6 +73,9 @@ Both modes, to Craig's cuts (2 Dec 2026), then "Yes, save it" the same day:
 
 - The player panel drops Last and Season and shows only the two fixtures after the Next column's (GW10, GW11).
 - Lineup check goes: a doubt or ban is the chip after the name only, its words on hover and in the panel.
+- After a name, a position he could lose is orange words, "ST?", and one he stands out of position
+  at is an orange chip; a man with several tags carries them on a second line (`S06.27`; Craig, 1 Jan
+  2027).
 - The GW opponent box goes: its table place and form join the header's "v Kroos Control". With more than
   one opponent in a gameweek (`spec/03`), "v, 1 of 2 ▾" picks the other (Craig: "we can use a dropdown").
 - Classic's Positions legend goes. With nobody picked the right-hand slot is empty: it is where the panel

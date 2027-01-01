@@ -5,8 +5,9 @@
 // run's fixed clock. Fails on any console or page error (errorsTest.ts).
 
 import { expect } from "@playwright/test";
-import { MY_TEAM_PATH } from "../../src/frame/menu";
-import { onPitchWords, pitchLabel, savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
+import { MY_TEAM_PATH, MY_TEAM_SQUAD_PATH } from "../../src/frame/menu";
+import { squadTableLabel } from "../../src/myTeam/squad/words";
+import { flaggedMarkLabel, onPitchWords, pitchLabel, savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
 import { FIXED_NOW } from "../../scripts/fixedClock.mjs";
 import { DESK } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
@@ -34,4 +35,18 @@ test.describe("the lineup, on the dev server's preview", { tag: "@dev" }, () => 
     await expect(onPitch(HAALAND)).toHaveCount(0);
     await expect(page.getByRole("status").filter({ hasText: savedWords(FIXED_NOW) })).toBeVisible();
   });
+
+  // Latibeaudiere carries every tag a name can at once in the preview's long names.
+  for (const [tab, path, table] of [["Tactics", MY_TEAM_PATH, selectionTableLabel], ["Squad", MY_TEAM_SQUAD_PATH, squadTableLabel("")]] as const) {
+    test(`S06.27: on ${tab}, a man with several tags never widens the table past its panel`, async ({ page }) => {
+      await page.goto(previewUrl(path, "manager", { longNames: true }));
+      const shown = page.getByRole("table", { name: table });
+      await expect(shown.getByTitle(flaggedMarkLabel("CB", 4))).toBeVisible();
+      const { tableRight, panelRight } = await shown.evaluate((element) => ({
+        tableRight: element.getBoundingClientRect().right,
+        panelRight: element.closest("section")!.getBoundingClientRect().right,
+      }));
+      expect(tableRight).toBeLessThanOrEqual(panelRight);
+    });
+  }
 });
