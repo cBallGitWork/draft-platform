@@ -5,6 +5,7 @@ import { BYE, FIRST_GAME } from "../../convex/table/teamGames";
 import type { Matchup } from "./seam";
 import { matchupLink } from "./paths";
 import { onPitch } from "./SidePitch";
+import { tacticsOf } from "./tactics";
 import { matchupColours, sidePaintOf, type TeamColour } from "../../convex/shared/teamColours";
 import { Status, TEXT_INKS } from "../ui/Panel";
 import { ManagerName } from "../ui/ManagerName";
@@ -26,6 +27,8 @@ import {
   scoreWords,
   sideName,
   standingWords,
+  tacticsInScoreWords,
+  tacticsWords,
   versusWords,
 } from "./words";
 
@@ -158,6 +161,18 @@ function Standing({ side }: { side: MatchupSide }) {
   );
 }
 
+/** What a side's roles and instructions earned, already in its score (S10.28): none in a classic
+ *  league, which has neither, for the league's average, or before any of its men has played. */
+function Tactics({ side, scoresRoles }: { side: MatchupSide; scoresRoles: boolean }) {
+  const points = scoresRoles ? tacticsOf(side) : null;
+  if (points === null) return null;
+  return (
+    <p title={tacticsInScoreWords} className="text-soft">
+      {tacticsWords(points)}
+    </p>
+  );
+}
+
 /** Where each team's head stands over its pitch on the desk: in towards the score, the first clear
  *  of the stepper (the approved picture). */
 const TOWARDS_SCORE = { first: "lg:items-end lg:pr-4 lg:pl-35 lg:text-right", second: "lg:items-start lg:pl-4 lg:text-left" } as const;
@@ -165,7 +180,8 @@ const TOWARDS_SCORE = { first: "lg:items-end lg:pr-4 lg:pl-35 lg:text-right", se
 /** A team's name, on its half's colour (S12.27) as a club's name sits on its own on the match
  *  page's scoreboard, over its standing and its override control, if any: in towards the score on
  *  the desk, centred in its half on a phone. */
-function TeamHead({ leagueId, side, colour, control, stands }: { leagueId: string; side: MatchupSide; colour: TeamColour | null; control: ReactNode; stands: keyof typeof TOWARDS_SCORE }) {
+type TeamHeadProps = { leagueId: string; side: MatchupSide; colour: TeamColour | null; control: ReactNode; stands: keyof typeof TOWARDS_SCORE; scoresRoles: boolean };
+function TeamHead({ leagueId, side, colour, control, stands, scoresRoles }: TeamHeadProps) {
   return (
     <div className={`flex min-w-0 flex-col items-center gap-1 text-center lg:gap-0 ${TOWARDS_SCORE[stands]}`}>
       <NameOnColour colour={colour} className="text-lead wrap-break-word lg:text-title" leagueId={leagueId} teamId={teamIdOf(side)}>
@@ -173,6 +189,7 @@ function TeamHead({ leagueId, side, colour, control, stands }: { leagueId: strin
       </NameOnColour>
       {side.kind === "team" && <ManagerName name={side.managerName} />}
       <Standing side={side} />
+      <Tactics side={side} scoresRoles={scoresRoles} />
       {control}
     </div>
   );
@@ -196,8 +213,11 @@ export function ScoredHead({
   gameSwitch,
   overrides,
   pointsDelayed,
+  scoresRoles,
 }: {
   leagueId: string;
+  /** Whether the league plays roles and instructions, and so has a Tactics figure (gameMode.ts). */
+  scoresRoles: boolean;
   stepper: ReactNode;
   team: MatchupSide;
   opponent: MatchupSide;
@@ -210,7 +230,7 @@ export function ScoredHead({
   const [teamColour, opponentColour] = matchupColours(coloursOf(team), coloursOf(opponent));
   const middle = (controlOf: (side: MatchupSide) => ReactNode) => (
     <div className="grid grid-cols-sides items-start gap-x-2 px-2 py-2 lg:grid-cols-matchup lg:px-0">
-      <TeamHead stands="first" leagueId={leagueId} side={team} colour={teamColour} control={controlOf(team)} />
+      <TeamHead stands="first" leagueId={leagueId} side={team} colour={teamColour} control={controlOf(team)} scoresRoles={scoresRoles} />
       <div className="flex flex-col items-center gap-1">
         <p className="flex gap-2">
           <span className="sr-only">{scoreWords(team.points, opponent.points)}</span>
@@ -228,7 +248,7 @@ export function ScoredHead({
         </div>
         {gameSwitch}
       </div>
-      <TeamHead stands="second" leagueId={leagueId} side={opponent} colour={opponentColour} control={controlOf(opponent)} />
+      <TeamHead stands="second" leagueId={leagueId} side={opponent} colour={opponentColour} control={controlOf(opponent)} scoresRoles={scoresRoles} />
     </div>
   );
   return (

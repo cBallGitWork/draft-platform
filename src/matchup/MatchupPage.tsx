@@ -158,7 +158,7 @@ function ScoredMatchup({
   );
   return (
     <>
-      <ScoredHead leagueId={leagueId} stepper={stepper} team={team} opponent={opponent} gameSwitch={gameSwitch} overrides={overrides} pointsDelayed={pointsDelayed} />
+      <ScoredHead leagueId={leagueId} stepper={stepper} team={team} opponent={opponent} gameSwitch={gameSwitch} overrides={overrides} pointsDelayed={pointsDelayed} scoresRoles={mode.scoresRoles} />
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-matchup">
         <SidePanel leagueId={leagueId} side={team} classic={mode.classic} picking={picking} />
         {/* On the desk it runs to the foot of the pitches beside it, whatever it holds, its lines

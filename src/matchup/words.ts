@@ -63,6 +63,10 @@ export const offWords = "Off";
 /** A side's formation once its manager has edited it off every preset (Craig, 1 Nov 2026, #878:
  *  "only preset formations", a changed one "Custom"). */
 export const customFormationWords = "Custom";
+/** A side's tactics, under its standing: what its roles and instructions added or took (S10.28,
+ *  "Tactics +27"), and its hover, saying the figure is already counted, not extra. */
+export const tacticsWords = (points: number) => `Tactics ${signedWords(points)}`;
+export const tacticsInScoreWords = "Already in the score";
 /** Under each team's name: how many of the men standing for it have played, are on and are still
  *  to play (the approved picture: "2 played, 6 live, 3 to play"). */
 export const standingWords = { played: (count: number) => `${count} played`, live: (count: number) => `${count} live`, toPlay: (count: number) => `${count} to play` };
@@ -110,7 +114,9 @@ export const statusLabels = {
 
 /** What the auto-subs did with him (spec/05, Auto-subs). */
 export const autoSubWords = {
-  off: (playerName: string) => `Didn't play. ${playerName} came on`,
+  off: (playerName: string) => `Didn't play. ${autoSubWords.cameOn(playerName)}`,
+  /** Shown on the tile, row and breakdown of a starter subbed off, where he shows "Off" (S10.29). */
+  cameOn: (playerName: string) => `${playerName} came on`,
   /** No name for a slot saved empty, which he came on in for nobody (`S05.94`). */
   on: (playerName: string | null) => (playerName === null ? "Came on" : `On for ${playerName}`),
   unreplaced: "Didn't play. No one could come on",
