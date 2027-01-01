@@ -242,7 +242,7 @@ function ListedName({ player, flag, quiet = false }: { player: Listed; flag: His
   return (
     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
       {player.position !== null && <PositionChip label={player.position} dimmed={dimmed} />}
-      <span className={`truncate ${quiet || dimmed ? "text-muted" : "font-semibold"}`} title={player.fullName}>
+      <span className={`truncate ${quiet || dimmed ? "text-muted" : "font-semibold"}`} title={player.name}>
         {player.name}
       </span>
       <ClubShort club={player.club} className="text-muted" />

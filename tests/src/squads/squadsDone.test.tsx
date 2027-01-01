@@ -14,8 +14,8 @@ const saka = { code: 1001, name: "Saka", clubShortName: "ARS", gone: false };
 const DATA: SquadsData = {
   squads: [squadWithWarnings("team-1", "Team 1", [saka]), squadWithWarnings("team-2", "Team 2")],
   found: [
-    { code: 2002, name: "Isak", fullName: "Alexander Isak", teamName: null, released: false },
-    { code: 3003, name: "George", fullName: "Tyrique George", teamName: null, released: true },
+    { code: 2002, name: "Alexander Isak", fullName: "Alexander Isak", teamName: null, released: false },
+    { code: 3003, name: "Tyrique George", fullName: "Tyrique George", teamName: null, released: true },
   ],
 };
 const DRAFT_LIVE = "Squads can't be changed while the draft is live.";
@@ -65,12 +65,12 @@ describe("S15.20: after a change, one line says what was done", () => {
     const app = openSquads();
     await pickTeam("Team 2");
     await add("Alexander Isak", freeAgentWords, "Team 2");
-    expect(said(doneWords.added("Isak", "Team 2"))).toBeTruthy();
+    expect(said(doneWords.added("Alexander Isak", "Team 2"))).toBeTruthy();
 
     app.squads.assign.mockResolvedValueOnce(DRAFT_LIVE);
     await add("Alexander Isak", freeAgentWords, "Team 2");
     expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(said(doneWords.added("Isak", "Team 2"))).toBeUndefined();
+    expect(said(doneWords.added("Alexander Isak", "Team 2"))).toBeUndefined();
   });
 
   it("a refused release says nothing was done", async () => {

@@ -65,7 +65,7 @@ export const brief = internalQuery({
     // With no position, priced where his starts put him most, as his card is (spec/19 `S19.6`).
     const matches = await seasonMatches(ctx, league, player, await pointsPositionsOf(ctx, player.code, positions), clubs, line);
     const facts: ScoutBrief = {
-      playerName: player.fullName,
+      playerName: player.name,
       clubName: club.name,
       positions: leaguePositions(positions, line),
       ...(await flagOf(ctx, player)),

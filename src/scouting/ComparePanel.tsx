@@ -136,7 +136,7 @@ function SideBySide({
             <tr className="h-row bg-head text-ground">
               <td />
               {comparison.map((player) => (
-                <th key={player.code} scope="colgroup" colSpan={3} title={player.fullName} className="px-2 text-center">
+                <th key={player.code} scope="colgroup" colSpan={3} className="px-2 text-center">
                   {player.name} ({heldBy(player)})
                 </th>
               ))}

@@ -81,8 +81,9 @@ export const LOG_CATEGORIES: PlayerCard["categories"] = [
 ];
 export const SAKA: PlayerCard = {
   code: 1001,
-  name: "Saka",
-  fullName: "Bukayo Saka",
+  // The name he goes by, and Sportmonks' legal name, which no manager reads (#5045).
+  name: "Bukayo Saka",
+  fullName: "Bukayo Ayoyinka Temidayo Saka",
   club: ARSENAL,
   clubNumber: 7,
   photo: null,
@@ -108,7 +109,7 @@ export const SAKA: PlayerCard = {
 };
 /** Saka priced at one position, so with no switch. */
 export const AT_ONE: PlayerCard = { ...SAKA, pricedAt: ["W"] };
-export const RICE: PlayerCard = { ...SAKA, code: 1002, name: "Rice", fullName: "Declan Rice", ownerTeamName: null, ownerTeamId: null, availability: "available", availabilityReason: null, sidelineKind: null, matches: [], nextFixtures: [] };
+export const RICE: PlayerCard = { ...SAKA, code: 1002, name: "Declan Rice", fullName: "Declan Rice", ownerTeamName: null, ownerTeamId: null, availability: "available", availabilityReason: null, sidelineKind: null, matches: [], nextFixtures: [] };
 export const HELD: PlayerCardData = { cards: [SAKA, RICE] };
 
 /** The card's waiver action tests' (waiverAction.test.tsx, waiverActionShut.test.tsx): the run that

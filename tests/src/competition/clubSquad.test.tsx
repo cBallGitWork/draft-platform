@@ -131,6 +131,15 @@ describe("the Squad tab", () => {
     openClub({ squad: { ...squad, players: [], topScorers: [] } });
     expect(within(await squadPanel()).getByText(noSquadWords)).toBeTruthy();
   });
+
+  it("S18.11: names each man, in the squad and the top scorers, by the name he goes by, never his legal one (#5045)", async () => {
+    const joelinton = squadPlayer(7, "Joelinton", "MID", ["CM"], { fullName: "Joelinton Cássio Apolinário de Lira", seasonPoints: 50 });
+    openClub({ squad: { ...squad, players: [joelinton], topScorers: [{ code: 7, name: "Joelinton", seasonPoints: 50 }] } });
+    const panel = await squadPanel();
+    expect(within(panel).getAllByRole("row")[1].querySelector("th")!.textContent).toBe("Joelinton");
+    expect(within(await screen.findByRole("list", { name: topScorersHead })).getByRole("link").textContent).toBe("Joelinton");
+    expect(screen.queryByText(/Cássio/)).toBeNull();
+  });
 });
 
 describe("the top scorers", () => {

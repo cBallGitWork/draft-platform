@@ -104,7 +104,7 @@ describe("reaching it", () => {
 
   it("S18.6: opens from a player card's club name for the admin, who is in no league, reading the card's league", async () => {
     const app = openApp(playerCardPath(league.leagueId, SAKA.code), adminSeeing(league), { playerCard: HELD, competition: { club: arsenal } });
-    const head = within(await screen.findByRole("region", { name: SAKA.fullName }));
+    const head = within(await screen.findByRole("region", { name: SAKA.name }));
     await userEvent.click(head.getByRole("link", { name: SAKA.club.name }));
 
     expect(await screen.findByRole("heading", { level: 1, name: ARSENAL.name })).toBeTruthy();

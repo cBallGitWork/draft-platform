@@ -73,7 +73,7 @@ export function ShortlistPanel({ leagueId, ownTeamName, seam }: { leagueId: Id<"
               <li key={player.code} className={`flex min-h-tap items-center gap-2 border-t border-panel-rule pl-3 lg:min-h-row${taken ? " text-muted" : ""}`}>
                 {main !== null && <PositionChip label={main} />}
                 <span className="flex min-w-0 grow flex-wrap items-center gap-x-2 wrap-anywhere">
-                  <Link to={playerCardPath(leagueId, player.code)} title={player.fullName} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
+                  <Link to={playerCardPath(leagueId, player.code)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
                     {player.name}
                   </Link>
                   <ClubTag club={player.club} className={taken ? "" : "text-soft"} />

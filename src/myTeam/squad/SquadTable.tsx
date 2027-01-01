@@ -148,7 +148,7 @@ export function PlayerRow({ code, startsGroup, isSelected, onSelect, children }:
  *  most of the width. */
 export function PlayerCell({ className, player, starts, marks, isSelected, onSelect }: { className: string; player: Row; starts: boolean; marks: readonly PositionMark[]; isSelected: boolean; onSelect(code: number): void }) {
   return (
-    <th scope="row" title={player.fullName} className={`${className} ${PINNED.cell} left-0 max-lg:min-w-28 lg:whitespace-nowrap${isSelected ? " max-lg:shadow-current-edge" : ""}`}>
+    <th scope="row" className={`${className} ${PINNED.cell} left-0 max-lg:min-w-28 lg:whitespace-nowrap${isSelected ? " max-lg:shadow-current-edge" : ""}`}>
       <button
         type="button"
         aria-expanded={isSelected}

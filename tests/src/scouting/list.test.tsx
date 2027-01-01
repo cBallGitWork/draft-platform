@@ -69,7 +69,7 @@ describe("the list", () => {
     expect(screen.getByText(countWords(1))).toBeTruthy();
   });
 
-  it("gives each player his club and positions as short codes, the full names on hover", async () => {
+  it("gives each player his club and positions as short codes, the full names on hover, never his legal name (#5045)", async () => {
     openScouting();
     await screen.findByRole("table");
     const rice = within(rowOf("Rice"));
@@ -78,7 +78,7 @@ describe("the list", () => {
     // His main position's chip, every position of his on hover.
     expect(rice.getByText("DM").closest("td")!.getAttribute("title")).toBe("DM, CM");
     expect(rice.queryByText("CM")).toBeNull();
-    expect(rowOf("Rice").querySelector("th")!.getAttribute("title")).toBe("Rice in full");
+    expect(rowOf("Rice").querySelector("th")!.hasAttribute("title")).toBe(false);
   });
 
   it("says who owns each player in this league, or that he is a free agent", async () => {
