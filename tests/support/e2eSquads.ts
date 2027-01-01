@@ -17,8 +17,10 @@ export const pitchStarters = (page: Page) => page.getByRole("group", { name: pit
 
 /** The list of formations on the pitch's plate. */
 const formationList = (page: Page) => page.getByRole("combobox", { name: presetLabel, exact: true });
+/** The options under one of its heads, by tag: a closed list's options have no role to find them by. */
+const optionsIn = (page: Page, head: string) => formationList(page).locator(`optgroup[label="${head}"] option`);
 /** A formation or a saved preset in it, by name; one in a closed list is attached, never visible. */
-export const listedPreset = (page: Page, name: string) => formationList(page).getByRole("group", { name: yourPresetsWords }).getByRole("option", { name, exact: true });
+export const listedPreset = (page: Page, name: string) => optionsIn(page, yourPresetsWords).filter({ hasText: new RegExp(`^${name}$`) });
 /** Passes once the eleven stand in `formation`. */
 export const expectFormation = (page: Page, formation: string) => expect(formationList(page).locator("option:checked")).toHaveText(formation);
 
@@ -27,8 +29,9 @@ export async function pickAnotherFormation(page: Page): Promise<string> {
   const list = formationList(page);
   await expect(list).toBeVisible({ timeout: WAIT_MS });
   const shown = await list.locator("option:checked").innerText();
-  const offered = (await list.getByRole("group", { name: formationsWords }).getByRole("option").allInnerTexts()).filter((name) => name !== allFormationsWords);
-  const picked = offered.find((name) => name !== shown)!;
+  const offered = await optionsIn(page, formationsWords).allInnerTexts();
+  const picked = offered.find((name) => name !== shown && name !== allFormationsWords);
+  if (picked === undefined) throw new Error(`The formations list offers nothing but ${shown}`);
   await list.selectOption({ label: picked });
   return picked;
 }
