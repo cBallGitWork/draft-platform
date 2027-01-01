@@ -32,7 +32,8 @@ to get you there"). It lives in this repo; the rest is open.
 gantry look, drawn while the Tactics pictures were made, waits until Craig goes back over the look
 once the pages' structure is designed (`docs/design/approved/README.md`: "once we design all the
 apges as in the code/structure im happy to then go back and look at designs again").
-- Which screens it would suit, at the UI reskin (Craig, 18 Nov 2026: "Yes, at the reskin").
+- It is drawn as one of the looks in the overhaul's look round, a TV presentation (spec/12 `S12.107`);
+  which screens it would suit is settled there.
 
 **League home's panels, from its approved picture**: Craig approved the main Home board, and the
 other states' boards "as the plan for later" (1 Nov 2026: "yes to all";
