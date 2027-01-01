@@ -2,12 +2,12 @@ import { useCallback, useId, useRef, useState } from "react";
 import { QuietBoundary } from "../shared/QuietBoundary";
 import { useClosesAway } from "../shared/useClosesAway";
 import type { NoticeLook } from "../ui/pageNotice";
-import { NoticeLine, useWaitingPatch } from "./PatchBanner";
+import { NoticeLine, useWaitingPatch } from "./NoticeLine";
 import type { PatchesSeam } from "./seam";
 import { tagShortWords, tagWords } from "./words";
 
 /** The scoring notice as a tag in a page's title bar (spec/14 S14.44): pressed, it opens what and
- *  when, the patch notes and the cross, as the strip has them. Nothing while no patch waits, and
+ *  when, the patch notes and the cross. Nothing while no patch waits, and
  *  nothing where its read fails: it stands on every page, so it never takes one down. */
 export function PatchTag({ seam, ...look }: NoticeLook & { seam: PatchesSeam }) {
   return (
@@ -40,7 +40,7 @@ function WaitingTag({ seam, short = false, opensFrom = "right", className = "" }
         {short ? tagShortWords : tagWords(waiting.takesEffectAt)}
       </button>
       {open && (
-        <div id={detailsId} className={`absolute inset-x-2 z-20 bg-panel-solid shadow-bevel-panel lg:top-full lg:w-max ${opensFrom === "left" ? "lg:right-auto lg:left-0" : "lg:right-0 lg:left-auto"}`}>
+        <div id={detailsId} data-ink="light" className={`absolute inset-x-2 z-20 bg-panel-solid text-fact shadow-bevel-panel lg:top-full lg:w-max ${opensFrom === "left" ? "lg:right-auto lg:left-0" : "lg:right-0 lg:left-auto"}`}>
           <NoticeLine seam={seam} waiting={waiting} />
         </div>
       )}

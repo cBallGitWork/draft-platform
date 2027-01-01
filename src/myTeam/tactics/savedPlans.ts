@@ -3,7 +3,7 @@
 // them alike. Loading reshapes the pitch keeping the players, as a preset does (reshaped), then
 // gives each slot the plan's role. Under the league's rules as they are now (Craig, 6 Nov 2026): a
 // plan whose formation is no longer one of the league's presets can't be loaded, and a slot whose
-// role it no longer offers takes the player's best-star role, which the line under the toolbar says.
+// role it no longer offers takes the player's best-star role, which the tab's notes say.
 
 import { SIDES, type InstructionPair } from "../../../convex/lineup/instructions";
 import { slotsSetIn } from "../../../convex/lineup/lineup";

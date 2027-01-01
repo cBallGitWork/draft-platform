@@ -1,20 +1,20 @@
-// The Tactics tab's Selection table and toolbar (the approved Tactics picture; plate.md, Tables and
+// The Tactics tab's Selection table and list of formations (the approved Tactics picture; plate.md, Tables and
 // panels): each row's position chip, player, next match, points, role fit and role; the bench's places and
-// best roles; data not held yet as its placeholder; the Formation keys and the formation window.
+// best roles; data not held yet as its placeholder; the list of formations and the formation window.
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { contrast } from "../../../../convex/football/clubs/clubColours";
-import { FORMATION_KEYS, keyedPresets } from "../../../../src/myTeam/tactics/TacticsControls";
 import { backGroups } from "../../../../src/myTeam/tactics/formationWindow/formationGroups";
 import { previewLabel } from "../../../../src/myTeam/tactics/formationWindow/words";
 import { benchBestRole, placeOf, presetInUse } from "../../../../src/myTeam/tactics/lineupEdits";
 import {
-  allFormationsWords,
   BEST_ROLE_HEAD,
   pitchTitle,
-  presetLabel,
+  allFormationsWords,
+  formationsWords,
+  pickFormationLabel,
   ROLE_FIT_SUBJECT,
   selectionTableLabel,
 } from "../../../../src/myTeam/tactics/words";
@@ -28,7 +28,7 @@ import { SAKA, squadOf } from "../../../support/src/squadTab.harness";
 import { FIRST_RULES } from "../../../../convex/rules/firstRules";
 import { colorToken } from "../../../support/src/colorTokens";
 import { openTactics, TACTICS_GAMEWEEK } from "../../../support/src/tactics.harness";
-import { ARRIZABALAGA, HAVERTZ, RAYA, RICE, SALIBA, SAVED, SQUAD, STARTERS, WHITE, member, openPanel, openedPitch, rowOf, type Member } from "../../../support/src/tacticsScreen.harness";
+import { ARRIZABALAGA, HAVERTZ, RAYA, RICE, SALIBA, SAVED, SQUAD, STARTERS, WHITE, member, openPanel, openedPitch, rowOf, type Member, openAllFormations, formationShown, formationsUnder } from "../../../support/src/tacticsScreen.harness";
 
 /** The Squad tab's read for Raya and White: his match this gameweek and points (squadTab.harness.ts's rows). */
 const seasonRow = (player: Member, seasonPoints: number | null, last: number | null) => ({ ...SAKA, schedule: [{ ...SAKA.schedule[0], gameweek: TACTICS_GAMEWEEK }], code: player.playerCode, name: player.name, positions: player.positions, seasonPoints, lastGameweekPoints: last });
@@ -156,26 +156,25 @@ describe("where a player stands, for his panel", () => {
   });
 });
 
-describe("the Formation keys", () => {
+describe("the list of formations", () => {
   const ELEVEN = FIRST_RULES.presets[6].cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));
 
-  it("name the preset the eleven stand in, cell for cell, and none for a shape that is no preset", () => {
+  it("names the preset the eleven stand in, cell for cell, and none for a shape that is no preset", () => {
     expect(presetInUse({ starters: ELEVEN, bench: [] }, FIRST_RULES.presets)?.name).toBe(FIRST_RULES.presets[6].name);
     expect(presetInUse({ starters: ELEVEN.slice(1), bench: [] }, FIRST_RULES.presets)).toBeUndefined();
   });
 
-  it("show the league's first presets, and the one in use where it isn't one of them", () => {
-    const first = FIRST_RULES.presets.slice(0, FORMATION_KEYS).map(({ name }) => name);
-    expect(keyedPresets(FIRST_RULES.presets, null)).toEqual(first);
-    expect(keyedPresets(FIRST_RULES.presets, first[1])).toEqual(first);
-    expect(keyedPresets(FIRST_RULES.presets, "5-3-2")).toEqual([...first, "5-3-2"]);
+  it("holds every one of the league's, and asks for a pick while the eleven stand in none", async () => {
+    await openedPitch();
+    expect(formationsUnder(formationsWords)).toEqual([...SAVED.presets.map(({ name }) => name), allFormationsWords]);
+    expect(formationShown()).toBe(pickFormationLabel);
   });
 
-  it("press in the one the eleven stand in, which heads the pitch", async () => {
+  it("shows the one the eleven stand in, which names the pitch", async () => {
     const squad = ELEVEN.map(({ playerCode, area }) => member(playerCode, `Player ${playerCode}`, area === "goalkeeper" ? ["GK"] : area === "defence" ? ["CB", "FB"] : area === "attack" ? ["ST"] : ["CDM", "CM", "WB"]));
     await openedPitch({ tactics: openTactics({ squad, lineup: { ...SAVED.lineup, starters: ELEVEN, bench: [] } }) });
     const name = FIRST_RULES.presets[6].name;
-    expect((within(screen.getByRole("radiogroup", { name: presetLabel })).getByRole("radio", { name }) as HTMLInputElement).checked).toBe(true);
+    expect(formationShown()).toBe(name);
     expect(screen.getByRole("heading", { name: pitchTitle(name) })).toBeTruthy();
   });
 });
@@ -192,7 +191,7 @@ describe("the formation window", () => {
 
   it("previews the picked formation with each slot's role, and Cancel changes nothing", async () => {
     const app = await openedPitch();
-    await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+    await openAllFormations();
     await userEvent.click(screen.getByRole("button", { name: /^Back 5/ }));
     await userEvent.click(screen.getByRole("radio", { name: "5-4-1" }));
     expect(screen.getByRole("img", { name: previewLabel("5-4-1") })).toBeTruthy();

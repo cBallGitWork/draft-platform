@@ -27,15 +27,14 @@ import {
 } from "../../../../../src/myTeam/tactics/formationWindow/words";
 import { FIRST_CLASSIC_FORMATIONS } from "../../../../../convex/lineup/classicFormations";
 import { presetDescriptionOf, TWO_AT_THE_BACK } from "../../../../../convex/lineup/presets";
-import { allFormationsWords } from "../../../../../src/myTeam/tactics/words";
 import { planSlotsOf } from "../../../../../src/myTeam/tactics/savedPlans";
 import { OPEN_PICKED } from "../../../../support/src/tactics.harness";
-import { IN_A_442, openedPitch } from "../../../../support/src/tacticsScreen.harness";
+import { IN_A_442, openedPitch, openAllFormations } from "../../../../support/src/tacticsScreen.harness";
 
 /** The window, opened from All formations; with `in442`, over a side standing in the 4-4-2. */
 const opened = async (in442 = false) => {
   await openedPitch(in442 ? IN_A_442 : undefined);
-  await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+  await openAllFormations();
   return within(screen.getByRole("region", { name: WINDOW_TITLE }));
 };
 
@@ -61,7 +60,7 @@ describe("the formation window", () => {
     const [{ name: formation, cells }] = IN_A_442.tactics.presets;
     const slots = planSlotsOf({ starters: cells.map((cell, index) => ({ playerCode: index + 1, ...cell })), bench: [] });
     await openedPitch({ ...IN_A_442, plans: [{ name: "Safe", slots, instructions: OPEN_PICKED }, { name: "Old", slots }] });
-    await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+    await openAllFormations();
     const window = within(screen.getByRole("region", { name: WINDOW_TITLE }));
     await userEvent.click(window.getByRole("button", { name: `${YOUR_PRESETS}2` }));
     for (const line of [yourPresetsLine, savePresetLine, classicFormationsLine]) expect(line).toMatch(/instructions/);
@@ -98,7 +97,7 @@ describe("the formation window", () => {
 
   it("S23.7 S05.61: shows the admin's held edit to a description, on the tile and the preview, at once", async () => {
     const app = await openedPitch(IN_A_442);
-    await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+    await openAllFormations();
     const window = within(screen.getByRole("region", { name: WINDOW_TITLE }));
     act(() => app.myTeam.descriptionsHeld([{ kind: "preset", name: "4-4-2", text: "Two banks of four, Craig's words." }]));
     expect(window.getAllByText("Two banks of four, Craig's words.")).toHaveLength(2);

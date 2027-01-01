@@ -10,7 +10,7 @@ import { sameCell } from "../../../../convex/lineup/pitch";
 import { CLASSIC_FORMATIONS, classicFormationTitleWords, inUseWords } from "../../../../src/myTeam/tactics/formationWindow/words";
 import { customWords, pitchTitle } from "../../../../src/myTeam/tactics/words";
 import { league } from "../../../support/src/shell.harness";
-import { IN_A_442, instructionPicker, openClassicFormations, openedPitch, pickClassicFormation, pickFormation, pickRole, roleShown } from "../../../support/src/tacticsScreen.harness";
+import { IN_A_442, formationShown, instructionPicker, openClassicFormations, openedPitch, pickClassicFormation, pickFormation, pickRole, roleShown } from "../../../support/src/tacticsScreen.harness";
 import { KEEGANS } from "../../../support/convex/lineup.harness";
 
 
@@ -36,8 +36,8 @@ describe("a classic (spec/05; #991)", () => {
     const starters = IN_A_442.tactics.lineup.starters.map((starter) => ({ ...starter, role: KEEGANS.cells.find((slot) => sameCell(slot, starter))!.role }));
     expect(app.myTeam.lineupChanges.save).toHaveBeenLastCalledWith(league.leagueId, expect.objectContaining({ classicFormation: KEEGANS.name, starters: expect.arrayContaining(starters) }));
     expect(pitchHeading(KEEGANS.name)).toBeTruthy();
-    // No Formation key is pressed: none is the classic formation.
-    expect(screen.getByRole("radio", { name: "4-4-2" }).getAttribute("aria-checked")).not.toBe("true");
+    // The list names it too: none of the league's own is in use.
+    expect(formationShown()).toBe(KEEGANS.name);
     const window = await openClassicFormations();
     expect(within(window.getByRole("radio", { name: KEEGANS.name })).getByText(inUseWords)).toBeTruthy();
   });

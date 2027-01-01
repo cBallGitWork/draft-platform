@@ -1,5 +1,5 @@
 // My team's Tactics tab: the two team instructions (spec/05, Team instructions; #990), picked side
-// by side in the toolbar, each offering only what the formation's shape allows, and kept or
+// by side in the Instructions panel, each offering only what the formation's shape allows, and kept or
 // switched when the formation changes.
 
 import { screen, within } from "@testing-library/react";
@@ -36,7 +36,7 @@ describe("team instructions", () => {
     });
   });
 
-  it("switches a pick the new formation blocks to its default, and says so under the toolbar", async () => {
+  it("switches a pick the new formation blocks to its default, and says so beside the table", async () => {
     const app = await openedPitch();
     await userEvent.selectOptions(picker("attacking"), "bootItToTheBigMan");
     await pickFormation("4-4-2");
@@ -65,11 +65,11 @@ describe("team instructions", () => {
   it("shows only the two picked, what each rewards on one line and costs on the next", async () => {
     await openedPitch();
     const box = within(screen.getByRole("region", { name: INSTRUCTIONS_TITLE }));
-    expect(box.getAllByRole("heading", { level: 3 }).map((name) => name.textContent)).toEqual(["Play out from the back Attacking", "Keep it tight early Defending"]);
+    expect(box.getAllByRole<HTMLSelectElement>("combobox").map((each) => each.selectedOptions[0].textContent)).toEqual(["Play out from the back", "Keep it tight early"]);
     expect(box.getByText("Rewards a clean sheet at half-time")).toBeTruthy();
     expect(box.getByText("Costs goals let in before half-time")).toBeTruthy();
-    // Boot it is offered, so it is in the toolbar's menu, never here.
-    expect(box.queryByText(/Boot it/)).toBeNull();
+    // Boot it is offered, so it is in the list, its own lines never under it.
+    expect(box.queryByText(/Boot it/, { ignore: "option" })).toBeNull();
   });
 
   it("S05.93 names each offered instruction in its menu, leaving its points to the Instructions panel", async () => {

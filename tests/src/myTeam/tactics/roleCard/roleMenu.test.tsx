@@ -1,17 +1,15 @@
-// A starter's role menu (spec/05 `S05.45`; Craig, 28 Dec 2026): dropped from his Role ▾ or his role
-// on the pitch, his slot's roles with his stars, one press playing him in one. The role card it
+// A starter's role menu (spec/05 `S05.45`; Craig, 28 Dec 2026): dropped from his Role ▾,
+// his slot's roles with his stars, one press playing him in one. The role card it
 // leads to is in roleCard.test.tsx.
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { rolesOfSlot } from "../../../../../convex/lineup/roles";
-import { ROLE_CHIP_MARK } from "../../../../../src/myTeam/tactics/pitch/Pitch";
 import { moreAboutRolesWords, selectionTableLabel } from "../../../../../src/myTeam/tactics/words";
 import { RAYA, SALIBA, SALIBAS_CELL, STARTERS, WHITE, allSwaps, blockOf, openedPitch, openRoleCard, roleButton, roleCard, roleMenu, roleShown } from "../../../../support/src/tacticsScreen.harness";
 
 const OTHER_ROLE = /^Ball-playing centre-back/;
-const roleOnPitch = () => blockOf(SALIBA, SALIBAS_CELL).querySelector(`[${ROLE_CHIP_MARK}]`)!;
 const rolesIn = () => within(roleMenu(SALIBA.name)!).getAllByRole("listitem");
 
 describe("the role menu (S05.45)", () => {
@@ -36,12 +34,11 @@ describe("the role menu (S05.45)", () => {
     expect(sent.starters.find(({ playerCode }) => playerCode === SALIBA.playerCode)?.role).toBe("ballPlayingDefender");
   });
 
-  it("S05.45: his role on the pitch drops the same menu, and a role picked leaves the focus on him there", async () => {
+  it("S05.45: a tap on him on the pitch opens his panel, never the menu", async () => {
     await openedPitch();
-    await userEvent.click(roleOnPitch());
-    await userEvent.click(within(roleMenu(SALIBA.name)!).getByRole("button", { name: OTHER_ROLE }));
-    expect(roleShown(SALIBA.name)).toBe("Ball-playing centre-back");
-    expect(document.activeElement).toBe(blockOf(SALIBA, SALIBAS_CELL));
+    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
+    expect(roleMenu(SALIBA.name)).toBeNull();
+    expect(screen.getByRole("region", { name: SALIBA.name })).toBeTruthy();
   });
 
   it("S05.45: the role he plays closes it with nothing changed or saved", async () => {
@@ -59,12 +56,10 @@ describe("the role menu (S05.45)", () => {
     expect(roleMenu(SALIBA.name)).toBeNull();
     expect(document.activeElement).toBe(roleButton(SALIBA.name));
 
-    for (const role of [() => roleButton(SALIBA.name), roleOnPitch]) {
-      await userEvent.click(role());
-      expect(roleMenu(SALIBA.name)).toBeTruthy();
-      await userEvent.click(role());
-      expect(roleMenu(SALIBA.name)).toBeNull();
-    }
+    await userEvent.click(roleButton(SALIBA.name));
+    expect(roleMenu(SALIBA.name)).toBeTruthy();
+    await userEvent.click(roleButton(SALIBA.name));
+    expect(roleMenu(SALIBA.name)).toBeNull();
 
     await userEvent.click(roleButton(SALIBA.name));
     await userEvent.click(screen.getByRole("heading", { level: 1 }));

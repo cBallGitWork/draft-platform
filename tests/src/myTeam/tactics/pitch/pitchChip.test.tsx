@@ -1,5 +1,6 @@
-// A starter's chip on the pitch (spec/05 What the pitch shows; #845): his area's colour and his role's
-// short name (#2649). His matches in the gameweek being picked for are the Selection table's Next: two
+// A starter's block on the pitch (spec/05 What the pitch shows; #845): his slot's label over his next
+// match, his role for screen readers (Craig, 1 Jan 2027: "Yes, build the fewer rows and merge it").
+// His matches in the gameweek being picked for are the Selection table's Next too: two
 // in a double gameweek and none in a blank one, each outlined until fixture difficulty is held (Craig,
 // 6 Nov 2026: "Build now, colour later").
 
@@ -9,6 +10,7 @@ import { roleIn } from "../../../../../convex/lineup/roles";
 import { difficultyNotRatedWords, nextFixtureShort } from "../../../../../src/shared/match/words";
 import { pitchChipOf } from "../../../../../src/myTeam/tactics/pitch/pitchChip";
 import { blankWeekWords } from "../../../../../src/myTeam/tactics/words";
+import { noFigureWords } from "../../../../../src/shared/words";
 import { starsLabel } from "../../../../../src/ui/StarRating";
 import { ARSENAL, CHELSEA } from "../../../../support/convex/footballRows.harness";
 import { SAKA, squadOf } from "../../../../support/src/squadTab.harness";
@@ -23,30 +25,37 @@ const HOME_TO_CHELSEA = nextFixtureShort(CHELSEA.shortName, true);
 const AWAY_AT_ARSENAL = nextFixtureShort(ARSENAL.shortName, false);
 
 describe("a starter's chip", () => {
-  it("carries his slot's position, and his role's short name and name (#2649)", () => {
+  it("carries his slot's label, and his role's name (#2649)", () => {
     const role = roleIn(SALIBAS_CELL, "ballPlayingDefender");
-    expect(pitchChipOf(SALIBAS_CELL, role.key, ["CB"])).toMatchObject({ position: "CB", shortName: "Ball-playing centre-back", roleName: role.name });
+    expect(pitchChipOf(SALIBAS_CELL, role.key, ["CB"])).toEqual({ slotLabel: "CB", roleName: role.name });
   });
 
-  it("names the number 10 as managers say it, No. 10, never N10 (SPEC.md Glossary, role; #2649)", () => {
-    expect(pitchChipOf({ area: "attackingMidfield", lane: "centre" }, "numberTen", ["CAM"])).toMatchObject({ position: "CAM", shortName: "No. 10", roleName: "Number 10" });
+  it("names the number 10 in full, never N10 (SPEC.md Glossary, role; #2649)", () => {
+    expect(pitchChipOf({ area: "attackingMidfield", lane: "centre" }, "numberTen", ["CAM"])).toEqual({ slotLabel: "CAM", roleName: "Number 10" });
   });
 
   it("plays the slot's first role where he was given none", () => {
-    expect(pitchChipOf(SALIBAS_CELL, undefined, ["CB"])).toMatchObject({ shortName: roleIn(SALIBAS_CELL, undefined).shortName });
+    expect(pitchChipOf(SALIBAS_CELL, undefined, ["CB"])).toMatchObject({ roleName: roleIn(SALIBAS_CELL, undefined).name });
   });
 });
 
 describe("the chip on the pitch", () => {
-  it("draws the short name in his area's colour, with no stars and no opponent until a man is picked up", async () => {
+  it("S05.63 draws both his matches in a double gameweek in his role's place, with no stars until a man is picked up", async () => {
     const role = roleIn(STARTERS[1], undefined);
     const squad = SQUAD.map((player) => (player === SALIBA ? { ...player, stars: [{ area: "defence" as const, role: role.key, stars: 4 }] } : player));
     await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: squadOf([{ ...SAKA, code: SALIBA.playerCode, schedule: DOUBLE }]) });
     const block = within(blockOf(SALIBA, SALIBAS_CELL));
 
-    expect(block.getByTitle(role.name).className).toContain("bg-area-defence");
+    expect(block.getByText(`${HOME_TO_CHELSEA}, ${AWAY_AT_ARSENAL}`)).toBeTruthy();
+    expect(blockOf(SALIBA, SALIBAS_CELL).textContent).not.toContain(role.shortName);
     expect(block.queryByRole("img", { name: starsLabel(role.name, 4) })).toBeNull();
-    expect(block.queryByText(HOME_TO_CHELSEA)).toBeNull();
+  });
+
+  it("S05.63 draws a dash in a blank gameweek, never the next one's match", async () => {
+    await openedWith([match(TACTICS_GAMEWEEK + 1, 8, CHELSEA, false)]);
+    const block = within(blockOf(SALIBA, SALIBAS_CELL));
+    expect(block.getByTitle(blankWeekWords).textContent).toBe(noFigureWords);
+    expect(block.queryByText(nextFixtureShort(CHELSEA.shortName, false))).toBeNull();
   });
 });
 

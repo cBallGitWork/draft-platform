@@ -5,14 +5,15 @@ import { createContext, useContext, type ReactNode } from "react";
 // down by the frame so this folder needs no feature's code. PageSection (Panel.tsx) draws it; a page
 // that draws its own head puts a PageNotice in it.
 
-/** How a page shows the tag: `short` leaves its day out, where the head is full (the player card),
+/** How a page shows the tag: `short` leaves its day out, where the head is full (the player card, the draft room),
  *  and `opensFrom` is the side of the tag its details line up with on the desk. */
 export type NoticeLook = { short?: boolean; opensFrom?: "left" | "right"; className?: string };
-type DrawNotice = (look: NoticeLook) => ReactNode;
+/** The notice as a frame is given it: it draws the tag as each page asks for it. */
+export type DrawNotice = (look: NoticeLook) => ReactNode;
 
 const PageNoticeContext = createContext<DrawNotice | null>(null);
 
-/** Hands the page below the notice to put in its title bar; null where the frame draws it itself. */
+/** Hands the page below the notice to put in its title bar; null where there is no frame. */
 export function PageNoticeProvider({ draw, children }: { draw: DrawNotice | null; children: ReactNode }) {
   return <PageNoticeContext.Provider value={draw}>{children}</PageNoticeContext.Provider>;
 }
@@ -21,7 +22,3 @@ export function PageNoticeProvider({ draw, children }: { draw: DrawNotice | null
 export function PageNotice(look: NoticeLook) {
   return useContext(PageNoticeContext)?.(look) ?? null;
 }
-
-/** The notice as a frame is given it: the tag for a page's title bar, and the whole-width strip for
- *  the pages whose head has no room for the tag yet (src/frame/AppFrame.tsx). */
-export type FrameNotice = { tag: DrawNotice; strip: ReactNode };

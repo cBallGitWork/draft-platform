@@ -65,9 +65,6 @@ export const formLabel = (results: readonly Result[], live: readonly boolean[] =
   results.length === 0
     ? "No results yet"
     : `Form: ${results.map((result, index) => (live[index] ? liveResultWords(result) : resultWords[result].long)).join(listSeparator)}`;
-/** The heads over a team's form and table place: My team's header and a club's page. */
-export const formHead = "Form";
-export const tableHead = "Table";
 
 /** A matchup's score head, and a player whose points don't count (the matchup and the Premier
  *  League's match page). */

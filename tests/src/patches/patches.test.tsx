@@ -11,7 +11,7 @@ import { DAY_MS } from "../../../convex/shared/time";
 import { TABLE_PATH } from "../../../src/frame/menu";
 import { mainMenuLabel } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
-import { PatchBanner } from "../../../src/patches/PatchBanner";
+import { PatchTag } from "../../../src/patches/PatchTag";
 import { PATCH_NOTES_PATH } from "../../../src/patches/paths";
 import type { VersionNotes, WaitingPatch } from "../../../src/patches/seam";
 import {
@@ -61,15 +61,15 @@ describe("the banner", () => {
     expect(await banner()).toBeTruthy();
   });
 
-  it("S14.44: leaves the page up, without the banner, where its read fails, and the failure is reported", async () => {
+  it("S14.44: leaves the page up, without the tag, where its read fails, and the failure is reported", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const captureException = vi.fn();
     Sentry.getCurrentScope().setClient({ captureException } as unknown as Sentry.BrowserClient);
     const failure = new Error("Server Error");
     const failing = { ...fakePatches(), useBanner: () => { throw failure; } };
-    render(<><PatchBanner seam={failing} /><p>The page</p></>);
+    render(<><PatchTag seam={failing} /><p>The page</p></>);
     expect(screen.getByText("The page")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: dismissWords })).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
     expect(captureException.mock.calls.map(([reported]) => reported)).toEqual([failure]);
     Sentry.getCurrentScope().setClient(undefined);
     logged.mockRestore();

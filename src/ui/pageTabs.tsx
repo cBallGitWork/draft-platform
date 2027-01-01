@@ -7,16 +7,14 @@ import { createContext, useContext, type ReactNode } from "react";
 /** How many a tab holds, by its path, which the page alone knows: Trades' open offers, "Offers (4)". */
 export type TabCounts = Readonly<Record<string, number>>;
 
-/** The tabs of the section the page is in, and whether they sit inside its title plate (Home, Trades,
- *  Commissioner) or in a row under it (My team), where `banner`, if one shows, sits between the
- *  plate and the tabs. */
-export type PageTabs = { tabs: (counts: TabCounts) => ReactNode; inPlate: boolean; banner?: ReactNode };
+/** The tabs of the section the page is in, drawn with how many each holds. */
+export type DrawTabs = (counts: TabCounts) => ReactNode;
 
-const PageTabsContext = createContext<PageTabs | null>(null);
+const PageTabsContext = createContext<DrawTabs | null>(null);
 
 /** Hands the page below its section's tabs; null in a section with none. */
-export function PageTabsProvider({ held, children }: { held: PageTabs | null; children: ReactNode }) {
-  return <PageTabsContext.Provider value={held}>{children}</PageTabsContext.Provider>;
+export function PageTabsProvider({ tabs, children }: { tabs: DrawTabs | null; children: ReactNode }) {
+  return <PageTabsContext.Provider value={tabs}>{children}</PageTabsContext.Provider>;
 }
 
-export const usePageTabs = (): PageTabs | null => useContext(PageTabsContext);
+export const usePageTabs = (): DrawTabs | null => useContext(PageTabsContext);

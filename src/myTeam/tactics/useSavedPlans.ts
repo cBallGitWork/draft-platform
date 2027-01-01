@@ -7,9 +7,9 @@ import type { OpenTactics, TacticsSeam } from "./seam";
 import { rolesLostWords } from "./words";
 
 /** The manager's saved plans on the Tactics tab (spec/05, Saved plans; #992), and the one he last
- *  loaded. `read` is undefined while they load: the toolbar has none to load yet, and the window
- *  says they are loading. `onLoad` reshapes the pitch to a loaded plan's preset, with a line under
- *  the toolbar where the league no longer offers some of its roles, on the plan's two instructions
+ *  loaded. `read` is undefined while they load: the formations list has none to load yet, and the window
+ *  says they are loading. `onLoad` reshapes the pitch to a loaded plan's preset, with a line in
+ *  the tab's notes where the league no longer offers some of its roles, on the plan's two instructions
  *  where it holds them (#990). */
 export function useSavedPlans({
   leagueId,

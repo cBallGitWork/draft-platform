@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Shirt } from "../../../ui/pitch/Shirt";
 import { StatusChip } from "../../../ui/StatusChip";
 import { markOf } from "../focusMarks";
@@ -12,7 +12,7 @@ const SELECTED_EDGE = "outline-2 -outline-offset-1 outline-pitch-line";
 
 /** A player on the pitch in either game mode (the approved Tactics pictures; spec/05 What the pitch
  *  shows): his shirt, with his status beside it where he is out or doubtful (S05.58), his name
- *  plate, and `children` under it: his role, or in classic mode his position's colour. A tap opens
+ *  plate, and `children` under it: his next match, or in classic mode his position's colour. A tap opens
  *  his panel and picks him up, and his block is ringed while it is open; picked up, the plate turns
  *  white; one the player picked up can swap with is `lit`, dashed, and a tap swaps them. */
 export function PlayerBlock({
@@ -39,7 +39,7 @@ export function PlayerBlock({
   lit: boolean;
   moving: Moving;
   /** A tap on him while he isn't lit. */
-  onTap?: (event: MouseEvent) => void;
+  onTap?: () => void;
   children: ReactNode;
 }) {
   const { picked } = moving;
@@ -53,7 +53,7 @@ export function PlayerBlock({
       {...markOf("player", player.playerCode)}
       aria-pressed={isSelected}
       aria-label={swapsWith ? swapOnPitchLabel(shown, picked.name, player.name) : label}
-      onClick={(event) => (swapsWith ? moving.onSwap(player.playerCode) : onTap(event))}
+      onClick={() => (swapsWith ? moving.onSwap(player.playerCode) : onTap())}
       onDragStart={(event) => startDrag(event, player.playerCode, moving)}
       onDragEnd={moving.onDragEnd}
       className={`flex w-full min-w-0 cursor-grab flex-col items-stretch ${swapsWith ? LIT_EDGE : isSelected || isPicked ? SELECTED_EDGE : ""}`}

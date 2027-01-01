@@ -5,17 +5,17 @@ import { AccountLink } from "../account/AccountLink";
 import { FeedbackLink } from "../feedback/FeedbackPage";
 import { GuideLink } from "../guide/GuideLink";
 import { Continue } from "./topBar/Continue";
-import { DRAFT_PATH, MAIL_PATH, menuPathBesides, MY_TEAM_TRANSACTIONS_PATH, sectionAt, sectionsWith, type Section } from "./menu";
+import { MAIL_PATH, menuPathBesides, MY_TEAM_TRANSACTIONS_PATH, sectionAt, sectionsWith, type Section } from "./menu";
 import { countedTabWords, figureWords } from "../shared/words";
 import { MainMenu, MenuTab } from "./topBar/MenuTab";
 import { PAGE_MAIN, TOP_BAR, TOP_BAR_LINK, TOP_BAR_ROW } from "../ui/Panel";
-import { PageNoticeProvider, type FrameNotice } from "../ui/pageNotice";
+import { PageNoticeProvider, type DrawNotice } from "../ui/pageNotice";
 import { PageTabsProvider, type TabCounts } from "../ui/pageTabs";
 import { PLATE_TABS, PlateTabLink } from "../ui/PlateTabs";
 import { ProductName } from "./topBar/ProductName";
 import { SignOut } from "./topBar/SignOut";
 import type { TopBarState } from "./topBar/topBarState";
-import { CountBadge, SECTION_TABS, SectionTab } from "../ui/SectionTabs";
+import { CountBadge } from "../ui/SectionTabs";
 import { pendingClaimsTabLabel, sectionTabsLabel } from "./words";
 
 /** The signed-in frame: the top menu with the league it is in, Continue, Guide, Feedback, Account and
@@ -35,7 +35,7 @@ export function AppFrame({
   topBar: TopBarState;
   onSignOut: AuthActions["signOut"];
   leagueSwitcher: ReactNode;
-  notice: FrameNotice;
+  notice: DrawNotice;
   draftInMenu: boolean;
   /** Whether the person runs the league the app is in, so the menu holds the Commissioner section (S12.18). */
   runsLeague?: boolean;
@@ -43,12 +43,7 @@ export function AppFrame({
 }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const section = sectionAt(pathname);
-  const inPlate = section?.tabsInPlate === true;
-  /** My team's and the draft room's heads are full, so the notice stays a strip there: between My
-   *  team's plate and the tabs under it, and over the draft room's. */
-  const underPlate = section !== undefined && section.tabs.length > 0 && !inPlate;
-  const overPage = pathname === DRAFT_PATH;
-  const tabs = section && section.tabs.length > 0 ? (counts: TabCounts) => <SectionTabs tabs={section.tabs} inPlate={inPlate} pendingClaims={topBar.pendingClaims ?? 0} counts={counts} /> : null;
+  const tabs = section && section.tabs.length > 0 ? (counts: TabCounts) => <SectionTabs tabs={section.tabs} pendingClaims={topBar.pendingClaims ?? 0} counts={counts} /> : null;
 
   return (
     <>
@@ -75,9 +70,8 @@ export function AppFrame({
         <SignOut onSignOut={onSignOut} className={TOP_BAR_LINK} />
       </header>
       <main className={PAGE_MAIN}>
-        {overPage && notice.strip}
-        <PageNoticeProvider draw={underPlate || overPage ? null : notice.tag}>
-          <PageTabsProvider held={tabs && { tabs, inPlate, banner: underPlate ? notice.strip : undefined }}>
+        <PageNoticeProvider draw={notice}>
+          <PageTabsProvider tabs={tabs}>
             <Outlet />
           </PageTabsProvider>
         </PageNoticeProvider>
@@ -86,20 +80,19 @@ export function AppFrame({
   );
 }
 
-/** A section's tabs, in its pages' title plate or in a row under it, each its own address. My
+/** A section's tabs, in its pages' title plate, each its own address. My
  *  team's Transactions tab counts the manager's pending claims (#1200), and a tab in `counts` says
  *  how many it holds, as Mail's do. */
-function SectionTabs({ tabs, inPlate, pendingClaims, counts }: { tabs: Section["tabs"]; inPlate: boolean; pendingClaims: number; counts: TabCounts }) {
-  const Tab = inPlate ? PlateTabLink : SectionTab;
+function SectionTabs({ tabs, pendingClaims, counts }: { tabs: Section["tabs"]; pendingClaims: number; counts: TabCounts }) {
   return (
-    <nav aria-label={sectionTabsLabel} className={inPlate ? PLATE_TABS : SECTION_TABS}>
+    <nav aria-label={sectionTabsLabel} className={PLATE_TABS}>
       {tabs.map((tab) => {
         const count = tab.path === MY_TEAM_TRANSACTIONS_PATH ? pendingClaims : 0;
         return (
-          <Tab key={tab.path} path={tab.path} label={count > 0 ? pendingClaimsTabLabel(tab.label, count) : undefined}>
+          <PlateTabLink key={tab.path} path={tab.path} label={count > 0 ? pendingClaimsTabLabel(tab.label, count) : undefined}>
             {counts[tab.path] === undefined ? tab.label : countedTabWords(tab.label, counts[tab.path])}
             {count > 0 && <CountBadge>{figureWords(count)}</CountBadge>}
-          </Tab>
+          </PlateTabLink>
         );
       })}
     </nav>

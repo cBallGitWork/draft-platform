@@ -50,6 +50,7 @@ import {
   swap,
   undo,
   type Member,
+  openAllFormations,
 } from "../../../support/src/tacticsScreen.harness";
 
 /** Any starter's open role card, or null. */
@@ -125,7 +126,7 @@ describe("reaching it", () => {
     await openedPitch({ tactics: SAVED });
     await pickUp(WHITE);
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+    await openAllFormations();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("region", { name: WINDOW_TITLE })).toBeNull();
     expect(screen.getByRole("button", { name: closeSelectedLabel(WHITE.name) })).toBeTruthy();

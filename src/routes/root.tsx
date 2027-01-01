@@ -29,10 +29,9 @@ import { RULES_TITLE } from "../leagueSettings/words";
 import type { MailSeam } from "../mail/seam";
 import type { MatchupSeam } from "../matchup/seam";
 import type { MyTeamSeam } from "../myTeam/seam";
-import { PatchBanner } from "../patches/PatchBanner";
 import { PatchTag } from "../patches/PatchTag";
 import type { PatchesSeam } from "../patches/seam";
-import type { FrameNotice } from "../ui/pageNotice";
+import type { DrawNotice } from "../ui/pageNotice";
 import type { PlayerCardSeam } from "../playerCard/seam";
 import type { CompetitionSeam } from "../competition/seam";
 import type { ScoringSeam } from "../scoring/seam";
@@ -99,8 +98,8 @@ export const rootRoute = createRootRouteWithContext<ShellContext>()({
 /** A route's `head`: the browser tab names the page (UI-184), never only the product. */
 export const titled = (page: string) => () => ({ meta: [{ title: tabTitle(page) }] });
 
-/** The scoring notice, as a page's tag and as the strip of a page with no room for it. */
-const scoringNotice = (seam: PatchesSeam): FrameNotice => ({ tag: (look) => <PatchTag seam={seam} {...look} />, strip: <PatchBanner seam={seam} /> });
+/** The scoring notice, as the tag each page's title bar holds. */
+const scoringNotice = (seam: PatchesSeam): DrawNotice => (look) => <PatchTag seam={seam} {...look} />;
 
 /** The app's frame for someone in a league: the menu, its Rules opening the league's rules, read-only
  *  (S03.12), the top bar and the league switcher. */

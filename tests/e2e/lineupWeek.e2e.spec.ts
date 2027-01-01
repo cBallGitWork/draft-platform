@@ -11,20 +11,18 @@ import { expect, test, type Page } from "@playwright/test";
 import { STARTER_COUNT } from "../../convex/lineup/lineup";
 import { convex, draftedLeague } from "../../scripts/e2e.mjs";
 import { MINUTE_MS } from "../../convex/shared/time";
-import { autoTeamStateWords, deadlineHead } from "../../src/myTeam/header/words";
+import { MY_TEAM_SETTINGS_PATH } from "../../src/frame/menu";
+import { autoTeamHead, autoTeamStateWords, deadlineHead } from "../../src/myTeam/header/words";
 import { planNameLabel, saveWords } from "../../src/myTeam/tactics/formationWindow/words";
-import { roleMenuLabel, gameweekPointsColumn, presetLabel, presetsWords, savePresetWords, savedWords, whoseRoleWords } from "../../src/myTeam/tactics/words";
+import { roleMenuLabel, gameweekPointsColumn, savedWords, whoseRoleWords } from "../../src/myTeam/tactics/words";
 import { newVersionWords, reloadWords } from "../../src/shared/words";
 import { timeOfDayWords } from "../../src/shared/when/words";
 import { fakeRelease } from "../support/e2eRelease";
 import { freshPage, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
-import { commissionerReleases, onTactics, ROLE_BUTTON, pitchStarters, squadTable, starterName } from "../support/e2eSquads";
+import { commissionerReleases, expectFormation, listedPreset, onTactics, openSavePreset, pickAnotherFormation, ROLE_BUTTON, pitchStarters, squadTable, starterName } from "../support/e2eSquads";
 
 /** The line a save leaves, whatever time it landed. */
 const SAVED_START = savedWords(0).split(timeOfDayWords(0))[0];
-const formationKeys = (page: Page) => page.getByRole("radiogroup", { name: presetLabel, exact: true });
-const presetKeys = (page: Page) => page.getByRole("radiogroup", { name: presetsWords, exact: true });
-const formationOn = (page: Page, formation: string) => formationKeys(page).getByRole("radio", { name: formation, exact: true });
 /** The gameweek My team's header gives a deadline for. */
 async function gameweekShown(page: Page): Promise<number> {
   const head = page.getByText(/^GW\d+ deadline$/);
@@ -43,26 +41,16 @@ test("S05.36 S05.12 S05.45 S05.25 S12.13: Bob's formation, preset and role hold 
   await onTactics(page);
   const gameweek = await gameweekShown(page);
 
-  // The first Formation key not pressed in.
-  const keys = formationKeys(page).getByRole("radio");
-  await expect(keys.first()).toBeAttached();
-  let formation: string | null = null;
-  for (const key of await keys.all()) {
-    if (!(await key.isChecked())) {
-      formation = (await key.locator("..").textContent())!.trim();
-      break;
-    }
-  }
-  expect(formation).not.toBeNull();
-  await formationKeys(page).getByText(formation!, { exact: true }).click();
+  // The first formation in the list his eleven don't stand in yet.
+  const formation = await pickAnotherFormation(page);
   await expect(page.getByText(SAVED_START)).toBeVisible({ timeout: WAIT_MS });
-  await expect(formationOn(page, formation!)).toBeChecked();
+  await expectFormation(page, formation);
 
   const plan = "Lineup week"; // each attempt's league is its own, so a retry never meets it
-  await page.getByRole("button", { name: savePresetWords }).first().click();
+  await openSavePreset(page);
   await page.getByLabel(planNameLabel).fill(plan);
   await page.getByRole("button", { name: saveWords, exact: true }).click();
-  await expect(presetKeys(page).getByRole("radio", { name: plan, exact: true })).toBeAttached({ timeout: WAIT_MS });
+  await expect(listedPreset(page, plan)).toBeAttached({ timeout: WAIT_MS });
 
   // The first starter's role, changed in his role menu to the first it offers that he isn't playing.
   const roleButton = squadTable(page).getByRole("button", { name: ROLE_BUTTON }).first();
@@ -79,8 +67,8 @@ test("S05.36 S05.12 S05.45 S05.25 S12.13: Bob's formation, preset and role hold 
   await page.reload();
   await onTactics(page);
   await expect(hisRole).toBeVisible();
-  await expect(formationOn(page, formation!)).toBeChecked();
-  await expect(presetKeys(page).getByRole("radio", { name: plan, exact: true })).toBeAttached();
+  await expectFormation(page, formation);
+  await expect(listedPreset(page, plan)).toBeAttached();
 
   // The deadline passes: the gameweek locks with his lineup, and Tactics moves on to the next with it.
   const begun = Number(await convex(["run", "e2e/runJobNow:passNextDeadline", JSON.stringify({ leagueId: league.leagueId })]));
@@ -91,7 +79,7 @@ test("S05.36 S05.12 S05.45 S05.25 S12.13: Bob's formation, preset and role hold 
   await onTactics(page);
   expect(await gameweekShown(page)).toBe(gameweek + 1);
   await expect(squadTable(page).getByText(gameweekPointsColumn(gameweek).short, { exact: true })).toBeVisible();
-  await expect(formationOn(page, formation!)).toBeChecked();
+  await expectFormation(page, formation);
   await expect(hisRole).toBeVisible();
 
   // A release goes out while his tab is open.
@@ -111,7 +99,7 @@ test("S05.92 S09.3: a starter released after Bob saved hands his slot to the fir
   await onTactics(page);
   const gameweek = await gameweekShown(page);
   // Saved by him, his lineup is no longer the first one, which a squad change would pick again.
-  await formationKeys(page).getByRole("radio", { checked: false }).first().locator("..").click();
+  await pickAnotherFormation(page);
   await expect(page.getByText(SAVED_START)).toBeVisible({ timeout: WAIT_MS });
 
   // His first starter, the keeper, released: the first sub who fits, his second keeper, takes the slot (S05.92).
@@ -132,5 +120,6 @@ test("S05.92 S09.3: a starter released after Bob saved hands his slot to the fir
   await page.reload();
   await onTactics(page);
   await expect(roles).toHaveCount(STARTER_COUNT);
-  await expect(page.getByRole("button", { name: autoTeamStateWords({ on: false, endsAfter: null }), exact: true })).toBeVisible();
+  await page.goto(MY_TEAM_SETTINGS_PATH);
+  await expect(page.getByRole("region", { name: autoTeamHead, exact: true }).getByText(autoTeamStateWords({ on: false, endsAfter: null }), { exact: true })).toBeVisible({ timeout: WAIT_MS });
 });

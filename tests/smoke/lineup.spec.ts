@@ -1,7 +1,7 @@
 // My team's Tactics tab in a real browser on the dev server's preview (#1665; spec/05, Moving
 // players): Haaland, up front in the preview's 4-2-3-1 (src/myTeam/tactics/preview.ts), is picked
 // up and swapped with Watkins on the bench; the move saves itself, the pitch shows Watkins in his
-// place and Haaland on the bench, and the line under the toolbar says when it saved, on the smoke
+// place and Haaland on the bench, and the notes beside the table say when it saved, on the smoke
 // run's fixed clock. Fails on any console or page error (errorsTest.ts).
 
 import { expect } from "@playwright/test";

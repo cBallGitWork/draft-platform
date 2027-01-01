@@ -2,14 +2,16 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 const TAB =
-  "flex min-h-tap items-center border-l border-plate-rule px-4 font-semibold text-soft no-underline hover:text-fact lg:min-h-bar-control " +
-  "aria-pressed:text-fact aria-pressed:shadow-tab-active data-[status=active]:text-fact data-[status=active]:shadow-tab-active";
+  "flex min-h-tap min-w-tap items-center justify-center border-l border-plate-rule px-2.5 font-semibold text-soft no-underline hover:text-fact lg:min-h-bar-control lg:min-w-0 lg:px-4 " +
+  "aria-pressed:text-fact aria-pressed:shadow-tab-active data-[status=active]:text-fact data-[status=active]:shadow-tab-active " +
+  // On a team's header in one ink (My team's, S12.25), its words and the line under the active one take that ink.
+  "one-ink:text-inherit one-ink:hover:text-inherit one-ink:data-[status=active]:text-inherit one-ink:data-[status=active]:shadow-tab-ink";
 
 /** The tabs' row on the plate, filling its height over its bevel, as the approved Table, Mail and
- *  Trades pictures draw them; on a plate that shows no title (PageSection's `titleShown`, Home's)
- *  they start at its edge. */
+ *  Trades pictures draw them, closer in on a phone, so My team's five stay on one row; on a plate
+ *  that shows no title (PageSection's `titleShown`, Home's) they start at its edge. */
 export const PLATE_TABS =
-  "ml-6 flex grow flex-wrap self-stretch in-data-untitled:-ml-4 in-data-untitled:grow-0 in-data-untitled:*:first:border-l-0";
+  "flex grow flex-wrap self-stretch lg:ml-6 in-data-untitled:-ml-4 in-data-untitled:grow-0 in-data-untitled:*:first:border-l-0";
 /** The same on a plate with no title and no padding (the approved Football picture). */
 const PLATE_TABS_ALONE = "flex grow flex-wrap self-stretch *:first:border-l-0";
 
