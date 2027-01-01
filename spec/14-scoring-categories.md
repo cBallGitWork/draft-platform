@@ -245,6 +245,10 @@ change is good".
   values, and every position takes its area's.
 - It doesn't score FPL's defensive contribution: "we arent using the combined stat, we have no need
   to", "Drop it from scoring" (Craig, 4 Nov 2026). The stat stays in the catalogue.
+- Since then a goal pays every outfield man 5, wherever he stands, and a keeper 10. FPL's 4 up front
+  and 6 at the back paid more the further back a man stood, which "always leads to playing a player
+  as far back as possible" (Craig, 1 Jan 2027, then "Yes, change it"). Over 9,961 real starts it
+  lifts strikers from 3.95 points a start to 4.28 and costs defenders about 0.05. `S14.50`
 - It carries the starting list of roles (`spec/05`). The platform's real sets are designed later.
 
 ## The rules editor
