@@ -34,7 +34,7 @@ From `/grill the auto team and fixture edits` (5 Nov 2026).
 - A team with no manager (he left or was removed, `spec/13`) is on the auto team until it is handed
   on, and handing a team to a new manager switches it off.
 - A manager switching it on himself can name a gameweek it ends after, like CM's holiday.
-- The table and the matchup mark a team on the auto team ("ok").
+- The table and the matchup mark a team on the auto team ("ok"). `S09.18`
 - When a deadline passes while a league's draft is still running, the auto team sets no lineups for
   that gameweek and no deadline letter goes out (`spec/16`), as squads aren't finished (Craig,
   23 Dec 2026, on #3491: "yes" to Claude's recommendation). A manager's switch set to end after

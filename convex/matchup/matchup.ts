@@ -27,7 +27,7 @@ import { breakdownOf, placeOf, pricedRole, shirtOf, statusOf } from "./slotParts
 import { findClubByCode, wholeNameOf } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { numberNow } from "../shared/shirtNumber";
-import { onAutoTeam } from "../lineup/autoTeamSwitch";
+import { wasAwayIn } from "../lineup/awayGameweeks";
 import { managerNameOf } from "../shared/displayNames";
 import { lineupPointsDelayed } from "../stats/livePrints";
 
@@ -211,7 +211,7 @@ class SideScorer {
       points,
       provisional,
       overridden: this.inGameweek.overridden(teamId),
-      autoTeam: onAutoTeam(team),
+      autoTeam: await wasAwayIn(this.ctx, this.leagueId, teamId, this.gameweek),
       lineup: { starters: await Promise.all(scored.team.starters.map(starterOf)), bench: await Promise.all(scored.team.bench.map(benchOf)) },
       formation: this.mode.classic ? null : scored.formation,
       runs: [...(this.inGameweek.set.runs ?? [])],

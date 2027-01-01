@@ -93,6 +93,7 @@ export async function aRowInEveryTable(t: TestConvex, leagueId: Id<"leagues">): 
     await ctx.db.insert("teamGameweekStats", { leagueId, gameweek, teamId, fixtureCodes: [A_FIXTURE], stats: { goals_scored: 1 } });
     await ctx.db.insert("teamSeasonStats", { leagueId, teamId, stats: { goals_scored: 1 } });
     await ctx.db.insert("deadlineStars", { leagueId, gameweek, teamId, bench: [{ playerCode, stars: [] }] });
+    await ctx.db.insert("awayGameweeks", { leagueId, gameweek, teamId });
     await ctx.db.insert("letters", { to: ANN, leagueId, at: 0, subject: WORDS, body: WORDS });
     await ctx.db.insert("drafts", { leagueId, started: { at: 0, teamIds: [teamId], rounds: 1, squad: HELD_FIRST_RULES.squad } });
     await ctx.db.insert("draftLists", { leagueId, teamId, queue: [playerCode], doNotDraft: [] });

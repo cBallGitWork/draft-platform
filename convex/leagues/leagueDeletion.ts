@@ -75,6 +75,7 @@ const leagueIndexes: { [Table in TableNames]?: IndexOf<Table> } = {
   lineups: "by_leagueId_and_teamId_and_fromGameweek",
   savedPlans: "by_leagueId_and_teamId_and_name",
   deadlineStars: "by_leagueId_and_gameweek_and_teamId",
+  awayGameweeks: "by_leagueId_and_gameweek_and_teamId",
   teamGameweekStats: "by_leagueId_and_gameweek_and_teamId",
   teamSeasonStats: "by_leagueId_and_teamId",
   letters: "by_leagueId",

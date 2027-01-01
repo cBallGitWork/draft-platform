@@ -28,6 +28,7 @@ import type { LeagueRules } from "../rules/leagueRulesShape";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { autoTeamLetters, autoTeamRefusals } from "./autoTeamWords";
 import { onAutoTeam } from "./autoTeamSwitch";
+import { keepAway } from "./awayGameweeks";
 import { askLateVoters } from "../leagues/askVoters";
 
 // The auto team (spec/09, The auto team; #1207), for a manager who stops playing: it sets the
@@ -161,6 +162,8 @@ async function runTeam(
   if (lineup !== null) {
     await storeAutoTeamLineup(ctx, league._id, team._id, gameweek, { starters: [...withLinesStoodOn(lineup.starters, lineupMode), ...lineup.vacated], bench: lineup.bench });
   }
+  // The matchup marks the gameweek Away as Away mode set it now, whatever the switch says later (#5057).
+  await keepAway(ctx, league._id, team._id, gameweek, played && (byPerson || noManager));
   if (fixedLetter) await fileLetter(ctx, league, "lineup", readers, autoTeamLetters.fixed(team.name, gameweek));
   if (lapsed) await endSwitch(ctx, league, team, endsAfter, readers);
 }

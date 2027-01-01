@@ -78,4 +78,12 @@ export const lineupTables = {
      *  plan saved before them, which loads as a formation change does (lineup/instructions.ts). */
     instructions: v.optional(instructionPairShape),
   }).index("by_leagueId_and_teamId_and_name", ["leagueId", "teamId", "name"]),
+  /** Each gameweek Away mode set a team's lineup, as its deadline passed (lineup/awayGameweeks.ts;
+   *  #5057): what the matchup marks, so switching it on or off later never moves a gameweek gone.
+   *  One row a league, gameweek and team; none before #5057. */
+  awayGameweeks: defineTable({
+    leagueId: v.id("leagues"),
+    gameweek: v.number(),
+    teamId: v.id("teams"),
+  }).index("by_leagueId_and_gameweek_and_teamId", ["leagueId", "gameweek", "teamId"]),
 };
