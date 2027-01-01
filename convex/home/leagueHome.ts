@@ -15,6 +15,8 @@ import { scoredFixtures } from "../table/sentTables";
 import { formOf, RESULTS } from "../table/standings";
 import { formLiveOf, gamesOf } from "../table/teamGames";
 import { draftOf } from "../draft/draftRow";
+import { heldListsOf } from "../draft/draftLists";
+import { isNumberedName } from "../leagues/teams";
 import { askStanding, askStandingShape } from "../leagues/commissionerAsks";
 import { deadlineOf, leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";
@@ -129,6 +131,10 @@ export const leagueHome = v.object({
    *  its commissioner (commissionerAsks.ts's `askStanding`), for Run the league (S01.2): null once
    *  it has one, or for someone running no team in it. */
   askToRun: v.union(v.null(), askStandingShape),
+  /** Until the draft is over (runLeague.ts's `draftToCome`), what the reader's team still has to do
+   *  first (S12.80): whether it keeps the name `teamNumbered` gave it, and whether its queue is
+   *  empty; null once the draft is over, or for someone running no team in it. */
+  beforeDraft: v.union(v.null(), v.object({ nameToSet: v.boolean(), queueEmpty: v.boolean() })),
 });
 export type LeagueHome = Infer<typeof leagueHome>;
 
@@ -213,6 +219,7 @@ export const ofLeague = query({
       // Total points draws no head-to-heads, so his team meets no one in its gameweek (S12.39).
       yours: team ? await yourGameweekOf(ctx, leagueId, team, gameweek === null ? undefined : { gameweek, opponents: current ? opponentsIn(current, team._id) : [] }, following, season, deadlines) : null,
       askToRun: await askStanding(ctx, league, email),
+      beforeDraft: team && (await draftToCome(ctx, leagueId)) ? { nameToSet: isNumberedName(team.name), queueEmpty: (await heldListsOf(ctx, team._id)).queue.length === 0 } : null,
     };
   },
 });

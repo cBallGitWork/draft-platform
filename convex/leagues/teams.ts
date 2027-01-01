@@ -27,6 +27,8 @@ import { clearShortlist } from "../scouting/shortlist";
 
 /** A new team's name until its manager renames it: "Team 3". */
 export const teamNumbered = (number: number) => `Team ${number}`;
+/** Whether `name` is one `teamNumbered` gives, so its manager has yet to name the team (S12.80). */
+export const isNumberedName = (name: string) => /^Team [1-9]\d*$/.test(name);
 
 /** The first "Team N" free in the league, from the new team's own number. */
 function startingName(teams: Doc<"teams">[], number: number): string {

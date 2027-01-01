@@ -14,7 +14,8 @@ import { NewsPanel } from "./NewsPanel";
 import { PanelLink } from "./PanelLink";
 import { RecapPanel } from "./Recap";
 import type { HomeSeam, LeagueHome } from "./seam";
-import { DeadlineStrip } from "./DeadlineStrip";
+import { BeforeDraft } from "./BeforeDraft";
+import { DeadlineStrip, draftToCome } from "./DeadlineStrip";
 import { HomeMail } from "./HomeMail";
 import { HomeSection } from "./HomeSection";
 import { ownMatchupOf } from "./ownMatchup";
@@ -75,6 +76,8 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
   const gameweek = home?.thisGameweek?.gameweek ?? null;
   // Total points draws no head-to-heads, so there the Premier League follows the strip's gameweek.
   const matchesGameweek = gameweek ?? (home?.stage.kind === "season" ? home.stage.gameweek : null);
+  // Until the draft is over there is no season to show: no matchup, head-to-heads or recap (S12.79).
+  const season = home !== undefined && !draftToCome(home.stage);
   return (
     <HomeSection league={league} gameweek={gameweek}>
       {home === undefined ? (
@@ -88,15 +91,16 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
               <NewsPanel home={home} now={now} />
             </div>
             <div className="flex flex-col gap-2">
-              <YourMatchup home={home} />
-              <HeadToHeads home={home} />
+              <BeforeDraft beforeDraft={home.beforeDraft} />
+              {season && <YourMatchup home={home} />}
+              {season && <HeadToHeads home={home} />}
               <TablePanel home={home} />
             </div>
             <div className="flex flex-col gap-2">
               <RunLeague league={league} seam={seam} now={now} askToRun={home.askToRun} />
               {home.matchday !== null && <Vidiprinter commentary={home.matchday.commentary} title={VIDIPRINTER_TITLE} term={TERM_ENTRIES.liveFeed} noLinesWords={noMatchdayLinesWords} leagueId={league.leagueId} />}
               {matchesGameweek !== null && home.yours !== null && <PremierLeaguePanel leagueId={league.leagueId} gameweek={matchesGameweek} matches={home.yours.premierLeague} />}
-              {home.recap !== null ? <RecapPanel recap={home.recap} /> : gameweek !== null && <RecapToCome gameweek={gameweek} />}
+              {season && (home.recap !== null ? <RecapPanel recap={home.recap} /> : gameweek !== null && <RecapToCome gameweek={gameweek} />)}
               {home.yours !== null && <SquadNewsPanel leagueId={league.leagueId} news={home.yours.squadNews} />}
             </div>
           </div>

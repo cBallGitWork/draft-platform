@@ -33,6 +33,8 @@ export const locksLabel = (gameweek: number) => `${gameweekShort(gameweek)} dead
  *  "GW9 line-up" while gameweek 9's men are still to play beside "GW10 deadline". */
 export const lineupBoxLabel = (gameweek: number) => `${gameweekShort(gameweek)} line-up`;
 export const draftBoxLabel = "Draft";
+/** The first box before the draft while the commissioner has set no start (S12.79). */
+export const noDraftStartWords = "No date set";
 export const seasonBoxLabel = "Season";
 export const seasonOverWords = "Over";
 /** Your line-up's box: its first flagged starter, out or doubtful, and how many more are flagged; or
@@ -89,6 +91,13 @@ export const teamsNoManagerWords = "Teams with no manager";
 /** One team with no manager is named; more are counted. */
 export const noManagerJob = (teams: readonly string[]) =>
   teams.length === 1 ? { label: teamNoManagerWords, figure: teams[0] } : { label: teamsNoManagerWords, figure: `${teams.length}` };
+/** Before the draft (S12.80): what his team still has to do first, each line opening where it is
+ *  done, in Run the league's style. */
+export const BEFORE_DRAFT_TITLE = "Before the draft";
+export const beforeDraftLabel = "What to do before the draft";
+export const nameTeamWords = "Name your team";
+export const queuePlayersWords = "Queue up players";
+export const howDraftWorksWords = "How the draft works";
 /** The recap's panel before the gameweek is final. */
 export const recapToComeWords = (gameweek: number) => `Ready once every ${gameweekShort(gameweek)} match is final.`;
 /** The ▾ on a right-hand panel: it folds the panel away, and opens it again. */
