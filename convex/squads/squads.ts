@@ -15,6 +15,7 @@ import type { LeagueRules } from "../rules/leagueRulesShape";
 import type { Area } from "../lineup/pitch";
 import { playerPositionsNow } from "../positions/playerPositions";
 import { areasShort } from "./areaMinimums";
+import { groupedBy } from "../shared/groupedBy";
 import { readOnce } from "../shared/readOnce";
 import { joinAnother, joinSquad } from "./joinSquad";
 import { heldOrNot, ownerOf, placeOf, squadOf, unheldCodes } from "./squadPlace";
@@ -151,7 +152,7 @@ const squadPlayer = v.object({ code: v.number(), name: v.string(), clubShortName
 export const squadWarning = v.union(
   v.object({ kind: v.literal("overMaximum"), players: v.number(), maximum: v.number() }),
   v.object({ kind: v.literal("underMinimum"), players: v.number(), minimum: v.number() }),
-  v.object({ kind: v.literal("overClubMaximum"), clubShortName: v.string(), players: v.number(), maximum: v.number() }),
+  v.object({ kind: v.literal("overClubMaximum"), clubShortName: v.string(), clubName: v.string(), players: v.number(), maximum: v.number() }),
   v.object({ kind: v.literal("underAreaMinimum"), area: areaShape, players: v.number(), minimum: v.number() }),
 );
 export type SquadWarning = Infer<typeof squadWarning>;
@@ -185,7 +186,7 @@ export const squads = query({
     const seesEmails = powersIn(league, email).runs;
     const rules = await squadRulesNow(ctx, leagueId);
     const { minimumAreasOf } = await playerPositionsNow(ctx, leagueId);
-    const shortNameOf = readOnce(async (clubCode: number) => (await clubByCode(ctx, clubCode)).shortName);
+    const clubOf = readOnce((clubCode: number) => clubByCode(ctx, clubCode));
     const squadMaximum = squadMaximumOf(rules);
     const teams = await teamsOf(ctx, leagueId);
     const managerNames = await managerNamesOf(ctx, teams);
@@ -197,7 +198,7 @@ export const squads = query({
           held.map(async ({ player }) => ({
             code: player.code,
             name: player.name,
-            clubShortName: await shortNameOf(player.clubCode),
+            clubShortName: (await clubOf(player.clubCode)).shortName,
             gone: hasLeft(player),
           })),
         );
@@ -206,7 +207,8 @@ export const squads = query({
           ? await Promise.all(squad.map(({ playerCode }) => minimumAreasOf(playerCode)))
           : [];
         players.sort((one, other) => one.name.localeCompare(other.name));
-        const warnings = squadWarnings(squad.length, players, playersAreas, rules?.squad ?? null);
+        const clubs = await Promise.all(held.map(({ player }) => clubOf(player.clubCode)));
+        const warnings = squadWarnings(squad.length, clubs, playersAreas, rules?.squad ?? null);
         const byManager = team.managerEmail !== undefined && team.autoTeam?.by === team.managerEmail;
         const autoTeam = { ...switchOf(team), byManager };
         const managerEmail = seesEmails ? (team.managerEmail ?? null) : null;
@@ -227,11 +229,11 @@ export type LimitsBroken = (playerCodes: readonly number[]) => Promise<SquadWarn
 export async function limitsReader(ctx: QueryCtx, leagueId: Id<"leagues">, squad: LeagueRules["squad"] | null): Promise<LimitsBroken> {
   if (squad === null) return async () => [];
   const { minimumAreasOf } = await playerPositionsNow(ctx, leagueId);
-  const shortNameOf = readOnce(async (clubCode: number) => (await clubByCode(ctx, clubCode)).shortName);
+  const heldClub = readOnce((clubCode: number) => clubByCode(ctx, clubCode));
   // A player the football sync doesn't hold has no club.
   const clubOf = readOnce(async (code: number) => {
     const player = await playerByCode(ctx, code);
-    return player === null ? null : { clubShortName: await shortNameOf(player.clubCode) };
+    return player === null ? null : heldClub(player.clubCode);
   });
   return async (playerCodes) => {
     // Clubs are read only for a league with a club maximum, and positions for one with area minimums.
@@ -246,7 +248,7 @@ export async function limitsReader(ctx: QueryCtx, leagueId: Id<"leagues">, squad
  *  how they fill the minimums). */
 function squadWarnings(
   playerCount: number,
-  players: readonly { clubShortName: string }[],
+  clubs: readonly Pick<Doc<"clubs">, "name" | "shortName">[],
   playersAreas: readonly (readonly Area[])[],
   squad: LeagueRules["squad"] | null,
 ): SquadWarning[] {
@@ -256,10 +258,9 @@ function squadWarnings(
   if (size !== null && playerCount > size.maximum) warnings.push({ kind: "overMaximum", players: playerCount, maximum: size.maximum });
   if (size !== null && playerCount < size.minimum) warnings.push({ kind: "underMinimum", players: playerCount, minimum: size.minimum });
   if (maxPerClub !== null) {
-    const byClub = new Map<string, number>();
-    for (const { clubShortName } of players) byClub.set(clubShortName, (byClub.get(clubShortName) ?? 0) + 1);
-    for (const [clubShortName, count] of byClub) {
-      if (count > maxPerClub) warnings.push({ kind: "overClubMaximum", clubShortName, players: count, maximum: maxPerClub });
+    const byClub = groupedBy(clubs, ({ shortName }) => shortName);
+    for (const [clubShortName, theirs] of byClub) {
+      if (theirs.length > maxPerClub) warnings.push({ kind: "overClubMaximum", clubShortName, clubName: theirs[0]!.name, players: theirs.length, maximum: maxPerClub });
     }
   }
   if (minimumByArea !== null) {

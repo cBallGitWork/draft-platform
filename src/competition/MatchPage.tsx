@@ -148,7 +148,7 @@ function Overview({ match: { home, away, men, teamStats, commentary }, prov, vie
           <MatchManPanel man={pickedMan} clubCode={pickedMan.side === null ? null : { home, away }[pickedMan.side].code} leagueId={picking.leagueId} prov={prov} close={picking.close} />
         )}
         <TeamStats home={home} away={away} stats={teamStats} />
-        <Vidiprinter commentary={commentary} title={COMMENTARY_TITLE} noLinesWords={noLinesWords} minutes className={TALL_PLATE} />
+        <Vidiprinter commentary={commentary} title={COMMENTARY_TITLE} noLinesWords={noLinesWords} minutes clubs={[home, away]} className={TALL_PLATE} />
       </div>
       {moved.length > 0 && <TeamSheet club={null} men={moved} aside={prov} picking={picking} />}
     </div>

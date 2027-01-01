@@ -29,6 +29,8 @@ export const noMaximumWords = "no max";
 export const blankAreaMinimumWords = (area: Area) => noNumberWords(areaMinimumLabel(area), "put 0");
 export const blankFewestStartingWords = (area: Area) => noNumberWords(fewestStartingLabel(area), "put 0");
 export const blankMostStartingWords = (area: Area) => noNumberWords(mostStartingLabel(area));
+/** The Rules' way to the Guide's entry on auto-subs (S03.19). */
+export const autoSubsGuideWords = "Auto-subs in the Guide";
 /** A classic league's limits, one position to a row (docs/design/approved/settings/1440-squad-classic.png). */
 export const lineLimitsLabel = "Each position";
 export const fewestLineLabel = (line: Line) => `${line}, fewest starting`;
@@ -38,6 +40,8 @@ export const blankMostLineWords = (line: Line) => noNumberWords(mostLineLabel(li
 export const clubLimitLabel = "Players from one club";
 /** The club limit's tick: "At most" on screen, read out whole. */
 export const clubMaximumShown = atMostWords;
+/** In the limit's place on the league's Rules while there is none (S03.18). */
+export const noClubMaximumWords = "No limit";
 export const clubMaximumWords = "A limit on players from one club";
 /** spec/03's carry-over, which no rule holds yet: a placeholder in its place (the approved picture). */
 export const carryOverLabel = "Carry-over";

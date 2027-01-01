@@ -98,11 +98,11 @@ test("the Availability tab lists every player set by hand, by name, with his clu
     [HAALAND, "available", "out"],
     [SALIBA, "out", "doubtful"],
   ]);
-  expect(rows[0]).toMatchObject({ name: "Haaland", clubShortName: "MCI" });
+  expect(rows[0]).toMatchObject({ name: "Haaland", clubShortName: "MCI", clubName: "Man City" });
   expect(rows[0].positions).toEqual([]);
   await admin.mutation(api.positions.playerPositions.setPosition, { code: HAALAND, position: "ST" });
   expect((await admin.query(api.availability.availability.setByHand, {}))[0].positions).toEqual(["ST"]);
-  expect(await admin.query(api.availability.availability.forAdmin, { code: SAKA })).toMatchObject({ code: SAKA, name: "Saka", clubShortName: "ARS", feed: "available", set: null });
+  expect(await admin.query(api.availability.availability.forAdmin, { code: SAKA })).toMatchObject({ code: SAKA, name: "Saka", clubShortName: "ARS", clubName: "Arsenal", feed: "available", set: null });
 });
 
 test("the Availability tab says what the feed has keeping a man out, and nothing for one it has fit", async () => {

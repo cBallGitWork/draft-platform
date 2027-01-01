@@ -5,6 +5,7 @@ import { TeamLink } from "../myTeam/TeamLink";
 import { PlayerCardLink } from "../playerCard/PlayerCardLink";
 import { figureOrNone } from "../shared/words";
 import { Panel, PanelNote } from "../ui/Panel";
+import { ClubShort } from "../ui/ClubName";
 import { PositionChip } from "../ui/PositionChip";
 import { ManagerName } from "../ui/ManagerName";
 import { boardNamesOf } from "../ui/pitch/plateNames";
@@ -213,7 +214,7 @@ function BoardCell({
       </td>
     );
   }
-  const { name, clubShortName, position } = made.player;
+  const { name, clubName, clubShortName, position } = made.player;
   const shown = plate ?? name;
   const nameText = (
     <span title={name} aria-hidden={shown === name ? undefined : true} className="min-w-0 truncate">
@@ -236,7 +237,10 @@ function BoardCell({
       </span>
       {shown !== name && <span className="sr-only">{name}</span>}
       <span className="flex justify-between gap-1 text-muted">
-        {pickedWords(clubShortName, slot, made.auto)}
+        <span>
+          <ClubShort club={{ name: clubName, shortName: clubShortName }} />
+          {pickedWords(slot, made.auto)}
+        </span>
         {finished && <span className="font-semibold text-figure">{figureOrNone(finished.points)}</span>}
       </span>
       {viaLine}

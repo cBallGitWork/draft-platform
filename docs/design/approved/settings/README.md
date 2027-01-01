@@ -111,6 +111,10 @@ organisation, never its colours.
 - **In review widget:** each trade in review, opening it, and Trades ›.
 - **Round 2 widget:** the snake's reversed order.
 - **Formation presets widget:** the league's presets by name, read-only.
+- **The managers' Rules page** (`spec/03` S03.12), not drawn: these rows in the same places, each
+  setting in plain words where its control is, so no key, box, tick, Up, Down, Remove or Save; an off
+  setting says "No limit", "None" or "Never" (1 Jan 2027, S03.18). Under Each area's hint is
+  "Auto-subs in the Guide ›", and under Bids settle's "Free agents in the Guide ›" (S03.19).
 - **League tab:** for whoever runs the league, not on the managers' read-only page, which shows the
   rules alone (`spec/03` S03.12).
 - **Draft order on Rules:** the order alone, with no moves, draw, ticks or "Saved" (`spec/03` S03.17;

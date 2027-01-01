@@ -33,6 +33,7 @@ import {
 } from "../../../src/draft/words";
 import { COMMISSIONER_SETTINGS_PATH, DRAFT_PATH } from "../../../src/frame/menu";
 import { SETTINGS_DRAFT_HASH } from "../../../src/leagueSettings/paths";
+import { readingInAll } from "../../support/src/clubCode";
 import { commissionerView, draftOrder, emptyBoard, liveDraft, type DraftData } from "../../support/src/draft.harness";
 import { RICE } from "../../support/src/scoutingScreen.harness";
 import { coCommissioned, commissioner, league, manager, managerIn, openApp, panel } from "../../support/src/shell.harness";
@@ -43,7 +44,7 @@ const button = async (name: string) => within(await commissionerPanel()).getByRo
 const pickTimeBox = async () => within(await commissionerPanel()).getByLabelText(pickTimeLabel) as HTMLInputElement;
 
 /** Team 1's Saka made pick 1 (`liveDraft`'s default); Team 2 is on the clock. */
-const oneTaken = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: 1, name: "Saka", clubShortName: "ARS", position: "W" as const } }] };
+const oneTaken = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: 1, name: "Saka", clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } }] };
 
 describe("who sees it", () => {
   it("is shown to the commissioner", async () => {
@@ -125,7 +126,7 @@ describe("before the start", () => {
 describe("while it runs", () => {
   it("pauses the draft, and undoes the last pick, saying what it was", async () => {
     const app = openAs(commissioner, { draft: liveDraft(), board: oneTaken });
-    expect(within(await commissionerPanel()).getByText("Last pick: Team 1 took Saka ARS, 1.01")).toBeTruthy();
+    expect(within(await commissionerPanel()).getByText(readingInAll("Last pick: Team 1 took Saka ARS, 1.01"))).toBeTruthy();
     await userEvent.click(await button(pauseWords));
     expect(app.draft.changes.pause).toHaveBeenCalledWith(league.leagueId);
     await userEvent.click(await button(undoLastWords));
@@ -135,10 +136,10 @@ describe("while it runs", () => {
   it("says when the last pick was made in a slow draft only", async () => {
     const lastPickAt = Date.UTC(2026, 10, 15, 9, 14);
     openAs(commissioner, { draft: liveDraft(), board: { ...oneTaken, pickSeconds: 8 * 60 * 60, lastPickAt } });
-    expect(within(await commissionerPanel()).getByText("Last pick: Team 1 took Saka ARS, 1.01, at 9.14am")).toBeTruthy();
+    expect(within(await commissionerPanel()).getByText(readingInAll("Last pick: Team 1 took Saka ARS, 1.01, at 9.14am"))).toBeTruthy();
     cleanup();
     openAs(commissioner, { draft: liveDraft(), board: { ...oneTaken, lastPickAt } });
-    expect(within(await commissionerPanel()).getByText("Last pick: Team 1 took Saka ARS, 1.01")).toBeTruthy();
+    expect(within(await commissionerPanel()).getByText(readingInAll("Last pick: Team 1 took Saka ARS, 1.01"))).toBeTruthy();
   });
 
   // The 10 seconds after the last pick, before the draft ends (#1458): no team is on the clock.
@@ -156,7 +157,7 @@ describe("while it runs", () => {
   it("says the last pick's team is missing when the draft order no longer holds it", async () => {
     const lostTeam = { ...oneTaken, picks: [{ ...oneTaken.picks[0], teamId: "gone" as (typeof draftOrder)[number]["teamId"] }] };
     openAs(commissioner, { draft: liveDraft(), board: lostTeam });
-    expect(within(await commissionerPanel()).getByText(`Last pick: ${lostTeamWords} took Saka ARS, 1.01`)).toBeTruthy();
+    expect(within(await commissionerPanel()).getByText(readingInAll(`Last pick: ${lostTeamWords} took Saka ARS, 1.01`))).toBeTruthy();
   });
 
   it("offers no undo before any pick is made", async () => {
@@ -222,7 +223,7 @@ describe("while it runs", () => {
     });
 
     it("S04.44: is greyed for a selected player another team has since drafted, saying which in a sentence (#1560, #4941)", async () => {
-      const riceTaken = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: RICE.code, name: "Rice", clubShortName: "ARS", position: "W" as const } }] };
+      const riceTaken = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: RICE.code, name: "Rice", clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } }] };
       openAs(commissioner, { draft: liveDraft(), board: riceTaken, players: [RICE] });
       await select("Rice");
       expect((await pickFor()).hasAttribute("disabled")).toBe(true);

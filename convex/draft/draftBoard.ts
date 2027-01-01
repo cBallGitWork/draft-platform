@@ -31,7 +31,7 @@ const boardPick = v.object({
   teamId: v.id("teams"),
   auto: v.boolean(),
   missed: v.optional(v.literal(true)),
-  player: v.union(v.object({ code: v.number(), name: v.string(), wholeName: v.optional(v.literal(true)), clubShortName: v.string(), position: v.union(leaguePosition, v.null()) }), v.null()),
+  player: v.union(v.object({ code: v.number(), name: v.string(), wholeName: v.optional(v.literal(true)), clubShortName: v.string(), clubName: v.string(), position: v.union(leaguePosition, v.null()) }), v.null()),
 });
 export type BoardPick = Infer<typeof boardPick>;
 
@@ -88,7 +88,7 @@ export const ofLeague = query({
         const player = await playerByCode(ctx, playerCode);
         if (player === null) return { ...made, player: null };
         const club = await clubs(player.clubCode);
-        return { ...made, player: { code: player.code, name: player.name, ...wholeNameOf(player), clubShortName: club.shortName, position: cardOpensAt(leaguePositions(positions, await lineOf(playerCode))) } };
+        return { ...made, player: { code: player.code, name: player.name, ...wholeNameOf(player), clubShortName: club.shortName, clubName: club.name, position: cardOpensAt(leaguePositions(positions, await lineOf(playerCode))) } };
       }),
     );
     // The draft's rules, the league's latest (#1439), and its own pick time once it has one.

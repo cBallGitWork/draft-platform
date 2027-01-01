@@ -121,6 +121,14 @@ function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; s
   );
 }
 
+/** The clubs of both sides' men's matches, each once: every one the feed's lines write (S12.113). One
+ *  the football sync doesn't hold has no name to give. */
+function clubsPlaying(sides: readonly MatchupSide[]) {
+  const matches = sides.flatMap((side) => (side.kind === "team" ? [...side.lineup.starters, ...side.lineup.bench].flatMap(({ breakdown }) => breakdown) : []));
+  const names = new Map(matches.flatMap(({ home, homeName, away, awayName }) => [[home, homeName] as const, [away, awayName] as const]));
+  return [...names].flatMap(([shortName, name]) => (shortName === null || name === null ? [] : [{ shortName, name }]));
+}
+
 /** The man whose breakdown is open and his side's name, found afresh in each side as the live
  *  matchup moves; none once neither side holds him (another gameweek's matchup, say). */
 function pickedMan(sides: readonly MatchupSide[], picked: number | null) {
@@ -202,6 +210,7 @@ function ScoredMatchup({
                 title={VIDIPRINTER_TITLE}
                 heading={tabs}
                 noLinesWords={noCommentaryWords}
+                clubs={clubsPlaying([team, opponent])}
                 // A column for each team, the league's average having none (readCommentary.ts).
                 teams={{
                   names: [team, opponent].flatMap((side) => (side.kind === "team" ? [side.teamName] : [])),

@@ -8,7 +8,7 @@ import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import type { FirstRun } from "../myTeam/claims/words";
 import { bottomBidsFirstWords, figureWords, placeWords, SEASON_POINTS_WORDS, signedWords, STAT_POINTS_WORDS, statNames, thousandsWords } from "../shared/words";
 import { noMatchWords, versusWords } from "../shared/match/words";
-import { afterLastMatchWords, gameweekColumn, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
+import { afterLastMatchWords, gameweekColumn, gameweekWords, whenWords } from "../shared/when/words";
 
 export { bookingsWords, figureWords, flagWords, noFigureWords } from "../shared/words";
 export { backWords } from "../shared/controls/words";
@@ -82,9 +82,6 @@ export const postponedRowWords = (opponent: string | null) => (opponent === null
 export const noMatchRowWords = noMatchWords;
 /** Before a match's points, the league's override, its reason on hover. */
 export const overriddenWasWords = (was: number | null) => (was === null ? "Overridden" : `Overridden, was ${figureWords(was)}`);
-/** The selected match's breakdown, at the top of the right column: "GW8, LIV (A) 2–1". */
-export const matchTitle = (gameweek: number | null, opponent: string, score: string | null) =>
-  `${gameweek === null ? "" : `${gameweekShort(gameweek)}, `}${opponent}${score === null ? "" : ` ${score}`}`;
 /** His goals in a match the site ruled the assist of (spec/24 S24.18): "Goal 13': assist under review". */
 export const RULED_GOALS_LABEL = "Assists for his goals";
 export const ruledGoalWords = (minute: string, assist: Parameters<typeof assistWords>[0]) => `Goal ${minute}: ${assistWords(assist)}`;

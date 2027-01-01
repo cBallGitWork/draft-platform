@@ -1,4 +1,3 @@
-import { nextFixtureShort } from "../shared/match/words";
 import { noPointsWords, unheldPlayerWords } from "../shared/words";
 import { ClubShort } from "../ui/ClubName";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
@@ -84,7 +83,7 @@ function PlayerRow({ player, picked, onPick }: { player: TeamPlayer; picked: boo
       {player.gone ? (
         <td className={`${cellOf("next")} text-event`}>{goneWords}</td>
       ) : (
-        <td className={`${cellOf("next")} text-soft`}>{next !== null && nextFixtureShort(next.opponent.shortName, next.home)}</td>
+        <td className={`${cellOf("next")} text-soft`}>{next !== null && <ClubShort club={next.opponent} atHome={next.home} />}</td>
       )}
       <PointsFigure as="td" points={player.seasonPoints} why={noPointsWords} className={cellOf("points")} />
     </PickRow>

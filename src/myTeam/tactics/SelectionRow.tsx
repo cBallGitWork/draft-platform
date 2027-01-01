@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { SquadRow } from "../../../convex/squads/teamSquad";
 import { cellClassOf } from "../../ui/ColumnHeads";
 import { StatusChip } from "../../ui/StatusChip";
-import { Figure, GoneWords, NextMatches, NotPlayingTag } from "../SquadCells";
+import { Figure, GoneWords, HisClub, NextMatches, NotPlayingTag } from "../SquadCells";
 import { markOf } from "./focusMarks";
 import type { SquadMember } from "./lineupEdits";
 import { dropTarget, startDrag, type Moving } from "./pitch/moving";
@@ -126,7 +126,7 @@ export function SelectionRow({
           </button>
           {besideName}
           {/* A phone leaves out the club, for the role's room (plate.md, The phone), never who is out. */}
-          {player.clubShortName !== null && <span className="ml-1 text-muted max-sm:hidden">{player.clubShortName}</span>}
+          <HisClub player={player} className="ml-1 text-muted max-sm:hidden" />
           <StatusChip flag={player} className="ml-1 size-3 align-middle" />
           <NotPlayingTag player={player} />
           <GoneWords player={player} className="ml-1" />

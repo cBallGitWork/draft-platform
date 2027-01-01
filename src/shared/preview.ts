@@ -164,6 +164,8 @@ const CLUB_ROWS = [
 ] as const;
 type PreviewClubShortName = (typeof CLUB_ROWS)[number][2];
 export const previewClubs = CLUB_ROWS.map(([code, name, shortName]) => ({ code, name, shortName }));
+/** A preview club's name from its three letters where a list types them as plain words. */
+export const previewClubName = (code: string) => previewClubs.find(({ shortName }) => shortName === code)!.name;
 /** A preview club by its three letters: `previewClub("ARS")`. */
 export const previewClub = (shortName: PreviewClubShortName) => {
   const club = previewClubs.find((each) => each.shortName === shortName);

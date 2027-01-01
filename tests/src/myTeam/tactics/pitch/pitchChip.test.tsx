@@ -7,9 +7,10 @@
 import { within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { roleIn } from "../../../../../convex/lineup/roles";
+import { readingInAll } from "../../../../support/src/clubCode";
 import { difficultyNotRatedWords, nextFixtureShort } from "../../../../../src/shared/match/words";
 import { pitchChipOf } from "../../../../../src/myTeam/tactics/pitch/pitchChip";
-import { blankWeekWords } from "../../../../../src/myTeam/tactics/words";
+import { againstClubsWords, blankWeekWords } from "../../../../../src/myTeam/tactics/words";
 import { noFigureWords } from "../../../../../src/shared/words";
 import { starsLabel } from "../../../../../src/ui/StarRating";
 import { ARSENAL, CHELSEA } from "../../../../support/convex/footballRows.harness";
@@ -46,7 +47,9 @@ describe("the chip on the pitch", () => {
     await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: squadOf([{ ...SAKA, code: SALIBA.playerCode, schedule: DOUBLE }]) });
     const block = within(blockOf(SALIBA, SALIBAS_CELL));
 
-    expect(block.getByText(`${HOME_TO_CHELSEA}, ${AWAY_AT_ARSENAL}`)).toBeTruthy();
+    expect(block.getByText(readingInAll(`${HOME_TO_CHELSEA}, ${AWAY_AT_ARSENAL}`))).toBeTruthy();
+    // The codes are on his button, so a tap picks him up; the clubs' names are in what it's called (S12.113).
+    expect(blockOf(SALIBA, SALIBAS_CELL).getAttribute("aria-label")).toContain(againstClubsWords([CHELSEA.name, ARSENAL.name]));
     expect(blockOf(SALIBA, SALIBAS_CELL).textContent).not.toContain(role.shortName);
     expect(block.queryByRole("img", { name: starsLabel(role.name, 4) })).toBeNull();
   });

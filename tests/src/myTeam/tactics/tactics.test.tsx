@@ -226,7 +226,7 @@ describe("the lineup held", () => {
   });
 
   it("keeps a bench player the football sync doesn't hold, under a notice: the server words his row (#323)", async () => {
-    const unheld: Member = { ...WHITE, name: unheldPlayerWords(WHITE.playerCode), clubShortName: null, unheld: true };
+    const unheld: Member = { ...WHITE, name: unheldPlayerWords(WHITE.playerCode), clubShortName: null, clubName: null, unheld: true };
     openTacticsTab({ tactics: { ...SAVED, squad: SQUAD.map((each) => (each === WHITE ? unheld : each)) } });
     expect(await screen.findByText(unheldNoticeWords)).toBeTruthy();
     expect(squadRows().at(-1)).toContain(unheld.name);

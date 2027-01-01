@@ -10241,6 +10241,14 @@
                 {
                   "type": "literal",
                   "value": "draft"
+                },
+                {
+                  "type": "literal",
+                  "value": "autoSubs"
+                },
+                {
+                  "type": "literal",
+                  "value": "freeAgents"
                 }
               ]
             },

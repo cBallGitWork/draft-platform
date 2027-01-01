@@ -15,7 +15,6 @@ import { TEAM_NAME_MAX } from "../../convex/leagues/leagueLimits";
 import type { TeamColour } from "../../convex/shared/teamColours";
 
 export { figureOrNone, figureWords, noFigureWords, placeWords, tradedPickWords } from "../shared/words";
-export { shortThenLongName } from "../shared/controls/words";
 export { versusWords } from "../shared/match/words";
 export { dateWords, whenWords } from "../shared/when/words";
 

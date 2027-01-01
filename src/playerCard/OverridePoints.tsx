@@ -105,7 +105,7 @@ export function OverridePoints({ leagueId, card, selected, seam }: { leagueId: I
             <select id={MATCH_ID} value={fixtureCode} onChange={(event) => setFixtureCode(Number(event.target.value))} className="text-box">
               {card.matches.map((match) => (
                 <option key={match.fixtureCode} value={match.fixtureCode}>
-                  {overrideMatchWords(match.gameweek, match.home.shortName, match.away.shortName)}
+                  {overrideMatchWords(match.gameweek, match.home.name, match.away.name)}
                 </option>
               ))}
             </select>

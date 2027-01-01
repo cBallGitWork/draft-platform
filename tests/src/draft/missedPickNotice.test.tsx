@@ -11,7 +11,7 @@ import { emptyBoard, liveDraft, YOUR_TEAM } from "../../support/src/draft.harnes
 import { openPickingRoom } from "../../support/src/draftScreen.harness";
 
 /** The reader's pick 2, Haaland, made by auto-pick as his clock ran out. */
-const MISSED: DraftBoard["picks"] = [{ pick: 2, teamId: YOUR_TEAM, auto: true, missed: true, player: { code: 9, name: "Haaland", clubShortName: "MCI", position: "ST" } }];
+const MISSED: DraftBoard["picks"] = [{ pick: 2, teamId: YOUR_TEAM, auto: true, missed: true, player: { code: 9, name: "Haaland", clubShortName: "MCI", clubName: "Man City", position: "ST" } }];
 const ONE_OF_TWO: NonNullable<DraftBoard["yourAutoPick"]> = { on: false, timeouts: 1, limit: 2 };
 
 /** The room `picksMade` picks in, the reader's pick 2 missed, with this auto-pick. */

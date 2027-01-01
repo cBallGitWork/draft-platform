@@ -11,11 +11,10 @@ import { benchBestRole, placeOf, type SquadMember } from "../lineupEdits";
 import { seasonRowIn, type SeasonOf } from "../SelectionRow";
 import { StatusLine } from "../../../ui/StatusLine";
 import { Figure, GoneWords } from "../../SquadCells";
-import { MatchesAhead, PanelFoot, PanelPlate } from "./PanelParts";
+import { MatchesAhead, PanelFoot, PanelPlate, WhereHeIs } from "./PanelParts";
 import { LastGameweekBlock } from "../../LastGameweekBlock";
 import type { LastGameweek } from "../../seam";
 import {
-  benchWhereWords,
   lastShort,
   nowWords,
   playsHead,
@@ -74,10 +73,9 @@ export function TacticsPlayerPanel({
     slot === null ? [] : "starter" in place ? rolesFor(slot, place.formation, player.positions) : everyRoleOf(slot).filter(({ key }) => takesRole(player.positions, key));
   const playing = starter === null ? null : roleIn(starter, starter.role).key;
   const row = seasonRowIn(season, player.playerCode);
-  const where = "starter" in place ? player.clubShortName : benchWhereWords(player.clubShortName, place.benchIndex);
   return (
     <section aria-labelledby={titleId} className="bg-panel">
-      <PanelPlate titleId={titleId} name={player.name} where={where} onClose={onClose} />
+      <PanelPlate titleId={titleId} name={player.name} where={<WhereHeIs player={player} benchIndex={"starter" in place ? null : place.benchIndex} />} onClose={onClose} />
       <StatusLine player={player} />
       <GoneWords player={player} className="block px-3 py-1" />
       {label !== null && slot !== null && (

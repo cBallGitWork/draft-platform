@@ -189,7 +189,7 @@ describe("the card", () => {
 
     expect(next.textContent).toContain(gameweekShort(10));
     // From his club's side, its fill green until the odds are read.
-    expect(within(next).getByRole("img", { name: `${COVENTRY.shortName} (A) ${difficultyNotRatedWords}` }).textContent).toBe(`${COVENTRY.shortName} (A)`);
+    expect(within(next).getByTitle(`${COVENTRY.name}, ${difficultyNotRatedWords}`).textContent).toBe(`${COVENTRY.shortName} (A)`);
   });
 
   it("offers no action but Back, the shortlist and the scout, the ones built", async () => {

@@ -27,6 +27,8 @@ const match = (minutes: number, goals: number, assists: number, rolePoints: numb
   kickoff: null,
   home: "MCI",
   away: "BRE",
+  homeName: "Man City",
+  awayName: "Brentford",
   score: null,
   points: goals * 4 + assists * 3 + rolePoints,
   minutes,

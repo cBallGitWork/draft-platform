@@ -12,6 +12,7 @@ import { GuideTerm } from "../../../ui/GuideTerm";
 import { CloseButton, Loading } from "../../../ui/Panel";
 import { chipFillOf, PositionChip } from "../../../ui/PositionChip";
 import { StarRating } from "../../../ui/StarRating";
+import { HisClub } from "../../SquadCells";
 import type { SquadMember, Starter } from "../lineupEdits";
 import { PitchLines } from "../../../ui/pitch/PitchLines";
 import { PITCH_SIZE } from "../../../ui/pitch/pitchMarkings";
@@ -26,8 +27,8 @@ import {
   againstInUseWords,
   basePointsHead,
   cancelWords,
-  cardTitle,
   closeCardLabel,
+  whoseCardWords,
   figureWords,
   inUseWords,
   notTestedWords,
@@ -82,12 +83,14 @@ function RoleCard({ player, starter, runs, card, season, onPlay, onClose }: Show
   const [previewed, setPreviewed] = useState(inUse.key);
   const position = starterLabelOf(starter);
   const role = card?.roles.find(({ key }) => key === previewed) ?? card?.roles[0];
-  const title = player.clubShortName === null ? player.name : `${player.name} ${player.clubShortName}`;
   return (
     <section ref={section} aria-labelledby={titleId} className="flex flex-col bg-panel">
       <div className="flex items-center gap-3 bg-plate py-1 pl-4 shadow-bevel-plate">
         <h2 id={titleId} className="text-lead font-bold">
-          {cardTitle(title)}
+          {player.name}
+          {player.clubShortName !== null && " "}
+          <HisClub player={player} />
+          {whoseCardWords}
         </h2>
         <PositionChip label={position} />
         <span className="text-soft">{POSITION_NAMES[position]}</span>

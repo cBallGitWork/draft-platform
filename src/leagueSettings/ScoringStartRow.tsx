@@ -2,6 +2,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { isLocked } from "../../convex/gameweeks/deadline";
 import type { ScoringStartView } from "../../convex/gameweeks/scoringStart";
 import { Loading, Problem } from "../ui/Panel";
+import { useReadOnly } from "../ui/readOnly";
 import { useChange } from "../shared/useChange";
 import { useNowEachMinute } from "../shared/useMinute";
 import { gameweekShort, whenWords } from "../shared/when/words";
@@ -35,6 +36,7 @@ export function ScoringStartRow({ leagueId, seam }: { leagueId: Id<"leagues">; s
   const saving = useChange();
   // A gameweek that begins while the page is open leaves the picker.
   const now = useNowEachMinute();
+  const readOnly = useReadOnly();
   if (view === undefined)
     return (
       <SettingRow label={scoringStartLabel}>
@@ -44,14 +46,15 @@ export function ScoringStartRow({ leagueId, seam }: { leagueId: Id<"leagues">; s
   const startDeadline = view.ticked.find(({ gameweek }) => gameweek === view.start)?.deadline ?? null;
   const fixedAtNone = view.start === null && view.seasonBegun;
   const passed = view.start !== null && isLocked(startDeadline, now);
-  const fixed = passed && !view.stillToDraft;
+  // On the league's Rules it is only read, whether or not it can still change (S03.18).
+  const fixed = (passed && !view.stillToDraft) || (readOnly && view.start !== null);
   const choices = choicesOf(view, now);
   return (
     <SettingRow label={scoringStartLabel} hint={<p id={HINT_ID}>{fixedAtNone ? seasonBegunStartHint : hintOf(view, startDeadline, passed)}</p>}>
       <div className={SETTING_LINE}>
         {fixed ? (
           <span className="font-semibold">{gameweekShort(view.start!)}</span>
-        ) : fixedAtNone ? (
+        ) : fixedAtNone || readOnly ? (
           <span className="font-semibold">{noScoringStartWords}</span>
         ) : choices.length === 0 && view.start === null ? (
           <span>{noScoringStartChoicesWords}</span>

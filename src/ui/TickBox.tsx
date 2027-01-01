@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SETTING_VALUE, useReadOnly } from "./readOnly";
 
 /** The drawn tick (plate.md, Controls): a 14-unit square drawn at `size-tick-mark`, stroked white
  *  with square caps. */
@@ -19,13 +20,15 @@ export function TickMark({ className }: { className: string }) {
  *  toggles it anywhere. The label is white when ticked, soft when not. One that can't be changed
  *  doesn't answer the pointer, and its tick and rim are muted. With `labelHidden` the label is
  *  only read out, for a box whose row already says what it is (a gameweek's tick). With `inTableRow`
- *  the 44px is the phone's only, so a tick in a table keeps the desk's row height. */
+ *  the 44px is the phone's only, so a tick in a table keeps the desk's row height. Where settings
+ *  are only read (readOnly.ts), it is its label while ticked, and `offWords` while not. */
 export function TickBox({
   checked,
   onChange,
   disabled = false,
   labelHidden = false,
   inTableRow = false,
+  offWords,
   children,
 }: {
   checked: boolean;
@@ -33,8 +36,10 @@ export function TickBox({
   disabled?: boolean;
   labelHidden?: boolean;
   inTableRow?: boolean;
+  offWords?: string;
   children: ReactNode;
 }) {
+  if (useReadOnly()) return <span className={SETTING_VALUE}>{checked ? children : offWords}</span>;
   return (
     <label
       className={`group flex min-h-tap min-w-tap cursor-pointer items-center gap-3 text-soft has-checked:text-fact has-disabled:cursor-default ${inTableRow ? "lg:min-h-0 lg:min-w-0" : ""}`}

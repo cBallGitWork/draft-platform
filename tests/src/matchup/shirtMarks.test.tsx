@@ -17,6 +17,8 @@ const match = (marks: Partial<MatchMarks> | null, counted = true): MatchBreakdow
   kickoff: null,
   home: "ARS",
   away: "CHE",
+  homeName: "Arsenal",
+  awayName: "Chelsea",
   score: null,
   points: 2,
   minutes: 90,

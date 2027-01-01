@@ -17,34 +17,41 @@ import {
   yourSquadWords,
 } from "../../../src/draft/words";
 import { flagWords, noGameWords, POSITION_NAMES, type HisFlag } from "../../../src/shared/words";
+import { codeRead } from "../../support/src/clubCode";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 import { emptyBoard, YOUR_TEAM } from "../../support/src/draft.harness";
 import { draftAt, draftButton, figure, FIGURES, list, ODEGAARD, openPickingRoom, PALMER, PICKING_PLAYERS, RICE, SAKA, selectPlayer, SS_JACKSON } from "../../support/src/draftScreen.harness";
 
 /** The panel's fact under the head `dt`, in the panel of the player `name` from `club`. */
-const factOf = (name: string, club: { shortName: string }) => (dt: string) =>
-  within(screen.getByRole("region", { name: `${name}${club.shortName}` })).getByText(dt).nextElementSibling?.textContent;
+const factOf = (name: string, club: { name: string; shortName: string }) => (dt: string) =>
+  within(screen.getByRole("region", { name: `${name}${codeRead(club)}` })).getByText(dt).nextElementSibling?.textContent;
+
+/** What his squad's line reads: "W 0, ARS 1 of 2". */
+const squadCount = (position: string, atPosition: number, club: { shortName: string }, atClub: number, maximum: number) => {
+  const { toClub, after } = yourSquadWords(position, atPosition, atClub, maximum);
+  return `${toClub}${club.shortName}${after}`;
+};
 
 describe("the selected player's panel", () => {
   it("gives his place on the ranking, last season's points in his games, and what the reader's squad holds", async () => {
-    const board = { ...emptyBoard, maxPerClub: 2, picks: [{ pick: 1, teamId: YOUR_TEAM, auto: false, player: { code: 99, name: "Raya", clubShortName: "ARS", position: "GK" as const } }] };
+    const board = { ...emptyBoard, maxPerClub: 2, picks: [{ pick: 1, teamId: YOUR_TEAM, auto: false, player: { code: 99, name: "Raya", clubShortName: "ARS", clubName: "Arsenal", position: "GK" as const } }] };
     openPickingRoom({ draft: draftAt(true), board, figures: FIGURES });
     await selectPlayer(SAKA.name);
     const fact = factOf(SAKA.name, ARSENAL);
     expect(fact(rankHead)).toBe("2nd");
     expect(fact(lastSeasonPointsColumn(2025).short)).toBe(`180${inGamesWords(36)}`);
-    expect(fact(yourSquadHead)).toBe(yourSquadWords("W", 0, "ARS", 1, 2));
+    expect(fact(yourSquadHead)).toBe(squadCount("W", 0, ARSENAL, 1, 2));
   });
 
   it("names an SS and ST player's main position as Scouting does, ST, on his chip and in the squad count (#1790)", async () => {
-    const board = { ...emptyBoard, maxPerClub: 2, picks: [{ pick: 1, teamId: YOUR_TEAM, auto: false, player: { code: 99, name: "Watkins", clubShortName: "AVL", position: "ST" as const } }] };
+    const board = { ...emptyBoard, maxPerClub: 2, picks: [{ pick: 1, teamId: YOUR_TEAM, auto: false, player: { code: 99, name: "Watkins", clubShortName: "AVL", clubName: "Aston Villa", position: "ST" as const } }] };
     openPickingRoom({ draft: draftAt(true), board, figures: { ...FIGURES, players: [...FIGURES.players, figure(SS_JACKSON.code, 5, null)] }, players: [...PICKING_PLAYERS, SS_JACKSON] });
     expect(cardOpensAt(SS_JACKSON.positions)).toBe("ST");
     const row = within(await list()).getByRole("button", { name: selectLabel(SS_JACKSON.name) }).closest("tr")!;
     expect(within(row).getByTitle(POSITION_NAMES.ST)).toBeTruthy();
     expect(within(row).queryByTitle(POSITION_NAMES.SS)).toBeNull();
     await selectPlayer(SS_JACKSON.name);
-    expect(factOf(SS_JACKSON.name, CHELSEA)(yourSquadHead)).toBe(yourSquadWords("ST", 1, "CHE", 0, 2));
+    expect(factOf(SS_JACKSON.name, CHELSEA)(yourSquadHead)).toBe(squadCount("ST", 1, CHELSEA, 0, 2));
   });
 
   it("says so while the reader's squad is empty", async () => {
@@ -61,7 +68,7 @@ describe("the selected player's panel", () => {
 });
 
 describe("the selected player's panel on a man who may miss out (S04.85)", () => {
-  const panel = () => within(screen.getByRole("region", { name: `${SAKA.name}${ARSENAL.shortName}` }));
+  const panel = () => within(screen.getByRole("region", { name: `${SAKA.name}${codeRead(ARSENAL)}` }));
   const openOn = async (flag: HisFlag) => {
     openPickingRoom({ draft: draftAt(true), figures: FIGURES, flags: new Map([[SAKA.code, flag]]) });
     await selectPlayer(SAKA.name);
@@ -98,7 +105,7 @@ describe("the selected player's panel mid-season (S04.58)", () => {
   it("S04.58: gives both seasons' points, last season's first, each in its games", async () => {
     midSeason([{ ...SAKA, seasonPoints: 52 }, RICE, ODEGAARD, PALMER]);
     await selectPlayer(SAKA.name);
-    const terms = within(screen.getByRole("region", { name: `${SAKA.name}${ARSENAL.shortName}` })).getAllByRole("term");
+    const terms = within(screen.getByRole("region", { name: `${SAKA.name}${codeRead(ARSENAL)}` })).getAllByRole("term");
     const points = terms.map((term) => [term.textContent, term.nextElementSibling?.textContent]).filter(([term]) => term?.startsWith("Pts"));
     expect(points).toEqual([
       [lastSeasonPointsColumn(2025).short, `164${inGamesWords(36)}`],

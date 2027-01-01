@@ -29,7 +29,7 @@ const picks: BoardPick[] = Array.from({ length: 18 }, (_, index) => ({
   pick: index + 1,
   teamId: teamOfPick(index + 1),
   auto: index + 1 === 3,
-  player: { code: 500 + index + 1, name: `Player ${index + 1}`, wholeName: true, clubShortName: "ARS", position: "CM" },
+  player: { code: 500 + index + 1, name: `Player ${index + 1}`, wholeName: true, clubShortName: "ARS", clubName: "Arsenal", position: "CM" },
 }));
 const draft: DraftState = { status: "over", startedAt: 0, rounds: ROUNDS, order, picksMade: 18 };
 const board: DraftBoard = { picks, yourTeamId: idOf(MY_TEAM_NAME), pickSeconds: 90, yourAutoPick: null, tradedPicks: [], maxPerClub: null, lastPickAt: 0, stillNeed: [], stillNeedForEleven: [] };

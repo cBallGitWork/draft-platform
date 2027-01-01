@@ -146,7 +146,7 @@ export const tileButtonLabel = (shown: string, name: string) => `${shown}, ${ope
 export { playerCardWords } from "../shared/words";
 export const closeBreakdownLabel = "Close";
 export {
-  adjustmentWords, breakdownMatchParts, noMatchBreakdownWords, notArrivedWords, noLinesWords, notCountedWords, overriddenWords, roleMadeOfWords, scoredUnderWords, whyWords,
+  adjustmentWords, noMatchBreakdownWords, notArrivedWords, noLinesWords, notCountedWords, overriddenWords, roleMadeOfWords, scoredUnderWords, whyWords,
 } from "../shared/match/words";
 export { roleLineLabel, TOTAL_WORDS as totalWords } from "../shared/words";
 /** The team override's failures, said where it is made (liveMatchup.ts); its other words are

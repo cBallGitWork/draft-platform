@@ -166,7 +166,7 @@ describe("in the window", () => {
 
     const fromOneClub = SQUAD.length;
     await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null, maxPerClub: fromOneClub } }));
-    await expectRefused(pickUp(ANN, SAKA), `Signing ${nameOf(SAKA)} would give you ${fromOneClub + 1} from ${SQUAD_CLUB.shortName}. The league allows ${fromOneClub} from one club.`);
+    await expectRefused(pickUp(ANN, SAKA), `Signing ${nameOf(SAKA)} would give you ${fromOneClub + 1} from ${SQUAD_CLUB.name}. The league allows ${fromOneClub} from one club.`);
   });
 
   test("S22.10 a classic league's pickup that drops its only keeper isn't refused for a minimum, even one saved with them before #4420", async () => {

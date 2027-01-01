@@ -9,6 +9,7 @@ import type { Change } from "../shared/refusal";
 import { useChange } from "../shared/useChange";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { Loading, PANEL_BODY, Panel, Problem } from "../ui/Panel";
+import { ClubShort } from "../ui/ClubName";
 import { AutoPickBox } from "./AutoPickBox";
 import { isSlowDraft, pickInRoundOf, roundOf } from "./board";
 import { clockStartOf, useCountdown } from "./ClockLeft";
@@ -230,9 +231,21 @@ function LastPick({ draft, board }: { draft: Live; board: DraftBoard }) {
   if (last === undefined) return null;
   const team = draft.order.find((each) => each.teamId === last.teamId)?.name ?? lostTeamWords;
   const teams = draft.order.length;
-  const player = last.player === null ? lostPlayerWords : `${last.player.name} ${last.player.clubShortName}`;
+  const { player } = last;
   const at = isSlowDraft(board.pickSeconds) ? board.lastPickAt : null;
-  return <p className="text-soft">{lastPickWords(team, player, slotWords(roundOf(last.pick, teams), pickInRoundOf(last.pick, teams)), at)}</p>;
+  const { toPlayer, after } = lastPickWords(team, player?.name ?? lostPlayerWords, slotWords(roundOf(last.pick, teams), pickInRoundOf(last.pick, teams)), at);
+  return (
+    <p className="text-soft">
+      {toPlayer}
+      {player !== null && (
+        <>
+          {" "}
+          <ClubShort club={{ name: player.clubName, shortName: player.clubShortName }} />
+        </>
+      )}
+      {after}
+    </p>
+  );
 }
 
 const UNITS: Record<string, PickClockUnit> = { "": "seconds", s: "seconds", m: "minutes", h: "hours" };

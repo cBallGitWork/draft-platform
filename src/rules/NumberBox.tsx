@@ -1,5 +1,6 @@
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { Problem } from "../ui/Panel";
+import { SETTING_VALUE, useReadOnly } from "../ui/readOnly";
 import { BLANK_NUMBER, BoxRefusalContext } from "./blank";
 
 /** A box's text as a number: null when blank, NaN when it isn't a finite one ("Infinity" isn't). */
@@ -29,8 +30,13 @@ type NumberBoxProps = { label: string; value: number | null; hintId?: string; de
  * tied to it for screen readers; a parent that wraps puts it on a line of its own, after the row;
  * and the save bar says it once the box leaves the screen (#645). `hintId` names the caller's hint,
  * which describes the box after any refusal (#915). `dense` fits it in a table's 28px row on the desk.
+ * Where settings are only read (readOnly.ts), it is the number.
  */
 export function NumberBox(props: NumberBoxProps) {
+  return useReadOnly() ? <span className={`${SETTING_VALUE} tabular-nums`}>{show(props.value)}</span> : <TypedNumberBox {...props} />;
+}
+
+function TypedNumberBox(props: NumberBoxProps) {
   const { label, value, hintId, dense = false, optional = false } = props;
   const [text, setText] = useState(show(value));
   const [shown, setShown] = useState(value);

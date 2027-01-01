@@ -23,6 +23,7 @@ export function TeamStats({ home, away, stats }: { home: Club; away: Club; stats
           <ColumnHeads
             columns={{ home: { short: home.shortName, long: home.name }, stat: STAT_COLUMN, away: { short: away.shortName, long: away.name } }}
             unseen={["stat"]}
+            clubs={["home", "away"]}
             classOf={(column) => `py-0.5 ${TEAM_STAT_CELLS[column]}`}
           />
           <tbody>

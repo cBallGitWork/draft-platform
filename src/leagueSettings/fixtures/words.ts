@@ -11,7 +11,7 @@ export const fixturesTitle = "Matchups";
 /** The Matchups tab's way to the Table page, where the commissioner swaps matchups (spec/01 `S01.15`). */
 export const swapMatchupsWords = "Swap matchups ›";
 export const gamesLabel = "Games a gameweek";
-export const gamesUnit = "head-to-heads per team";
+export const gamesUnit = (games: number) => `${games === 1 ? "head-to-head" : "head-to-heads"} per team`;
 export const blankGamesWords = noNumberWords(gamesLabel);
 /** The format (spec/03, S03.1): its lock, and why, is said again by the server's refusal. */
 export const formatLabel = "Format";

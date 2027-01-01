@@ -1,10 +1,11 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { MatchBreakdown } from "../../convex/matchup/matchupShape";
 import type { RoleLine } from "../../convex/scoring/breakdownShape";
 import { matchPath } from "../competition/paths";
 import { playerCardPath } from "../playerCard/paths";
 import { isShownLine } from "../ui/match/Breakdown";
+import { MatchParts } from "../ui/match/MatchParts";
 import { ClubMark } from "../ui/ClubName";
 import { MoreLink } from "../ui/MoreLink";
 import { CLOSE_ON_PLATE, CloseButton, Panel, PanelNote } from "../ui/Panel";
@@ -12,7 +13,6 @@ import { PositionChip } from "../ui/PositionChip";
 import { chipPositionOf, subLineOf, type TileMan } from "./PlayerTile";
 import {
   adjustmentWords,
-  breakdownMatchParts,
   breakdownRoleWords,
   closeBreakdownLabel,
   figureWords,
@@ -73,7 +73,7 @@ export function PlayerBreakdown({ leagueId, slot, teamName, version, close }: { 
   );
 }
 
-const PART_INKS = { words: "", score: "font-bold text-figure", clock: "font-semibold text-derived" } as const;
+const PART_INKS = { score: "font-bold text-figure", clock: "font-semibold text-derived" } as const;
 
 /** One match: his club's mark, then its clubs, score and clock, opening its page, and his points
  *  there; then a row for each thing that made them, or the league's override in their place. `saidWhy`
@@ -87,14 +87,7 @@ function MatchTable({ match, clubCode, saidWhy }: { match: MatchBreakdown; clubC
       <p className="flex items-center justify-between gap-2 border-b border-panel-rule px-3 lg:h-filter">
         <Link to={matchPath(fixtureCode)} className="flex min-h-tap items-center gap-1 text-inherit lg:min-h-0">
           {clubCode !== null && <ClubMark code={clubCode} />}
-          <span>
-            {breakdownMatchParts(match).map(({ kind, words }, index) => (
-              <Fragment key={index}>
-                {index > 0 && " "}
-                <span className={counted ? PART_INKS[kind] : ""}>{words}</span>
-              </Fragment>
-            ))}
-          </span>
+          <MatchParts match={match} inks={counted ? PART_INKS : undefined} />
         </Link>
         <span className={points === null ? "" : figure} title={points === null ? notArrivedWords : undefined}>
           {points === null ? noFigureWords : figureWords(points)}

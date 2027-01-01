@@ -13,7 +13,7 @@ describe("League settings' auto-pick words", () => {
     expect(screen.getByRole("checkbox", { name: autoPickWords })).toBeTruthy();
     expect(box(missedPicksLabel).value).toBe("2");
     expect(screen.getByText(missedPicksHint)).toBeTruthy();
-    expect(screen.getByText(missedPicksUnitWords)).toBeTruthy();
+    expect(screen.getByText(missedPicksUnitWords(2))).toBeTruthy();
     expect(tab.textContent).not.toMatch(/timeout/i);
   });
 });

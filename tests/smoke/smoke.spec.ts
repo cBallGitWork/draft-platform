@@ -218,8 +218,8 @@ test.describe("dev server, signed out of Convex", { tag: "@dev" }, () => {
     expect(small).toEqual(["Bare well (22px)", "Bare hidden radio (1px)", "Narrow sort (17px)", "input (22px)"]);
   });
 
-  // The league's Rules draw its settings as a read-only list in a disabled fieldset, each box as
-  // wide as its figure: nothing there is a tap (S03.12; #3209).
+  // A form drawn read-only is a disabled fieldset (a scoring category for one who can't change it),
+  // as the league's Rules once were: nothing there is a tap (#3209).
   test("S03.12: the tap-size check skips a read-only form's controls, and still lists a small one outside it", async ({ page }) => {
     await page.setContent(`
       <style>

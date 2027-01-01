@@ -424,7 +424,7 @@ export function warningWords(warning: SquadWarning): string {
     case "underMinimum":
       return `${warning.players} players. The league needs at least ${warning.minimum}.`;
     case "overClubMaximum":
-      return `${warning.players} from ${warning.clubShortName}. The league allows ${warning.maximum} from one club.`;
+      return `${warning.players} from ${warning.clubName}. The league allows ${warning.maximum} from one club.`;
     case "underAreaMinimum":
       return `${AREA_WORDS[warning.area]}: ${warning.minimum - warning.players} short. The league needs at least ${warning.minimum}.`;
   }

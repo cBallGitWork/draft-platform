@@ -32,6 +32,10 @@ names the [plate.md](../../docs/design/plate.md) section it draws; the values ar
 - `PositionCodes.tsx`: position codes, each named in full on hover, in a line (Tables and panels: Roles in full).
 - `StarRating.tsx`: a player's stars for a role, in half-star steps, or "?" and "–" unrated (Marks: Stars).
 - `ClubName.tsx`: a club's name, or its three letters (`ClubShort`), and its mark (`ClubMark`): a square in its two colours, never a crest image (Marks: A club's mark); the mark and letters together after a player's name (`ClubTag`).
+- `ShortFor.tsx`: a short word standing for a long one, such as a club's code: the long one on hover, in a plate beside it on a tap, and read out after it; `TAKES_THE_TAP` marks a row whose tap is its own (Tables and panels).
+- `match/MatchParts.tsx`: one of a man's matches as his breakdown names it, "NFO 1–0 BRE 67'", on the matchup and My team.
+- `readOnly.ts`: where settings are only read, `Choice`, `TickBox`, `SettingRow` and the rules' `NumberBox` are the words they hold (Controls), on the league's Rules.
+- `useEntrySearch.ts`: a link's way to a Guide entry by its key, on Home and the league's Rules.
 - `PointsFigure.tsx`: a bold points figure, or a muted "–" saying why on hover, as a table's cell, a fact's value or a span (Colour roles: figure, muted).
 - `StatBox.tsx`: the stat box, every stat of the catalogue and the site's own, as a box or a title-bar button (Controls), on Scouting and the draft room.
 - `FormChips.tsx`: a team's or a club's form, its last results as square chips (`FormChips`), and one result's chip (`ResultChip`) (Marks: form), on My team, League home, the table and a club's page.

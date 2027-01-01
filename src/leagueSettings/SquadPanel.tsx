@@ -5,16 +5,20 @@ import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
 import { LINE_NAMES, type Line } from "../../convex/shared/lineNames";
 import { blankOrOff } from "../rules/blank";
 import { NumberBox } from "../rules/NumberBox";
-import { AREA_WORDS } from "../shared/words";
+import { LINK_ENTRIES } from "../guide/paths";
+import { AREA_WORDS, noFigureWords } from "../shared/words";
 import { Panel } from "../ui/Panel";
 import { LineChip } from "../ui/PositionChip";
+import { useReadOnly } from "../ui/readOnly";
 import { TickBox } from "../ui/TickBox";
+import { GuideLink } from "./GuideLink";
 import { PLACEHOLDER_BOX, SETTING_LINE, SETTING_ROWS, SettingRow, ShownAs } from "../ui/SettingRow";
 import {
   areaLimitsColumns,
   areaLimitsHint,
   areaLimitsLabel,
   areaMinimumLabel,
+  autoSubsGuideWords,
   carryOverLabel,
   clubLimitLabel,
   clubMaximumLabel,
@@ -25,6 +29,7 @@ import {
   lineLimitsLabel,
   mostLineLabel,
   mostStartingLabel,
+  noClubMaximumWords,
   noMaximumWords,
   noSquadSizeWords,
   squadMaximumHint,
@@ -47,6 +52,7 @@ type Edit = { draft: LeagueSettings; edit: (settings: LeagueSettings) => void };
  *  the next gameweek (S03.11), or in a classic league each position's on the pitch; the most from one club, off by default; and carry-over, which no rule
  *  holds yet, as a placeholder; then the Save `bar`. */
 export function SquadPanel({ draft, edit, bar }: Edit & { bar: ReactNode }) {
+  const readOnly = useReadOnly();
   return (
     <Panel title={squadTitle}>
       <div className={SETTING_ROWS}>
@@ -58,24 +64,33 @@ export function SquadPanel({ draft, edit, bar }: Edit & { bar: ReactNode }) {
           )}
         </SettingRow>
         {draft.lineLimits === undefined ? (
-          <SettingRow label={areaLimitsLabel} labelId={AREA_LIMITS_ID} hint={<p id={AREA_LIMITS_HINT_ID}>{areaLimitsHint}</p>}>
+          <SettingRow
+            label={areaLimitsLabel}
+            labelId={AREA_LIMITS_ID}
+            hint={
+              <>
+                <p id={AREA_LIMITS_HINT_ID}>{areaLimitsHint}</p>
+                <GuideLink entry={LINK_ENTRIES.autoSubs}>{autoSubsGuideWords}</GuideLink>
+              </>
+            }
+          >
             <AreaLimits draft={draft} edit={edit} />
           </SettingRow>
         ) : (
-          <SettingRow label={lineLimitsLabel} labelId={AREA_LIMITS_ID}>
+          <SettingRow label={lineLimitsLabel} labelId={AREA_LIMITS_ID} hint={readOnly ? <GuideLink entry={LINK_ENTRIES.autoSubs}>{autoSubsGuideWords}</GuideLink> : undefined}>
             <LineLimits limits={draft.lineLimits} onChange={(lineLimits) => edit({ ...draft, lineLimits })} />
           </SettingRow>
         )}
         <SettingRow label={clubLimitLabel}>
           <div className={SETTING_LINE}>
-            <TickBox checked={draft.maxPerClub !== null} onChange={(on) => edit({ ...draft, maxPerClub: blankOrOff(on) })}>
+            <TickBox checked={draft.maxPerClub !== null} offWords={noClubMaximumWords} onChange={(on) => edit({ ...draft, maxPerClub: blankOrOff(on) })}>
               <ShownAs shown={clubMaximumShown}>{clubMaximumWords}</ShownAs>
             </TickBox>
             {draft.maxPerClub !== null && <NumberBox label={clubMaximumLabel} value={draft.maxPerClub} onChange={(maxPerClub) => edit({ ...draft, maxPerClub })} />}
           </div>
         </SettingRow>
         <SettingRow label={carryOverLabel} muted>
-          <input type="text" disabled aria-label={carryOverLabel} className={`${PLACEHOLDER_BOX} min-w-60`} />
+          {readOnly ? <span className="text-muted">{noFigureWords}</span> : <input type="text" disabled aria-label={carryOverLabel} className={`${PLACEHOLDER_BOX} min-w-60`} />}
         </SettingRow>
       </div>
       {bar}

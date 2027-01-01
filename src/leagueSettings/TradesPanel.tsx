@@ -7,9 +7,11 @@ import { gameweekShort } from "../shared/when/words";
 import { notSetWords } from "../shared/words";
 import { Choice } from "../ui/Choice";
 import { Panel } from "../ui/Panel";
+import { SETTING_VALUE, useReadOnly } from "../ui/readOnly";
 import { TickBox } from "../ui/TickBox";
 import { SETTING_LINE, SETTING_ROWS, SettingRow, ShownAs } from "../ui/SettingRow";
 import {
+  noTradeDeadlineWords,
   tradeDeadlineAfterWords,
   tradeDeadlineHint,
   tradeDeadlineLabel,
@@ -51,7 +53,7 @@ export function TradesPanel({ trades, seasonGameweeks, edit, bar }: { trades: Tr
         </SettingRow>
         <SettingRow label={tradeDeadlineRowLabel} hint={chosen ? <p id={TRADE_DEADLINE_HINT_ID}>{tradeDeadlineHint(deadline)}</p> : undefined}>
           <div className={SETTING_LINE}>
-            <TickBox checked={deadline !== null} onChange={(on) => edit({ ...trades, deadline: blankOrOff(on) })}>
+            <TickBox checked={deadline !== null} offWords={noTradeDeadlineWords} onChange={(on) => edit({ ...trades, deadline: blankOrOff(on) })}>
               <ShownAs shown={tradeDeadlineAfterWords}>{tradeDeadlineWords}</ShownAs>
             </TickBox>
             {deadline !== null && <DeadlinePicker deadline={deadline} seasonGameweeks={seasonGameweeks} onChange={(chosenOne) => edit({ ...trades, deadline: chosenOne })} />}
@@ -67,6 +69,8 @@ export function TradesPanel({ trades, seasonGameweeks, edit, bar }: { trades: Tr
  *  one is chosen, which SettingsPage's `blankRefusal` stops before the server sees it; a deadline
  *  past the season's last gameweek still shows. */
 function DeadlinePicker({ deadline, seasonGameweeks, onChange }: { deadline: number; seasonGameweeks: number; onChange: (deadline: number) => void }) {
+  const readOnly = useReadOnly();
+  if (readOnly) return <span className={SETTING_VALUE}>{gameweekShort(deadline)}</span>;
   const gameweeks = Array.from({ length: seasonGameweeks }, (_, index) => FIRST_GAMEWEEK + index);
   if (!Number.isNaN(deadline) && !gameweeks.includes(deadline)) gameweeks.push(deadline);
   return (

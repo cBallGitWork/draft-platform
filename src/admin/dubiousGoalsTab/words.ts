@@ -40,9 +40,7 @@ export const goalTitle = (goal: DubiousGoal) => {
 export const openGoalLabel = (goal: DubiousGoal) => `${goalWords(goal)}: open this goal`;
 
 /** Between the two clubs: the score, or "v" before one is read. */
-const betweenWords = ({ home, away }: DubiousGoal) => (home.goals === null || away.goals === null ? versusWords : scoreWords(home.goals, away.goals));
-/** The match short, in its cell: "BHA 2–1 FUL". */
-export const matchShort = (goal: DubiousGoal) => `${goal.home.shortName} ${betweenWords(goal)} ${goal.away.shortName}`;
+export const betweenWords = ({ home, away }: DubiousGoal) => (home.goals === null || away.goals === null ? versusWords : scoreWords(home.goals, away.goals));
 /** The match beside the open goal: "Brighton 2–1 Fulham, Premier League, full-time 3.52pm". */
 export const matchLong = (goal: DubiousGoal) => {
   const when = goal.fullTimeAt === null ? "still playing" : `${fullTime.long.toLowerCase()} ${timeOfDayWords(goal.fullTimeAt)}`;

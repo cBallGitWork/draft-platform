@@ -2,7 +2,7 @@
 // matches and his club's postponed ones in one list, newest first, each named from his club's side.
 
 import { inTenths } from "../../convex/scoring/values";
-import { nextFixtureShort, scoreWords } from "../shared/match/words";
+import { scoreWords } from "../shared/match/words";
 import type { PlayedMatch, PlayerCard } from "./seam";
 
 type Fixture = PlayerCard["postponed"][number];
@@ -35,13 +35,6 @@ export function logRowsOf(card: Pick<PlayerCard, "matches" | "postponed" | "noMa
 export function logRowKey(row: LogRow) {
   if (row.kind === "noMatch") return `gw${row.gameweek}`;
   return row.kind === "postponed" ? `postponed${row.fixtureCode}` : String(row.fixtureCode);
-}
-
-/** The match from his club's side: "LIV (A)"; null when neither side is his club now, as for a
- *  match from before he moved, which then names both. */
-export function opponentWords(match: Pick<Fixture, "home" | "away">, clubCode: number): string | null {
-  const opponent = opponentOf(match, clubCode);
-  return opponent === null ? null : nextFixtureShort(opponent.shortName, opponent === match.away);
 }
 
 /** The side his club meets in the match, or null when neither side is his club now. */

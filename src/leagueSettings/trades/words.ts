@@ -27,6 +27,8 @@ export const tradeReviewHints: Record<TradeReview, string> = {
 export const tradeDeadlineWords = "A trade deadline";
 /** The Trade deadline line as 1440-trades.png has it: a tick, "No trades after", the gameweek. */
 export const tradeDeadlineAfterWords = "No trades after";
+/** In the deadline's place on the league's Rules while there is none (S03.18). */
+export const noTradeDeadlineWords = "None";
 export const tradeDeadlineLabel = "No trades after gameweek";
 /** Craig, 6 Nov 2026, on #383. */
 export const tradeDeadlineHint = (gameweek: number) => `${capitalised(afterLastMatchWords(gameweek))}, open offers close. A trade already in review still finishes.`;

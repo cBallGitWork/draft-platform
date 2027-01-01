@@ -6,6 +6,7 @@ import { shownPositions } from "../../convex/positions/positionTables";
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { playerCardPath } from "../playerCard/paths";
 import { PositionChip } from "../ui/PositionChip";
+import { TAKES_THE_TAP } from "../ui/ShortFor";
 import { ShortlistStar } from "../ui/StarRating";
 import { StatusChip } from "../ui/StatusChip";
 import { NextMatches } from "../myTeam/SquadCells";
@@ -119,6 +120,7 @@ export function PlayersTable({
             <tr
               key={player.code}
               aria-current={selected === player.code || undefined}
+              {...TAKES_THE_TAP}
               onClick={() => select(player)}
               className="cursor-pointer border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge lg:h-row"
             >

@@ -1,4 +1,6 @@
+import { nextFixtureShort } from "../shared/match/words";
 import { useClubColours } from "./clubColours";
+import { ShortFor } from "./ShortFor";
 
 /** Where a club's full name takes over from its three letters: `sm` for a row's size, `lg` for the
  *  scoreboard's, where "Wolverhampton" alone is wider than a side below lg (#3942). */
@@ -11,21 +13,16 @@ export function ClubName({ club, fullFrom = "sm" }: { club: { name: string; shor
   return (
     <>
       <span className={full}>{club.name}</span>
-      <span className={short} title={club.name}>
-        {club.shortName}
-      </span>
+      <ClubShort club={club} className={short} />
     </>
   );
 }
 
-/** A club's three letters, its full name on hover: how a player's club or a match's sides are
- *  written in a row. `className` comes before the abbr's own no-underline. */
-export function ClubShort({ club, className }: { club: { name: string; shortName: string }; className?: string }) {
-  return (
-    <abbr title={club.name} className={className === undefined ? "no-underline" : `${className} no-underline`}>
-      {club.shortName}
-    </abbr>
-  );
+/** A club's three letters, its full name on hover, on a tap and for a screen reader (ShortFor.tsx):
+ *  how a player's club or a match's sides are written everywhere (`S12.113`). Given `atHome`, it is a
+ *  club he meets, and where: "CHE (H)". */
+export function ClubShort({ club, atHome, className }: { club: { name: string; shortName: string }; atHome?: boolean; className?: string }) {
+  return <ShortFor short={atHome === undefined ? club.shortName : nextFixtureShort(club.shortName, atHome)} long={club.name} className={className} />;
 }
 
 /** The mark's sizes: a row's, a club page's next match's, and beside a club's name as a heading. */

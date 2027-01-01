@@ -15,6 +15,7 @@ import { breakdownLabel, claimWords, confirmDropWords, confirmSignWords, dropWor
 import { test } from "../support/smoke/errorsTest";
 import { expectNothingUnderASecondPress } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
+import { meetingRead } from "../support/src/clubCode";
 
 /** A Scouting preview player's code, by his name: the preview manager's own Saka, Raya a free agent
  *  and James on waivers. */
@@ -43,7 +44,7 @@ test.describe("the player card, on the dev server's preview", { tag: "@dev" }, (
     // matches are his club's in Football's preview (#2455).
     const { gameweek, home, away, score } = previewPlayerCard.usePlayerCard(proLeague.leagueId, codeOf("Palmer"), Date.now())!.matches[1];
     const atHome = home.code === codeOfClub("Palmer");
-    const against = `${(atHome ? away : home).shortName} (${atHome ? "H" : "A"})`;
+    const against = meetingRead(atHome ? away : home, atHome);
     await expect(season.getByRole("rowheader", { name: seasonTotalWords })).toBeVisible();
     await season.getByRole("button", { name: against }).first().click();
     await expect(page.getByRole("region", { name: `GW${gameweek}, ${against} ${score!.home}–${score!.away}` })).toBeVisible();

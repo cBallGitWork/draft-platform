@@ -4,6 +4,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { MAIL_PATH } from "../frame/menu";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
+import { OPENED_BY_ITS_BUTTON, OPENED_BY_ITS_BUTTON_CLASSES, OPENS_ROW } from "../ui/PickRow";
 import { Loading, Panel, PANEL_LIST_ROW, PanelNote } from "../ui/Panel";
 import { useMinute } from "../shared/useMinute";
 import { KindChip } from "../ui/KindChip";
@@ -208,12 +209,16 @@ function OlderPage({ before, depth, shared }: { before: NonNullable<LeagueNews["
 function MoveRow({ move, shared }: { move: NewsMove; shared: Shared }) {
   const current = shared.selected === keyOf(move);
   const open = (words: ReactNode) => (
-    <button type="button" aria-pressed={current} onClick={() => shared.select(move)} className="min-h-tap min-w-tap text-left align-middle font-semibold after:absolute after:inset-0 lg:min-h-row">
+    <button type="button" aria-pressed={current} onClick={() => shared.select(move)} className={`${OPENS_ROW} min-h-tap min-w-tap text-left align-middle font-semibold lg:min-h-row`}>
       {words}
     </button>
   );
   return (
-    <tr aria-current={current || undefined} className="relative h-row border-t border-panel-rule hover:bg-stepper aria-current:bg-row-picked aria-current:shadow-current-edge">
+    <tr
+      {...OPENED_BY_ITS_BUTTON}
+      aria-current={current || undefined}
+      className={`${OPENED_BY_ITS_BUTTON_CLASSES} h-row border-t border-panel-rule hover:bg-stepper aria-current:bg-row-picked aria-current:shadow-current-edge`}
+    >
       <td className={`${cellClasses("when")} whitespace-nowrap text-soft`}>{whenWords(move.at)}</td>
       <td className={`${CELL} sm:whitespace-nowrap`}>
         <KindChip>{newsKindWords[move.kind]}</KindChip>
