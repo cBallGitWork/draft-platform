@@ -21,8 +21,8 @@ export const tradeReviewWords: Record<TradeReview, string> = {
  *  31 Oct and 6 Nov 2026). */
 export const tradeReviewHints: Record<TradeReview, string> = {
   none: "An accepted trade goes through at once.",
-  veto: `The commissioner has ${hoursWords(REVIEW_MS)} to stop it. A trade the commissioner is in goes to the co-commissioner, or to a vote if there isn't one.`,
-  vote: `The other managers have ${hoursWords(REVIEW_MS)}. It's blocked only if most managers still playing vote against it.`,
+  veto: `Once it's accepted, only the commissioner can stop it, and they have ${hoursWords(REVIEW_MS)} to do it. A trade the commissioner is in goes to the co-commissioner, or to a vote if there isn't one.`,
+  vote: `Once it's accepted, the other managers have ${hoursWords(REVIEW_MS)} to vote. It's blocked only if most managers still playing vote against it.`,
 };
 export const tradeDeadlineWords = "A trade deadline";
 /** The Trade deadline line as 1440-trades.png has it: a tick, "No trades after", the gameweek. */

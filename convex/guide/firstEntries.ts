@@ -45,6 +45,10 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
         text: "One deadline each gameweek locks every line-up at once: players, formation, roles and team instructions. Every player locks at the same time.\n\nYour league sets when it falls. See [Rules]. Once it has passed it stays put, even if a match is then postponed.",
       },
       {
+        title: "League average",
+        text: "With an odd number of teams, one is left without an opponent each gameweek. That team plays the League average instead: the average of every team's score that gameweek. Beat it and you get the 3 points for a win, like any other match.\n\nIt has no line-up and no manager, so there's nobody to scout. Its score moves as the other teams' players score.",
+      },
+      {
         title: "Table tie-breaks",
         text: "When teams are level on points, the tie-breaks split them: Points for, Head-to-head and Points against. Your league sets their order. See [Rules].\n\nA change to the order counts from the next deadline. Places in gameweeks already played stay as they were.",
       },
@@ -149,7 +153,7 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
       {
         title: "Trades and trade review",
         term: "tradeReview",
-        text: "Before your draft starts, you can trade one pick for one pick, and nothing else. Once the draft is over, you trade players for players. The other team can accept, turn it down or send a counter-offer.\n\nYour league can let the commissioner stop a trade, or let the other managers vote to stop it. See [Rules]. An accepted trade sits In review until the review period ends, then goes through.",
+        text: "Before your draft starts, you can trade one pick for one pick, and nothing else. Once the draft is over, you trade players for players. The other team can accept, turn it down or send a counter-offer.\n\nYour league can let the commissioner stop a trade, or let the other managers vote to stop it. See [Rules]. With either one, an accepted trade sits In review for 24 hours. If nobody stops it by then, it goes through. If it's the commissioner's call and you don't like a trade, have a word with them before time's up.",
       },
     ],
   },

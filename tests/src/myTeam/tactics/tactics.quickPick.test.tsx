@@ -37,7 +37,7 @@ const pressBestXi = () => userEvent.click(screen.getByRole("button", { name: qui
 it("S05.77 says who came in and who dropped out until the next move, Undo's included", async () => {
   await openedPitch({ tactics: RATED });
   await pressBestXi();
-  const said = `Picked on stars. In: ${ARRIZABALAGA.name}. Out: ${RAYA.name}.`; // one-home-ok: pins the exact words a manager reads
+  const said = `Picked on role stars. In: ${ARRIZABALAGA.name}. Out: ${RAYA.name}.`; // one-home-ok: pins the exact words a manager reads
   expect(screen.getByText(said)).toBeTruthy();
 
   await userEvent.click(undo());
@@ -45,17 +45,17 @@ it("S05.77 says who came in and who dropped out until the next move, Undo's incl
 });
 
 it("S05.98 Best XI's line says it picks on stars when men change, when nobody does and when they only move", () => {
-  expect(bestXiWords({ cameIn: ["Saka"], droppedOut: ["Palmer"], moved: false })).toBe("Picked on stars. In: Saka. Out: Palmer."); // one-home-ok: pins the exact words a manager reads
-  expect(bestXiWords({ cameIn: [], droppedOut: [], moved: false })).toMatch(/^Picked on stars\. /);
-  expect(bestXiWords({ cameIn: [], droppedOut: [], moved: true })).toMatch(/^Picked on stars\. /);
+  expect(bestXiWords({ cameIn: ["Saka"], droppedOut: ["Palmer"], moved: false })).toBe("Picked on role stars. In: Saka. Out: Palmer."); // one-home-ok: pins the exact words a manager reads
+  expect(bestXiWords({ cameIn: [], droppedOut: [], moved: false })).toMatch(/^Picked on role stars\. /);
+  expect(bestXiWords({ cameIn: [], droppedOut: [], moved: true })).toMatch(/^Picked on role stars\. /);
 });
 
 it("S05.98 on the screen Best XI names stars; a swap's line doesn't", async () => {
   await openedPitch({ tactics: RATED });
   await pressBestXi();
-  expect(screen.getByText(`Picked on stars. In: ${ARRIZABALAGA.name}. Out: ${RAYA.name}.`)).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
+  expect(screen.getByText(`Picked on role stars. In: ${ARRIZABALAGA.name}. Out: ${RAYA.name}.`)).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
   await userEvent.click(undo());
-  expect(screen.queryByText(/Picked on stars/)).toBeNull();
+  expect(screen.queryByText(/Picked on role stars/)).toBeNull();
 });
 
 it("S05.88 a swap says who came in and who dropped out, and Undo says it the other way round", async () => {

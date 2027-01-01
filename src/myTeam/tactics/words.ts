@@ -80,10 +80,10 @@ export const savePresetWords = "Save preset…";
 /** Fills the formation with the best eleven by stars (spec/05, Moving players; #849). */
 export const quickPickWords = "Best XI";
 /** What Best XI changed, said until the next move (spec/05 `S05.77`), and that it picks on stars,
- *  as the points beside it can differ (`S05.98`): "Picked on stars. In: Saka. Out: Palmer." */
+ *  as the points beside it can differ (`S05.98`): "Picked on role stars. In: Saka. Out: Palmer." */
 export function bestXiWords({ cameIn, droppedOut, moved }: { cameIn: readonly string[]; droppedOut: readonly string[]; moved: boolean }): string {
   const changed = inOutWords({ cameIn, droppedOut }) ?? (moved ? "Same XI, in new positions." : "No changes. This is already your best XI.");
-  return `Picked on stars. ${changed}`;
+  return `Picked on role stars. ${changed}`;
 }
 /** Who came into the eleven and who dropped out, as Best XI says it (`S05.77`, `S05.80`): null when
  *  nobody did. */

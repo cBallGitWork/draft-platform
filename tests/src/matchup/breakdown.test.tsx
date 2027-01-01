@@ -54,10 +54,10 @@ describe("a player's breakdown", () => {
     expect(rows).toEqual([
       ["Goals scored", "2 at 4 each", "8"],
       [roleLineLabel("Poacher"), "+1: 2 goals scored", "+1"],
-      [totalWords, "", "9"],
+      [totalWords, "9"],
       ["Goals scored", "1 at 4 each", "4"],
       [roleLineLabel("Poacher"), "+1: 1 goals scored", "+1"],
-      [totalWords, "", "5"],
+      [totalWords, "5"],
     ]);
     // His points in the match's head, and again on its Total line (Craig, 18 Nov 2026).
     expect(within(panel).getAllByText("9")).toHaveLength(2);

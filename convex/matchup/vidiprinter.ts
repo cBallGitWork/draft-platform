@@ -258,7 +258,7 @@ function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode
     const instructed = moved === null ? [] : instructionStep(moved, { key: lineKey, when, fixtureCode: match.fixtureCode, playerCode: step.playerCode }, player, set);
     if (points === 0 && instructed.length === 0) return [];
     lastShown.set(key, step);
-    const text = `${when}${player.name}: ${step.to} ${statWords(step.stat, step.to, set)}`;
+    const text = `${when}${player.name}: ${statWords(step.stat, step.to, set)}`;
     const line: PricedLine = {
       key: lineKey,
       text,

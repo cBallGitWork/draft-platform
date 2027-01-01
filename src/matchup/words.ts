@@ -69,14 +69,20 @@ export const tacticsInScoreWords = "Already in the score";
 /** Under each team's name: how many of the men standing for it have played, are on and are still
  *  to play (the approved picture: "2 played, 6 live, 3 to play"). */
 export const standingWords = { played: (count: number) => `${count} played`, live: (count: number) => `${count} live`, toPlay: (count: number) => `${count} to play` };
+/** How many of a side's men are on and are still to play. */
+export type MenLeft = { live: number; toPlay: number };
+/** Whether the line by the score counts the men still on: once nobody is left to kick off. */
+export const countsMenOn = (mine: MenLeft, theirs: MenLeft | null) => mine.toPlay + (theirs?.toPlay ?? 0) === 0;
 /** The line by the score in the manager's own matchup, until it is final (S10.34): "7 behind. You've
- *  2 to play, they've 4." `theirs` is null against the league's average, which has no men. "Else", as
- *  some of the men counted live may still be on. */
-export function needWords({ margin, mine, theirs }: { margin: number; mine: number; theirs: number | null }): string {
+ *  2 to play, they've 4.", and with nobody left to kick off, who is still on: "7 behind. You've 2
+ *  still on, they've 4." `theirs` is null against the league's average, which has no men. */
+export function needWords({ margin, mine, theirs }: { margin: number; mine: MenLeft; theirs: MenLeft | null }): string {
   const stands = margin === 0 ? "Level" : `${figureWords(Math.abs(margin))} ${margin > 0 ? "ahead" : "behind"}`;
-  const left = (count: number) => (count === 0 ? "none" : `${count}`);
-  const toPlay = mine + (theirs ?? 0) === 0 ? "Nobody else to play" : `You've ${left(mine)} to play${theirs === null ? "" : `, they've ${left(theirs)}`}`;
-  return `${stands}. ${toPlay}.`;
+  const [left, doing] = countsMenOn(mine, theirs) ? (["live", "still on"] as const) : (["toPlay", "to play"] as const);
+  const men = (side: MenLeft) => (side[left] === 0 ? "none" : `${side[left]}`);
+  const nobody = mine[left] + (theirs?.[left] ?? 0) === 0;
+  const whoIs = nobody ? "Nobody left to play" : `You've ${men(mine)} ${doing}${theirs === null ? "" : `, they've ${men(theirs)}`}`;
+  return `${stands}. ${whoIs}.`;
 }
 /** The breakdown's head: his slot's role and his team ("Target man, Kroos Control"). */
 export const breakdownRoleWords = (role: string | null, teamName: string) => (role === null ? teamName : `${role}, ${teamName}`);
