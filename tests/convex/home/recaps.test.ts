@@ -11,7 +11,7 @@ import { AFTER, recappedLeague, recapOf } from "../../support/convex/recaps.harn
 import { actingAs, COMMISSIONER, lettersTo, ANN, BOB, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { fakeClaude, fakeReport } from "../../support/convex/scouts.harness";
 import { elapse, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // It really runs, but a test can have a writing job die part-way.
 vi.mock("../../../convex/outbound/claude", async (actual) => {

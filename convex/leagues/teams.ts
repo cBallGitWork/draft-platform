@@ -4,6 +4,7 @@ import { mutation, type MutationCtx } from "../_generated/server";
 import { admitEmail } from "../signIn/allowedEmails";
 import { adminOf, getLeague, namedEmail, refuse, refusals, teamsOf } from "../shared/leagueAccess";
 import { nameKey } from "../shared/typedText";
+import { teamNumbered } from "../shared/teamNumbered";
 import { nameOnJoining } from "../signIn/displayName";
 import { fileLetter, recordEvent } from "../mail/letters";
 import { pickColoursLetter } from "../mail/letterWords";
@@ -24,11 +25,6 @@ import { clearShortlist } from "../scouting/shortlist";
 // A league's teams and the managers joining them (#24, spec/13, Teams). Each change files an
 // event for Mail (#26). One manager runs one team; a team whose manager goes stays, vacated
 // (teamLeaving.ts). Its name and colours are changed in teamSettings.ts.
-
-/** A new team's name until its manager renames it: "Team 3". */
-export const teamNumbered = (number: number) => `Team ${number}`;
-/** Whether `name` is one `teamNumbered` gives, so its manager has yet to name the team (S12.80). */
-export const isNumberedName = (name: string) => /^Team [1-9]\d*$/.test(name);
 
 /** The first "Team N" free in the league, from the new team's own number. */
 function startingName(teams: Doc<"teams">[], number: number): string {

@@ -12,7 +12,7 @@ import { changeEveryRules, holdGameweeks, NO_AREA_MINIMUMS } from "../../support
 import { expectRefused } from "../../support/convex/test.harness";
 import { draftSteps, FIRST_PICK_MS } from "../../support/convex/draft.harness";
 import { ADMIN, COMMISSIONER, eventsIn, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // Making a pick (spec/04, The picks; #1090): the manager on the clock picks a legal player, who
 // joins his squad; a pick out of turn or breaking the squad's rules is refused; the turn runs the

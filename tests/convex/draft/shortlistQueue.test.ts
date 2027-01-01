@@ -7,7 +7,7 @@ import { listsAs, listsLeague, manyPlayers, namesOn as namesIn, playerLeaves } f
 import { ODEGAARD, PALMER, SAKA, UNHELD } from "../../support/convex/footballRows.harness";
 import { ADMIN, COMMISSIONER, type TestConvex, ANN, BOB } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // The shortlist feeding the draft queue (#1137, spec/04 line 46, spec/19 The shortlist): a player
 // at a time, or the whole shortlist at the bottom in name order, as many as fit (Craig, 4 Nov 2026).

@@ -7,7 +7,7 @@ import { changeRulesTo, holdGameweeks, playUpTo, rulesRevision, rulesWith, setUs
 import { actingAs, addManager, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, COMMISSIONER, DAN, filledByHand, freshLeague, lettersTo, teamsIn } from "../../support/convex/leagues.harness";
 import { leagueSettingsOf } from "../../support/convex/screenReads.harness";
 import type { LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // A gameweek's fixtures are stored once it begins, and read as stored ever after (#137; spec/13,
 // Gameweeks: "a change reshuffles only fixtures not yet played"; Craig, 22 Oct 2026: "A played

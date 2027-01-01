@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { MINUTES_STAT } from "../../../convex/stats/matchRecords";
 import { refusals } from "../../../convex/shared/leagueAccess";

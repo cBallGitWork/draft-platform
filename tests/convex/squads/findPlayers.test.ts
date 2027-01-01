@@ -4,7 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { COMMISSIONER, actingAs, addManager, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, freshLeague, TEAM_1 } from "../../support/convex/leagues.harness";
 import { ARSENAL, GONE, ODEGAARD, SAKA, insertClubs, insertDroppedPlayer, insertPlayerRows } from "../../support/convex/footballRows.harness";
 import { nameOf, squadMoves } from "../../support/convex/lineupSquad.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 import { ANNS_FIRST_DROP, noDraft, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 
 // The commissioner's player search on the squads screen (spec/15 Assigning players, S15.20):

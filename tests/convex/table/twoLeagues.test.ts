@@ -5,7 +5,7 @@ import { inTenths } from "../../../convex/scoring/values";
 import { storeBegunFixtures } from "../../../convex/table/playedFixtures";
 import { EVERTON_POINTS, GAMEWEEK, HULL_POINTS, readTable, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, lockMatch } from "../../support/convex/gameweekScoresMatch.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // SPEC.md row 3's check (League rules): the same week's table differs under two leagues' League
 // settings, and every league scores it by the site's set. Two leagues of three teams play the

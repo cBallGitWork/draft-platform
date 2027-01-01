@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { ANNS_TEAM, BOBS_TEAM, GAMEWEEK, matchupAs, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 import { ANN } from "../../support/convex/leagues.harness";
 
 // A league playing two head-to-heads a gameweek (#521; Craig, 6 Nov 2026): the matchup shows one

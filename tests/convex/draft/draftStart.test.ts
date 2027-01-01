@@ -10,7 +10,7 @@ import { changeRules, HELD_FIRST_RULES, holdGameweeks, rulesWith } from "../../s
 import { elapse, expectRefused, everyJobRuns, silenceConsoleWarn } from "../../support/convex/test.harness";
 import { invitesPage } from "../../support/convex/joining.harness";
 import { actingAs, addManager, adminCreatesLeague, COMMISSIONER, lettersCount, MANAGERS, OUTSIDER, TEST_LEAGUE_TEAMS, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 import { startingName } from "../../../convex/mail/letterWords";
 
 // Starting the draft (spec/04, Starting it; #1089): on the commissioner's date or when he presses

@@ -13,7 +13,7 @@ import { CURRENT_CLUBS_MOST } from "../../../convex/football/clubs/players";
 import { expectRefused } from "../../support/convex/test.harness";
 import { SAKA, squadMoves } from "../../support/convex/lineupSquad.harness";
 import { startingName } from "../../../convex/mail/letterWords";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // Assigning players (#31, spec/15 Assigning players): the commissioners and the admin put any
 // player on any team, move him, or release him; one team per player in a league; each files a

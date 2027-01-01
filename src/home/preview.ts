@@ -287,7 +287,7 @@ const runLeagueJobs: RunLeagueJobs = { joinRequests: 1, joinRequestsCut: false, 
 export const previewHome: HomeSeam = {
   useGameweek: () => current.gameweek,
   useRunLeagueJobs: () => runLeagueJobs,
-  useCalendarMonth: (_, month) => previewCalendarMonth(month),
+  useCalendarMonth: (_, month) => previewCalendarMonth(month, previewWaiverRuns),
   useLeagueHome: () => (previewBeforeDraft ? beforeDraftHome : home),
   useFlaggedStarters: () => home.yours?.lineup?.flagged,
   useLatestMail: usePreviewLatestMail,

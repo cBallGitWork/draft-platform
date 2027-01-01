@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { ADMIN, fakeResend, signInDeployment } from "./signIn.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 import { letterAsRead, peopleIn } from "../../../convex/mail/letterMoments";
 import { namesOf } from "../../../convex/mail/namesNow";
 import type { TestConvex } from "./test.harness";

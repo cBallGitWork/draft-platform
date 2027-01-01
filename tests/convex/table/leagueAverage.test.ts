@@ -4,7 +4,7 @@ import { inTenths } from "../../../convex/scoring/values";
 import { actingAs, CAT } from "../../support/convex/leagues.harness";
 import { EVERTON_POINTS, GAMEWEEK, HULL_POINTS, matchupAs, readTable, scoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, lockMatch } from "../../support/convex/gameweekScoresMatch.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // The league's average in a gameweek begun is over the teams in its stored fixtures (spec/09: "games
 // played in past are done"), so a team joining later leaves it as it was, alike on the matchup,

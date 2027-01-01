@@ -9,7 +9,7 @@ import { actingAs, ANN, BOB, CAT, COMMISSIONER, TEAM_1, TEAM_2 } from "../../sup
 import { displayNameOf } from "../../../convex/mail/letterWords";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // The shortlist's waiver letters (#374, spec/19 The shortlist, spec/16): Mail tells each manager
 // whose shortlist holds a player when he is dropped, by a manager or for a claim, and when he

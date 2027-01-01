@@ -9,7 +9,7 @@ import { listsAs, listsLeague, manyPlayers, namesOn as namesIn, playerLeaves } f
 import { ARSENAL, CHELSEA, GONE, ODEGAARD, PALMER, SAKA, UNHELD } from "../../support/convex/footballRows.harness";
 import { ADMIN, COMMISSIONER, MANAGERS, actingAs, addManager, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // A manager's draft queue and do-not-draft list (#1092, spec/04 The queue and the ranking): the
 // team's, private to it, no player on both, 250 each, and changeable between picks once the draft

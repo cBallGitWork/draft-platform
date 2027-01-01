@@ -3,7 +3,7 @@
 import { drawFixtures, LEAGUE_AVERAGE, type DrawRules, type GameweekFixtures } from "../../../convex/table/roundRobin";
 import { usedGameweeksOf } from "../../../convex/gameweeks/usedGameweeks";
 import { PL_GAMEWEEKS } from "./footballRows.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 export const teamsOf = (count: number) => Array.from({ length: count }, (_, index) => teamNumbered(index + 1));
 export const SEED = "league-a";

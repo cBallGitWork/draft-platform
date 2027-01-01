@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 import type { TestConvex } from "../../support/convex/test.harness";
 import { draftStarted } from "../../support/convex/draft.harness";
 import { actingAs, ANN, COMMISSIONER, freshLeague } from "../../support/convex/leagues.harness";
@@ -15,7 +16,7 @@ const renamed = (t: TestConvex, teamId: Id<"teams">, name: string) => t.run((ctx
 describe("S12.80 League home's list before the draft", () => {
   test("S12.80 a Team 9 is asked for a name; a Rovers isn't", async () => {
     const { t, leagueId, teams } = await freshLeague({ managers: [ANN] });
-    await renamed(t, teams[0]!, "Team 9");
+    await renamed(t, teams[0]!, teamNumbered(9));
     expect((await beforeDraftOf(t, leagueId))?.nameToSet).toBe(true);
     await renamed(t, teams[0]!, "Rovers");
     expect((await beforeDraftOf(t, leagueId))?.nameToSet).toBe(false);

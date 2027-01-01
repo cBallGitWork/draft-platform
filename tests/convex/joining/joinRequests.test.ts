@@ -22,7 +22,7 @@ import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
 import { COMMISSIONER, LEAGUE_NAME, actingAs, addManagers, eventsIn, teamsIn, type TestConvex, ANN, BOB, CAT, TEAM_1, freshLeague } from "../../support/convex/leagues.harness";
 import { fakeResend, spendTodaysEmails, type SentEmail } from "../../support/convex/signIn.harness";
 import { expectRefused, silenceConsoleError, everyJobRuns } from "../../support/convex/test.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // Join requests and the commissioner's page of them (#73 stories 3 and 4; spec/13 Joining,
 // spec/15 Joining a league).

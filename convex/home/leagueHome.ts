@@ -16,7 +16,7 @@ import { formOf, RESULTS } from "../table/standings";
 import { formLiveOf, gamesOf } from "../table/teamGames";
 import { draftOf } from "../draft/draftRow";
 import { heldListsOf } from "../draft/draftLists";
-import { isNumberedName } from "../leagues/teams";
+import { isNumberedName } from "../shared/teamNumbered";
 import { askStanding, askStandingShape } from "../leagues/commissionerAsks";
 import { deadlineOf, leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";

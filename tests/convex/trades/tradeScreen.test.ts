@@ -13,7 +13,7 @@ import {
 import { tradesOf } from "../../support/convex/screenReads.harness";
 import { NEXT } from "../../support/convex/waivers.harness";
 import { silenceConsoleWarn } from "../../support/convex/test.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // The Trades screen's read (#383; docs/design/approved/trades): the offers to and from the
 // manager's team, each with when it closes, who it waits on and the limits it breaks for him, and

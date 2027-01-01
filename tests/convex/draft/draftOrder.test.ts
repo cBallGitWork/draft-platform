@@ -6,7 +6,7 @@ import { refusals } from "../../../convex/shared/leagueAccess";
 import { expectRefused } from "../../support/convex/test.harness";
 import { draftStarted, LIVE_DRAFT_ROUNDS } from "../../support/convex/draft.harness";
 import { actingAs, addManagers, COMMISSIONER, MANAGERS, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // The commissioner's draft order (spec/04, Starting it; #1087): it starts as the order the teams
 // joined in, he reorders it, and a team that joins later goes to the bottom (Craig, 4 Nov 2026).

@@ -11,7 +11,7 @@ import { historyOf } from "../../../convex/rules/rulesHistory";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
 import { COMMISSIONER, eventsIn, lettersAfter, lettersMark, type LettersMark, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { silenceConsoleWarn, siteDown } from "../../support/convex/test.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 
 // The pick clock (spec/04, The picks; #1091): each pick runs on the league's pick time, the first
 // from the start and each after 10 seconds from the pick before; when a clock runs out the draft

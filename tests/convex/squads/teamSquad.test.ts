@@ -18,7 +18,7 @@ import { COMMISSIONER, MANAGERS, OUTSIDER, actingAs, addManagers, adminCreatesLe
 import { EXAMPLE_SET, GOAL_AND_ASSIST } from "../../support/convex/scoring.example";
 import { holdExampleScoring } from "../../support/convex/siteScoring.harness";
 import { ARSENAL, CHELSEA, COVENTRY, UNHELD, completeRecord, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
-import { teamNumbered } from "../../../convex/leagues/teams";
+import { teamNumbered } from "../../../convex/shared/teamNumbered";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // My team's Squad tab (#364): every player in the manager's squad with his positions, club, his

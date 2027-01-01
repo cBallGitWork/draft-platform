@@ -43,7 +43,7 @@ const lines = async () =>
 
 describe("S12.79 League home until the draft is over", () => {
   it.each([
-    ["to come", { kind: "draft", startsAt: Date.now() + 86_400_000 }],
+    ["not yet started", { kind: "draft", startsAt: Date.now() + 86_400_000 }],
     ["under way", { kind: "drafting", state: "live" }],
   ] as const)("S12.79 with the draft %s, leaves out the matchup, the head-to-heads and the recap, and the line-up box never says Not set", async (_, stage) => {
     withHome({ ...seasonBoxes, stage, beforeDraft });
