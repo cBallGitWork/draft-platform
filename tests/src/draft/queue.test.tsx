@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { draftListRefusals } from "../../../convex/draft/draftLists";
 import { pickRefusals } from "../../../convex/draft/draftPicks";
 import { DRAFT_PATH, SCOUTING_PATH } from "../../../src/frame/menu";
+import { chipWords } from "../../../src/shared/words";
 import {
   addWholeShortlistWords,
   AUTO_PICK_TITLE,
@@ -59,24 +60,57 @@ describe("the queue", () => {
     expect(await autoPickPanel()).toBeTruthy();
   });
 
-  it("keeps a player who has left the Premier League in his place, greyed out and saying so (S04.25)", async () => {
+  it("keeps a player who has left the Premier League listed under the men still free, greyed out and saying so (S04.25, #5030)", async () => {
     openDraft({ lists: { ...LISTS, queue: [FERNANDES, { ...MITOMA, gone: true }, KUDUS] } });
     const rows = await queueRows();
-    expect(rows[1].textContent).toBe(`⠿2WMitomaARS${goneWords}✕`);
-    expect(rows[1].className).toContain("text-muted");
+    expect(rows[2].textContent).toBe(`WMitomaARS${goneWords}✕`);
+    expect(rows[2].className).toContain("text-muted");
     expect(rows[0].className).not.toContain("text-muted");
   });
 
-  it("S04.25: keeps a drafted player in his place, greyed out and naming his team, and counts only the men still free (#4448)", async () => {
+  it("S04.25: shows a drafted player under the men still free, greyed out, naming his team and unnumbered, and counts only the men still free (#4448, #5030)", async () => {
     openDraft({ lists: { ...LISTS, queue: [{ ...FERNANDES, ownerTeamName: "Team 1" }, MITOMA, KUDUS] } });
     const panel = await queuePanel();
     expect(within(panel).getByText(queueAside(2, 3))).toBeTruthy();
     const rows = await queueRows();
-    expect(rows[0].textContent).toBe(`⠿1WB. FernandesARS${takenWords("Team 1")}✕`);
-    expect(rows[0].className).toContain("text-muted");
-    expect(within(rows[0]).getByText("B. Fernandes").className).not.toContain("font-semibold");
-    expect(rows[1].className).not.toContain("text-muted");
-    expect(within(rows[1]).getByText("Mitoma").className).toContain("font-semibold");
+    expect(rows.map((row) => row.textContent)).toEqual(["⠿1WMitomaARS✕", "⠿2WKudusARS✕", `WB. FernandesARS${takenWords("Team 1")}✕`]);
+    expect(rows[2].className).toContain("text-muted");
+    expect(within(rows[2]).getByText("B. Fernandes").className).not.toContain("font-semibold");
+    expect(rows[0].className).not.toContain("text-muted");
+    expect(within(rows[0]).getByText("Mitoma").className).toContain("font-semibold");
+  });
+
+  it("S04.25: a drafted player's pick undone puts him back where he was in the queue (#5030)", async () => {
+    const app = openDraft({ lists: { ...LISTS, queue: [{ ...FERNANDES, ownerTeamName: "Team 1" }, MITOMA, KUDUS] } });
+    expect((await queueRows())[2].textContent).toContain("B. Fernandes");
+    app.draft.listsHold(LISTS);
+    expect((await queueRows()).map((row) => row.textContent)).toEqual(["⠿1WB. FernandesARS✕", "⠿2WMitomaARS✕", "⠿3WKudusARS✕"]);
+  });
+
+  it("S04.25: a man moved past a drafted one saves the place shown (#5030)", async () => {
+    // Saved: Fernandes (drafted), Mitoma, Kudus. Shown: Mitoma 1, Kudus 2, Fernandes.
+    const app = openDraft({ lists: { ...LISTS, queue: [{ ...FERNANDES, ownerTeamName: "Team 1" }, MITOMA, KUDUS] } });
+    const panel = await queuePanel();
+    within(panel).getByRole("button", { name: moveLabel("Kudus", 2) }).focus();
+    await userEvent.keyboard("{ArrowUp}");
+    // Right before Mitoma, Fernandes keeping his saved place above them both.
+    expect(app.draft.listChanges.move).toHaveBeenLastCalledWith(league.leagueId, KUDUS.code, 2);
+
+    const rows = await queueRows();
+    const fernandes = rows[2];
+    fireEvent.dragStart(rows[0], { dataTransfer: { setData: () => undefined, effectAllowed: "" } });
+    fireEvent.dragOver(fernandes);
+    fireEvent.drop(fernandes);
+    // Dropped on the drafted man: last of the men still free.
+    expect(app.draft.listChanges.move).toHaveBeenLastCalledWith(league.leagueId, MITOMA.code, 3);
+  });
+
+  it("S05.59: a man in the queue or on the do-not-draft list has the players list's mark when he is out (#5030)", async () => {
+    const flag = { availability: "out", availabilityReason: "Knee Injury", sidelineKind: "injury" } as const;
+    openDraft({ flags: new Map([[MITOMA.code, flag], [RODON.code, flag]]) });
+    const panel = await queuePanel();
+    const marks = within(panel).getAllByTitle(chipWords(flag)!);
+    expect(marks.map((mark) => mark.closest("li")!.textContent)).toEqual(["⠿2WMitomaARS✕", "WRodonARS✕"]);
   });
 
   it("S04.25: says the queue's men are all gone once every one of them is drafted, his rows kept (#4941)", async () => {
@@ -103,6 +137,45 @@ describe("the queue", () => {
     fireEvent.dragOver(rows[2]);
     fireEvent.drop(rows[2]);
     expect(app.draft.listChanges.move).toHaveBeenCalledWith(league.leagueId, FERNANDES.code, 3);
+  });
+
+  it("the keyboard stays on a moved man's handle, so two presses move him two places (#5030)", async () => {
+    const app = openDraft();
+    // The server saves each move, as convex/draft/draftLists.ts's move does with no one hidden.
+    let queue = LISTS.queue;
+    app.draft.listChanges.move.mockImplementation(async (_leagueId, code, place) => {
+      const rest = queue.filter((player) => player.code !== code);
+      queue = [...rest.slice(0, place - 1), queue.find((player) => player.code === code)!, ...rest.slice(place - 1)];
+      app.draft.listsHold({ ...LISTS, queue });
+      return null;
+    });
+    within(await queuePanel()).getByRole("button", { name: moveLabel("B. Fernandes", 1) }).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(within(await queuePanel()).getByRole("button", { name: moveLabel("B. Fernandes", 2) }));
+    await userEvent.keyboard("{ArrowDown}");
+    expect(app.draft.listChanges.move).toHaveBeenLastCalledWith(league.leagueId, FERNANDES.code, 3);
+    expect((await queueRows()).map((row) => row.textContent)).toEqual(["⠿1WMitomaARS✕", "⠿2WKudusARS✕", "⠿3WB. FernandesARS✕"]);
+  });
+
+  it("a moved man's handle lets the keyboard go once the manager clicks away, even onto nothing (#5030)", async () => {
+    const app = openDraft();
+    let queue = LISTS.queue;
+    app.draft.listChanges.move.mockImplementation(async (_leagueId, code, place) => {
+      const rest = queue.filter((player) => player.code !== code);
+      queue = [...rest.slice(0, place - 1), queue.find((player) => player.code === code)!, ...rest.slice(place - 1)];
+      app.draft.listsHold({ ...LISTS, queue });
+      return null;
+    });
+    within(await queuePanel()).getByRole("button", { name: moveLabel("B. Fernandes", 1) }).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    const handle = within(await queuePanel()).getByRole("button", { name: moveLabel("B. Fernandes", 2) });
+    expect(document.activeElement).toBe(handle);
+    // A click on empty space: the keyboard goes nowhere.
+    handle.blur();
+    // Another change moves his row, as another tab's edit would.
+    app.draft.listsHold({ ...LISTS, queue: [FERNANDES, MITOMA, KUDUS] });
+    await within(await queuePanel()).findByRole("button", { name: moveLabel("B. Fernandes", 1) });
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("the arrow keys on a row's handle move him a place, never past either end", async () => {

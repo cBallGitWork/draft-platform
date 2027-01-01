@@ -25,6 +25,7 @@ import {
   pointsInSeasonColumn,
   positionTabsLabel,
   queueMarkWords,
+  selectLabel,
   statsLabel,
 } from "../../../src/draft/words";
 import { columns } from "../../../src/scouting/words";
@@ -174,6 +175,12 @@ describe("the players list", () => {
     expect(rows[0].textContent).toContain(queueMarkWords(2));
     expect(rows[1].textContent).toContain(queueMarkWords(1));
     expect(rows[2].textContent).not.toContain(queueMarkWords(1).split(" ")[0]);
+  });
+
+  it("S04.25: numbers a queued man over the men still free, as the queue panel does (#5030)", async () => {
+    openPickingRoom({ draft: draftAt(true), figures: FIGURES, queue: [ODEGAARD.code, SAKA.code] });
+    const saka = within(await list()).getByRole("button", { name: selectLabel(SAKA.name) }).closest("tr")!;
+    expect(saka.textContent).toContain(queueMarkWords(1));
   });
 
   it("marks a man out or doubtful after his club, and nobody else", async () => {

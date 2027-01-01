@@ -11,7 +11,7 @@ import { pickInRoundOf } from "./board";
 import { clockStartOf, pausedAtOf, type OnTheClock } from "./ClockLeft";
 import { DraftPlayers, type WhyNot } from "./DraftPlayers";
 import { PickPanel, type YourSquad, type YourTurn, type YourUndo } from "./PickPanel";
-import { QueuePanel } from "./QueuePanel";
+import { outOfReach, QueuePanel } from "./QueuePanel";
 import type { DraftBoard, DraftSeam, DraftState } from "./seam";
 import { slotWords } from "./words";
 
@@ -132,7 +132,8 @@ export function PickRoom({
   const [picksMade, setPicksMade] = useState(0);
   const picked = () => setPicksMade((made) => made + 1);
   const whyNot: WhyNot = useMemo(() => new Map((greyed ?? []).map(({ code, reason }) => [code, reason])), [greyed]);
-  const queue = useMemo(() => (lists?.queue ?? []).map(({ code }) => code), [lists]);
+  // Numbered over the men still to be had, as the queue panel numbers them (#5030).
+  const queue = useMemo(() => (lists?.queue ?? []).filter((player) => !outOfReach(player)).map(({ code }) => code), [lists]);
   const figureOf = useMemo(() => new Map((figures?.players ?? []).map((figure) => [figure.code, figure])), [figures]);
   return (
     <div className={`flex flex-wrap items-start gap-2 lg:flex-nowrap${selected === null ? "" : ` ${UNDER_PHONE_SHEET}`}`}>
@@ -174,7 +175,7 @@ export function PickRoom({
         )}
         {draft.status !== "over" && (
           <>
-            <QueuePanel leagueId={leagueId} seam={seam} />
+            <QueuePanel leagueId={leagueId} seam={seam} flags={flags} />
             <AutoPickPanel leagueId={leagueId} board={board} seam={seam} />
           </>
         )}

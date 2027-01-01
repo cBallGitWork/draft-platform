@@ -3,7 +3,8 @@
 // left of 90; `?draft=before` shows it before the start and `?draft=slow` on an 8-hour clock, as their pictures do,
 // `?draft=emailsOff` the slow one with its up-next emails off for the day (S11.3), `?draft=midSeason`
 // the live one 11 gameweeks into a season, with both seasons' points (S04.58),
-// and `?autoPick=` each auto-pick state (previewLists.ts, PREVIEW_AUTO_PICKS).
+// `?autoPick=` each auto-pick state (previewLists.ts, PREVIEW_AUTO_PICKS), and `?queue=taken` the
+// queue with B. Fernandes drafted and Kudus gone, under the men still to be had (#5030).
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { snakeOrder } from "../../convex/draft/snakeOrder";
@@ -13,7 +14,7 @@ import { ARSENAL, CHELSEA, LIVERPOOL, previewListedPlayer, previewPlayersListOf 
 import { previewByHand, previewDone, previewPositions } from "../shared/preview";
 import { askedAutoPick, previewLists, previewListsPlayers, setPreviewPlayers, usePreviewAutoPick } from "./previewLists";
 import type { HisFlag } from "../shared/words";
-import type { BoardPick, CommissionerChanges, DraftBoard, DraftChanges, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "./seam";
+import type { BoardPick, CommissionerChanges, DraftBoard, DraftChanges, DraftLists, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "./seam";
 
 const NAMES = ["Kroos Control", "Rovers XI", "Bale Out", "Pep Talk", "Klopp Shop", "Havertz Rent", "Xhaka Laka", "Saka Potatoes", "Show Me Your Moyes", "Dirty Dozen"];
 /** Each team's manager's display name, under its name on the board (spec/25 S25.12). */
@@ -110,6 +111,17 @@ const isEmailsOff = () => asked() === "emailsOff";
 const isSlow = () => asked() === "slow" || isEmailsOff();
 const LIVE_PICK_SECONDS = 90;
 const pickSeconds = () => (isSlow() ? SLOW_PICK_SECONDS : LIVE_PICK_SECONDS);
+/** `?queue=taken`: B. Fernandes drafted by Kroos Control and Kudus gone from the Premier League. */
+const isQueueTaken = () => new URLSearchParams(window.location.search).get("queue") === "taken";
+const TAKEN_FROM_QUEUE: ReadonlyMap<number, Partial<DraftLists["queue"][number]>> = new Map([
+  [8101, { ownerTeamName: NAMES[0] }],
+  [8103, { gone: true }],
+]);
+const usePreviewLists: DraftSeam["useLists"] = (leagueId) => {
+  const lists = previewLists.useLists(leagueId);
+  if (!lists || !isQueueTaken()) return lists;
+  return { ...lists, queue: lists.queue.map((player) => ({ ...player, ...TAKEN_FROM_QUEUE.get(player.code) })) };
+};
 
 /** The reader's auto-pick: no timeouts yet before the start. */
 function useYourAutoPick() {
@@ -229,6 +241,7 @@ export const previewDraft: DraftSeam = {
   useFlags: () => FLAGS,
   useDraftChanges: () => PREVIEW_CHANGES,
   ...previewLists,
+  useLists: usePreviewLists,
   // The commissioner panel, for the preview's commissioner session: Dirty Dozen has no manager.
   useCommissioner: () => ({ pickSeconds: pickSeconds(), unmanaged: [{ teamId: order[9].teamId, name: NAMES[9], marked: false }], onAutoPick: [] }),
   // Saka Potatoes is on the clock, so Pick for is greyed by its Arsenal maximum too.
