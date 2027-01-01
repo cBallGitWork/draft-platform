@@ -113,11 +113,17 @@ function bestElevenOf(squad: readonly WeighedPick[], formations: readonly (reado
   return { bestEleven: best.total / 10, keeper: parts.keeper / 10, defence: parts.defence / 10, midfield: parts.midfield / 10, attack: parts.attack / 10 };
 }
 
-/** What the drafted squad is short of (S04.72). */
-const shortOf = (squad: readonly WeighedPick[]) =>
-  NEEDS.filter(({ positions, fewest }) => squad.filter((member) => member.positions.some((position) => (positions as readonly Position[]).includes(position))).length < fewest).map(
-    ({ need }) => need,
-  );
+/** Something a squad can be short of (S04.72). */
+export type Need = (typeof NEEDS)[number]["need"];
+
+/** Whether a player drafted at `positions` counts toward `need` (S04.72). */
+export const countsToward = (positions: readonly Position[], need: Need) =>
+  positions.some((position) => (NEEDS.find((each) => each.need === need)!.positions as readonly Position[]).includes(position));
+
+/** What the drafted squad is short of (S04.72); auto-pick makes sure of a striker and a centre-back
+ *  by it (S04.78, draftLegal.ts `fillsSureOf`). */
+export const shortOf = (squad: readonly { positions: readonly Position[] }[]): Need[] =>
+  NEEDS.filter(({ need, fewest }) => squad.filter((member) => countsToward(member.positions, need)).length < fewest).map(({ need }) => need);
 
 /** The report from every pick, each team's squad as drafted whoever it has signed or sold since
  *  (S04.70), over the league's formations. Pure. */
