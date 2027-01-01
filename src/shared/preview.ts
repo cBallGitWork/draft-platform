@@ -64,6 +64,11 @@ export const previewByHand: { notDrafting: boolean } | null = (() => {
   return value === null ? null : { notDrafting: value === PREVIEW_BY_HAND_DONE };
 })();
 
+/** The state of the draft `?draft=` asks a preview for (../draft/preview.ts), null for none;
+ *  `before`, which shuts Tactics too (spec/05 `S05.106`). */
+export const previewDraftAsked = () => new URLSearchParams(globalThis.location?.search ?? "").get("draft");
+export const PREVIEW_DRAFT_BEFORE = "before";
+
 /** The Pro League's name at the limits: as long as a league's name may be. */
 export const limitsLeagueName = "Tim Hortons Premier Pro League";
 /** Its teams at the limits: as many as a league may hold, each name as long as a team's may be. */

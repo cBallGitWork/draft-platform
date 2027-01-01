@@ -198,6 +198,9 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     (Craig, 10 Dec 2026, on #2445; the picture approved the same day). On Tactics the tap also
     picks him up and lights who he can swap with, so the panel has no Move (`spec/05`, Moving
     players; Craig, 10 Dec 2026, on #2446: "Tap lights them up"). `S12.44`
+- Until the league's draft is done Tactics is shut, so Continue has no lineup step, and Squad has no
+  Your XI, Best role or Set his role; My team's header keeps the deadline and next opponent
+  (`spec/05` S05.106; Craig, 1 Jan 2027: "You draft a squad not a formation"). `S12.82`
 - My team's other tabs, after the Tactics tab (25 Oct 2026):
   - **Squad**: every player in the squad in one table, with his position, club, next fixture,
     season points and last gameweek's points. His season points are his total, the figure his

@@ -84,7 +84,8 @@ function SquadBody({ league, seam, dropAction }: { league: LeagueSummary; seam: 
         {/* A number refused as his panel closed (#4169); his own panel says it while open. */}
         <Problem problem={numbering.problemBesides(picked?.code ?? null)} />
         {picked !== null && <SquadPlayerPanel key={picked.code} leagueId={league.leagueId} player={picked} scoresRoles={squad.mode.scoresRoles} tactics={tactics} numbers={numbers} numbering={numbering} lastGameweek={lastGameweek} dropAction={dropAction} onClose={() => setSelected(null)} />}
-        <YourEleven tactics={tactics} players={new Map(squad.players.map((player) => [player.code, player]))} selected={picked?.code ?? null} />
+        {/* No eleven to show, nor a way to set one, until the draft is done (S05.106). */}
+        {tactics?.kind !== "stillToDraft" && <YourEleven tactics={tactics} players={new Map(squad.players.map((player) => [player.code, player]))} selected={picked?.code ?? null} />}
         {picked === null && mailWidget}
       </div>
     </div>

@@ -36,6 +36,20 @@ export const midfielder = (code: number, club: Club = ARSENAL): HeldPlayer => ({
   positions: ["CM"],
 });
 
+/** What `save` does, done as if the league weren't drafting: a lineup saved before its draft, as a
+ *  league whose squads were once filled by hand holds, since none can be saved while it is still to
+ *  draft (spec/05 `S05.106`). */
+export async function savedOutsideTheDraft(t: TestConvex, leagueId: Id<"leagues">, save: () => Promise<unknown>): Promise<void> {
+  const says = (notDrafting: number | undefined) =>
+    t.run(async (ctx) => {
+      const draft = (await ctx.db.query("drafts").withIndex("by_leagueId", (q) => q.eq("leagueId", leagueId)).unique())!;
+      await ctx.db.patch("drafts", draft._id, { notDrafting });
+    });
+  await says(Date.now());
+  await save();
+  await says(undefined);
+}
+
 export function draftSteps(current: () => { t: TestConvex; leagueId: Id<"leagues"> }) {
   const as = (email: string) => actingAs(current().t, email);
   const leagueId = () => current().leagueId;

@@ -14,7 +14,7 @@ import { gameweekVidiprinter, matchdayOfLines } from "../table/liveScores";
 import { scoredFixtures } from "../table/sentTables";
 import { formOf, RESULTS } from "../table/standings";
 import { formLiveOf, gamesOf } from "../table/teamGames";
-import { draftOf } from "../draft/draftRow";
+import { draftOf, stillToDraft } from "../draft/draftRow";
 import { heldListsOf } from "../draft/draftLists";
 import { isNumberedName } from "../shared/teamNumbered";
 import { askStanding, askStandingShape } from "../leagues/commissionerAsks";
@@ -229,13 +229,14 @@ export const ofLeague = query({
 });
 
 /** The reader's flagged starters in `gameweek`, as `ofLeague` sends them, for Mail's Needs you
- *  (S16.7), so an open Mail doesn't read the rest of league home; none for someone running no team. */
+ *  (S16.7), so an open Mail doesn't read the rest of league home; none for someone running no team,
+ *  nor while the league is still to draft, Tactics shut (`S05.106`). */
 export const flaggedStarters = query({
   args: { leagueId: v.id("leagues"), gameweek: v.number() },
   returns: v.array(flaggedStarter),
   handler: async (ctx, { leagueId, gameweek }) => {
     const { team } = await memberOf(ctx, leagueId);
-    return team ? (await lineupOf(ctx, leagueId, team._id, gameweek)).flagged : [];
+    return team && !(await stillToDraft(ctx, leagueId)) ? (await lineupOf(ctx, leagueId, team._id, gameweek)).flagged : [];
   },
 });
 

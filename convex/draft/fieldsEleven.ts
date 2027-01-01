@@ -85,7 +85,7 @@ export function fillsShort(
 /** The positions `squad` lacks to field eleven, and how many of each, back to front, in the one of
  *  `formations` it is nearest to filling, the first on a tie (S04.76): the cells no one can stand
  *  in once as many as can are placed, and of those ways, the one with the most in their own
- *  position (S04.82, as the first line-up, S05.89), so a centre-back takes a centre-back's slot
+ *  position (as the first line-up, S05.89), so a centre-back takes a centre-back's slot
  *  before a full-back's. None once it can field eleven, or with no formations (a classic league). */
 export function positionsShort(squad: readonly { positions: readonly Position[] }[], formations: readonly (readonly Cell[])[]): { position: SlotPosition; count: number }[] {
   let open: readonly Cell[] = [];

@@ -5,7 +5,7 @@ import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import { rolesFor } from "../../../convex/lineup/roles";
 import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, holdGameweeks, NEXT } from "../../support/convex/leagueRules.harness";
-import { draftSteps } from "../../support/convex/draft.harness";
+import { draftSteps, savedOutsideTheDraft } from "../../support/convex/draft.harness";
 import { ANN, BOB, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 
 // A pick made after the manager has saved his lineup mid-draft still goes onto the pitch, into an
@@ -57,7 +57,7 @@ async function annGivesSakaAnotherRole(): Promise<string> {
   const saka = lineup.starters.find(({ playerCode }) => playerCode === SAKA)!;
   const role = rolesFor(saka, cells, ["W"]).find(({ key }) => key !== saka.role)!.key;
   const starters = lineup.starters.map((starter) => (starter.playerCode === SAKA ? { ...starter, role } : starter));
-  await (await as(ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: { starters, bench: lineup.bench } });
+  await savedOutsideTheDraft(t, leagueId, async () => (await as(ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: { starters, bench: lineup.bench } }));
   return role;
 }
 

@@ -32,7 +32,7 @@ const picks: BoardPick[] = Array.from({ length: 18 }, (_, index) => ({
   player: { code: 500 + index + 1, name: `Player ${index + 1}`, wholeName: true, clubShortName: "ARS", position: "CM" },
 }));
 const draft: DraftState = { status: "over", startedAt: 0, rounds: ROUNDS, order, picksMade: 18 };
-const board: DraftBoard = { picks, yourTeamId: idOf(MY_TEAM_NAME), pickSeconds: 90, yourAutoPick: null, tradedPicks: [], maxPerClub: null, lastPickAt: 0, stillNeed: [], stillNeedForEleven: [], stillNeedBeyondEleven: [] };
+const board: DraftBoard = { picks, yourTeamId: idOf(MY_TEAM_NAME), pickSeconds: 90, yourAutoPick: null, tradedPicks: [], maxPerClub: null, lastPickAt: 0, stillNeed: [], stillNeedForEleven: [] };
 
 /** A squad row: the team, best XI, keeper, defence, midfield, attack, whole squad. */
 const squad = (team: number, figures: readonly number[], shortOf: DraftReport["squads"][number]["shortOf"] = []) => {

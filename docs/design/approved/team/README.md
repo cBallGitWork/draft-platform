@@ -29,6 +29,10 @@ thumbnail has no labels.
 
 The pictures still say "Role fit": it now reads "Suits" on every screen (Craig, 10 Dec 2026, on #3154).
 
+Not drawn: until the league's draft is done the tab has no pitch, list, formations or instructions,
+only "You'll pick your team once the draft's done" and a link to the draft room (`spec/05` S05.106;
+Craig, 1 Jan 2027). See it on `/team?preview=manager&draft=before`.
+
 ## Approved
 
 1 Nov 2026, Craig:

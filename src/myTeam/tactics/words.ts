@@ -17,7 +17,9 @@ export const TACTICS_TITLE = menuWords.tactics;
 export { BENCH_TITLE, noRoleBonusWords } from "../../shared/words";
 
 export const tacticsLoadingWords = "Loading your line-up…";
-export { seasonOverWords } from "../words";
+export { seasonOverWords, stillToDraftWords } from "../words";
+/** Under it, the way on to the draft room. */
+export const draftRoomLink = "Draft room";
 
 /** The pitch's panel: its plate names the formation the eleven stand in, where it is a preset or a
  *  classic formation. */

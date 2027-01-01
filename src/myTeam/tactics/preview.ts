@@ -28,7 +28,7 @@ import { keptOrSwitched } from "../../../convex/lineup/instructions";
 import { instructionPointsOf } from "../../../convex/lineup/instructionsWords";
 import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
 import { nextByDeadlines } from "../../../convex/gameweeks/nextGameweek";
-import { previewAtLimits, previewGameMode, previewLongNames, previewGameweek, previewRules, previewSaves } from "../../shared/preview";
+import { PREVIEW_DRAFT_BEFORE, previewAtLimits, previewDraftAsked, previewGameMode, previewLongNames, previewGameweek, previewRules, previewSaves } from "../../shared/preview";
 import { previewFirstKickoffOf, previewSeason } from "../../shared/previewDraw";
 import type { EditedLineup } from "./lineupEdits";
 import type { Plan, PlanChanges, Tactics, TacticsSeam } from "./seam";
@@ -268,8 +268,11 @@ export function previewRoleReadsOf(matchesOf: (playerCode: number) => readonly P
   };
 }
 
+/** Tactics before the draft, as `?draft=before` shows it (S05.106). */
+const SHUT: Tactics = { kind: "stillToDraft", gameweek: PREVIEW_GAMEWEEK, deadline: PREVIEW_DEADLINE };
+
 export const previewTactics: Omit<TacticsSeam, "useRoleCard" | "useRoleSeason"> = {
-  useTactics: () => useSyncExternalStore(subscribe, () => tactics),
+  useTactics: () => useSyncExternalStore(subscribe, () => (previewDraftAsked() === PREVIEW_DRAFT_BEFORE ? SHUT : tactics)),
   useLineupChanges: () => changes,
   usePlans: () => useSyncExternalStore(subscribe, () => plans),
   usePlanChanges: () => planChanges,

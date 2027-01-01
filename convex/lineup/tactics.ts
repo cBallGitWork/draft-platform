@@ -12,6 +12,7 @@ import { howPositionsCount } from "../positions/positionSettings";
 import { line, position } from "../schema";
 import { chipReadsPicking } from "../shared/bookings";
 import { chipFlagOf, chipFlagShape, playerFlagShape } from "../shared/playerAvailability";
+import { stillToDraft } from "../draft/draftRow";
 import { managerOf } from "../shared/leagueAccess";
 import { squadOf } from "../squads/squadPlace";
 import { shirtNumber } from "../shared/shirtNumber";
@@ -80,6 +81,9 @@ const squadMember = v.object({
 const tacticsShape = v.union(
   /** Every gameweek the league plays has begun: there is none left to set. */
   v.object({ kind: v.literal("seasonOver") }),
+  /** The league is still to draft, so there is no team to pick from yet (spec/05 `S05.106`): the
+   *  gameweek and its deadline alone, for My team's header. */
+  v.object({ kind: v.literal("stillToDraft"), gameweek: v.number(), deadline: shownDeadline }),
   v.object({
     kind: v.literal("open"),
     gameweek: v.number(),
@@ -132,10 +136,16 @@ export const ofMyTeam = query({
   returns: tacticsInHour,
   handler: async (ctx, { leagueId, hour }): Promise<TacticsInHour> => {
     const { team } = await managerOf(ctx, leagueId);
+    const toDraft = await stillToDraft(ctx, leagueId);
     return Promise.all(
       (await saveGameweeksInHour(ctx, leagueId, hour)).map(async ({ from, ...save }) => ({
         from,
-        tactics: save.kind === "open" ? await openTactics(ctx, leagueId, team._id, save) : { kind: save.kind },
+        tactics:
+          save.kind !== "open"
+            ? { kind: save.kind }
+            : toDraft
+              ? { kind: "stillToDraft" as const, gameweek: save.gameweek, deadline: (await leagueDeadlineOf(ctx, leagueId))(save.gameweek) }
+              : await openTactics(ctx, leagueId, team._id, save),
       })),
     );
   },
