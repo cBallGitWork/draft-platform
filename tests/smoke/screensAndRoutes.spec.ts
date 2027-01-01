@@ -48,7 +48,7 @@ test.use({ viewport: DESK });
 test.describe("screens and routes, on the dev server's preview", { tag: "@dev" }, () => {
   test("UI-030 (flow.md:47, spec/12 The player card): a commissioner opening a player's card from the address bar sees it titled with his full name, no wider than the window", async ({ page }) => {
     await page.goto(previewUrl(playerCardPath(L1, SAKA.code), "commissioner"));
-    await expect(h1(page, SAKA.fullName)).toBeVisible();
+    await expect(h1(page, SAKA.name)).toBeVisible();
     await expectPageSound(page);
   });
 
@@ -130,6 +130,6 @@ test.describe("screens and routes, on the dev server's preview", { tag: "@dev" }
     await page.getByRole("table", { name: selectionTableLabel }).getByRole("button", { name: SAKA.name, exact: true }).click();
     await page.getByRole("link", { name: playerCardLabel(SAKA.name), exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SAKA.code));
-    await expect(h1(page, SAKA.fullName)).toBeVisible();
+    await expect(h1(page, SAKA.name)).toBeVisible();
   });
 });

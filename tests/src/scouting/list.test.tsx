@@ -69,7 +69,7 @@ describe("the list", () => {
     expect(screen.getByText(countWords(1))).toBeTruthy();
   });
 
-  it("gives each player his club and positions as short codes, the full names on hover, never his legal name (#5045)", async () => {
+  it("gives each player his club and positions as short codes, the full names on hover", async () => {
     openScouting();
     await screen.findByRole("table");
     const rice = within(rowOf("Rice"));
