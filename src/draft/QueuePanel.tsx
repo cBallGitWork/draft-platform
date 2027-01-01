@@ -44,7 +44,7 @@ import {
 type Listed = DraftLists["queue"][number];
 
 /** A listed player auto-pick can't take: gone from the Premier League, or drafted onto a team. */
-const outOfReach = (player: Listed) => player.gone || player.ownerTeamName !== null;
+export const outOfReach = (player: Listed) => player.gone || player.ownerTeamName !== null;
 
 /** A row's handle and its cross: the tap size on a phone, a table row's height on the desk. */
 const ROW_CONTROL = "min-h-tap min-w-tap lg:min-h-row lg:min-w-row";
