@@ -127,7 +127,7 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
         <>
           {facts}
           {draft.rounds !== null && (
-            <button type="button" aria-pressed={whole} onClick={() => setWhole(!whole)} className={`${DESK_ACTION} shrink-0 self-center whitespace-nowrap max-lg:mr-3 lg:mx-3 lg:min-h-bar-control`}>
+            <button type="button" aria-pressed={whole} onClick={() => setWhole(!whole)} className={`${DESK_ACTION} shrink-0 self-center whitespace-nowrap max-lg:mr-3 max-lg:mb-1 lg:mx-3 lg:my-1 lg:min-h-bar-control`}>
               {wholeBoardWords}
             </button>
           )}
@@ -174,7 +174,7 @@ function EmailsOffNotice({ backAt }: { backAt: number }) {
  *  holds team names (TeamName), which give way from 1440 so every other stays whole (S04.88). */
 function Fact({ head, underlined = false, shortens = false, children }: { head: string; underlined?: boolean; shortens?: boolean; children: ReactNode }) {
   return (
-    <div className={`border-l border-plate-rule px-3 py-1 lg:flex lg:flex-col lg:justify-center lg:px-4 ${underlined ? "shadow-event-under" : ""} ${shortens ? "min-w-0" : WIDE_WHOLE}`}>
+    <div className={`border-l border-plate-rule px-3 py-1 lg:flex lg:flex-col lg:justify-center ${underlined ? "shadow-event-under" : ""} ${shortens ? "min-w-0" : WIDE_WHOLE}`}>
       <dt className="text-soft">{head}</dt>
       <dd className={`text-lead font-bold ${shortens ? "flex whitespace-pre" : ""}`}>{children}</dd>
     </div>

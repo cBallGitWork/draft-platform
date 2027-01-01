@@ -3,3 +3,4 @@ export const PHONE: { width: number; height: number };
 export const DESK: { width: number; height: number };
 export const JUST_PAST_PHONE: { width: number; height: number };
 export const NARROWEST_DESK: { width: number; height: number };
+export const LAPTOP: { width: number; height: number };
