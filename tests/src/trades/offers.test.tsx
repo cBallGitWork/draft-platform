@@ -226,7 +226,7 @@ describe("an offer to you", () => {
       ),
     );
     expect((await panel(offerToYouTitle("Team 2"))).textContent).toContain(
-      "After the trade: 21 players. The league allows 20 at most.",
+      "Your squad after the trade: 21 players. The league allows 20 at most.", // one-home-ok: pins the exact words a manager reads
     );
     expect(screen.getByRole("button", { name: acceptWords })).toBeTruthy();
   });

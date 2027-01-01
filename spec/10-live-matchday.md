@@ -69,10 +69,13 @@ commentary` (16 Oct 2026).
   on for him: "He didn't play, so Rice came on". One who played and earned nothing still reads "No
   category earned him points", and one whose match hasn't kicked off says neither
   (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S10.32`
-- By the score in his own matchup, a manager reads what he needs until it is final: "7 behind. You've 2
-  to play, they've 4.", and the same way when he is ahead or level. Against the league's average only
-  his own side's count shows. Each count shows once, and the words stay neutral about the other manager
-  (Craig, 1 Jan 2027: "Yes", to the "what you need" line; "Less "banter" as you might not know people"). `S10.34`
+- By the score in his own matchup, a manager reads what he needs until it is final: "7 behind.
+  You've 2 to play, they've 4.", and the same way when he is ahead or level. Against the league's
+  average only his own side's count shows. With nobody left to kick off it counts the men still on
+  instead, "28 ahead. You've 4 still on, they've 9.", and says nobody is left only once they have
+  all finished (Craig, 1 Jan 2027, on Fireteam's gameweek 19: "Yes", to building all seven). Each
+  count shows once, and the words stay neutral about the other manager (Craig, 1 Jan 2027: "Yes", to
+  the "what you need" line; "Less "banter" as you might not know people"). `S10.34`
 - Each man's shirt on the matchup, both sides and the bench, carries the match page's marks: a ball for
   each goal, a boot for each assist and a card for each booking, clear of his name, his points and his
   match's status. More than four show as one of each kind with its count (Craig, 1 Jan 2027: "Yes, add the icons to the Matchup shirts"). `S10.35`
@@ -140,6 +143,8 @@ commentary` (16 Oct 2026).
   or coming-on line already says; a clean sheet added and taken away ("same for when CS is added
   and removed for defedners"), added once he has the minutes for it with nothing conceded, taken
   away by the goal that ends it (31 Oct 2026); goals conceded (for example "71' Saliba: 2 conceded, −1").
+- A clean sheet taken away reads "Rayan: clean sheet gone, −1", never a count of none (Craig, 1 Jan
+  2027, on Fireteam's gameweek 19: "Yes", to building all seven). `S10.36`
 - A movement first shown in a read from full time until the lock, a correction included, gets its
   line too, placed at the end of the match (Craig, 28 Dec 2026, on #4141: "Reads from full time
   until the lock store their steps too, placed at the end of the match"). `S10.24`

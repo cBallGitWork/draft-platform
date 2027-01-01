@@ -22,6 +22,7 @@ import {
   gameweekShort,
   gameweekWords,
   livePointsDelayedWords,
+  countsMenOn,
   needWords,
   nextGlyph,
   nextLabel,
@@ -172,33 +173,34 @@ function standingOf(side: TeamSide) {
   return { played: count("finished"), live: count("playing"), toPlay: count("yetToPlay") };
 }
 
-/** A team's standing in words, without who is still to play where the line by the score says it
+/** A team's standing in words, without who is on or still to play where the line by the score says it
  *  (S10.34), so each count shows once. */
-function Standing({ side, saysToPlay }: { side: TeamSide; saysToPlay: boolean }) {
+function Standing({ side, saysLive, saysToPlay }: { side: TeamSide; saysLive: boolean; saysToPlay: boolean }) {
   const { played, live, toPlay } = standingOf(side);
   return (
     <span>
       {standingWords.played(played)}
-      {listSeparator}
-      <span className="text-derived">{standingWords.live(live)}</span>
+      {saysLive && (
+        <>
+          {listSeparator}
+          <span className="text-derived">{standingWords.live(live)}</span>
+        </>
+      )}
       {saysToPlay && `${listSeparator}${standingWords.toPlay(toPlay)}`}
     </span>
   );
 }
 
 /** What the manager needs, from his own side (S10.34): his margin and how many each side has still to
- *  play. Null once the matchup is final, and in one that isn't his. */
-function needOf(sides: readonly [MatchupSide, MatchupSide], myTeamName: string | null): string | null {
+ *  play, or still on once nobody has (`countsOn`). Null once the matchup is final, and in one that isn't his. */
+function needOf(sides: readonly [MatchupSide, MatchupSide], myTeamName: string | null): { words: string; countsOn: boolean } | null {
   if (myTeamName === null || !sides.some(({ provisional }) => provisional)) return null;
   const at = sides.findIndex((side) => side.kind === "team" && side.teamName === myTeamName);
   const mine = sides[at];
   if (mine?.kind !== "team") return null;
   const theirs = sides[1 - at]!;
-  return needWords({
-    margin: inTenths(mine.points - theirs.points),
-    mine: standingOf(mine).toPlay,
-    theirs: theirs.kind === "team" ? standingOf(theirs).toPlay : null,
-  });
+  const men = { mine: standingOf(mine), theirs: theirs.kind === "team" ? standingOf(theirs) : null };
+  return { words: needWords({ margin: inTenths(mine.points - theirs.points), ...men }), countsOn: countsMenOn(men.mine, men.theirs) };
 }
 
 /** What a side's roles and instructions earned, already in its score (S10.28): none in a classic
@@ -227,8 +229,8 @@ const TOWARDS_SCORE = {
  *  page's scoreboard, over one line saying who runs it, its standing and what its tactics made
  *  (Craig, 1 Jan 2027), and its override control, if any: in towards the score on
  *  the desk, centred in its half on a phone. */
-type TeamHeadProps = { leagueId: string; side: MatchupSide; colour: TeamColour | null; control: ReactNode; stands: keyof typeof TOWARDS_SCORE; scoresRoles: boolean; saysToPlay: boolean };
-function TeamHead({ leagueId, side, colour, control, stands, scoresRoles, saysToPlay }: TeamHeadProps) {
+type TeamHeadProps = { leagueId: string; side: MatchupSide; colour: TeamColour | null; control: ReactNode; stands: keyof typeof TOWARDS_SCORE; scoresRoles: boolean; saysLive: boolean; saysToPlay: boolean };
+function TeamHead({ leagueId, side, colour, control, stands, scoresRoles, saysLive, saysToPlay }: TeamHeadProps) {
   return (
     <div className={`flex min-w-0 flex-col items-center gap-1 text-center lg:gap-0 ${TOWARDS_SCORE[stands]}`}>
       <NameOnColour colour={colour} className="text-lead wrap-break-word lg:text-title" leagueId={leagueId} teamId={teamIdOf(side)}>
@@ -242,7 +244,7 @@ function TeamHead({ leagueId, side, colour, control, stands, scoresRoles, saysTo
               {listSeparator}
             </>
           )}
-          <Standing side={side} saysToPlay={saysToPlay} />
+          <Standing side={side} saysLive={saysLive} saysToPlay={saysToPlay} />
           <Tactics side={side} scoresRoles={scoresRoles} />
         </p>
       )}
@@ -291,7 +293,7 @@ export function ScoredHead({
   const desk = useDesk();
   const middle = (controlOf: (side: MatchupSide) => ReactNode) => (
     <div className="grid grid-cols-sides items-start gap-x-2 px-2 py-2 lg:grid-cols-matchup lg:px-0">
-      <TeamHead stands="first" leagueId={leagueId} side={team} colour={teamColour} control={controlOf(team)} scoresRoles={scoresRoles} saysToPlay={need === null} />
+      <TeamHead stands="first" leagueId={leagueId} side={team} colour={teamColour} control={controlOf(team)} scoresRoles={scoresRoles} saysLive={!need?.countsOn} saysToPlay={need === null} />
       <div className="flex flex-col items-center gap-1">
         <p className="flex gap-2">
           <span className="sr-only">{scoreWords(team.points, opponent.points)}</span>
@@ -306,15 +308,15 @@ export function ScoredHead({
             <p aria-live="polite" className={provisional ? "text-soft" : "text-fact"}>
               {provisional ? <NotFinal className="text-inherit" /> : finalWords}
             </p>
-            {desk && need !== null && <p>{need}</p>}
+            {desk && need !== null && <p>{need.words}</p>}
           </div>
           <Status words={pointsDelayed ? livePointsDelayedWords : null} className="alert-strip" />
         </div>
         {gameSwitch}
       </div>
-      <TeamHead stands="second" leagueId={leagueId} side={opponent} colour={opponentColour} control={controlOf(opponent)} scoresRoles={scoresRoles} saysToPlay={need === null} />
+      <TeamHead stands="second" leagueId={leagueId} side={opponent} colour={opponentColour} control={controlOf(opponent)} scoresRoles={scoresRoles} saysLive={!need?.countsOn} saysToPlay={need === null} />
       {/* On a phone the column between the names is too narrow for it, so it takes a row of its own. */}
-      {!desk && need !== null && <p className="col-span-full pt-1 text-center">{need}</p>}
+      {!desk && need !== null && <p className="col-span-full pt-1 text-center">{need.words}</p>}
     </div>
   );
   return (

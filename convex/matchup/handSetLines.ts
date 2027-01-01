@@ -11,7 +11,7 @@ import { scoreMatch } from "../scoring/scoring";
 import { categoryName, countedName } from "../scoring/categories";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { CATALOGUE_STATS } from "../scoring/statCatalogue";
-import { RED_CARDS, SECOND_YELLOWS, YELLOW_CARDS } from "../scoring/statKeys";
+import { CLEAN_SHEETS, RED_CARDS, SECOND_YELLOWS, YELLOW_CARDS } from "../scoring/statKeys";
 import { inTenths, type MatchStats } from "../scoring/values";
 import { signedWords } from "../shared/numberWords";
 import type { Line } from "../shared/lineNames";
@@ -112,7 +112,7 @@ export function handSetLines(
     const points = inTenths(totalOf(moved.after, player, set) - totalOf(moved.before, player, set));
     const line: PricedLine = {
       key,
-      text: `${when}${player.name}: ${value} ${statWords(stat, value, set)}`,
+      text: `${when}${player.name}: ${statWords(stat, value, set)}`,
       points: worth([{ name: player.name, points }], 1),
       priced: { fixtureCode, about: [playerCode], moves: [{ playerCode, points }] },
     };
@@ -137,10 +137,12 @@ export function worth(moves: readonly { name: string; points: number }[], named:
   return moves.map((move) => `${move.name} ${signedWords(move.points)}`).join(", ");
 }
 
-/** `count` of a stat as a threshold line says it: its name, lower-cased, an own stat's from the set. */
+/** `count` of a stat as a threshold line says it, such as "2 goals conceded": its name, lower-cased, an
+ *  own stat's from the set. A clean sheet taken away is "clean sheet gone", never a count of none. */
 export function statWords(stat: string, count: number, set: ScoringSet): string {
   if (!CATALOGUE_STATS.has(stat) && !set.ownStats?.some((own) => own.stat === stat)) {
     throw new Error(`no stat ${JSON.stringify(stat)} in the catalogue or the set's own stats`);
   }
-  return countedName(categoryName(stat, set.ownStats), count).toLowerCase();
+  if (stat === CLEAN_SHEETS && count === 0) return "clean sheet gone";
+  return `${count} ${countedName(categoryName(stat, set.ownStats), count).toLowerCase()}`;
 }

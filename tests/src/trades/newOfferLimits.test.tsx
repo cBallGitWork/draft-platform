@@ -33,7 +33,7 @@ const tickWarnings: TradesData["tickWarnings"] = (toTeamId, { gives, gets }) => 
   { teamId: MY_TEAM, teamName: "Team 1", warnings: gets.length > gives.length ? [over] : [] },
   { teamId: toTeamId, teamName: "Team 2", warnings: gives.length > gets.length ? [over] : [] },
 ];
-const MINE_OVER = "After the trade: 21 players. The league allows 20 at most."; // one-home-ok: pins the exact words a manager reads
+const MINE_OVER = "Your squad after the trade: 21 players. The league allows 20 at most."; // one-home-ok: pins the exact words a manager reads
 
 const tick = async (team: string, name: string) =>
   userEvent.click(

@@ -61,7 +61,7 @@ function linesOver(reads: readonly Read[], team?: VidiprinterTeam) {
 }
 
 /** His clean sheet's line, for `count` of them. */
-const cleanSheetLine = (when: string, count: number, points: string) => `${when}Saliba: ${count} ${statWords(CLEAN_SHEETS, count, SET)} | ${points}`;
+const cleanSheetLine = (when: string, count: number, points: string) => `${when}Saliba: ${statWords(CLEAN_SHEETS, count, SET)} | ${points}`;
 
 /** On 62 minutes with nothing let in: a clean sheet, 6 points. */
 const ON_62: Read[] = [
@@ -108,4 +108,9 @@ test("S10.3 a Park the bus side's clean sheet extra comes off once when his minu
     expect(shown.filter((line) => line.includes("Park the bus"))).toEqual(["~63' Saliba: Park the bus | −1", "~62' Saliba: Park the bus | +1"]);
     expect(linesMake).toBe(points);
   }
+});
+
+test("S10.36: a clean sheet taken away is said to be gone, never counted as none", () => {
+  expect(statWords(CLEAN_SHEETS, 0, SET)).toBe("clean sheet gone"); // one-home-ok: pins the exact words a manager reads
+  expect(statWords(CLEAN_SHEETS, 1, SET)).toBe("1 clean sheet");
 });

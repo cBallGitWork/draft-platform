@@ -154,7 +154,8 @@ export const theirSquadWords = "Their squad";
 export const reviewEndsWords = "Review ends";
 export const squadAfterWords = (count: number, maximum: number | null) =>
   maximum === null ? `${count} after the trade` : `${count} of ${maximum} after the trade`;
-export const afterItWords = (warning: string) => `After the trade: ${warning}`;
+/** The manager's own squad's warning, saying it is his. */
+export const afterItWords = (warning: string) => `Your squad after the trade: ${warning}`;
 /** New offer's line for the other side's squad, naming its team. */
 export const theirsAfterItWords = (teamName: string, warning: string) =>
   `${teamName} after the trade: ${warning}`;

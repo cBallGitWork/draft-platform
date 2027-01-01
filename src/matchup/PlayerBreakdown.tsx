@@ -138,14 +138,15 @@ const NothingRow = ({ words }: { words: string }) => (
   </tr>
 );
 
-/** One row: what it was, why it is worth what it is, and its points at the end. */
+/** One row: what it was, why it is worth what it is, and its points at the end. With nothing to say
+ *  why, its name has the whole width rather than wrapping beside an empty cell (#5110). */
 function LineRow({ name, why, counted, children }: { name: string; why: string; counted: boolean; children?: ReactNode }) {
   return (
     <tr className="h-row border-b border-panel-rule">
-      <th scope="row" className="py-1 pr-2 pl-3 text-left align-top font-normal lg:whitespace-nowrap">
+      <th scope="row" colSpan={why === "" ? 2 : 1} className="py-1 pr-2 pl-3 text-left align-top font-normal lg:whitespace-nowrap">
         {name}
       </th>
-      <td className={`w-full px-0 py-1 align-top ${counted ? "text-soft" : ""}`}>{why}</td>
+      {why !== "" && <td className={`w-full px-0 py-1 align-top ${counted ? "text-soft" : ""}`}>{why}</td>}
       <td className={`py-1 pr-3 pl-2 text-right align-top ${counted ? "font-bold text-figure" : ""}`}>{children}</td>
     </tr>
   );

@@ -51,8 +51,8 @@ describe("the matchup's heads", () => {
 
   it("S25.12: shows each team's manager's display name under its name in the head, and none for a team with no manager", async () => {
     const team = { ...teamSide("Team 1", [], []), managerName: "annie" };
-    // Without who is still to play, which the line by the score says (S10.34).
-    const standing = `${standingWords.played(0)}, ${standingWords.live(0)}`;
+    // Without who is on or still to play, which the line by the score says (S10.34).
+    const standing = standingWords.played(0);
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent: teamSide("Team 2", [], []) }) } });
     const head = await screen.findByRole("region", { name: SCORE_LABEL });
     const under = (name: string) => within(head).getByText(name).closest("span[class*=display-face]")!.nextElementSibling!.textContent;
@@ -143,13 +143,19 @@ describe("what the manager needs, by the score", () => {
     return screen.findByRole("region", { name: SCORE_LABEL });
   };
 
+  /** A side's men still to play, and those on. */
+  const left = (toPlay: number, live = 0) => ({ toPlay, live });
+
   it.each([
-    [{ margin: -7, mine: 2, theirs: 4 }, "7 behind. You've 2 to play, they've 4."],
-    [{ margin: 2.5, mine: 0, theirs: 4 }, "2.5 ahead. You've none to play, they've 4."],
-    [{ margin: 0, mine: 1, theirs: 0 }, "Level. You've 1 to play, they've none."],
-    [{ margin: -7, mine: 0, theirs: 0 }, "7 behind. Nobody else to play."], // one-home-ok: pins the exact words a manager reads
-    [{ margin: 3, mine: 2, theirs: null }, "3 ahead. You've 2 to play."],
-    [{ margin: 3, mine: 0, theirs: null }, "3 ahead. Nobody else to play."], // one-home-ok: pins the exact words a manager reads
+    [{ margin: -7, mine: left(2), theirs: left(4) }, "7 behind. You've 2 to play, they've 4."],
+    [{ margin: 2.5, mine: left(0), theirs: left(4) }, "2.5 ahead. You've none to play, they've 4."],
+    [{ margin: 0, mine: left(1, 3), theirs: left(0, 5) }, "Level. You've 1 to play, they've none."],
+    [{ margin: 28, mine: left(0, 4), theirs: left(0, 9) }, "28 ahead. You've 4 still on, they've 9."],
+    [{ margin: -7, mine: left(0, 3), theirs: left(0) }, "7 behind. You've 3 still on, they've none."],
+    [{ margin: -7, mine: left(0), theirs: left(0) }, "7 behind. Nobody left to play."], // one-home-ok: pins the exact words a manager reads
+    [{ margin: 3, mine: left(2), theirs: null }, "3 ahead. You've 2 to play."],
+    [{ margin: 3, mine: left(0, 6), theirs: null }, "3 ahead. You've 6 still on."],
+    [{ margin: 3, mine: left(0), theirs: null }, "3 ahead. Nobody left to play."], // one-home-ok: pins the exact words a manager reads
   ])("S10.34: says %o in words", (need, words) => {
     expect(needWords(need)).toBe(words);
   });
@@ -158,19 +164,27 @@ describe("what the manager needs, by the score", () => {
     // A live man and a finished one aren't to play, nor is the bench.
     const team = teamSide("Team 1", men(2, [{ status: playing(60) }, { status: finished }]), men(3), 30.2);
     const head = await openHead(team, teamSide("Team 2", men(4), [], 37.3));
-    expect(within(head).getByText(needWords({ margin: -7.1, mine: 2, theirs: 4 }))).toBeTruthy();
+    expect(within(head).getByText(needWords({ margin: -7.1, mine: left(2), theirs: left(4) }))).toBeTruthy();
     expect(head.textContent).toContain(`${standingWords.played(1)}, ${standingWords.live(1)}`);
     for (const count of [2, 4]) expect(head.textContent).not.toContain(`, ${standingWords.toPlay(count)}`);
   });
 
+  it("S10.34: with nobody left to kick off, counts the men still on by the score and not under the names", async () => {
+    const on = (count: number) => Array.from({ length: count }, () => ({ status: playing(60) }));
+    const head = await openHead(teamSide("Team 1", men(0, on(4)), [], 48), teamSide("Team 2", men(0, [...on(9), { status: finished }]), [], 20));
+    expect(within(head).getByText(needWords({ margin: 28, mine: left(0, 4), theirs: left(0, 9) }))).toBeTruthy();
+    for (const count of [4, 9]) expect(head.textContent).not.toContain(standingWords.live(count));
+    expect(head.textContent).toContain(standingWords.played(1));
+  });
+
   it("S10.34: reads from his side when his team is listed second", async () => {
     const head = await openHead(teamSide("Team 2", men(4), [], 37), teamSide("Team 1", men(2), [], 30));
-    expect(within(head).getByText(needWords({ margin: -7, mine: 2, theirs: 4 }))).toBeTruthy();
+    expect(within(head).getByText(needWords({ margin: -7, mine: left(2), theirs: left(4) }))).toBeTruthy();
   });
 
   it("S10.34: against League average, only his own side's count shows", async () => {
     const head = await openHead(teamSide("Team 1", men(2), [], 30), { kind: LEAGUE_AVERAGE, points: 27, provisional: true });
-    expect(within(head).getByText(needWords({ margin: 3, mine: 2, theirs: null }))).toBeTruthy();
+    expect(within(head).getByText(needWords({ margin: 3, mine: left(2), theirs: null }))).toBeTruthy();
   });
 
   it("S10.34: goes once the gameweek is final, and is never in a matchup that isn't his", async () => {

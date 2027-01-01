@@ -4,7 +4,7 @@ import { heldText, holdText } from "../guide/entryTexts";
 import { FIRST_GUIDE } from "../guide/firstEntries";
 import { entriesOf, sectionsOf } from "../guide/guide";
 
-// The one-off for #4052, #4258, #4262, #4467, #5101 and playing out of position (spec/23 S23.12): an entry whose drafted words changed in
+// The one-off for #4052, #4258, #4262, #4467, #5101, #5110 and playing out of position (spec/23 S23.12): an entry whose drafted words changed in
 // guide/firstEntries.ts after a deployment loaded the Guide gets today's words, as
 // migrations/guideFirstEntries leaves an entry already held alone. It changes one only while its
 // text is still, word for word, one Claude drafted before, so the admin's edits win and running it
@@ -48,6 +48,8 @@ export const DRAFTED_BEFORE: readonly { title: string; was: readonly string[] }[
   {
     title: "Trades and trade review",
     was: [
+      // #5110: when the 24 hours start, and what a manager can do.
+      "Before your draft starts, you can trade one pick for one pick, and nothing else. Once the draft is over, you trade players for players. The other team can accept, turn it down or send a counter-offer.\n\nYour league can let the commissioner stop a trade, or let the other managers vote to stop it. See [Rules]. An accepted trade sits In review until the review period ends, then goes through.",
       "Offer any mix of players and picks to another team. They can accept, turn it down or send a counter-offer.\n\nYour league can let the commissioner stop a trade, or let the other managers vote to stop it. See [League settings]. An accepted trade sits In review until the review period ends, then goes through.",
       "Before your draft starts, you can trade one pick for one pick, and nothing else. Once the draft is over, you trade players for players. The other team can accept, turn it down or send a counter-offer.\n\nYour league can let the commissioner stop a trade, or let the other managers vote to stop it. See [League settings]. An accepted trade sits In review until the review period ends, then goes through.",
     ],

@@ -203,7 +203,7 @@ describe("a change of formation", () => {
   it("S05.98 its line says nothing of stars, as a formation doesn't pick by them", async () => {
     await openedPitch(IN_A_442);
     await pickFormation("5-3-2");
-    expect(screen.queryByText(/Picked on stars/)).toBeNull();
+    expect(screen.queryByText(/Picked on role stars/)).toBeNull();
   });
 
   it("S05.81 marks each slot the squad can't fill in the preview, and says how many men short", async () => {
