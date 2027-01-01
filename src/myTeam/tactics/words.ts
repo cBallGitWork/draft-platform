@@ -37,6 +37,8 @@ export const landingSubject = (name: string, role: string) => `${name} as ${role
  *  voice saying what it sees reaches him (WCAG 2.5.3; S12.14), then his positions and his cell:
  *  "11 PCH ST Haaland IPS (A), ST, in Attack, centre". */
 export const playerOnPitchLabel = (shown: string, positions: readonly string[], area: Area, lane: Lane) => `${shown}, ${onPitchWords(positions, area, lane)}`;
+/** Who his club meets, in full, after what his block shows (S12.93). */
+export const againstClubsWords = (clubs: readonly string[]) => `against ${clubs.join(" and ")}`;
 export const onPitchWords = (positions: readonly string[], area: Area, lane: Lane) => `${shownPositions(positions)}, in ${cellWords(area, lane)}`;
 /** A lit player on the pitch: what his block shows, then the swap (WCAG 2.5.3; S12.14). */
 export const swapOnPitchLabel = (shown: string, name: string, other: string) => `${shown}, ${swapLabel(name, other)}`;
@@ -167,9 +169,10 @@ export const whoseRoleWords = (name: string) => `${name}'s role`;
 export const emptyBenchWords = "Nobody on the bench.";
 
 /** The selected player's panel, on top of the right-hand column (plate.md, Tables and panels). */
-export const benchWhereWords = (club: string | null, index: number) => {
+/** A bench player's place, after his club's code where he has one: "ARS, bench S1", "Bench S1". */
+export const benchWhereWords = (afterClub: boolean, index: number) => {
   const place = `bench ${benchPlaceWords(index)}`;
-  return club === null ? capitalised(place) : `${club}, ${place}`;
+  return afterClub ? `, ${place}` : capitalised(place);
 };
 export const closeSelectedLabel = (name: string) => `Close ${name}'s panel`;
 export const rolesHead = (slot: string) => `Role, ${shownPosition(slot)} position`;

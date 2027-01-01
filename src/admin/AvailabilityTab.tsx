@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import type { Availability, SidelineKind } from "../../convex/shared/playerAvailability";
 import { AVAILABILITIES, SIDELINE_KINDS } from "../../convex/availability/availabilities";
 import { Choice } from "../ui/Choice";
+import { ClubShort } from "../ui/ClubName";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { FindPlayerPanel } from "../ui/FindPlayerPanel";
 import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote, Problem } from "../ui/Panel";
@@ -96,8 +97,8 @@ function SetByHand({ rows, picked, pick }: { rows: readonly AvailabilityRow[]; p
                     </span>
                   </td>
                   <th scope="row" className="px-2 text-left font-normal">
-                    <button type="button" aria-pressed={current} aria-label={pickPlayerLabel(row.name, row.clubShortName)} onClick={() => pick(row.code)} className="min-h-tap text-left lg:min-h-0">
-                      <span className="font-semibold">{row.name}</span> <span className="text-soft">{row.clubShortName}</span>
+                    <button type="button" aria-pressed={current} aria-label={pickPlayerLabel(row)} onClick={() => pick(row.code)} className="min-h-tap text-left lg:min-h-0">
+                      <span className="font-semibold">{row.name}</span> <ClubShort club={{ name: row.clubName, shortName: row.clubShortName }} className="text-soft" />
                     </button>
                   </th>
                   <td className={`px-2 ${availabilityClass(row.feed)}`}>{availabilityToldWords(row.feed, row.feedKind)}</td>
@@ -123,7 +124,7 @@ function PlayerAvailability({ code, seam, pick }: { code: number; seam: AdminSea
       title={row.name}
       aside={
         <span className="flex items-center gap-2 text-soft">
-          <PositionChipRow positions={row.positions} /> {row.clubShortName}
+          <PositionChipRow positions={row.positions} /> <ClubShort club={{ name: row.clubName, shortName: row.clubShortName }} />
         </span>
       }
     >

@@ -6,6 +6,7 @@ import { PREMIER_LEAGUE_PATH } from "../frame/menu";
 import { playerCardOnMatch, playerCardPath } from "../playerCard/paths";
 import { matchPath } from "../competition/paths";
 import { hasKickedOff, PlayedState } from "../ui/match/PlayedState";
+import { ClubShort } from "../ui/ClubName";
 import { goalsWords } from "../shared/match/words";
 import { PanelNote } from "../ui/Panel";
 import { StatusChip } from "../ui/StatusChip";
@@ -63,7 +64,7 @@ function MatchLine({ match: { fixtureCode, kickoff, home, away, score } }: { mat
   return (
     <span className="flex justify-between gap-3">
       <Link to={matchPath(fixtureCode)} className="inline-flex min-h-tap items-center gap-1 font-semibold lg:min-h-0">
-        {home.shortName} {goals === null ? versusWords : <span className="font-bold text-figure">{goals}</span>} {away.shortName}
+        <ClubShort club={home} /> {goals === null ? versusWords : <span className="font-bold text-figure">{goals}</span>} <ClubShort club={away} />
       </Link>
       {hasKickedOff(score) ? (
         <PlayedState score={score} long={false} />

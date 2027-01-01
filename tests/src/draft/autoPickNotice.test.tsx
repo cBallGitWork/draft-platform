@@ -22,6 +22,7 @@ import {
   type OnAutoPick,
 } from "../../../src/draft/words";
 import { autoWords } from "../../../src/shared/words";
+import { codeRead } from "../../support/src/clubCode";
 import { draftOrder, emptyBoard, liveDraft, YOUR_TEAM } from "../../support/src/draft.harness";
 import { draftAt, FIGURES, openPickingRoom, PALMER, SAKA, selectPlayer } from "../../support/src/draftScreen.harness";
 import { league } from "../../support/src/shell.harness";
@@ -66,8 +67,8 @@ describe("the auto-pick notice (S04.29)", () => {
 
   it("S04.29 his picks made at once: names the last one it made, which the board marks auto", async () => {
     const picks = [
-      { pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: 10, name: "Saka", clubShortName: "ARS", position: "W" as const } },
-      { pick: 2, teamId: YOUR_TEAM, auto: true, player: { code: 11, name: "Salah", clubShortName: "LIV", position: "W" as const } },
+      { pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: 10, name: "Saka", clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } },
+      { pick: 2, teamId: YOUR_TEAM, auto: true, player: { code: 11, name: "Salah", clubShortName: "LIV", clubName: "Liverpool", position: "W" as const } },
     ];
     openPickingRoom({ draft: liveDraft({ picksMade: 2 }), board: { ...emptyBoard, picks, yourAutoPick: { on: true, timeouts: 3, limit: 2 } } });
     await noticeSays({ kind: "atOnce", lastAutoSlot: "1.02" });
@@ -126,7 +127,7 @@ describe("what he still needs (S04.48)", () => {
       { area: "attack", count: 2 },
     ]);
     await selectPlayer(PALMER.name);
-    const panel = screen.getByRole("region", { name: `${PALMER.name}${CHELSEA.shortName}` });
+    const panel = screen.getByRole("region", { name: `${PALMER.name}${codeRead(CHELSEA)}` });
     expect(within(panel).getByText(yourSquadHead).nextElementSibling?.textContent).toMatch(/, counts as a forward$/); // one-home-ok: pins the words the picture draws
   });
 
@@ -138,14 +139,14 @@ describe("what he still needs (S04.48)", () => {
     await screen.findByText(stillNeedHead);
     expect(fact(stillNeedHead)).toBe(stillNeedWords([{ area: "midfield", count: 1 }, { area: "attackingMidfield", count: 1 }]));
     await selectPlayer(SAKA.name);
-    const panel = screen.getByRole("region", { name: `${SAKA.name}${ARSENAL.shortName}` });
+    const panel = screen.getByRole("region", { name: `${SAKA.name}${codeRead(ARSENAL)}` });
     expect(within(panel).getByText(yourSquadHead).nextElementSibling?.textContent).toBe(`${emptySquadWords}${countsAsWords(["midfield", "attackingMidfield"])}`);
   });
 
   it("S04.48 Your squad adds nothing for one who'd fill none of them", async () => {
     needing([{ area: "goalkeeper", count: 1 }]);
     await selectPlayer(SAKA.name);
-    const panel = screen.getByRole("region", { name: `${SAKA.name}${ARSENAL.shortName}` });
+    const panel = screen.getByRole("region", { name: `${SAKA.name}${codeRead(ARSENAL)}` });
     expect(within(panel).getByText(yourSquadHead).nextElementSibling?.textContent).not.toContain("counts as");
   });
 
@@ -170,7 +171,7 @@ describe("what he still needs (S04.48)", () => {
   it("S04.83 an attacking midfielder's panel says he isn't a midfielder while one is needed, and not after", async () => {
     const app = forEleven({ stillNeedForEleven: [{ position: "CM", count: 1 }] });
     await selectPlayer(PALMER.name);
-    const panel = screen.getByRole("region", { name: `${PALMER.name}${CHELSEA.shortName}` });
+    const panel = screen.getByRole("region", { name: `${PALMER.name}${codeRead(CHELSEA)}` });
     const squadLine = () => within(panel).getByText(yourSquadHead).nextElementSibling?.textContent;
     expect(squadLine()).toBe(`${emptySquadWords}${notAMidfielderWords}`);
     expect(notAMidfielderWords).toBe(", doesn't count as a midfielder"); // one-home-ok: pins the spec's words
@@ -181,7 +182,7 @@ describe("what he still needs (S04.48)", () => {
   it("S04.83 a midfielder's panel never says it", async () => {
     forEleven({ stillNeed: [{ area: "midfield", count: 1 }] });
     await selectPlayer(SAKA.name);
-    const panel = screen.getByRole("region", { name: `${SAKA.name}${ARSENAL.shortName}` });
+    const panel = screen.getByRole("region", { name: `${SAKA.name}${codeRead(ARSENAL)}` });
     expect(within(panel).getByText(yourSquadHead).nextElementSibling?.textContent).not.toContain(notAMidfielderWords);
   });
 });

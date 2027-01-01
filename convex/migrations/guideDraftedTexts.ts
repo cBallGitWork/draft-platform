@@ -4,7 +4,7 @@ import { heldText, holdText } from "../guide/entryTexts";
 import { FIRST_GUIDE } from "../guide/firstEntries";
 import { entriesOf, sectionsOf } from "../guide/guide";
 
-// The one-off for #4052, #4258, #4262, #4467 and playing out of position (spec/23 S23.12): an entry whose drafted words changed in
+// The one-off for #4052, #4258, #4262, #4467, #5101 and playing out of position (spec/23 S23.12): an entry whose drafted words changed in
 // guide/firstEntries.ts after a deployment loaded the Guide gets today's words, as
 // migrations/guideFirstEntries leaves an entry already held alone. It changes one only while its
 // text is still, word for word, one Claude drafted before, so the admin's edits win and running it
@@ -41,11 +41,15 @@ export const DRAFTED_BEFORE: readonly { title: string; was: readonly string[] }[
       "Stat points are what a player earns under the site's scoring for what he does: so many for a goal, an assist or a clean sheet, as in Fantasy Premier League. Add his role points for his total in the match.\n\nWhich stats count in your league, and for how many, is on [Rules].",
     ],
   },
+  // #5101: the page they send a manager to is called Rules (S23.23).
+  { title: "The deadline", was: ["One deadline each gameweek locks every line-up at once: players, formation, roles and team instructions. Every player locks at the same time.\n\nYour league sets when it falls. See [League settings]. Once it has passed it stays put, even if a match is then postponed."] },
+  { title: "Bids settle", was: ["Bids settle at set times, in the league's bid order. The team at the front gets first go. Your league sets the times. See [League settings].\n\nYour league picks the bid order. It's the table in reverse, or Rolling, where a team moves to the back once a bid of theirs goes through."] },
   // #4467: a trade is one pick for one pick before the draft, players after it (S04.2, S08.7).
   {
     title: "Trades and trade review",
     was: [
       "Offer any mix of players and picks to another team. They can accept, turn it down or send a counter-offer.\n\nYour league can let the commissioner stop a trade, or let the other managers vote to stop it. See [League settings]. An accepted trade sits In review until the review period ends, then goes through.",
+      "Before your draft starts, you can trade one pick for one pick, and nothing else. Once the draft is over, you trade players for players. The other team can accept, turn it down or send a counter-offer.\n\nYour league can let the commissioner stop a trade, or let the other managers vote to stop it. See [League settings]. An accepted trade sits In review until the review period ends, then goes through.",
     ],
   },
   // #4467: Leaders ranks the league's teams by season total; a period is the Players tab's (spec/19).

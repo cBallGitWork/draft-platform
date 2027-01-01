@@ -1,7 +1,7 @@
 // Claude's first draft of the Guide (spec/23 S23.5, S23.12): the basics and our own mechanics, a
 // section at a time down the left. The one-off migrations/guideFirstEntries loads it as the
 // Guide's starting entries; from then on the admin's edits win, as the Guide is held as data. Each
-// entry stays general, naming no league's own numbers: "[Rules]" and "[League settings]" point to
+// entry stays general, naming no league's own numbers: "[Rules]" points to
 // the reader's league (S23.8). Plain text, a blank line between paragraphs (S23.9). No server
 // imports, so a test reads it too.
 
@@ -42,7 +42,7 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
       },
       {
         title: "The deadline",
-        text: "One deadline each gameweek locks every line-up at once: players, formation, roles and team instructions. Every player locks at the same time.\n\nYour league sets when it falls. See [League settings]. Once it has passed it stays put, even if a match is then postponed.",
+        text: "One deadline each gameweek locks every line-up at once: players, formation, roles and team instructions. Every player locks at the same time.\n\nYour league sets when it falls. See [Rules]. Once it has passed it stays put, even if a match is then postponed.",
       },
       {
         title: "Table tie-breaks",
@@ -97,6 +97,7 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
       },
       {
         title: "Auto-subs",
+        term: "autoSubs",
         text: "If a player in your XI plays no minutes, the first player in your bench order who can play his position comes on and takes his role. If nobody fits, the first who keeps your formation legal comes on in his own position, in his best role. Failing that, the first who can fill in out of position takes the spot, with no role points.\n\nIf nobody can come on, that position scores nothing. So your bench order matters.",
       },
       {
@@ -138,15 +139,17 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
         text: "A dropped player is released. Nobody can sign him until bids on him settle. To bid for him, name who you'd drop if your squad is full, or pick \"Nobody, I have room\".\n\nRank your bids. If your first doesn't go through, the next is tried. If two of your bids name the same player to drop and the higher one goes through, the lower one is cancelled. No money changes hands.",
       },
       {
-        title: "Bids settle",        text: "Bids settle at set times, in the league's bid order. The team at the front gets first go. Your league sets the times. See [League settings].\n\nYour league picks the bid order. It's the table in reverse, or Rolling, where a team moves to the back once a bid of theirs goes through.",
+        title: "Bids settle",        text: "Bids settle at set times, in the league's bid order. The team at the front gets first go. Your league sets the times. See [Rules].\n\nYour league picks the bid order. It's the table in reverse, or Rolling, where a team moves to the back once a bid of theirs goes through.",
       },
       {
-        title: "Free agents",        text: "A player nobody bids for becomes a free agent once bids settle. Then it's first come, first served until the next deadline. Sign him and, if your squad is full, name who you drop. Both happen at once.",
+        title: "Free agents",
+        term: "freeAgents",
+        text: "A player nobody bids for becomes a free agent once bids settle. Then it's first come, first served until the next deadline. Sign him and, if your squad is full, name who you drop. Both happen at once.",
       },
       {
         title: "Trades and trade review",
         term: "tradeReview",
-        text: "Before your draft starts, you can trade one pick for one pick, and nothing else. Once the draft is over, you trade players for players. The other team can accept, turn it down or send a counter-offer.\n\nYour league can let the commissioner stop a trade, or let the other managers vote to stop it. See [League settings]. An accepted trade sits In review until the review period ends, then goes through.",
+        text: "Before your draft starts, you can trade one pick for one pick, and nothing else. Once the draft is over, you trade players for players. The other team can accept, turn it down or send a counter-offer.\n\nYour league can let the commissioner stop a trade, or let the other managers vote to stop it. See [Rules]. An accepted trade sits In review until the review period ends, then goes through.",
       },
     ],
   },

@@ -1,19 +1,19 @@
 import type { ReactNode } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { GOALS } from "../../convex/stats/matchRecords";
+import { gameweekShort } from "../shared/when/words";
 import { Panel } from "../ui/Panel";
 import { GuideTerm } from "../ui/GuideTerm";
 import { TERM_ENTRIES } from "../guide/paths";
 import { NotFinal } from "../ui/match/NotFinal";
 import { CategoryLines, RoleWords, TotalLine } from "../ui/match/Breakdown";
-import { opponentWords, pointsOf, scoreOf } from "./gameLog";
+import { opponentOf, pointsOf, scoreOf } from "./gameLog";
 import type { PlayedMatch, PlayerCardSeam } from "./seam";
-import { MatchName } from "./MatchName";
+import { MatchName, OpponentName } from "./MatchName";
 import {
   breakdownLabel,
   figureWords,
   liveWords,
-  matchTitle,
   noFigureWords,
   notArrivedWords,
   overriddenWords,
@@ -48,15 +48,26 @@ function RuledGoals({ leagueId, playerCode, fixtureCode, seam }: Whose & { fixtu
  *  override with its reason. `children` is what whoever runs the
  *  league does to it: the override (#32). */
 export function MatchBreakdown({ match, shown, clubCode, children, ...whose }: Whose & { match: PlayedMatch; shown: number; clubCode: number; children?: ReactNode }) {
-  const opponent = opponentWords(match, clubCode);
   const total = pointsOf(match, shown);
   const { override } = match;
+  const score = scoreOf(match);
   // What his team got from him, the matchup's Total (SPEC.md's Glossary), where his role or his
   // team's instructions moved it; else his Total is his stat points alone (#5055).
   const forTeam = override === null && total !== null && (match.role !== undefined || (match.instructions?.length ?? 0) > 0) ? match.forTeam : undefined;
   return (
     <Panel
-      title={opponent === null ? <MatchName match={match} /> : matchTitle(match.gameweek, opponent, scoreOf(match))}
+      title={
+        opponentOf(match, clubCode) === null ? (
+          <MatchName match={match} />
+        ) : (
+          // "GW8, LIV (A) 2–1".
+          <>
+            {match.gameweek !== null && `${gameweekShort(match.gameweek)}, `}
+            <OpponentName match={match} clubCode={clubCode} />
+            {score !== null && ` ${score}`}
+          </>
+        )
+      }
       aside={
         total === null ? (
           <span title={notArrivedWords} className="text-muted">

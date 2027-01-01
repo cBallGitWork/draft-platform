@@ -15,6 +15,14 @@ On Rules, Draft order is the order alone, with no Up, Down, Draw at random, "I'l
 "Saved": nobody changes it there, and greyed buttons never said why (Craig, 1 Jan 2027: "Yes, build
 the six draft fixes and merge it"). The commissioner changes it on League settings. `S03.17`
 
+On Rules, every setting is plain words where League settings has its control, in the words that
+control offers: no switch, box, picker or button, for the commissioner too (Craig, 1 Jan 2027:
+"Yes, build all six"). `S03.18`
+
+Rules links to the Guide's entry on auto-subs from the Squad tab's limits, and on free agents from
+when bids settle on the Waivers tab; the Guide does the explaining (`S23.6`) (Craig, 1 Jan 2027:
+"Yes, build all six"). `S03.19`
+
 A league's rules can change many times a season: the most changes a league can hold is set much
 higher than 200 (Craig, 1 Nov 2026: "limit much higher"; #894).
 

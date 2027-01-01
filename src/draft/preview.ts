@@ -11,7 +11,7 @@ import { snakeOrder } from "../../convex/draft/snakeOrder";
 import type { Position } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import { ARSENAL, CHELSEA, LIVERPOOL, previewListedPlayer, previewPlayersListOf } from "../scouting/preview";
-import { PREVIEW_DRAFT_BEFORE, previewByHand, previewDone, previewDraftAsked, previewPositions } from "../shared/preview";
+import { PREVIEW_DRAFT_BEFORE, previewByHand, previewClubName, previewDone, previewDraftAsked, previewPositions } from "../shared/preview";
 import { askedAutoPick, previewLists, previewListsPlayers, setPreviewPlayers, usePreviewAutoPick } from "./previewLists";
 import type { HisFlag } from "../shared/words";
 import type { BoardPick, CommissionerChanges, DraftBoard, DraftChanges, DraftLists, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "./seam";
@@ -43,7 +43,7 @@ const picksOf = (missedPicks: boolean): BoardPick[] =>
     pick: index + 1,
     teamId: snake[index].teamId,
     auto: missedPicks && MISSED.has(index + 1),
-    player: { code: 9000 + index, name, clubShortName, position: previewPositions([position])[0]! },
+    player: { code: 9000 + index, name, clubShortName, clubName: previewClubName(clubShortName), position: previewPositions([position])[0]! },
   }));
 const picks = picksOf(false);
 const picksAfterMissed = picksOf(true);

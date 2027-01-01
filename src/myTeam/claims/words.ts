@@ -2,6 +2,7 @@
 // one place for Craig to change in the pull request. League settings' Waivers tab says the order's
 // and the runs' the same way.
 
+import { shortThenLongName } from "../../shared/controls/words";
 import { type LeaguePosition, shownPosition } from "../../../convex/positions/positionTables";
 import type { WaiverOrderType } from "../../../convex/rules/leagueRulesShape";
 import { PERIOD_GAMEWEEKS } from "../../../convex/scouting/periods";
@@ -68,17 +69,20 @@ export const claimPanelTitle = (rank: number) => `Bid ${rank}`;
 export const claimInLabel = "In";
 export const dropLabel = "Out";
 export { chooseDropWords, dropNobodyWords } from "../../shared/words";
-/** A player the Out list offers, in one line as a browser's list takes: "ST Calvert-Lewin, LEE". */
-export const dropOptionWords = ({ name, positions: [main], club }: { name: string; positions: readonly LeaguePosition[]; club: { shortName: string } }) =>
-  `${main === undefined ? "" : `${shownPosition(main)} `}${name}, ${club.shortName}`;
+/** A player the Out list offers, in one line as a browser's list takes: "ST Calvert-Lewin, Leeds". Nothing in
+ *  such a list can be hovered or tapped for its name, so the club is whole. */
+export const dropOptionWords = ({ name, positions: [main], club }: { name: string; positions: readonly LeaguePosition[]; club: { name: string } }) =>
+  `${main === undefined ? "" : `${shownPosition(main)} `}${name}, ${club.name}`;
 export const moveUpWords = "Move up";
 export const moveDownWords = "Move down";
 export { withdrawWords } from "../../shared/controls/words";
 export { playerCardWords } from "../../shared/words";
 export const dragHandleLabel = (playerName: string) => `Drag the bid for ${playerName} to reorder it`;
 export const dragGlyph = "⋮⋮";
-/** A claim's player button: his name and club as it shows them first (WCAG 2.5.3; S12.14). */
-export const selectClaimLabel = (playerName: string, club: string) => `${playerName} ${club}: open the bid`;
+/** A claim's player button: his name and club as it shows them first (WCAG 2.5.3; S12.14), then the
+ *  club's name in full (S12.93). */
+export const selectClaimLabel = (playerName: string, club: { name: string; shortName: string }) =>
+  `${playerName} ${shortThenLongName({ short: club.shortName, long: club.name })}: open the bid`;
 export const claimFailedWords = "That bid couldn't be changed. Try again.";
 
 /** The commissioner's switch between his own claims and every team's. */

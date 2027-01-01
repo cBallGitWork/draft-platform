@@ -8,6 +8,7 @@ import { playerCardPath } from "../../../src/playerCard/paths";
 import type { CardAction, PlayedMatch, PlayerCard } from "../../../src/playerCard/seam";
 import { breakdownLabel } from "../../../src/playerCard/words";
 import { previewGameMode } from "../../../src/shared/preview";
+import { meetingRead } from "./clubCode";
 import { ARSENAL, COVENTRY } from "../convex/footballRows.harness";
 import type { PlayerCardData } from "./playerCard.harness";
 import { league, manager, openApp } from "./shell.harness";
@@ -37,9 +38,11 @@ export const breakdownLines = (gameweek: number) =>
     .map((line) => line.textContent);
 /** The priced match's row as the game log names it: Arsenal at home to Coventry. */
 export const PRICED_OPPONENT = `${COVENTRY.shortName} (H)`;
+/** The same as a screen reader says it. */
+export const PRICED_OPPONENT_READ = meetingRead(COVENTRY, true);
 /** Selects a match in the game log by its opponent, so its breakdown shows; the `index`th of those
  *  so named, as two of the harness's matches share one. */
-export async function selectMatch(opponent = PRICED_OPPONENT, index = 0) {
+export async function selectMatch(opponent = PRICED_OPPONENT_READ, index = 0) {
   await userEvent.click((await screen.findAllByRole("button", { name: opponent }))[index]);
 }
 export const PRICED: PlayedMatch = {

@@ -16,10 +16,10 @@ import {
   countsUntilWords,
   goalTitle,
   goneWords,
+  betweenWords,
   locksLong,
   locksShort,
   matchLong,
-  matchShort,
   noAssistWords,
   noCommentaryWords,
   noneWaitingWords,
@@ -306,6 +306,6 @@ describe("the lock", () => {
   it("S24.20 gives the day of a lock more than a day off", () => {
     expect(locksShort(NOW + HOUR_MS, NOW)).toBe("5.40pm");
     expect(locksShort(NOW + 2 * DAY_MS, NOW)).toContain("Mon");
-    expect(matchShort({ ...MITOMA, home: { ...MITOMA.home, goals: null } })).toBe("BHA v FUL");
+    expect(betweenWords({ ...MITOMA, home: { ...MITOMA.home, goals: null } })).toBe("v");
   });
 });

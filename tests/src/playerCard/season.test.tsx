@@ -24,6 +24,7 @@ import {
 } from "../../../src/playerCard/words";
 import { logRowKey, logRowsOf } from "../../../src/playerCard/gameLog";
 import { nothingEarnedWords, scoredUnderWords } from "../../../src/shared/match/words";
+import { meetingRead } from "../../support/src/clubCode";
 import { ARSENAL, CHELSEA, COVENTRY } from "../../support/convex/footballRows.harness";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { GOALS } from "../../../convex/scoring/statKeys";
@@ -39,6 +40,7 @@ import {
   perAction,
   PRICED,
   PRICED_OPPONENT,
+  PRICED_OPPONENT_READ,
   PRICED_VERSION,
   RICE,
   SAKA,
@@ -51,7 +53,7 @@ async function seasonOf() {
   return { panel, season: within(panel) };
 }
 /** The cells of the `index`th match row named by `opponent`, its row head left out. */
-const cellsOf = (season: ReturnType<typeof within>, index = 0, opponent = PRICED_OPPONENT) =>
+const cellsOf = (season: ReturnType<typeof within>, index = 0, opponent = PRICED_OPPONENT_READ) =>
   within(season.getAllByRole("rowheader", { name: opponent })[index].closest("tr")!)
     .getAllByRole("cell")
     .map((cell) => cell.textContent);
@@ -84,7 +86,7 @@ describe("this season", () => {
     expect(keys.map((key) => key.closest("label")!.textContent)).toEqual(["AM", "W"]);
     expect(keys.map((key) => (key as HTMLInputElement).checked)).toEqual([true, false]);
     expect(cellsOf(season, 1)).toEqual(["2", "2–1", "90", "1", "1", "0", "12"]);
-    await selectMatch(PRICED_OPPONENT, 1);
+    await selectMatch(PRICED_OPPONENT_READ, 1);
     expect(breakdownLines(2)).toEqual(["Goals 1 at 5 each 5", "Assists 1 at 5 each for AM 5", "Minutes 90, 2 points for 60 minutes or more 2", scoredUnderWords(PRICED_VERSION)]);
   });
 
@@ -95,7 +97,7 @@ describe("this season", () => {
 
     expect((season.getByRole("radio", { name: "W" }) as HTMLInputElement).checked).toBe(true);
     expect(cellsOf(season, 1)).toEqual(["2", "2–1", "90", "1", "1", "0", "11"]);
-    await selectMatch(PRICED_OPPONENT, 1);
+    await selectMatch(PRICED_OPPONENT_READ, 1);
     expect(breakdownLines(2)).toEqual(["Goals 1 at 5 each 5", "Assists 1 at 4 each for W 4", "Minutes 90, 2 points for 60 minutes or more 2", scoredUnderWords(PRICED_VERSION)]);
   });
 
@@ -279,20 +281,20 @@ describe("the game log (#1027)", () => {
   it("the newest match is selected as the card opens, and selecting another shows its breakdown instead", async () => {
     const newest = { ...PRICED, fixtureCode: 8, gameweek: 3, home: CHELSEA, away: ARSENAL };
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [newest, AT_W] }] });
-    const newestButton = await screen.findByRole("button", { name: `${CHELSEA.shortName} (A)` });
+    const newestButton = await screen.findByRole("button", { name: meetingRead(CHELSEA, false) });
     expect(newestButton.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("region", { name: `GW3, ${CHELSEA.shortName} (A) 2–1` })).toBeTruthy();
+    expect(screen.getByRole("region", { name: `GW3, ${meetingRead(CHELSEA, false)} 2–1` })).toBeTruthy();
 
     await selectMatch();
-    expect(screen.getByRole("button", { name: PRICED_OPPONENT }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("region", { name: `GW2, ${PRICED_OPPONENT} 2–1` })).toBeTruthy();
+    expect(screen.getByRole("button", { name: PRICED_OPPONENT_READ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("region", { name: `GW2, ${PRICED_OPPONENT_READ} 2–1` })).toBeTruthy();
     expect(screen.queryByLabelText(breakdownLabel(3))).toBeNull();
   });
 
   it("S12.37: a link naming one of his matches, as league home's names do, opens the card on that match's breakdown", async () => {
     const newest = { ...PRICED, fixtureCode: 8, gameweek: 3, home: CHELSEA, away: ARSENAL };
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [newest, AT_W] }] }, AT_W.fixtureCode);
-    expect((await screen.findByRole("button", { name: PRICED_OPPONENT })).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("region", { name: `GW2, ${PRICED_OPPONENT} 2–1` })).toBeTruthy();
+    expect((await screen.findByRole("button", { name: PRICED_OPPONENT_READ })).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("region", { name: `GW2, ${PRICED_OPPONENT_READ} 2–1` })).toBeTruthy();
   });
 });

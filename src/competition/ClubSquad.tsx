@@ -3,6 +3,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { playerCardPath } from "../playerCard/paths";
 import { otherTeamPath } from "../myTeam/paths";
 import { ColumnHeads, PINNED, ROW_TINT } from "../ui/ColumnHeads";
+import { TAKES_THE_TAP } from "../ui/ShortFor";
 import { OwnerName } from "../ui/OwnerName";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
 import { PointsFigure } from "../ui/PointsFigure";
@@ -77,7 +78,7 @@ export function SquadTab({ leagueId, squad }: { leagueId: Id<"leagues">; squad: 
 
 function SquadRow({ leagueId, player, squad, startsGroup, open }: { leagueId: Id<"leagues">; player: SquadPlayer; squad: ClubSquad; startsGroup: boolean; open: () => void }) {
   return (
-    <tr onClick={open} className={`cursor-pointer lg:h-row ${startsGroup ? "border-t-2 border-group-rule" : "border-t border-panel-rule"} ${player.mine ? `bg-row-lit ${ROW_TINT.lit}` : ""}`}>
+    <tr {...TAKES_THE_TAP} onClick={open} className={`cursor-pointer lg:h-row ${startsGroup ? "border-t-2 border-group-rule" : "border-t border-panel-rule"} ${player.mine ? `bg-row-lit ${ROW_TINT.lit}` : ""}`}>
       <td className={cellClasses("positions")}>
         {player.positions.length === 0 ? (
           <span className="text-muted">{noFigureWords}</span>

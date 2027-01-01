@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { KEEPER_POSITION } from "../../../convex/lineup/pitch";
 import type { SeasonStats } from "../../../convex/squads/teamSquad";
 import { ClubTag } from "../../ui/ClubName";
+import { TAKES_THE_TAP } from "../../ui/ShortFor";
 import { cellClassOf, ColumnHeads, PINNED, ROW_TINT } from "../../ui/ColumnHeads";
 import { Placeholder } from "../../ui/Placeholder";
 import { PointsFigure } from "../../ui/PointsFigure";
@@ -133,6 +134,7 @@ function SquadCell({ column, player, starts, marks, isSelected, onSelect }: { co
 export function PlayerRow({ code, startsGroup, isSelected, onSelect, children }: { code: number; startsGroup: boolean; isSelected: boolean; onSelect(code: number): void; children: ReactNode }) {
   return (
     <tr
+      {...TAKES_THE_TAP}
       onClick={() => onSelect(code)}
       aria-current={isSelected || undefined}
       className={`${startsGroup ? GROUP_START : SQUAD_ROW} cursor-pointer aria-current:bg-row-picked aria-current:shadow-current-edge max-lg:aria-current:shadow-none ${ROW_TINT.picked}`}

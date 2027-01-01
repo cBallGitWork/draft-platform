@@ -57,14 +57,14 @@ export const TERM_ENTRIES = {
   bestXi: "bestXi",
   movement: "movement",
   roles: "roles",
-} as const satisfies Record<Exclude<GuideTerm, BasicsEntry>, GuideTerm>;
-export type TermEntry = Exclude<GuideTerm, BasicsEntry>;
+} as const satisfies Record<Exclude<GuideTerm, LinkEntry>, GuideTerm>;
+export type TermEntry = Exclude<GuideTerm, LinkEntry>;
 
-/** The basics' entries a screen's link opens, each found by the key its entry is tied to, as a
- *  term's is, so the admin retitling it keeps the link: Home's how a draft works (S12.80; #5044).
- *  Never hover help (S23.6). */
-export const BASICS_ENTRIES = { draft: "draft" } as const satisfies Partial<Record<GuideTerm, GuideTerm>>;
-type BasicsEntry = (typeof BASICS_ENTRIES)[keyof typeof BASICS_ENTRIES];
+/** The entries a screen's link opens, each found by the key its entry is tied to, as a term's is, so
+ *  the admin retitling it keeps the link: Home's how a draft works (S12.80; #5044), and the Rules'
+ *  auto-subs and free agents (S03.19; #5101). Never hover help (S23.6). */
+export const LINK_ENTRIES = { draft: "draft", autoSubs: "autoSubs", freeAgents: "freeAgents" } as const satisfies Partial<Record<GuideTerm, GuideTerm>>;
+export type LinkEntry = (typeof LINK_ENTRIES)[keyof typeof LINK_ENTRIES];
 
 /** The Guide entry tied to `term`, among the listed sections. */
 export const termEntryIn = (sections: readonly GuideSection[], term: GuideTerm) =>

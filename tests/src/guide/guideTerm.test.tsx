@@ -8,7 +8,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { FIRST_GUIDE } from "../../../convex/guide/firstEntries";
 import { MATCHUP_PATH, MY_TEAM_FIXTURES_PATH, MY_TEAM_PATH, MY_TEAM_TRANSACTIONS_PATH, PREMIER_LEAGUE_PATH, TABLE_PATH } from "../../../src/frame/menu";
 import { noClaimsWords, teamsWithoutClaimsWords } from "../../../src/myTeam/claims/words";
-import { BASICS_ENTRIES, GUIDE_PATH, TERM_ENTRIES, type TermEntry } from "../../../src/guide/paths";
+import { LINK_ENTRIES, GUIDE_PATH, TERM_ENTRIES, type TermEntry } from "../../../src/guide/paths";
 import type { GuideSection } from "../../../src/guide/seam";
 import { BEST_ROLE_HEAD, bestRoleExplained } from "../../../src/myTeam/tactics/words";
 import { playerCardPath } from "../../../src/playerCard/paths";
@@ -152,10 +152,11 @@ it("S23.11: the Best role head keeps its own hover and opens nothing while the G
 });
 
 it("S23.6: every term's hover help is one of our own mechanics' entries, never one of the basics", () => {
-  const [basics, ...ours] = FIRST_GUIDE;
+  const [basics] = FIRST_GUIDE;
   const termsIn = (sections: typeof FIRST_GUIDE) => sections.flatMap((section) => section.entries.flatMap((entry) => entry.term ?? []));
   expect(basics.section).toBe("The basics");
-  expect(termsIn(ours).toSorted()).toEqual(Object.values(TERM_ENTRIES).toSorted());
-  // The basics carry only the keys a screen's link opens them by, never a term's (S12.80; #5044).
-  expect(termsIn([basics]).toSorted()).toEqual(Object.values(BASICS_ENTRIES).toSorted());
+  // Every other key is one a screen's link opens its entry by, never a term's (S12.80, S03.19).
+  const [terms, links] = [Object.values(TERM_ENTRIES), Object.values(LINK_ENTRIES)];
+  expect(termsIn(FIRST_GUIDE).toSorted()).toEqual([...terms, ...links].toSorted());
+  expect(termsIn([basics]).filter((term) => terms.some((each) => each === term))).toEqual([]);
 });

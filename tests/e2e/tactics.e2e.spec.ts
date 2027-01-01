@@ -34,6 +34,8 @@ test("S20.17: a manager of the drafted seeded league sees eleven starters on Tac
 
 test("TC-056, S05.64: Bob swaps as his network drops; the pitch never says saved until he is back and the save lands, and it holds on a reload", async ({ page, baseURL }) => {
   await onTactics(page, baseURL!, e2eSeed.drafted.managers[1]);
+  // Each block's name says his next match too, which loads after the eleven.
+  await expect(pitchOn(page).getByRole("button", { name: /\([HA]\)/ }).first()).toBeVisible({ timeout: WAIT_MS });
   const before = await lineupOn(page);
 
   await page.context().setOffline(true);

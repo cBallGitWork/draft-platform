@@ -52,14 +52,12 @@ describe("reaching it", () => {
     expect(await screen.findByRole("heading", { level: 1, name: RULES_TITLE })).toBeTruthy();
     expect(app.path()).toBe(RULES_PAGE);
     expect(app.leagueSettings.useSettings).toHaveBeenCalledWith(league.leagueId);
-    expect(gamesBox().matches(":disabled")).toBe(true);
-    expect(option("bestMatch").matches(":disabled")).toBe(true);
     // The gameweeks are edited in the Commissioner section, so Rules links nobody there.
     expect(screen.queryByRole("link", { name: editGameweeksWords })).toBeNull();
     for (const tab of RULES_TABS) {
       await openTab(tab);
       const controls = ["textbox", "radio", "combobox", "checkbox", "spinbutton"].flatMap((role) => screen.queryAllByRole(role));
-      expect(controls.filter((control) => !control.matches(":disabled"))).toEqual([]);
+      expect(controls).toEqual([]);
       expect(screen.queryByRole("button", { name: saveWords })).toBeNull();
     }
     expect(app.leagueSettings.useTradesInReview).not.toHaveBeenCalled();

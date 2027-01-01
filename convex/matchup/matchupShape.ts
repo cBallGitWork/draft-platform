@@ -59,6 +59,9 @@ export const matchBreakdown = v.object({
    *  "NFO 1–0 BRE 67'" (the approved picture), or by its kickoff while a club's name is missing. */
   home: v.union(v.string(), v.null()),
   away: v.union(v.string(), v.null()),
+  /** Their names in full, which their short names stand for on screen (spec/12 S12.93). */
+  homeName: v.union(v.string(), v.null()),
+  awayName: v.union(v.string(), v.null()),
   score: v.union(
     v.object({
       state: scoreRead.fields.state,

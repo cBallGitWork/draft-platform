@@ -6,7 +6,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { cardTitle } from "../../../../src/myTeam/tactics/roleCard/words";
+import { whoseCardWords } from "../../../../src/myTeam/tactics/roleCard/words";
 import { closeSelectedLabel, downLabel, leaveItWords, moreAboutRolesWords, selectionTableLabel, swapLabel, upLabel } from "../../../../src/myTeam/tactics/words";
 import { TACTICS_GAMEWEEK } from "../../../support/src/tactics.harness";
 import { ARRIZABALAGA, IN_A_442, SALIBA, SALIBAS_CELL, WHITE, allSwaps, benchOrder, blockOf, member, nothingToUndo, openedPitch, swap, swapNamed } from "../../../support/src/tacticsScreen.harness";
@@ -52,7 +52,7 @@ describe("tap to swap (S12.44)", () => {
     expect(panel.queryByText(/Play out from the back/)).toBeNull();
     expect(screen.getByRole("region", { name: "Instructions" }).textContent).toMatch(/\+1 per 30/);
     await userEvent.click(panel.getByRole("button", { name: moreAboutRolesWords }));
-    expect(screen.getByRole("region", { name: cardTitle(`${SALIBA.name} ${SALIBA.clubShortName}`) })).toBeTruthy();
+    expect(screen.getByRole("region", { name: `${SALIBA.name} ${SALIBA.clubShortName}, ${SALIBA.clubName}${whoseCardWords}` })).toBeTruthy();
   });
 
   it("S05.45: one press on a role in a starter's panel plays him in it, and the panel stays open", async () => {

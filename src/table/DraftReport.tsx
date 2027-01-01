@@ -3,6 +3,7 @@ import { TeamLink } from "../myTeam/TeamLink";
 import { PlayerCardLink } from "../playerCard/PlayerCardLink";
 import type { BoardPick, DraftBoard, DraftState } from "../draft/seam";
 import { cellClassOf, ColumnHeads, PINNED, ROW_TINT } from "../ui/ColumnHeads";
+import { ClubShort } from "../ui/ClubName";
 import { ManagerName } from "../ui/ManagerName";
 import { Panel } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
@@ -148,7 +149,7 @@ function PicksPanel({
                     <PlayerCardLink leagueId={leagueId} playerCode={row.playerCode}>
                       {player?.name}
                     </PlayerCardLink>{" "}
-                    <span className="font-normal text-muted">{player?.clubShortName}</span>
+                    {player !== null && <ClubShort club={{ name: player.clubName, shortName: player.clubShortName }} className="font-normal text-muted" />}
                   </th>
                   <td className={`${pickCell("team")} ${mine ? "text-fact" : "text-soft"}`}>
                     {mine && <span className="sr-only">{yourTeamWords}: </span>}

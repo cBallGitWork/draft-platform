@@ -21,6 +21,8 @@ const match = (rolePoints: number, instructionPoints = 0, rest: Partial<MatchBre
   kickoff: null,
   home: "ARS",
   away: "CHE",
+  homeName: "Arsenal",
+  awayName: "Chelsea",
   score: null,
   points: 2 + rolePoints + instructionPoints,
   minutes: 90,

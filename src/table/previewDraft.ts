@@ -5,7 +5,7 @@
 
 import type { Position } from "../../convex/positions/positionTables";
 import type { BoardPick, DraftBoard, DraftState } from "../draft/seam";
-import { previewManagerNames, previewPositions, previewTeamNames } from "../shared/preview";
+import { previewClubName, previewManagerNames, previewPositions, previewTeamNames } from "../shared/preview";
 import { previewLeagueDraftAt, previewSeason } from "../shared/previewDraw";
 import { idOf } from "./drawnTable";
 import type { DraftReport, DraftTabSeam, ReportSeason } from "./seam";
@@ -38,6 +38,9 @@ const ROWS = [
 /** Clubs up from the Championship since last season, so their men hold no points for it. */
 const PROMOTED = new Set(["SUN", "LEE", "HUL", "IPS", "CVC"]);
 
+/** The names of those the previews' own matches leave out. */
+const MORE_CLUBS: Partial<Record<string, string>> = { SUN: "Sunderland", HUL: "Hull City", CVC: "Coventry City" };
+
 type Drafted = { pick: BoardPick; thisSeason: number; lastSeason: number | null };
 
 /** Each pick, first first: its place on the snake, and both seasons' points. */
@@ -47,7 +50,7 @@ const DRAFTED: readonly Drafted[] = ROWS.flatMap((row, roundIndex) =>
     const [position, club, figure] = [words[0] as Position, words.at(-2)!, words.at(-1)!];
     const pick = roundIndex * order.length + (roundIndex % 2 === 0 ? column + 1 : order.length - column);
     const thisSeason = Number.parseInt(figure, 10);
-    const player = { code: 9500 + pick, name: words.slice(1, -2).join(" "), wholeName: true as const, clubShortName: club, position: previewPositions([position])[0]! };
+    const player = { code: 9500 + pick, name: words.slice(1, -2).join(" "), wholeName: true as const, clubShortName: club, clubName: MORE_CLUBS[club] ?? previewClubName(club), position: previewPositions([position])[0]! };
     return { pick: { pick, teamId: order[column]!.teamId, auto: figure.endsWith("a"), player }, thisSeason, lastSeason: PROMOTED.has(club) ? null : (thisSeason * 7 + pick * 3) % 140 };
   }),
 ).toSorted((one, other) => one.pick.pick - other.pick.pick);

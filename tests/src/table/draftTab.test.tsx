@@ -31,7 +31,7 @@ const boardPickAt = (pick: number, teamId: typeof MINE, name: string, auto = fal
   pick,
   teamId,
   auto,
-  player: { code: 100 + pick, name, wholeName: true, clubShortName: "ARS", position: "CM" },
+  player: { code: 100 + pick, name, wholeName: true, clubShortName: "ARS", clubName: "Arsenal", position: "CM" },
 });
 const picks = [boardPickAt(1, MINE, "Haaland"), boardPickAt(2, THEIRS, "Saka", true), boardPickAt(3, MINE, "Rice"), boardPickAt(4, MINE, "Raya")];
 const draft: DraftState = { status: "over", startedAt: 0, rounds: 2, order, picksMade: 4 };

@@ -27,10 +27,10 @@ import type { AdminData } from "../../support/src/admin.harness";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 import { admin, commissioner, expectSentToLeagues, openApp } from "../../support/src/shell.harness";
 
-const SAKA: AvailabilityRow = { code: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", feedKind: null, set: "available", setKind: null };
-const WATKINS: AvailabilityRow = { code: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", feedKind: "injury", set: "doubtful", setKind: null };
-const ISAK: AvailabilityRow = { code: 9, name: "Isak", clubShortName: "LIV", positions: ["ST"], feed: "available", feedKind: null, set: null, setKind: null };
-const TONALI: AvailabilityRow = { code: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "out", feedKind: "suspension", set: "out", setKind: "suspension" };
+const SAKA: AvailabilityRow = { code: 5, name: "Saka", clubShortName: "ARS", clubName: "Arsenal", positions: ["W"], feed: "doubtful", feedKind: null, set: "available", setKind: null };
+const WATKINS: AvailabilityRow = { code: 8, name: "Watkins", clubShortName: "AVL", clubName: "Aston Villa", positions: ["ST"], feed: "out", feedKind: "injury", set: "doubtful", setKind: null };
+const ISAK: AvailabilityRow = { code: 9, name: "Isak", clubShortName: "LIV", clubName: "Liverpool", positions: ["ST"], feed: "available", feedKind: null, set: null, setKind: null };
+const TONALI: AvailabilityRow = { code: 6, name: "Tonali", clubShortName: "NEW", clubName: "Newcastle", positions: ["CM"], feed: "out", feedKind: "suspension", set: "out", setKind: "suspension" };
 
 const openAvailability = (data: AdminData = { setByHand: [SAKA, WATKINS], players: [SAKA, WATKINS, ISAK] }) =>
   openApp(ADMIN_AVAILABILITY_PATH, admin, { admin: data });
@@ -92,11 +92,11 @@ describe("a player's panel", () => {
     expect(within(saka).getByText(feedSaysWords).parentElement?.textContent).toBe(`${feedSaysWords}${AVAILABILITY_WORDS.doubtful}`);
     expect(within(saka).getByText(autoTeamReadsWords)).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: pickPlayerLabel(WATKINS.name, WATKINS.clubShortName) }));
+    await userEvent.click(screen.getByRole("button", { name: pickPlayerLabel(WATKINS) }));
     const watkins = await panelOf(WATKINS.name);
     expect(keyOf(watkins, "doubtful").checked).toBe(true);
-    expect(screen.getByRole("button", { name: pickPlayerLabel(WATKINS.name, WATKINS.clubShortName) }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: pickPlayerLabel(WATKINS.name, WATKINS.clubShortName) }).closest("tr")?.className).toContain("shadow-current-edge");
+    expect(screen.getByRole("button", { name: pickPlayerLabel(WATKINS) }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: pickPlayerLabel(WATKINS) }).closest("tr")?.className).toContain("shadow-current-edge");
   });
 
   it("#1209 story 4: the admin finds a player on the feed's and sets him out by hand", async () => {

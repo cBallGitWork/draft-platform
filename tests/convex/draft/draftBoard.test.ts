@@ -55,8 +55,8 @@ describe("the board", () => {
     await pick(BOB, PALMER.code);
 
     expect((await board(BOB)).picks).toEqual([
-      { pick: 1, teamId: teams[0], auto: false, player: { code: SAKA.code, name: "Saka", clubShortName: "ARS", position: "W" } },
-      { pick: 2, teamId: teams[1], auto: false, player: { code: PALMER.code, name: "Palmer", clubShortName: "CHE", position: "CAM" } },
+      { pick: 1, teamId: teams[0], auto: false, player: { code: SAKA.code, name: "Saka", clubShortName: "ARS", clubName: "Arsenal", position: "W" } },
+      { pick: 2, teamId: teams[1], auto: false, player: { code: PALMER.code, name: "Palmer", clubShortName: "CHE", clubName: "Chelsea", position: "CAM" } },
     ]);
   });
 

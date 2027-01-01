@@ -5,6 +5,7 @@ import { starterLabelOf } from "../../../convex/lineup/roles";
 import { playerCardPath } from "../../playerCard/paths";
 import { useEscapeCloses } from "../../shared/useEscapeCloses";
 import { FormPoints } from "../../ui/FormPoints";
+import { ClubShort } from "../../ui/ClubName";
 import { MoreLink } from "../../ui/MoreLink";
 import { CloseButton, Panel, Problem } from "../../ui/Panel";
 import { Placeholder } from "../../ui/Placeholder";
@@ -30,7 +31,7 @@ import {
   gameweekShort,
   gameweekWords,
   lastWords,
-  panelPlateWords,
+  panelNumberWords,
   panelRows,
   playerCardWords,
   replaceWords,
@@ -85,7 +86,12 @@ export function SquadPlayerPanel({
   return (
     <Panel
       title={player.name}
-      beside={panelPlateWords(player.club.shortName, player.number)}
+      beside={
+        <span>
+          <ClubShort club={player.club} />
+          {player.number !== null && panelNumberWords(player.number)}
+        </span>
+      }
       aside={
         <CloseButton label={closePanelLabel(player.name)} close={onClose} className="text-lead font-bold lg:min-h-0 lg:min-w-0" />
       }

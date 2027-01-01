@@ -5,7 +5,7 @@ import { brokenByJoining } from "../../../convex/squads/limitsCompare";
 
 describe("a claim against the squad's limits", () => {
   const over = (players: number) => ({ kind: "overMaximum" as const, players, maximum: 15 });
-  const club = (players: number) => ({ kind: "overClubMaximum" as const, clubShortName: "ARS", players, maximum: 3 });
+  const club = (players: number) => ({ kind: "overClubMaximum" as const, clubShortName: "ARS", clubName: "Arsenal", players, maximum: 3 });
   const area = (players: number) => ({ kind: "underAreaMinimum" as const, area: "goalkeeper" as const, players, minimum: 2 });
   const under = (players: number) => ({ kind: "underMinimum" as const, players, minimum: 13 });
 

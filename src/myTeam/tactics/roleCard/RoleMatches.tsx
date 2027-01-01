@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { RoleCard } from "../../../../convex/lineup/roleCardShape";
 import { TERM_ENTRIES } from "../../../guide/paths";
 import { RoleWords } from "../../../ui/match/Breakdown";
-import { ClubMark } from "../../../ui/ClubName";
+import { ClubMark, ClubShort } from "../../../ui/ClubName";
 import { GuideTerm } from "../../../ui/GuideTerm";
 import { baseOf, sumsOf } from "./cardSums";
 import {
@@ -12,7 +12,6 @@ import {
   lastSeasonWords,
   MATCH_COLUMNS,
   matchesTitle,
-  nextFixtureShort,
   noMatchesWords,
   roleMovedNothingWords,
   seasonShortWords,
@@ -73,7 +72,7 @@ export function RoleMatches({ card, role }: { card: RoleCard; role: RoleCard["ro
                   ) : (
                     <span className="inline-flex items-center">
                       <ClubMark code={match.opponent.club.code} />
-                      {nextFixtureShort(match.opponent.club.shortName, match.opponent.home)}
+                      <ClubShort club={match.opponent.club} atHome={match.opponent.home} />
                     </span>
                   )}
                 </td>

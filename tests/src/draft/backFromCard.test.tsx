@@ -54,7 +54,7 @@ describe("Back from a player's card", () => {
     await userEvent.click(screen.getByRole("link", { name: new RegExp(`^${playerCardWords}`) }));
     await waitFor(() => expect(screen.queryByRole("region", { name: PLAYERS_TITLE })).toBeNull());
     // Team 1 takes Saka while the card is open.
-    app.draft.useBoard.mockReturnValue({ ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: CHOSEN.code, name: CHOSEN.name, clubShortName: "ARS", position: "W" } }] });
+    app.draft.useBoard.mockReturnValue({ ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: CHOSEN.code, name: CHOSEN.name, clubShortName: "ARS", clubName: "Arsenal", position: "W" } }] });
     app.back();
 
     expect((await wingers()).getAttribute("aria-pressed")).toBe("true");

@@ -34,6 +34,7 @@ import { DESK, PHONE } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
 import { expectFitsThePhone, expectTitleShown } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
+import { meetingRead } from "../support/src/clubCode";
 
 test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: "@dev" }, () => {
   test.use({ viewport: PHONE });
@@ -200,7 +201,7 @@ test.describe("on a phone, what a tap opens is scrolled to (#4519)", { tag: "@de
     await page.goto(previewUrl(playerCardPath(proLeague.leagueId, palmer.code), "manager"));
     const { gameweek, home, away, score } = previewPlayerCard.usePlayerCard(proLeague.leagueId, palmer.code, Date.now())!.matches[1];
     const atHome = home.code === palmer.club.code;
-    const against = `${(atHome ? away : home).shortName} (${atHome ? "H" : "A"})`;
+    const against = meetingRead(atHome ? away : home, atHome);
     await page.getByRole("region", { name: SEASON_TITLE }).getByRole("button", { name: against }).first().click();
     await expectTitleShown(page.getByRole("region", { name: `GW${gameweek}, ${against} ${score!.home}–${score!.away}` }));
   });

@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { DRAFT_PATH, HOME_PATH, MY_TEAM_SETTINGS_PATH } from "../../../src/frame/menu";
-import { BASICS_ENTRIES, GUIDE_PATH } from "../../../src/guide/paths";
+import { LINK_ENTRIES, GUIDE_PATH } from "../../../src/guide/paths";
 import { sectionsTitle } from "../../../src/guide/words";
 import type { LeagueHome } from "../../../src/home/seam";
 import {
@@ -95,7 +95,7 @@ describe("S12.80 what to do before the draft", () => {
     const guide = {
       sections: [
         { sectionId: "section-tactics" as Id<"guideSections">, title: "Tactics", entries: [{ formation: { kind: "preset" as const, name: "4-4-2" }, title: "4-4-2" }] },
-        { sectionId: "section-basics" as Id<"guideSections">, title: "The basics", entries: [{ entryId: drafting, title: "How drafting works", term: BASICS_ENTRIES.draft }] },
+        { sectionId: "section-basics" as Id<"guideSections">, title: "The basics", entries: [{ entryId: drafting, title: "How drafting works", term: LINK_ENTRIES.draft }] },
       ],
       texts: { "How drafting works": "The teams take turns." },
     };

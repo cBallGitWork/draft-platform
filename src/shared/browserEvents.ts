@@ -8,3 +8,4 @@ export const ARROW_DOWN_KEY = "ArrowDown";
 export const KEY_DOWN = "keydown";
 export const POINTER_DOWN = "pointerdown";
 export const RESIZE = "resize";
+export const SCROLL = "scroll";

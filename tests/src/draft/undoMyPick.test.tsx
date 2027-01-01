@@ -59,7 +59,7 @@ const openDraft = async (data: DraftData) => {
 /** The board after the reader's pick 2, Guéhi, or one the football data has since lost (`lost`). */
 const guehiPicked = (lost = false) => ({
   ...emptyBoard,
-  picks: [{ pick: 2, teamId: YOUR_TEAM, auto: false, player: lost ? null : { code: 2, name: "Guéhi", clubShortName: "CRY", position: "W" as const } }],
+  picks: [{ pick: 2, teamId: YOUR_TEAM, auto: false, player: lost ? null : { code: 2, name: "Guéhi", clubShortName: "CRY", clubName: "Crystal Palace", position: "W" as const } }],
 });
 const undoButton = () => screen.queryByRole("button", { name: new RegExp(`^${undoMyPickWords(null)}`) });
 

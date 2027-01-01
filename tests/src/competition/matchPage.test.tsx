@@ -65,6 +65,8 @@ describe("reaching it", () => {
     minutes: null,
     home: "ARS",
     away: "CHE",
+    homeName: "Arsenal",
+    awayName: "Chelsea",
     score: { state: "live" as const, homeGoals: 1, awayGoals: 0, minutes: 67 },
     points: null,
     counted: true,

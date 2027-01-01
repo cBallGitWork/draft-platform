@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { FIRST_GUIDE } from "../../../convex/guide/firstEntries";
 import { DRAFTED_BEFORE } from "../../../convex/migrations/guideDraftedTexts";
-import { STAT_POINTS_WORDS } from "../../../src/shared/words";
+import { BIDS_SETTLE_TITLE, STAT_POINTS_WORDS } from "../../../src/shared/words";
 import { actingAs, ANN, type TestConvex } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { signInDeployment } from "../../support/convex/signIn.harness";
@@ -116,6 +116,8 @@ test("S23.12: the admin's own words stay, even one word off the old draft, and t
     Roles: "left as the admin wrote it",
     "Auto-subs": "changed",
     [STAT_POINTS_WORDS]: "changed",
+    "The deadline": "changed",
+    [BIDS_SETTLE_TITLE]: "changed",
     "Trades and trade review": "changed",
     Leaders: "changed",
     [SCORING_CHANGES]: "changed",
@@ -134,6 +136,8 @@ test("S23.12: a Guide loaded with today's words is left alone, and an entry it d
     Roles: "up to date already",
     "Auto-subs": "up to date already",
     [STAT_POINTS_WORDS]: "no entry with this title",
+    "The deadline": "up to date already",
+    [BIDS_SETTLE_TITLE]: "up to date already",
     "Trades and trade review": "up to date already",
     Leaders: "up to date already",
     [SCORING_CHANGES]: "up to date already",

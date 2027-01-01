@@ -37,7 +37,7 @@ function limitWords(name: string, broken: JoinLimit): string {
     case "overMaximum":
       return `Your squad is full. Drop someone to sign ${name}.`;
     case "overClubMaximum":
-      return `Signing ${name} would give you ${broken.players} from ${broken.clubShortName}. The league allows ${broken.maximum} from one club.`;
+      return `Signing ${name} would give you ${broken.players} from ${broken.clubName}. The league allows ${broken.maximum} from one club.`;
     case "underAreaMinimum":
       return `That drop would leave you with ${broken.players || "nobody"} ${AREA_IN_WORDS[broken.area]}. The league needs at least ${broken.minimum}.`;
   }

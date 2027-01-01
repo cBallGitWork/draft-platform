@@ -93,7 +93,7 @@ describe("the pending claims", () => {
     expect(rows[1]).toBe(`⋮⋮1WSemenyo ARS20WCalvert-Lewin ARS${failsUnlessStoppedWords}`);
     expect(rows[2]).toBe(`⋮⋮2WEze ARS20WCalvert-Lewin ARS${failsUnlessStoppedWords}${failsIfWords(1)}`);
     expect(rows[4]).not.toContain(failsUnlessStoppedWords);
-    await userEvent.click(screen.getByRole("button", { name: selectClaimLabel("Eze", ARSENAL.shortName) }));
+    await userEvent.click(screen.getByRole("button", { name: selectClaimLabel("Eze", ARSENAL) }));
     const panel = within(screen.getByRole("region", { name: claimPanelTitle(2) }));
     expect(panel.getByText(failsUnlessStoppedWords)).toBeTruthy();
     expect(panel.getByText(failsIfWords(1))).toBeTruthy();
@@ -115,7 +115,7 @@ describe("the pending claims", () => {
 
   it("opens a claim's panel, which changes its drop, keeping its rank, moves it within its run and withdraws it", async () => {
     const app = open();
-    await userEvent.click(await screen.findByRole("button", { name: selectClaimLabel("Eze", ARSENAL.shortName) }));
+    await userEvent.click(await screen.findByRole("button", { name: selectClaimLabel("Eze", ARSENAL) }));
     const panel = screen.getByRole("region", { name: claimPanelTitle(2) });
 
     expect(within(panel).getByText(runGroupWords(made(WED)))).toBeTruthy();
@@ -124,10 +124,10 @@ describe("the pending claims", () => {
     expect(within(panel).getByRole("link", { name: playerCardWords })).toBeTruthy();
     expect((within(panel).getByRole("button", { name: moveDownWords }) as HTMLButtonElement).disabled).toBe(true);
     const picker = within(panel).getByRole("combobox");
-    expect(within(picker).getAllByRole("option").slice(1).map((option) => option.textContent)).toEqual(["ST Calvert-Lewin, ARS", "W Mbeumo, ARS"]);
+    expect(within(picker).getAllByRole("option").slice(1).map((option) => option.textContent)).toEqual(["ST Calvert-Lewin, Arsenal", "W Mbeumo, Arsenal"]);
     // The box draws who goes now as the rows do: his chip, his name, his club.
     expect(picker.previousElementSibling?.previousElementSibling?.textContent).toBe("WCalvert-Lewin ARS");
-    await userEvent.selectOptions(picker, "W Mbeumo, ARS");
+    await userEvent.selectOptions(picker, "W Mbeumo, Arsenal");
     expect(app.myTeam.claimChanges.changeDrop).toHaveBeenCalledWith(league.leagueId, "c2", 5);
     await userEvent.click(within(panel).getByRole("button", { name: moveUpWords }));
     expect(app.myTeam.claimChanges.rank).toHaveBeenCalledWith(league.leagueId, ["c2", "c1", "c3"]);
@@ -137,7 +137,7 @@ describe("the pending claims", () => {
 
   it("says why a change was refused", async () => {
     open({ claimAnswer: "Claims can't be put in now." });
-    await userEvent.click(await screen.findByRole("button", { name: selectClaimLabel("Semenyo", ARSENAL.shortName) }));
+    await userEvent.click(await screen.findByRole("button", { name: selectClaimLabel("Semenyo", ARSENAL) }));
     await userEvent.click(screen.getByRole("button", { name: withdrawWords }));
     expect((await screen.findByRole("alert")).textContent).toBe("Claims can't be put in now.");
   });
@@ -146,14 +146,14 @@ describe("the pending claims", () => {
     const refusal = "The order wasn't saved.";
     open({ claimAnswer: refusal });
     fireEvent.dragStart(await screen.findByRole("img", { name: dragHandleLabel("Eze") }));
-    fireEvent.drop(screen.getByRole("button", { name: selectClaimLabel("Semenyo", ARSENAL.shortName) }).closest("tr")!);
+    fireEvent.drop(screen.getByRole("button", { name: selectClaimLabel("Semenyo", ARSENAL) }).closest("tr")!);
     expect((await screen.findByRole("alert")).textContent).toBe(refusal);
   });
 
   it("still says why a withdrawal was refused once the claim settles and its panel closes", async () => {
     const refusal = "That bid has already settled.";
     const app = open({ claimAnswer: refusal });
-    await userEvent.click(await screen.findByRole("button", { name: selectClaimLabel("Semenyo", ARSENAL.shortName) }));
+    await userEvent.click(await screen.findByRole("button", { name: selectClaimLabel("Semenyo", ARSENAL) }));
     app.myTeam.usePendingClaims.mockImplementation(() => CLAIMS.slice(1));
     await userEvent.click(screen.getByRole("button", { name: withdrawWords }));
     expect((await screen.findByRole("alert")).textContent).toBe(refusal);
@@ -163,7 +163,7 @@ describe("the pending claims", () => {
   it("reorders a claim dragged by its handle onto another in its run, never into another run", async () => {
     const app = open();
     const handle = await screen.findByRole("img", { name: dragHandleLabel("Eze") });
-    const rowOf = (name: string) => screen.getByRole("button", { name: selectClaimLabel(name, ARSENAL.shortName) }).closest("tr")!;
+    const rowOf = (name: string) => screen.getByRole("button", { name: selectClaimLabel(name, ARSENAL) }).closest("tr")!;
     fireEvent.dragStart(handle);
     fireEvent.drop(rowOf("Kudus"));
     expect(app.myTeam.claimChanges.rank).not.toHaveBeenCalled();
@@ -177,7 +177,7 @@ describe("the pending claims", () => {
     let saved: (answer: null) => void = () => undefined;
     app.myTeam.claimChanges.rank.mockImplementationOnce(() => new Promise((resolve) => (saved = resolve)));
     const handleOf = (name: string) => screen.findByRole("img", { name: dragHandleLabel(name) });
-    const rowOf = (name: string) => screen.getByRole("button", { name: selectClaimLabel(name, ARSENAL.shortName) }).closest("tr")!;
+    const rowOf = (name: string) => screen.getByRole("button", { name: selectClaimLabel(name, ARSENAL) }).closest("tr")!;
     fireEvent.dragStart(await handleOf("Eze"));
     fireEvent.drop(rowOf("Semenyo"));
     expect(app.myTeam.claimChanges.rank).toHaveBeenCalledTimes(1);
@@ -207,7 +207,7 @@ describe("the pending claims", () => {
       `⋮⋮1WEze ARS20${freePlaceWords}`,
     ]);
     expect(runGroupWords(mayBeSkipped(WED, 12))).toBe("Settles after GW12's last match");
-    await userEvent.click(screen.getByRole("button", { name: selectClaimLabel("Kudus", ARSENAL.shortName) }));
+    await userEvent.click(screen.getByRole("button", { name: selectClaimLabel("Kudus", ARSENAL) }));
     const panel = screen.getByRole("region", { name: claimPanelTitle(2) });
     expect(within(panel).getByText(runGroupWords(mayBeSkipped(THU, 12)))).toBeTruthy();
     await userEvent.click(within(panel).getByRole("button", { name: moveUpWords }));
@@ -218,7 +218,7 @@ describe("the pending claims", () => {
     const app = open({ waivers: { ...NO_WAIVERS, locked: true } });
     expect(await screen.findByText(claimsClosedWords)).toBeTruthy();
     expect(screen.getByRole("img", { name: dragHandleLabel("Eze") })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: selectClaimLabel("Eze", ARSENAL.shortName) }));
+    await userEvent.click(screen.getByRole("button", { name: selectClaimLabel("Eze", ARSENAL) }));
     const panel = screen.getByRole("region", { name: claimPanelTitle(2) });
     expect((within(panel).getByRole("combobox") as HTMLSelectElement).disabled).toBe(true);
     await userEvent.click(within(panel).getByRole("button", { name: moveUpWords }));
@@ -249,7 +249,7 @@ describe("before the league's draft is over (S08.1)", () => {
     open({ waivers: { ...NO_WAIVERS, drafted: false } });
     expect(await screen.findByText(claimsNotOpenWords)).toBeTruthy();
     expect(screen.queryByRole("img", { name: dragHandleLabel("Eze") })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: selectClaimLabel("Eze", ARSENAL.shortName) }));
+    await userEvent.click(screen.getByRole("button", { name: selectClaimLabel("Eze", ARSENAL) }));
     expect(await screen.findByRole("region", { name: claimPanelTitle(2) })).toBeTruthy();
     expect([moveUpWords, withdrawWords].map((name) => screen.queryByRole("button", { name }))).toEqual([null, null]);
   });

@@ -8,8 +8,8 @@ import { cellClassOf, ColumnHeads, type ColumnWords, PINNED, ROW_TINT } from "..
 import { Panel, PanelNote } from "../ui/Panel";
 import { NotFinal } from "../ui/match/NotFinal";
 import type { PlayedMatch, PlayerCard } from "./seam";
-import { MatchName } from "./MatchName";
-import { logRowKey, opponentOf, opponentWords, type LogRow, logRowsOf, pointsOf, scoreOf } from "./gameLog";
+import { OpponentName } from "./MatchName";
+import { logRowKey, opponentOf, type LogRow, logRowsOf, pointsOf, scoreOf } from "./gameLog";
 import {
   columns,
   figureWords,
@@ -158,17 +158,17 @@ function LogLine({
   select: (fixtureCode: number) => void;
 }) {
   if (row.kind === "noMatch") return <NoMatchLine gameweek={row.gameweek} wide={FIXED_RIGHT.length + statColumns.length} />;
-  const opponent = opponentWords(row, card.club.code);
+  const opponent = <OpponentName match={row} clubCode={card.club.code} />;
   const isSelected = row.kind === "played" && row.fixtureCode === selected;
   return (
     <tr aria-current={isSelected || undefined} className={`border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge lg:h-row ${ROW_TINT.current}`}>
       <td className={cellClasses(false)}>{row.gameweek ?? noFigureWords}</td>
       <th scope="row" className={`${cellClasses(true)} font-normal`}>
         {row.kind === "postponed" ? (
-          opponent ?? <MatchName match={row} />
+          opponent
         ) : (
           <button type="button" aria-pressed={isSelected} onClick={() => select(row.fixtureCode)} className="min-h-tap min-w-tap text-align-inherit lg:min-h-0 lg:min-w-0">
-            {opponent ?? <MatchName match={row} />}
+            {opponent}
           </button>
         )}
       </th>
