@@ -311,6 +311,7 @@
   "migrations/firstRolesVersion:addFirstRuns": {"type":"object","value":{}},
   "migrations/firstRolesVersion:addRedrawnRoles": {"type":"object","value":{}},
   "migrations/gameweekFinalsBackfill:recordFinalGameweeks": {"type":"object","value":{}},
+  "migrations/goalPaysFive:add": {"type":"object","value":{}},
   "migrations/guideDraftedTexts:bringUpToDate": {"type":"object","value":{}},
   "migrations/guideEntryTexts:moveTexts": {"type":"object","value":{}},
   "migrations/guideFirstEntries:addFirstEntries": {"type":"object","value":{}},
