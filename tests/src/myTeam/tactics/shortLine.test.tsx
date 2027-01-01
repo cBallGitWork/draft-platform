@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { FIRST_RULES } from "../../../../convex/rules/firstRules";
 import { leaveItLine } from "../../../../src/myTeam/tactics/standing";
 import { leaveItWords, selectionTableLabel } from "../../../../src/myTeam/tactics/words";
+import { menShortWords } from "../../../../src/shared/words";
 import { TACTICS_GAMEWEEK } from "../../../support/src/tactics.harness";
 import { IN_A_442, openTacticsTab } from "../../../support/src/tacticsScreen.harness";
 
@@ -33,7 +34,7 @@ describe("the line in place of Leave it", () => {
     const draft = { ...lineup, starters: nine, bench: [otherCm.playerCode] };
     const slots = [...nine, DM, cellOf(otherCm)];
     expect(leaveItLine(LEAVE_IT, draft, members([cm.playerCode]), FIRST_RULES, slots, "Two men short")).toBe("Nobody can play DM."); // one-home-ok: pins the exact words a manager reads
-    expect(leaveItLine(LEAVE_IT, { ...draft, starters: [...nine, cm], bench: [otherCm.playerCode] }, members([]), FIRST_RULES, [...nine, cm, cellOf(otherCm)], "A man short")).toBeNull();
+    expect(leaveItLine(LEAVE_IT, { ...draft, starters: [...nine, cm], bench: [otherCm.playerCode] }, members([]), FIRST_RULES, [...nine, cm, cellOf(otherCm)], menShortWords(1))).toBeNull();
   });
 
   it("S05.99 S05.91 is Leave it with eleven, and nothing while Away mode says nothing", () => {

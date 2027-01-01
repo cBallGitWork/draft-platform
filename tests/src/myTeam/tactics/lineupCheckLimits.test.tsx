@@ -10,7 +10,7 @@ import { problemWords } from "../../../../convex/lineup/lineupWords";
 import { FIRST_RULES } from "../../../../convex/rules/firstRules";
 import { refusalBesides, standingIssue } from "../../../../src/myTeam/tactics/standing";
 import { areaLimitLineWords, selectionTableLabel, standingLineWords } from "../../../../src/myTeam/tactics/words";
-import { startingWords } from "../../../../src/shared/words";
+import { menShortWords, startingWords } from "../../../../src/shared/words";
 import { IN_A_442, openTacticsTab, swap } from "../../../support/src/tacticsScreen.harness";
 
 const { squad, lineup } = IN_A_442.tactics;
@@ -24,7 +24,7 @@ const benchedBut = (starters: typeof lineup.starters) => ({
 const starting = (starters: typeof lineup.starters) => ({ tactics: { ...IN_A_442.tactics, lineup: benchedBut(starters) } });
 const outfielders = lineup.starters.filter(({ area }) => area !== GOALKEEPER_AREA);
 const opened = () => screen.findByRole("table", { name: selectionTableLabel });
-const SHORT = "A man short, no keeper";
+const SHORT = `${menShortWords(1)}, no keeper`;
 /** The save's own refusal of these starters, as the server words it (convex/lineup/lineups.ts). */
 const refusedAs = (starters: typeof lineup.starters) =>
   lineupProblems(benchedBut(starters), new Map(squad.map(({ playerCode, positions }) => [playerCode, positions])), { areaLimits: FIRST_RULES.areaLimits, mode: NOT_CLASSIC })
@@ -87,7 +87,7 @@ describe("what stops an eleven standing", () => {
   });
 
   it("never says a missing keeper twice, as an area under its fewest too", () => {
-    expect(issueOf(outfielders)).toBe("A man short, no keeper");
+    expect(issueOf(outfielders)).toBe(SHORT);
   });
 
   it("S05.49 S05.94 is nothing for a keeper's slot nobody left in the squad can fill", () => {
