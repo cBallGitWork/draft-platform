@@ -1,5 +1,3 @@
-import { Choice } from "../../ui/Choice";
-import { NextGlyph } from "../../ui/MoreLink";
 import { Problem, Status } from "../../ui/Panel";
 import { TickBox } from "../../ui/TickBox";
 import { useTermHover } from "../../ui/GuideTerm";
@@ -7,49 +5,32 @@ import { TERM_ENTRIES } from "../../guide/paths";
 import type { OpenTactics } from "./seam";
 import {
   allFormationsWords,
+  formationsWords,
+  pickFormationLabel,
   presetLabel,
-  presetsWords,
+  yourPresetsWords,
   quickPickWords,
   runsExplained,
   runsWords,
   savePresetWords,
-  SIDE_WORDS,
-  instructionLabel,
   toolbarLabel,
   undoWords,
 } from "./words";
-import { offeredOn, SIDES, type Instruction, type InstructionPair, type Side } from "../../../convex/lineup/instructions";
-import type { Cell } from "../../../convex/lineup/pitch";
 
-// The Tactics tab's controls (#14; spec/05; the approved Tactics picture): the toolbar over the
-// pitch and the table, with the Formation keys, All formations, the attacking and defensive
-// instruction, Presets, Undo and Best XI (Quick Pick), and what the last save and formation change said; and
-// the desk's switch for the roles' runs. The lineup they change is kept in ./useLineupEdits.ts,
-// called from ./LineupEditor.tsx.
+// The Tactics tab's controls (#14; spec/05), on the pitch's own plate (Craig, 1 Jan 2027: "Yes, build
+// the fewer rows and merge it"): the formations list, Undo, Best XI (Quick Pick) and the desk's
+// switch for the roles' runs; and, in classic mode's strip, what stops the eleven standing. The lineup
+// they change is kept in ./useLineupEdits.ts, called from ./LineupEditor.tsx. The team instructions'
+// two lists are in ./widgets/InstructionsWidget.tsx.
 
-/** How many of the league's presets the Formation keys show, in its order: the rest are in the
- *  formation window (the approved picture draws five). */
-export const FORMATION_KEYS = 5;
+/** A button on the pitch's plate: closer in on the desk, where its height is the plate's. */
+const PLATE_BUTTON = "secondary-action lg:px-3 lg:text-data";
+const PLATE_BUTTON_IDLE = "action-idle lg:px-3 lg:text-data";
 
-/** The keys' radio group's name. */
-const FORMATION_KEYS_NAME = "formation";
-/** The saved plans' keys' radio group's name: none is pressed in, as loading one is a move. */
-const PLAN_KEYS_NAME = "plan";
-
-/** The presets the Formation keys show: the league's first, and the one in use where it is not one
- *  of them, so the shape the eleven stand in is always pressed in. */
-export function keyedPresets(presets: OpenTactics["presets"], inUse: string | null): string[] {
-  const first = presets.slice(0, FORMATION_KEYS).map(({ name }) => name);
-  return inUse === null || first.includes(inUse) ? first : [...first, inUse];
-}
-
-/** A toolbar button on the desk: a little closer in, so a refusal has room beside them. */
-const TOOLBAR_BUTTON = "secondary-action lg:px-3 lg:text-data";
-
-/** An alert strip in the toolbar's row. */
+/** An alert strip in a row of controls. */
 const ALERT_IN_ROW = "alert-strip flex items-center py-1";
 
-/** What the toolbar's row says of the eleven, one at a time, a refusal first, until the next move;
+/** What classic mode's strip says of the eleven, one at a time, a refusal first, until the next move;
  *  drawn over the row's padding, so three lines are no taller than the buttons. The live region
  *  stays while empty, taking no room (ui/Panel.tsx's Status). */
 export function ToolbarAlert({ problem, standing }: { problem: string | null; standing: string | null }) {
@@ -65,113 +46,103 @@ export function ToolbarAlert({ problem, standing }: { problem: string | null; st
  *  focus of whoever undid the last move by keyboard. */
 export function UndoButton({ canUndo, onUndo }: { canUndo: boolean; onUndo(): void }) {
   return (
-    <button type="button" aria-disabled={!canUndo} onClick={onUndo} className={canUndo ? TOOLBAR_BUTTON : "action-idle lg:px-3 lg:text-data"}>
+    <button type="button" aria-disabled={!canUndo} onClick={onUndo} className={canUndo ? PLATE_BUTTON : PLATE_BUTTON_IDLE}>
       {undoWords}
     </button>
   );
 }
 
-/** The toolbar, one row on the desk. A refused swap or save says why in the
- *  row itself, so nothing below it moves (the approved Tactics pictures), and so does what stops
- *  the eleven standing as they are (`standing`: "No keeper"), for as long as it does. */
-export function TacticsToolbar({
-  presets,
-  inUse,
-  onPreset,
-  windowOpen,
-  onAllFormations,
-  plans,
-  onPlan,
-  onSavePreset,
+/** The pitch's plate (Craig, 1 Jan 2027): the formations list, Undo, Best XI and Show movement. */
+export function PitchControls({
+  formations,
   canUndo,
   onUndo,
   onQuickPick,
-  problem,
-  standing,
-  cells,
-  instructions,
-  picked,
-  onInstruction,
+  runsShown,
+  onRunsShown,
 }: {
-  presets: OpenTactics["presets"];
-  inUse: string | null;
-  onPreset: (name: string) => void;
-  /** Where the eleven stand: the shape that decides which instructions are offered. */
-  cells: readonly Cell[];
-  instructions: readonly Instruction[];
-  picked: InstructionPair;
-  onInstruction: (side: Side, key: string) => void;
-  windowOpen: boolean;
-  onAllFormations: () => void;
-  /** The manager's saved plans he can load now, by name. */
-  plans: readonly string[];
-  onPlan: (name: string) => void;
-  onSavePreset: () => void;
+  formations: FormationsListProps;
   canUndo: boolean;
   onUndo: () => void;
   /** Fills the formation with the best eleven by stars (spec/05, Moving players). */
   onQuickPick: () => void;
-  problem: string | null;
-  /** What stops the eleven on the pitch standing, in words; null while nothing does. */
-  standing: string | null;
+  runsShown: boolean;
+  onRunsShown: (shown: boolean) => void;
 }) {
-  const keyed = keyedPresets(presets, inUse);
   // A button, so the Best XI Guide entry is its hover alone (#3196).
   const quickPickHover = useTermHover(TERM_ENTRIES.bestXi);
   return (
-    <div className="bg-panel">
-      <div role="toolbar" aria-label={toolbarLabel} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
-        <Choice inToolbar label={presetLabel} name={FORMATION_KEYS_NAME} options={keyed} words={(name) => name} chosen={inUse} onChoose={onPreset} />
-        <button type="button" aria-expanded={windowOpen} onClick={onAllFormations} className={`${TOOLBAR_BUTTON} gap-1`}>
-          {allFormationsWords}
-          <NextGlyph arrow />
-        </button>
-        {SIDES.map((side) => (
-          <InstructionPicker key={side} side={side} offered={offeredOn(side, cells, instructions)} picked={picked[side]} onPick={onInstruction} />
-        ))}
-        <span className="flex max-w-full flex-wrap items-center gap-3">
-          {plans.length > 0 && <Choice inToolbar label={presetsWords} name={PLAN_KEYS_NAME} options={plans} words={(name) => name} chosen={null} onChoose={onPlan} />}
-          <button type="button" onClick={onSavePreset} className={TOOLBAR_BUTTON}>
-            {savePresetWords}
-          </button>
-        </span>
-        <ToolbarAlert problem={problem} standing={standing} />
-        <span className="ml-auto flex gap-2">
-          <UndoButton canUndo={canUndo} onUndo={onUndo} />
-          <button type="button" onClick={onQuickPick} title={quickPickHover} className={TOOLBAR_BUTTON}>
-            {quickPickWords}
-          </button>
-        </span>
-      </div>
+    <div role="toolbar" aria-label={toolbarLabel} className="flex min-w-0 grow items-center gap-2 desk-controls-bar-control">
+      <FormationsList {...formations} />
+      <UndoButton canUndo={canUndo} onUndo={onUndo} />
+      <button type="button" onClick={onQuickPick} title={quickPickHover} className={PLATE_BUTTON}>
+        {quickPickWords}
+      </button>
+      <span className="ml-auto shrink-0">
+        <RunsSwitch shown={runsShown} onChange={onRunsShown} />
+      </span>
     </div>
   );
 }
 
-/** One side's team instruction: only what the formation offers (spec/05, Team instructions; Craig,
- *  6 Nov 2026, on #990), each by its name alone: the Instructions panel says the picked one's points
- *  (`S05.93`). The box is held to about a name's width, so the toolbar stays one row. */
-function InstructionPicker({
-  side,
-  offered,
-  picked,
-  onPick,
-}: {
-  side: Side;
-  offered: readonly Instruction[];
-  picked: string;
-  onPick(side: Side, key: string): void;
-}) {
+/** What a choice in the formations list does: picks a preset or loads a saved plan, by name, or
+ *  opens the formation window, at the formations or at saving a preset. */
+type FormationChoice = { kind: "preset" | "plan"; name: string } | { kind: "all" | "save" };
+const choiceValue = (choice: FormationChoice) => JSON.stringify(choice);
+
+type FormationsListProps = {
+  presets: OpenTactics["presets"];
+  /** The preset the eleven stand in, by name; null on a classic formation, or in none. */
+  inUse: string | null;
+  /** What the list shows while no preset is in use: a classic formation's name, null for none. */
+  otherInUse: string | null;
+  onPreset: (name: string) => void;
+  /** The manager's saved plans he can load now, by name. */
+  plans: readonly string[];
+  onPlan: (name: string) => void;
+  onAllFormations: () => void;
+  onSavePreset: () => void;
+};
+
+/** The formation in use, over the browser's own list of every one of the league's, the manager's
+ *  saved plans, All formations… and Save preset…. Loading a plan is a move, so the list goes back to
+ *  the formation it stands in. */
+function FormationsList({ presets, inUse, otherInUse, onPreset, plans, onPlan, onAllFormations, onSavePreset }: FormationsListProps) {
+  const choose = (choice: FormationChoice) => {
+    if (choice.kind === "preset") onPreset(choice.name);
+    else if (choice.kind === "plan") onPlan(choice.name);
+    else if (choice.kind === "all") onAllFormations();
+    else onSavePreset();
+  };
   return (
-    <label className="flex max-w-full items-center gap-3">
-      <span className="text-soft">{SIDE_WORDS[side]}</span>
-      <select aria-label={instructionLabel(side)} value={picked} onChange={(event) => onPick(side, event.target.value)} className="text-box max-w-52 lg:text-data">
-        {offered.map(({ key, name }) => (
-          <option key={key} value={key}>
+    <select
+      aria-label={presetLabel}
+      value={inUse === null ? "" : choiceValue({ kind: "preset", name: inUse })}
+      onChange={(event) => choose(JSON.parse(event.target.value) as FormationChoice)}
+      className="text-box max-w-36 min-w-0 font-semibold"
+    >
+      {inUse === null && (
+        <option value="" disabled>
+          {otherInUse ?? pickFormationLabel}
+        </option>
+      )}
+      <optgroup label={formationsWords}>
+        {presets.map(({ name }) => (
+          <option key={name} value={choiceValue({ kind: "preset", name })}>
             {name}
           </option>
         ))}
-      </select>
-    </label>
+        <option value={choiceValue({ kind: "all" })}>{allFormationsWords}</option>
+      </optgroup>
+      <optgroup label={yourPresetsWords}>
+        {plans.map((name) => (
+          <option key={name} value={choiceValue({ kind: "plan", name })}>
+            {name}
+          </option>
+        ))}
+        <option value={choiceValue({ kind: "save" })}>{savePresetWords}</option>
+      </optgroup>
+    </select>
   );
 }
 
@@ -181,7 +152,7 @@ export function RunsSwitch({ shown, onChange }: { shown: boolean; onChange: (sho
   // A switch, so the Movement Guide entry is its hover alone (#3196).
   const hover = useTermHover(TERM_ENTRIES.movement, runsExplained);
   return (
-    <div title={hover} className="-my-1 self-center max-lg:hidden">
+    <div title={hover} className="max-lg:hidden">
       <TickBox inTableRow checked={shown} onChange={onChange}>
         {runsWords}
       </TickBox>

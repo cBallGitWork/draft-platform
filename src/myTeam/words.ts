@@ -16,7 +16,7 @@ import type { TeamColour } from "../../convex/shared/teamColours";
 
 export { figureOrNone, figureWords, noFigureWords, placeWords, tradedPickWords } from "../shared/words";
 export { shortThenLongName } from "../shared/controls/words";
-export { liveWords, versusWords } from "../shared/match/words";
+export { versusWords } from "../shared/match/words";
 export { dateWords, whenWords } from "../shared/when/words";
 
 // A team's awards, on its page and My team's header band (spec/09, Awards, S09.8).

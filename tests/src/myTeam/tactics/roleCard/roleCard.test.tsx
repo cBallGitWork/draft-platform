@@ -11,8 +11,8 @@ import { FIRST_SCORING_WITH_ROLES } from "../../../../../convex/scoring/draftedR
 import { scoreMatch } from "../../../../../convex/scoring/scoring";
 import { MY_TEAM_PATH } from "../../../../../src/frame/menu";
 import { TERM_ENTRIES } from "../../../../../src/guide/paths";
-import { ROLE_CHIP_MARK } from "../../../../../src/myTeam/tactics/pitch/Pitch";
 import { MATCH_COLUMNS, ROLE_COLUMNS, noFigureWords, seasonHeads, seasonRankHead, againstInUseWords, basePointsHead, cancelWords, lastNWords, lastSeasonWords, matchesTitle, noMatchesWords, notTestedWords, playAsWords, showMatchLabel } from "../../../../../src/myTeam/tactics/roleCard/words";
+import { moreAboutRolesWords } from "../../../../../src/myTeam/tactics/words";
 import { STAT_POINTS_WORDS } from "../../../../../src/shared/words";
 import { CHELSEA } from "../../../../support/convex/footballRows.harness";
 import { manager, openApp } from "../../../../support/src/shell.harness";
@@ -90,10 +90,10 @@ describe("the role card (#848)", () => {
     expect(roleRow(RAYA.name, "Shot-stopper").textContent).not.toContain(notTestedWords);
   });
 
-  it("opens from his role on the pitch, while a tap on the rest of him opens his panel", async () => {
+  it("opens from his panel too, which a tap on him on the pitch opens", async () => {
     await openedPitch();
-    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL).querySelector(`[${ROLE_CHIP_MARK}]`)!);
-    await moreAboutRoles(SALIBA.name);
+    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
+    await userEvent.click(within(screen.getByRole("region", { name: SALIBA.name })).getByRole("button", { name: moreAboutRolesWords }));
     expect(roleCard(SALIBA.name)).toBeTruthy();
   });
 

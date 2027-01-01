@@ -110,6 +110,7 @@ describe("every page has the notice", () => {
   it.each([
     HOME_PATH, HOME_NEWS_PATH, HOME_CALENDAR_PATH, MATCHUP_PATH, TABLE_PATH, SCOUTING_PATH,
     TRADES_PATH, TRADES_NEW_PATH, MAIL_PATH, PREMIER_LEAGUE_PATH,
+    MY_TEAM_PATH, MY_TEAM_SQUAD_PATH, MY_TEAM_TRANSACTIONS_PATH,
   ])("as a tag on %s", async (path) => {
     openApp(path, manager, withNotice);
     expect((await screen.findAllByRole("button", { name: TAG })).length).toBeGreaterThan(0);
@@ -121,16 +122,9 @@ describe("every page has the notice", () => {
     expect(await screen.findByRole("button", { name: TAG })).toBeTruthy();
   });
 
-  it("as a tag without its day on the player card, whose header is full", async () => {
-    openApp(playerCardPath(league.leagueId, RICE.code), manager, { playerCard: HELD, ...withNotice });
+  it.each([playerCardPath(league.leagueId, RICE.code), DRAFT_PATH])("as a tag without its day on %s, whose title bar is full", async (path) => {
+    openApp(path, manager, { playerCard: HELD, ...withNotice });
     expect(await screen.findByRole("button", { name: tagShortWords })).toBeTruthy();
-  });
-
-  // Their headers have no room for it yet: the strip stays until they are redrawn.
-  it.each([MY_TEAM_PATH, MY_TEAM_SQUAD_PATH, MY_TEAM_TRANSACTIONS_PATH, DRAFT_PATH])("as the strip on %s", async (path) => {
-    openApp(path, manager, withNotice);
-    await waitFor(() => expect(details()).toBeTruthy());
-    expect(screen.queryByRole("button", { name: TAG })).toBeNull();
-    expect(screen.getByRole("button", { name: dismissWords })).toBeTruthy();
+    expect(details()).toBeNull();
   });
 });

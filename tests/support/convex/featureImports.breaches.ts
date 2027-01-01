@@ -20,7 +20,7 @@ export const STILL_REACHING_IN: string[] = [
   "src/matchup/SidePanel -> src/myTeam/tactics/TacticsControls",
   "src/myTeam/preview -> src/table/drawnTable",
   "src/scoring/Patches -> src/patches/LabReport",
-  "src/scoring/ScoringPage -> src/patches/PatchBanner",
+  "src/scoring/ScoringPage -> src/patches/NoticeLine",
   "src/scouting/ComparePanel -> src/playerCard/WaiverAction",
   "src/scouting/SelectedPlayer -> src/myTeam/claims/claimGroups",
   "src/scouting/SelectedPlayer -> src/playerCard/WaiverAction",

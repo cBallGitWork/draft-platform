@@ -8,8 +8,8 @@ import { ROWS_DRAWN } from "../../../src/ui/pitch/rowLayout";
 import type { Position } from "../../../convex/positions/positionTables";
 import { MY_TEAM_PATH } from "../../../src/frame/menu";
 import type { OpenTactics } from "../../../src/myTeam/tactics/seam";
-import { allFormationsWords, BENCH_TITLE, instructionLabel, moreAboutRolesWords, onPitchWords, pitchLabel, roleMenuLabel, selectionTableLabel, swapLabel, undoWords, whoseRoleWords } from "../../../src/myTeam/tactics/words";
-import { applyWords, backGroupPattern, CLASSIC_FORMATIONS, WINDOW_TITLE } from "../../../src/myTeam/tactics/formationWindow/words";
+import { allFormationsWords, BENCH_TITLE, instructionLabel, moreAboutRolesWords, onPitchWords, pitchLabel, presetLabel, roleMenuLabel, savePresetWords, selectionTableLabel, swapLabel, undoWords, whoseRoleWords } from "../../../src/myTeam/tactics/words";
+import { applyWords, CLASSIC_FORMATIONS, WINDOW_TITLE } from "../../../src/myTeam/tactics/formationWindow/words";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { problemWords } from "../../../convex/lineup/lineupWords";
 import { ARSENAL } from "../convex/footballRows.harness";
@@ -88,24 +88,21 @@ export async function openPanel(player: Member) {
 }
 /** The player picked up: the tap that opens his panel picks him up too (S12.44). */
 export const pickUp = openPanel;
-/** A formation picked: its key where the toolbar has one, or from the formation window, through
- *  its back-line groups. */
-export async function pickFormation(name: string) {
-  const key = screen.queryByRole("radio", { name });
-  if (key !== null) return userEvent.click(key);
-  await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
-  for (const group of screen.getAllByRole("button", { name: backGroupPattern() })) {
-    await userEvent.click(group);
-    const tile = screen.queryByRole("radio", { name });
-    if (tile === null) continue;
-    await userEvent.click(tile);
-    return userEvent.click(screen.getByRole("button", { name: applyWords }));
-  }
-  throw new Error(`No formation called ${name}`);
-}
+/** The list of formations on the pitch's plate. */
+const formationsList = () => screen.getByRole<HTMLSelectElement>("combobox", { name: presetLabel });
+/** The name of the formation it shows. */
+export const formationShown = () => formationsList().selectedOptions[0].textContent;
+/** What it offers under one of its heads, in order. */
+export const formationsUnder = (head: string) => within(within(formationsList()).getByRole("group", { name: head })).getAllByRole("option").map((option) => option.textContent);
+/** A formation, or a saved preset, picked from the list. */
+export const pickFormation = (name: string) => userEvent.selectOptions(formationsList(), name);
+/** The formation window opened from the list's All formations…. */
+export const openAllFormations = () => pickFormation(allFormationsWords);
+/** The same opened on its name box, from the list's Save preset…. */
+export const openSavePreset = () => pickFormation(savePresetWords);
 /** The formation window opened from All formations on its classic formations. */
 export async function openClassicFormations() {
-  await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+  await openAllFormations();
   await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${CLASSIC_FORMATIONS}`) }));
   return within(screen.getByRole("region", { name: WINDOW_TITLE }));
 }

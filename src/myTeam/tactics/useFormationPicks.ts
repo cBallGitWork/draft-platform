@@ -12,7 +12,7 @@ import { useSavedPlans } from "./useSavedPlans";
 /** A team left for another formation, with the roles remembered for his men then (`S05.85`). */
 type TeamLeft = { lineup: EditedLineup; remembered: RememberedRoles };
 
-/** What the Tactics toolbar and the formation window pick (spec/05): a preset, a classic formation, a saved
+/** What the formations list and the formation window pick (spec/05): a preset, a classic formation, a saved
  *  plan, one side's team instruction or a starter's role, each a move on `edits` that puts down the player in hand
  *  (`putDown`) first. */
 export function useFormationPicks({

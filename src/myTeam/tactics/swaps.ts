@@ -27,7 +27,7 @@ function keepsLimits(before: EditedLineup, after: EditedLineup, rules: LineupRul
   return AREAS.every((area) => now[area] <= was[area]);
 }
 
-/** Why a move is refused, which the line under the toolbar says (spec/05, The pitch; Craig,
+/** Why a move is refused, which the tab's notes say (spec/05, The pitch; Craig,
  *  4 Nov 2026). Presets only, so nobody moves into an empty cell or leaves the pitch but by a swap;
  *  only a keeper plays in goal, and a keeper only there; only a defender plays in defence, and any
  *  outfield man anywhere else, out of position where he doesn't play (spec/06 `S06.20`); and the area limits hold. */

@@ -98,16 +98,20 @@ export function ClassicEditor({
           </span>
         </div>
       </div>
-      <SquadNotices tactics={tactics} squad={squad} />
       <TacticsRoom
-        note={edits.note}
-        // A classic pitch names no slots, so a short eleven says only how many (`S05.99`).
-        leaveIt={leaveItLine(desk.leaveIt, draft, squad, tactics, [], standing)}
         title={pitchTitle(null)}
-        saved={edits.saved}
         hint={picked === null ? pickHintWords : classicMovingHintWords(picked.name, picked.line ?? null)}
         pitch={<ClassicPitch draft={draft} squad={squad} moving={moving} onBringOn={picked !== null && canComeOn(draft, picked.playerCode, rules) ? bringOn(picked) : null} />}
-        starting={draft.starters.length}
+        notes={{
+          problem: null,
+          standing: null,
+          note: edits.note,
+          // A classic pitch names no slots, so a short eleven says only how many (`S05.99`).
+          leaveIt: leaveItLine(desk.leaveIt, draft, squad, tactics, [], standing),
+          starting: draft.starters.length,
+          saved: edits.saved,
+        }}
+        notices={<SquadNotices tactics={tactics} squad={squad} />}
         selection={
           <ClassicSelection draft={draft} squad={squad} season={desk.season} gameweek={tactics.gameweek} lastGameweek={desk.pointsGameweek} moving={moving} onBenchAt={desk.toBenchAt} />
         }

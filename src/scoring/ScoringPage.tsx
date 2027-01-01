@@ -2,7 +2,7 @@ import { Loading, PAGE_STACK, PageSection } from "../ui/Panel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import type { TableSeam } from "../table/seam";
 import { LeagueHeading } from "../leagues/LeagueLinks";
-import { PatchNotesLink } from "../patches/PatchBanner";
+import { PatchNotesLink } from "../patches/NoticeLine";
 import { Editor } from "./Editor";
 import { ScoringPanels, type ScoringReads } from "./ScoringPanels";
 import type { ScoringSeam } from "./seam";

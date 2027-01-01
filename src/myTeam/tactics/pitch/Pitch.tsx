@@ -1,19 +1,20 @@
 import type { CSSProperties } from "react";
 import { cellKey, GOALKEEPER_AREA, isOutOfPosition, LANES, sameCell, type Cell } from "../../../../convex/lineup/pitch";
-import { chipColoursOf, MARK_COLOURS } from "../../../ui/PositionChip";
+import { MARK_COLOURS } from "../../../ui/PositionChip";
 import { shownPosition } from "../../../../convex/positions/positionTables";
 import { PitchLines } from "../../../ui/pitch/PitchLines";
 import { RoleRuns } from "../../../ui/pitch/RoleRuns";
 import { cellGridOf, EVEN_ROWS, ROWS_DRAWN, rowLayoutOf } from "../../../ui/pitch/rowLayout";
 import { StarRating } from "../../../ui/StarRating";
-import { menuGlyph } from "../../../shared/controls/words";
 import { dropTarget, type Moving } from "./moving";
 import { PlayerBlock } from "./PlayerBlock";
 import { pitchChipOf, type PitchChip } from "./pitchChip";
 import { plateNamesOf } from "../../../ui/pitch/plateNames";
 import type { RoleRun } from "../../../../convex/scoring/scoringSet";
 import { landingOf, positionsIn, standingIn, type EditedLineup, type Landing, type RatingsOf, type SquadMember } from "../lineupEdits";
-import { emptySlotLabel, landingSubject, noRoleBonusWords, pitchLabel, playerOnPitchLabel } from "../words";
+import { nextFixtureShort, noFigureWords } from "../../words";
+import { matchesIn, type SeasonOf } from "../SelectionRow";
+import { blankWeekWords, emptySlotLabel, landingSubject, noRoleBonusWords, pitchLabel, playerOnPitchLabel } from "../words";
 
 // The Tactics tab's pitch (#14; spec/05, The pitch): six areas by five lanes, attack at the top, CM
 // style, the rows nobody stands in closed up (src/ui/pitch/rowLayout.ts). Presets only (Craig, 1 Nov 2026; #1022): a player is moved by picking him up (Move, in his
@@ -25,13 +26,14 @@ import { emptySlotLabel, landingSubject, noRoleBonusWords, pitchLabel, playerOnP
  *  (src/ui/pitch/rowLayout.ts). Its shape is the CSS `pitch`'s. */
 export const CELL_GRID: CSSProperties = cellGridOf(EVEN_ROWS);
 
-/** The pitch's moves, and a starter's role, on the pitch or in his row, opening his role menu
+/** The pitch's moves, and a starter's role, in his row, opening his role menu
  *  under it (spec/05 `S05.45`); `roleMenu` is the player whose menu is open, null for none. */
 export type RoleMoving = Moving & { roleMenu: number | null; onRoleMenu(playerCode: number, role: HTMLElement): void };
 
 /** `slots` are the cells of the preset last picked, if any: those still empty are marked, the
  *  shape's slots nobody fills (spec/05). `runs` are the roles' runs in the site's scoring set, and
- *  `runsShown` the desk's switch for them (spec/05 Runs).
+ *  `runsShown` the desk's switch for them (spec/05 Runs). `season` and `gameweek` give each starter's
+ *  match in the gameweek being picked for.
  *  `ratingsOf` gives the stars a lit player shows for the swap (#11). */
 export function Pitch({
   draft,
@@ -41,6 +43,8 @@ export function Pitch({
   runs,
   runsShown,
   ratingsOf,
+  season,
+  gameweek,
 }: {
   draft: EditedLineup;
   squad: ReadonlyMap<number, SquadMember>;
@@ -49,12 +53,19 @@ export function Pitch({
   runs: readonly RoleRun[];
   runsShown: boolean;
   ratingsOf: RatingsOf;
+  season: SeasonOf;
+  gameweek: number;
 }) {
   const { picked, reach } = moving;
   const isSlot = (cell: Cell) => slots.some((slot) => sameCell(slot, cell));
   /** The swap a lit player shows; null on one who isn't lit. */
   const landingOn = (playerCode: number) =>
     picked === null || reach === null || !reach.players.includes(playerCode) ? null : landingOf(draft, picked.playerCode, playerCode, ratingsOf, positionsIn(squad));
+  /** His club's matches, as the Selection table's Next has them; undefined while they load. */
+  const fixturesOf = (playerCode: number) => {
+    const row = season?.get(playerCode);
+    return row && matchesIn(row, gameweek).map(({ opponent, home }) => nextFixtureShort(opponent.shortName, home));
+  };
   const rows = rowLayoutOf([...draft.starters, ...slots]);
   const starters = draft.starters.flatMap(({ playerCode }) => squad.get(playerCode) ?? []);
   const running = draft.starters.map((starter) => (isOutOfPosition(squad.get(starter.playerCode)?.positions ?? [], starter) ? { ...starter, role: null } : starter));
@@ -85,6 +96,7 @@ export function Pitch({
                   pickedPlate={pickedPlate}
                   cell={cell}
                   chip={pitchChipOf(cell, standing.role, player.positions)}
+                  fixtures={fixturesOf(standing.playerCode)}
                   landing={landingOn(standing.playerCode)}
                   moving={moving}
                 />
@@ -99,10 +111,14 @@ export function Pitch({
   );
 }
 
+/** What is under a starter's name keeps one height, room for two lines, so lighting him up never
+ *  moves him under the tap. */
+const BLOCK_FOOT = "min-h-7.5";
+
 /** A starter on the pitch: ./PlayerBlock.tsx's block, its plate opening with his slot's position
  *  label ("ST Haaland": the position, never its side, so a sweeper or libero reads CB; Craig,
- *  4 Nov 2026), over his role in his area's colour. His positions are in his name for screen
- *  readers. Lit, in his role's place stand the picked-up player's stars for the role he'd land on
+ *  4 Nov 2026), over his next match. His role and his positions are in his name for screen
+ *  readers. Lit, in his match's place stand the picked-up player's stars for the role he'd land on
  *  there, over his name (spec/05, Moving players; Craig, 7 Nov 2026, #11). `landing` is null on a
  *  player who isn't lit. */
 function StarterBlock({
@@ -111,6 +127,7 @@ function StarterBlock({
   pickedPlate,
   cell,
   chip,
+  fixtures,
   landing,
   moving,
 }: {
@@ -120,15 +137,17 @@ function StarterBlock({
   pickedPlate: string | null;
   cell: Cell;
   chip: PitchChip;
+  fixtures: readonly string[] | undefined;
   landing: Landing | null;
   moving: RoleMoving;
 }) {
   const { picked } = moving;
   const swapsWith = landing !== null && picked !== null;
   const slotLabel = shownPosition(chip.slotLabel);
-  // The names it may shorten, the role's and his own, come after what shows (#2649).
-  const visible = [player.number, slotLabel, plateName, ...(swapsWith ? [landing.role === null ? noRoleBonusWords : null, pickedPlate] : [chip.shortName])];
-  const inFull = [!swapsWith && chip.roleName !== chip.shortName ? chip.roleName : null, plateName !== player.name ? player.name : null];
+  const foot = [fixtures === undefined || fixtures.length === 0 ? null : fixtures.join(", "), chip.roleName === null ? noRoleBonusWords : null];
+  // His role, and his own name where his plate shortens it, come after what shows (#2649).
+  const visible = [player.number, slotLabel, plateName, ...(swapsWith ? [landing.role === null ? noRoleBonusWords : null, pickedPlate] : foot)];
+  const inFull = [swapsWith ? null : chip.roleName, plateName !== player.name ? player.name : null];
   const shown = [...visible, ...inFull].filter((bit) => bit !== null).join(" ");
   return (
     <PlayerBlock
@@ -140,43 +159,28 @@ function StarterBlock({
       label={playerOnPitchLabel(shown, player.positions, cell.area, cell.lane)}
       lit={swapsWith}
       moving={moving}
-      onTap={(event) => {
-        // His role's chip opens his role menu; the rest of him, his panel. A keyboard reaches the
-        // menu by his Role ▾ in the Selection table, as a block holds one button.
-        const role = event.target instanceof Element ? event.target.closest<HTMLElement>(`[${ROLE_CHIP_MARK}]`) : null;
-        if (role !== null) moving.onRoleMenu(player.playerCode, role);
-        else moving.onSelect(player.playerCode);
-      }}
     >
       {swapsWith ? (
-        <span className="flex min-h-7.5 flex-col items-center justify-center bg-name-plate px-0.5 text-small leading-pitch-chip text-soft">
+        <span className={`flex ${BLOCK_FOOT} flex-col items-center justify-center bg-name-plate px-0.5 text-small leading-pitch-chip text-soft`}>
           {/* A space before his name, so the two never run into one word (WCAG 2.5.3). */}
           {landing.role === null ? <span>{noRoleBonusWords}</span> : <StarRating stars={landing.stars} subject={landingSubject(picked.name, landing.role.name)} />}{" "}
           <span className="text-center wrap-anywhere">{pickedPlate}</span>
         </span>
       ) : (
-        <RoleChip chip={chip} />
+        <NextMatch fixtures={fixtures} outOfPosition={chip.roleName === null} />
       )}
     </PlayerBlock>
   );
 }
 
-/** The attribute marking a starter's role chip on the pitch, which opens his role menu (`S05.45`). */
-export const ROLE_CHIP_MARK = "data-role-chip";
-
-/** The role's short name on his area's colour, over two lines where it needs them, and only past
- *  those cut, with its full name on hover (spec/05 `S05.62`, #2649); out of position, the mark saying
- *  he gets no role bonus, which opens no menu (`S05.104`). */
-function RoleChip({ chip }: { chip: PitchChip }) {
-  if (chip.outOfPosition) {
-    return <span className={`flex min-h-7.5 items-center justify-center px-0.5 text-center text-small leading-pitch-chip font-semibold ${MARK_COLOURS}`}>{chip.shortName}</span>;
-  }
-  const { fill, ink } = chipColoursOf(chip.position);
+/** His club's match in the gameweek being picked for, in place of his role (Craig, 1 Jan 2027: "Yes,
+ *  build the fewer rows and merge it"): both in a double gameweek, a dash in a blank one, nothing
+ *  while they load. Out of position, under it, the mark saying he gets no role bonus (`S05.104`). */
+function NextMatch({ fixtures, outOfPosition }: { fixtures: readonly string[] | undefined; outOfPosition: boolean }) {
   return (
-    <span {...{ [ROLE_CHIP_MARK]: "" }} title={chip.roleName} className={`flex min-h-7.5 cursor-pointer items-center justify-center px-0.5 text-center text-small leading-pitch-chip font-semibold ${fill} ${ink}`}>
-      <span className="line-clamp-2">
-        {chip.shortName} <span aria-hidden="true">{menuGlyph}</span>
-      </span>
+    <span className={`flex ${BLOCK_FOOT} flex-col bg-name-plate text-center text-small leading-pitch-chip text-soft`}>
+      <span className="my-auto px-0.5">{fixtures?.length === 0 ? <span title={blankWeekWords}>{noFigureWords}</span> : fixtures?.join(", ")}</span>
+      {outOfPosition && <span className={`px-0.5 font-semibold ${MARK_COLOURS}`}> {noRoleBonusWords}</span>}
     </span>
   );
 }

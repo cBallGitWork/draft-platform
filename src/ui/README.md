@@ -23,7 +23,7 @@ names the [plate.md](../../docs/design/plate.md) section it draws; the values ar
 - `TickBox.tsx`: a tick box, the sunken well and drawn tick (Controls: Tick box).
 - `BesideLabel.tsx`: a label beside its one control (Controls), on Scouting's filters, the draft room's Find box and a claim's who goes.
 - `Choice.tsx`: one of a few options, butted keys (Controls: Keys).
-- `SectionTabs.tsx`: a section's butted tabs in a row under its title plate, on the frame and the admin's dashboard (`SECTION_TABS`, `SectionTab`), or as buttons on Scoring and the Commissioner section's Settings (`SectionTabButtons`), and the count after a tab's name (`CountBadge`), on Mail and Transactions (Shape; Colour roles: event).
+- `SectionTabs.tsx`: a section's butted tabs as buttons in a row under its title plate, on Scoring and the Commissioner section's Settings (`SectionTabButtons`), and the count after a tab's name (`CountBadge`), on Mail and Transactions (Shape; Colour roles: event).
 - `PlateTabs.tsx`: a page's tabs on its title plate after the title, the chosen one pressed (Shape), on Table, Mail and Scouting; `PlateTabLink`, the same for tabs with their own addresses, on Trades and the Commissioner section.
 - `Confirm.tsx`: a confirm whose yes is the danger action (Colour roles: danger action; Decided: Destructive confirms).
 - `GameweekStepper.tsx`: CM's `◄ GW ►` stepper (Colour roles: stepper).

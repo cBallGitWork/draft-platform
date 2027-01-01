@@ -37,7 +37,7 @@ export function standingIssue(draft: EditedLineup, squad: ReadonlyMap<number, Sq
 
 /** The line in place of "Leave it" (`leaveIt`, spec/05 `S05.91`) while the eleven is short
  *  (`S05.99`): how many men, and each of the pitch's empty `slots` nobody on the bench can play, by
- *  the position the pitch gives it; the count said once where the toolbar's `standing` says it.
+ *  the position the pitch gives it; the count said once where the notes' `standing` says it.
  *  Null where `leaveIt` is, while Away mode picks the team. */
 export function leaveItLine(leaveIt: string | null, draft: EditedLineup, squad: ReadonlyMap<number, SquadMember>, rules: Rules, slots: readonly Cell[], standing: string | null): string | null {
   const short = STARTER_COUNT - draft.starters.length;

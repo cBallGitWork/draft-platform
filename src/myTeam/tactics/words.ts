@@ -21,8 +21,8 @@ export { seasonOverWords, stillToDraftWords } from "../words";
 /** Under it, the way on to the draft room. */
 export const draftRoomLink = "Draft room";
 
-/** The pitch's panel: its plate names the formation the eleven stand in, where it is a preset or a
- *  classic formation. */
+/** The pitch's panel, named for screen readers with the formation the eleven stand in, where it is a
+ *  preset or a classic formation. */
 export const pitchTitle = (formation: string | null) => (formation === null ? "Pitch" : `Pitch ${formation}`);
 /** A classic formation once its manager has changed a role (spec/05; Craig, 6 Nov 2026). */
 export const customWords = (classicFormation: string) => `${classicFormation} (custom)`;
@@ -52,12 +52,17 @@ export const pickHintWords = "Choose a player to move or swap.";
 export const movingHintWords = (name: string, positions: readonly string[]) =>
   `${name} (${shownPositions(positions)}) chosen. Pick a lit spot or the player to swap him with. Escape puts him back.`;
 
-/** The toolbar over the pitch and the table (the approved Tactics picture). */
+/** The controls on the pitch's plate. */
 export const toolbarLabel = "Formation, presets and moves";
-/** The Formation keys (spec/05, The pitch): the league's first presets, and the one in use. */
+/** The list of formations (spec/05, The pitch): every one of the league's, then the manager's own. */
 export const presetLabel = "Formation";
-export const allFormationsWords = "All formations";
-/** The two team instruction pickers, side by side where the one Team tactic was (spec/05; Craig,
+export const formationsWords = "Formations";
+export const yourPresetsWords = "Your presets";
+/** What the list shows while the eleven stand in none of them. */
+export const pickFormationLabel = "Pick one";
+/** Opens the formation window, every formation drawn and described. */
+export const allFormationsWords = "All formations…";
+/** The two team instruction pickers, in the Instructions panel (spec/05; Craig,
  *  6 Nov 2026, on #990: "Attacking: Play out from the back", "Defending: Keep it tight early"). */
 export const SIDE_WORDS: Record<Side, string> = { attacking: "Attacking", defensive: "Defending" };
 export const instructionLabel = (side: Side) => `${SIDE_WORDS[side]} instruction`;
@@ -68,8 +73,7 @@ export const instructionLines = (description: string) => description.replace(/\.
 /** An instruction's points in numbers, as the scoring in force holds them (spec/05 `S05.84`): the
  *  panel's line of what it can gain, and the one of what it can cost. */
 export const pointsLine = (lines: readonly string[]) => lines.join("; ");
-export const presetsWords = "Presets";
-/** The toolbar's button and the formation window's tile that both save a preset. */
+/** The formations list's last line and the formation window's tile that both save a preset. */
 export const savePresetWords = "Save preset…";
 /** Fills the formation with the best eleven by stars (spec/05, Moving players; #849). */
 export const quickPickWords = "Best XI";
@@ -91,7 +95,7 @@ export function inOutWords({ cameIn, droppedOut }: { cameIn: readonly string[]; 
 export const leaveItWords = (gameweek: number) => `Leave it and your XI plays ${gameweekShort(gameweek)}. Subs cover anyone missing.`;
 /** Said in place of `leaveItWords` while the eleven is `short` (spec/05 `S05.99`): how many, and
  *  each empty slot nobody on the bench can play, "A man short: nobody can play DM."; the count left
- *  out where the toolbar's alert says it already (`countSaid`), null if that leaves nothing. */
+ *  out where the alert over it says it already (`countSaid`), null if that leaves nothing. */
 export function shortLineWords({ short, nobodyFor, countSaid }: { short: number; nobodyFor: readonly string[]; countSaid: boolean }): string | null {
   const nobody = nobodyFor.length === 0 ? null : `nobody can play ${orListWords(nobodyFor.map(shownPosition))}.`;
   if (countSaid) return nobody && capitalised(nobody);
@@ -112,7 +116,7 @@ export const planDeleteFailedWords = failedWords("the preset wasn't deleted");
 /** A plan loaded with roles the league no longer offers in their slot (Craig, 6 Nov 2026, #992). */
 export const rolesLostWords = (name: string, lost: number) =>
   `${name}: ${lost === 1 ? "1 role is" : `${lost} roles are`} no longer allowed. ${lost === 1 ? "That player now plays his" : "Those players now play their"} best role by stars.`;
-/** Why a drop was refused, said in the toolbar's row (spec/05, The pitch; Craig, 4 Nov
+/** Why a drop was refused, said with the tab's other notes (spec/05, The pitch; Craig, 4 Nov
  *  2026): presets only, so the formation changes only by picking one. `nameOf` names a squad player. */
 export function refusalWords(refusal: MoveRefusal, nameOf: (playerCode: number) => string): string {
   switch (refusal.kind) {
@@ -129,7 +133,7 @@ export function refusalWords(refusal: MoveRefusal, nameOf: (playerCode: number) 
   }
 }
 
-/** The Selection table beside the pitch: the eleven, then the bench in order. */
+/** The Selection table beside the pitch, named for screen readers: the eleven, then the bench in order. */
 export const SELECTION_TITLE = "Selection";
 export const selectionTableLabel = "Your squad";
 /** A lit player's name in the Selection table: the name his row shows, then the swap (WCAG 2.5.3;
@@ -194,7 +198,7 @@ export const flaggedMarkLabel = (position: string, startsElsewhere: number) => `
 export const flaggedMarkWords = (position: string) => `${shownPosition(position)}?`;
 export const outOfPositionMarkLabel = (position: string) => `${noRoleBonusWords}: out of position at ${shownPosition(position)}`;
 
-/** The toolbar's alert while the eleven can't stand as it is: "No keeper", "Two men short, no
+/** The alert while the eleven can't stand as it is: "No keeper", "Two men short, no
  *  keeper", then each area outside the league's limits; null while there is nothing to say. */
 export function standingLineWords({ short, noKeeper, areas }: { short: number; noKeeper: boolean; areas: readonly string[] }): string | null {
   const men = [...(short > 0 ? [menShortWords(short)] : []), ...(noKeeper ? ["no keeper"] : [])];

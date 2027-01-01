@@ -24,12 +24,12 @@ import {
   WINDOW_TITLE,
   YOUR_PRESETS,
 } from "../../../../src/myTeam/tactics/formationWindow/words";
-import { allFormationsWords, presetLabel, presetsWords, rolesLostWords, savePresetWords } from "../../../../src/myTeam/tactics/words";
+import { yourPresetsWords, rolesLostWords, savePresetWords } from "../../../../src/myTeam/tactics/words";
 import { isOutOfPosition, sameCell } from "../../../../convex/lineup/pitch";
 import { presetCells } from "../../../support/convex/lineup.harness";
 import { league } from "../../../support/src/shell.harness";
 import { OPEN_PICKED, openTactics } from "../../../support/src/tactics.harness";
-import { IN_A_442, instructionPicker, openedPitch, pickRole } from "../../../support/src/tacticsScreen.harness";
+import { IN_A_442, instructionPicker, openedPitch, pickRole, openAllFormations, openSavePreset, pickFormation, formationsUnder } from "../../../support/src/tacticsScreen.harness";
 
 /** A plan on the preset, each slot on the last role it offers there, or `role` where given. */
 const planOn = (name: string, preset: string, role?: (cell: (typeof FIRST_RULES.presets)[number]["cells"][number]) => string | undefined): Plan => ({
@@ -40,7 +40,7 @@ const PRESS = planOn("Press", "4-3-3");
 const WIDE_PRESS = { attacking: "getItWide", defensive: "pressHigh" };
 
 const openWindow = async () => {
-  await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+  await openAllFormations();
   await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${YOUR_PRESETS}`) }));
   return within(screen.getByRole("region", { name: WINDOW_TITLE }));
 };
@@ -53,22 +53,22 @@ const startersOf = () => IN_A_442.tactics.lineup.starters;
 describe("saving a plan", () => {
   it("Save preset… keeps the formation and every slot's role by name, never players, and lists it", async () => {
     const app = await openedPitch(IN_A_442);
-    await userEvent.click(screen.getByRole("button", { name: savePresetWords }));
+    await openSavePreset();
     await saveAs("Flat four");
     expect(app.myTeam.planChanges.save).toHaveBeenCalledWith(league.leagueId, "Flat four", planSlotsOf({ starters: startersOf(), bench: [] }), OPEN_PICKED);
     const window = within(screen.getByRole("region", { name: WINDOW_TITLE }));
     expect(window.getByRole("radio", { name: "Flat four" })).toBeTruthy();
-    // The toolbar offers it too, to load.
-    expect(within(screen.getByRole("radiogroup", { name: presetsWords })).getByRole("radio", { name: "Flat four" })).toBeTruthy();
+    // The list on the pitch's plate offers it too, to load.
+    expect(formationsUnder(yourPresetsWords)).toContain("Flat four");
   });
 
   it("S05.12: each press of Save preset… above the pitch opens the name box, the window still open from the last (#4170)", async () => {
     await openedPitch(IN_A_442);
-    await userEvent.click(screen.getByRole("button", { name: savePresetWords }));
+    await openSavePreset();
     const nameBox = screen.getByLabelText(planNameLabel).closest("form")!;
     await userEvent.click(within(nameBox).getByRole("button", { name: cancelWords }));
     expect(screen.queryByLabelText(planNameLabel)).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: savePresetWords }));
+    await openSavePreset();
     expect(screen.getByLabelText(planNameLabel)).toBeTruthy();
   });
 
@@ -125,7 +125,7 @@ describe("loading a plan", () => {
     // A plan saved before the instructions holds none: the pitch's own stay, as on a formation change.
     expect(saved.instructions).toEqual(OPEN_PICKED);
     // A move after loading changes only this week's lineup: the plan isn't saved again.
-    await userEvent.click(within(screen.getByRole("radiogroup", { name: presetLabel })).getByRole("radio", { name: "4-4-2" }));
+    await pickFormation("4-4-2");
     expect(app.myTeam.planChanges.save).not.toHaveBeenCalled();
   });
 
@@ -138,9 +138,9 @@ describe("loading a plan", () => {
       return { starters: starters.toSorted((one, other) => one.playerCode - other.playerCode), bench, instructions };
     };
     const before = teamNow();
-    await userEvent.click(within(screen.getByRole("radiogroup", { name: presetsWords })).getByRole("radio", { name: "Press" }));
+    await pickFormation("Press");
     expect(teamNow()).not.toEqual(before);
-    await userEvent.click(within(screen.getByRole("radiogroup", { name: presetLabel })).getByRole("radio", { name: "4-4-2" }));
+    await pickFormation("4-4-2");
     expect(teamNow()).toEqual(before);
   });
 
@@ -150,18 +150,17 @@ describe("loading a plan", () => {
     const app = await openedPitch({ ...IN_A_442, plans: [eights] });
     const roleOf7 = () => app.myTeam.lineupChanges.save.mock.lastCall![1].starters.find(({ playerCode }) => playerCode === 7)?.role;
     await pickRole("Player 7", "Ball-winner");
-    await userEvent.click(within(screen.getByRole("radiogroup", { name: presetsWords })).getByRole("radio", { name: "Eights" }));
+    await pickFormation("Eights");
     expect(roleOf7()).toBe("attackingEight");
-    const formations = within(screen.getByRole("radiogroup", { name: presetLabel }));
-    await userEvent.click(formations.getByRole("radio", { name: "4-4-2" }));
-    await userEvent.click(formations.getByRole("radio", { name: "4-3-3" }));
+    await pickFormation("4-4-2");
+    await pickFormation("4-3-3");
     expect(roleOf7()).toBe("ballWinner");
   });
 
   it("sets both of the plan's instructions (#990)", async () => {
     // A 4-3-3 has wide players on both flanks and three in midfield.
     const app = await openedPitch({ ...IN_A_442, plans: [{ ...PRESS, instructions: WIDE_PRESS }] });
-    await userEvent.click(within(screen.getByRole("radiogroup", { name: presetsWords })).getByRole("radio", { name: "Press" }));
+    await pickFormation("Press");
     expect(app.myTeam.lineupChanges.save.mock.lastCall![1].instructions).toEqual(WIDE_PRESS);
     expect(screen.queryByText(/switched to/)).toBeNull();
   });
@@ -169,7 +168,7 @@ describe("loading a plan", () => {
   it("an instruction of the plan the league's rules no longer offer on its formation switches to the default, and the line says so", async () => {
     const instructions = IN_A_442.tactics.instructions.map((each) => (each.key === "pressHigh" ? { ...each, needs: "fiveAtTheBack" as const } : each));
     const app = await openedPitch({ tactics: openTactics({ ...IN_A_442.tactics, instructions }), plans: [{ ...PRESS, instructions: WIDE_PRESS }] });
-    await userEvent.click(within(screen.getByRole("radiogroup", { name: presetsWords })).getByRole("radio", { name: "Press" }));
+    await pickFormation("Press");
     // After who came in and who dropped out (S05.80).
     expect(await screen.findByText(/Press high needs 5 at the back: switched to Keep it tight early$/)).toBeTruthy();
     expect(app.myTeam.lineupChanges.save.mock.lastCall![1].instructions).toEqual({ attacking: "getItWide", defensive: "keepItTightEarly" });
@@ -179,14 +178,14 @@ describe("loading a plan", () => {
     // A sweeper needs a back three, so a back four no longer offers it.
     const sweeper = planOn("Sweeper", "4-4-2", (cell) => (cell.area === "defence" && cell.lane === "leftCentre" ? "sweeper" : undefined));
     await openedPitch({ ...IN_A_442, plans: [sweeper] });
-    await userEvent.click(within(screen.getByRole("radiogroup", { name: presetsWords })).getByRole("radio", { name: "Sweeper" }));
+    await pickFormation("Sweeper");
     expect(screen.getByRole("alert").textContent).toBe(rolesLostWords("Sweeper", 1));
   });
 
   it("a plan whose formation the league no longer has is marked and can't be loaded", async () => {
     const tactics = openTactics({ ...IN_A_442.tactics, presets: FIRST_RULES.presets.filter(({ name }) => name !== "4-3-3") });
     await openedPitch({ tactics, plans: [PRESS] });
-    expect(screen.queryByRole("radiogroup", { name: presetsWords })).toBeNull();
+    expect(formationsUnder(yourPresetsWords)).toEqual([savePresetWords]);
     const window = await openWindow();
     const tile = window.getByRole("radio", { name: "Press" });
     expect(within(tile).getAllByText(notAllowedWords).length).toBeGreaterThan(0);

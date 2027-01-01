@@ -1,4 +1,4 @@
-// My team's Tactics tab, a change of formation (#3799): the line under the toolbar says who came in
+// My team's Tactics tab, a change of formation (#3799): the line beside the table says who came in
 // and who dropped out, as Best XI's does, and the formation window's preview shows the eleven the
 // formation leaves, a slot nobody can fill marked empty before it is used. Going back to a formation
 // gives back the roles picked for it (#3823).
@@ -7,8 +7,8 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { applyWords, backGroupPattern, emptyInPreviewWords, shortInPreviewWords, WINDOW_TITLE } from "../../../../src/myTeam/tactics/formationWindow/words";
-import { allFormationsWords, inOutWords, selectionTableLabel } from "../../../../src/myTeam/tactics/words";
-import { IN_A_442, instructionPicker, member, openedPitch, pickClassicFormation, pickFormation, pickRole, SAVED, undo } from "../../../support/src/tacticsScreen.harness";
+import { inOutWords, selectionTableLabel } from "../../../../src/myTeam/tactics/words";
+import { IN_A_442, instructionPicker, member, openedPitch, pickClassicFormation, pickFormation, pickRole, SAVED, undo, openAllFormations } from "../../../support/src/tacticsScreen.harness";
 import { openTactics } from "../../../support/src/tactics.harness";
 import { KEEGANS } from "../../../support/convex/lineup.harness";
 import { FIRST_RULES } from "../../../../convex/rules/firstRules";
@@ -18,7 +18,7 @@ const savedOf = (app: Awaited<ReturnType<typeof openedPitch>>) => app.myTeam.lin
 
 /** The formation window opened from All formations, with `name`'s tile picked: its preview shows. */
 async function previewed(name: string) {
-  await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+  await openAllFormations();
   const window = within(screen.getByRole("region", { name: WINDOW_TITLE }));
   for (const group of window.getAllByRole("button", { name: backGroupPattern() })) {
     await userEvent.click(group);
@@ -187,7 +187,7 @@ describe("going back to a formation", () => {
 describe("a change of formation", () => {
   // The 4-4-2's side has four defenders and nobody else may stand at the back (`S06.20`), so a 5-3-2's
   // fifth defence slot stays empty and one of the rest drops out.
-  it("S05.80 says who dropped out under the toolbar, and Undo takes the line away", async () => {
+  it("S05.80 says who dropped out beside the table, and Undo takes the line away", async () => {
     const app = await openedPitch(IN_A_442);
     await pickFormation("5-3-2");
     const benched = savedOf(app).bench;
