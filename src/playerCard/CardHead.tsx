@@ -47,7 +47,7 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
       <div className="flex flex-col gap-1">
         <span className="flex items-center gap-2">
           <h1 id={titleId} className="text-title display-face">
-            {card.fullName}
+            {card.name}
           </h1>
           <StatusChip flag={card} className="h-5 w-10 shrink-0" />
           {card.gone && <span className="text-event">{goneWords}</span>}

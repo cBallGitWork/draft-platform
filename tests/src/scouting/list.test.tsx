@@ -78,7 +78,7 @@ describe("the list", () => {
     // His main position's chip, every position of his on hover.
     expect(rice.getByText("DM").closest("td")!.getAttribute("title")).toBe("DM, CM");
     expect(rice.queryByText("CM")).toBeNull();
-    expect(rowOf("Rice").querySelector("th")!.getAttribute("title")).toBe("Rice in full");
+    expect(rowOf("Rice").querySelector("th")!.hasAttribute("title")).toBe(false);
   });
 
   it("says who owns each player in this league, or that he is a free agent", async () => {

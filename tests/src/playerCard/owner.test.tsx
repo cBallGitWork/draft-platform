@@ -10,7 +10,7 @@ import { ownedByWords, releasedWords } from "../../../src/playerCard/words";
 import { freeAgentWords } from "../../../src/shared/words";
 import { HELD, openCard, RICE, SAKA } from "../../support/src/playerCardScreen.harness";
 
-const headOf = async (card: PlayerCard) => within(await screen.findByRole("region", { name: card.fullName }));
+const headOf = async (card: PlayerCard) => within(await screen.findByRole("region", { name: card.name }));
 
 describe("who holds him", () => {
   it("S12.2 a team's player is owned by it", async () => {

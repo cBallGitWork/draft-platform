@@ -14,7 +14,7 @@ export function PlayerTitle({ player, shortlisted = false, minute, children }: {
   return (
     <span className="flex flex-wrap items-center gap-x-2">
       {main !== null && <PositionChip label={main} />}
-      <span title={player.fullName}>{children}</span>
+      <span>{children}</span>
       {shortlisted && <ShortlistStar label={shortlistedLabel} />}
       <ClubTag club={player.club} className="text-data font-normal text-soft" />
       <span className="text-data font-normal">

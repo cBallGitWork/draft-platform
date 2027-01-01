@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { emptySlotsAfterPick, gapsSaved, saveProblems } from "../../../convex/lineup/emptySlots";
+import { emptySlotsAfterPick, gapFillable, gapsSaved, saveProblems } from "../../../convex/lineup/emptySlots";
+import type { Position } from "../../../convex/positions/positionTables";
 import type { Lineup, PlayerPositions, RulesInMode } from "../../../convex/lineup/lineup";
 import type { Line } from "../../../convex/shared/lineNames";
 import { heldCell, LINE_OF_AREA, sameCell, type Area } from "../../../convex/lineup/pitch";
 import { lineLimitsOf } from "../../../convex/rules/firstRules";
 import { fourFourTwo, KEEPER, startersPositions, STRIKER } from "../../support/convex/autoSubs.harness";
-import { FIRST_SUB, openLimits, withPositions } from "../../support/convex/lineup.harness";
+import { filledLineup, FIRST_SUB, openLimits, presetNamed, withPositions } from "../../support/convex/lineup.harness";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 
 // A slot nobody can fill (spec/05 `S05.49`): set aside, so a save with it goes through; refused
@@ -57,6 +58,42 @@ describe("in a classic league", () => {
 
   test("S05.49 is refused with a keeper among the subs", () => {
     expect(judged(without(KEEPER, [FIRST_SUB]), new Map(), classic("GK")).map(({ kind }) => kind)).toEqual(["wrongStarterCount", "lineBelowMinimum"]);
+  });
+});
+
+// The third playtest's squad (#5050): a 4-3-3 with its central midfield slot empty, two central
+// midfielders either side of it, and nobody on the bench who plays CM, but a CAM who fits a shape
+// the ten stand in with a slot in attacking midfield.
+describe("a slot the lineup names empty", () => {
+  const { lineup: fourThreeThree, positions: fourThreeThreePositions } = filledLineup(presetNamed("4-3-3"));
+  const CENTRAL = { area: "midfield", lane: "centre" } as const;
+  const gap = fourThreeThree.starters.find((starter) => sameCell(starter, CENTRAL))!.playerCode;
+  const benchOf = (positions: readonly Position[]) => positions.map((_, index) => FIRST_SUB + index);
+  /** The ten with the bench playing `benchPositions`, wingers playing W. */
+  const tenWith = (benchPositions: readonly Position[]) => {
+    const positions = benchPositions.reduce<PlayerPositions>((held, position, index) => withPositions(held, FIRST_SUB + index, [position]), fourThreeThreePositions);
+    const wingers = fourThreeThree.starters.filter(({ area }) => area === "attackingMidfield");
+    return {
+      lineup: { starters: fourThreeThree.starters.filter(({ playerCode }) => playerCode !== gap), bench: benchOf(benchPositions) },
+      positions: wingers.reduce((held, { playerCode }) => withPositions(held, playerCode, ["W"]), positions),
+    };
+  };
+  const NO_CM: Position[] = ["W", "ST", "CAM", "GK", "CB", "FB"];
+
+  test("S05.94 stands when no sub plays it, though one fits another formation's slot", () => {
+    const { lineup, positions } = tenWith(NO_CM);
+    expect(saveProblems(lineup, positions, IN_GOAL, FIRST_PRESETS, [CENTRAL])).toEqual([]);
+    expect(gapFillable(lineup, positions, IN_GOAL, FIRST_PRESETS, [CENTRAL])).toBe(false);
+  });
+
+  test("S05.94 is refused with a CM among the subs, who plays it", () => {
+    const { lineup, positions } = tenWith(["CM", ...NO_CM.slice(1)]);
+    expect(saveProblems(lineup, positions, IN_GOAL, FIRST_PRESETS, [CENTRAL]).map(({ kind }) => kind)).toEqual(["wrongStarterCount"]);
+  });
+
+  test("S05.94 unnamed, a bench man who fits any formation's empty slot the ten stand in still counts", () => {
+    const { lineup, positions } = tenWith(NO_CM);
+    expect(saveProblems(lineup, positions, IN_GOAL, FIRST_PRESETS).map(({ kind }) => kind)).toEqual(["wrongStarterCount"]);
   });
 });
 

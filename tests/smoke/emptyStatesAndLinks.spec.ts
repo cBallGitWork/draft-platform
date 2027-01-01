@@ -247,7 +247,7 @@ test.describe("League home, My team's Squad tab and the draft room, on the dev s
     await select();
     await page.getByRole("link", { name: new RegExp(`^${playerCardWords}`) }).click();
     await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SALAH.code));
-    await expect(h1(page, SALAH.fullName)).toBeVisible();
+    await expect(h1(page, SALAH.name)).toBeVisible();
 
     await page.goBack();
     await expect(page).toHaveURL((url) => url.pathname === DRAFT_PATH);

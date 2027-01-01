@@ -47,7 +47,7 @@ describe("from the card", () => {
 
   it("a free agent's says so, and opens nothing", async () => {
     openApp(playerCardPath(league.leagueId, RICE.code), manager, { playerCard: HELD });
-    const head = within(await screen.findByRole("region", { name: RICE.fullName }));
+    const head = within(await screen.findByRole("region", { name: RICE.name }));
     expect(head.getByText("Free agent").closest("a")).toBeNull();
   });
 });

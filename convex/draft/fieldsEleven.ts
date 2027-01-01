@@ -1,7 +1,7 @@
-import { AREAS, cellKey, playsCell, positionOfSlot, SLOT_POSITIONS, type Area, type Cell, type SlotPosition } from "../lineup/pitch";
+import { AREAS, cellKey, playsCell, playsOwnPosition, positionOfSlot, SLOT_POSITIONS, type Area, type Cell, type SlotPosition } from "../lineup/pitch";
 import type { Position } from "../positions/positionTables";
 import type { LeagueRules } from "../rules/leagueRulesShape";
-import { matched } from "../shared/matching";
+import { mostValuePairs } from "../shared/matching";
 import { alikeOf, maxFlow, playingKey, type Alike, type DraftPlayer, type Edge } from "./draftFlow";
 
 // Every finished squad can also field eleven men in one of the league's formations (spec/04, The
@@ -81,12 +81,17 @@ export function fillsShort(
 
 /** The positions `squad` lacks to field eleven, and how many of each, back to front, in the one of
  *  `formations` it is nearest to filling, the first on a tie (S04.76): the cells no one can stand
- *  in once as many as can are placed (../shared/matching.ts). None once it can field eleven, or
- *  with no formations (a classic league). */
+ *  in once as many as can are placed, and of those ways, the one with the most in their own
+ *  position (S04.82, as the first line-up, S05.89), so a centre-back takes a centre-back's slot
+ *  before a full-back's. None once it can field eleven, or with no formations (a classic league). */
 export function positionsShort(squad: readonly { positions: readonly Position[] }[], formations: readonly (readonly Cell[])[]): { position: SlotPosition; count: number }[] {
   let open: readonly Cell[] = [];
   for (const [index, cells] of formations.entries()) {
-    const placed = new Set([...matched(squad, (player) => cells.filter((cell) => playsCell(player.positions, cell)), cellKey).values()].map(cellKey));
+    // Each pair placed is worth more than every own position together, so the most are placed first.
+    const placedWorth = cells.length + 1;
+    const worth = (player: { positions: readonly Position[] }, cell: Cell) =>
+      playsCell(player.positions, cell) ? placedWorth + (playsOwnPosition(player.positions, cell) ? 1 : 0) : null;
+    const placed = new Set(mostValuePairs(squad, cells, worth).pairs.map(([, cell]) => cellKey(cell)));
     const left = cells.filter((cell) => !placed.has(cellKey(cell)));
     if (index === 0 || left.length < open.length) open = left;
   }

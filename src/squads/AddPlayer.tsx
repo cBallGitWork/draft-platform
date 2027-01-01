@@ -94,9 +94,9 @@ function FoundRow({ leagueId, player, picked, onPress }: { leagueId: Id<"leagues
   return (
     <li className={`relative flex min-h-row items-center gap-3 border-b border-panel-rule px-3${picked ? " bg-row-picked shadow-current-edge" : ""}`}>
       <button type="button" aria-pressed={free ? picked : undefined} onClick={onPress} className="min-h-tap text-left font-semibold after:absolute after:inset-0 lg:min-h-0">
-        {player.fullName} <span className="ml-1 font-normal text-soft">{free ? (player.released ? releasedWords : freeAgentWords) : onTeamWords(player.teamName!)}</span>
+        {player.name} <span className="ml-1 font-normal text-soft">{free ? (player.released ? releasedWords : freeAgentWords) : onTeamWords(player.teamName!)}</span>
       </button>
-      <Link to={playerCardPath(leagueId, player.code)} aria-label={`${playerCardWords}, ${player.fullName}`} className="relative ml-auto flex min-h-tap items-center lg:min-h-0">
+      <Link to={playerCardPath(leagueId, player.code)} aria-label={`${playerCardWords}, ${player.name}`} className="relative ml-auto flex min-h-tap items-center lg:min-h-0">
         {playerCardWords}
       </Link>
     </li>

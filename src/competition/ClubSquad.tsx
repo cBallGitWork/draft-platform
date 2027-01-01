@@ -91,11 +91,11 @@ function SquadRow({ leagueId, player, squad, startsGroup, open }: { leagueId: Id
         <span className="flex items-center gap-2">
           <Link
             to={playerCardPath(leagueId, player.code)}
-            aria-label={openCardLabel(player.fullName)}
+            aria-label={openCardLabel(player.name)}
             onClick={(event) => event.stopPropagation()}
             className="inline-flex min-h-tap min-w-tap items-center font-semibold text-lead lg:min-h-0 lg:min-w-0"
           >
-            {player.fullName}
+            {player.name}
           </Link>
           <StatusChip flag={player} className="size-3" />
         </span>
@@ -154,7 +154,7 @@ export function TopScorers({ leagueId, squad }: { leagueId: Id<"leagues">; squad
               <li key={scorer.code} className="flex items-center gap-2 border-t border-panel-rule px-3 first:border-t-0 lg:min-h-row">
                 {position !== undefined && <PositionChip label={position} />}
                 <Link to={playerCardPath(leagueId, scorer.code)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
-                  {player?.fullName ?? scorer.name}
+                  {player?.name ?? scorer.name}
                 </Link>
                 <span className="ml-auto text-right text-muted">
                   <OwnerName teamName={player?.ownerTeamName ?? null} onWaivers={player?.onWaivers} />
