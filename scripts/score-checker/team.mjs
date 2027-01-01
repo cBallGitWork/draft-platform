@@ -1,7 +1,7 @@
 // One team's gameweek: its auto-subs (spec/05, Auto-subs; spec/22, The lineup) and its total,
 // importing nothing of the site's (values.mjs says why).
 
-import { byLineupOrder, canPlay, firstRoleAt, freeSlotsNear, KEEPER_AREA, rolesHeTakes, takesRole } from "./pitch.mjs";
+import { byLineupOrder, canPlay, firstRoleAt, freeSlotsNear, KEEPER_AREA, onlyFillsIn, rolesHeTakes, takesRole } from "./pitch.mjs";
 import { inTenths, matchPoints } from "./points.mjs";
 import { AREA_OF_LINE, STAT } from "./values.mjs";
 
@@ -83,7 +83,8 @@ export function afterAutoSubs({ slots, bench, men, played, stars, limits, classi
 
   /** In his own area, on the role he has most stars for there, the formation changing with him. A
    *  keeper comes on only for a keeper, and only a keeper for him (S05.5). A man who plays several areas
-   *  takes the free spot nearest the empty one, as the site does: spec/05 doesn't say which. */
+   *  takes the free spot nearest the empty one, as the site does: spec/05 doesn't say which. His own
+   *  areas come before one he only fills in (S06.19). */
   function ownAreaSub({ slot }, others) {
     if (slot.area === KEEPER_AREA) return null;
     const taken = others.map((each) => each.slot);
@@ -91,7 +92,8 @@ export function afterAutoSubs({ slots, bench, men, played, stars, limits, classi
     const free = freeSlotsNear(slot, taken).filter(({ area }) => allowed([...rest, slot.area], [...rest, area], limits));
     for (const playerCode of waiting) {
       const { positions } = men.get(playerCode);
-      const nearest = free.find((each) => canPlay(positions, each));
+      const his = free.filter((each) => canPlay(positions, each));
+      const nearest = his.find((each) => !onlyFillsIn(positions, each)) ?? his[0];
       if (nearest) return { playerCode, ...bestStarRole(rolesIn(nearest, positions, others), stars.get(playerCode)) };
     }
     return null;

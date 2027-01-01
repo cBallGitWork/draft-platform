@@ -17,8 +17,8 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - Areas each position can play (`spec/05`): GK in goal; CB and FB in defence; WB in defence and
   the wide lanes of defensive midfield and midfield; DM in defensive midfield and midfield
   ("every CDM can play CM", Craig, 1 Nov 2026, after Wieffer and Lavia could only go in defensive
-  midfield); CM in midfield; WM in midfield and the wide lanes of attacking midfield; AM in
-  attacking midfield, and in attack as false 9 only (`spec/05` Roles; "any AM", Craig, 9 Nov 2026,
+  midfield); CM in midfield, and in the middle slots of defensive and attacking midfield (`S06.19`);
+  WM in midfield and the wide lanes of attacking midfield; AM in attacking midfield, and in attack as false 9 only (`spec/05` Roles; "any AM", Craig, 9 Nov 2026,
   on #1196); W in attacking midfield and the wide lanes of midfield ("yes", Craig, 1 Nov
   2026, #1025, asked whether a W can fill a 4-4-2's wide-midfield slots and a WM the wide
   attacking-midfield ones); SS in attacking midfield and attack; ST in attack, and in the middle slot
@@ -61,6 +61,10 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - A plain forward plays the middle slot behind the striker, never the wide ones, and counts as both
   a forward and an attacking midfielder towards a squad's minimums (Craig, 30 Dec 2026: "Yes, and
   counts as both"). `S06.18`
+- A central midfielder plays the middle slots of defensive midfield and attacking midfield too, never
+  the wide ones, so a 4-2-3-1 no longer benches him: "Grob can play DM, cm/DM very similar", then "Or
+  AM too" (Craig, 1 Jan 2027, on Groß). CM stays his own position, so he goes there first, in a new
+  shape and as an auto-sub. Towards a squad's minimums he fills one, whichever helps (`spec/03`). `S06.19`
 - The admin can still give or take a player's SS by hand, as with any position (Craig, 1 Dec 2026:
   "Yes, admin override"). `S06.11`
 - The slot behind the striker (as in a 4-4-1-1) is labelled by the role played there: a

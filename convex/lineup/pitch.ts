@@ -110,10 +110,15 @@ const PLAYABLE_CELLS: Record<Position, readonly Cell[]> = {
   ST: wholeArea("attack"),
 };
 
-/** The slots a position plays outside its own areas: a forward's behind the striker, the middle ones
- *  and never the wide (spec/06 `S06.18`; Craig, 30 Dec 2026: "Yes, and counts as both"). */
+/** The lanes between the wide ones. */
+const MIDDLE_LANES: readonly Lane[] = LANES.filter((lane) => !WIDE_LANES.includes(lane));
+
+/** The slots a position plays outside its own areas, the middle ones and never the wide: a forward's
+ *  behind the striker (spec/06 `S06.18`; Craig, 30 Dec 2026: "Yes, and counts as both"), and a
+ *  central midfielder's in the rows either side of his own (`S06.19`; Craig, 1 Jan 2027). */
 const FILL_IN_CELLS: Partial<Record<Position, readonly Cell[]>> = {
-  ST: cellsOf("attackingMidfield", LANES.filter((lane) => !WIDE_LANES.includes(lane))),
+  CM: [...cellsOf("defensiveMidfield", MIDDLE_LANES), ...cellsOf("attackingMidfield", MIDDLE_LANES)],
+  ST: cellsOf("attackingMidfield", MIDDLE_LANES),
 };
 
 /** The positions a slot can be, back to front: every label but SS, who has no slot of his own
