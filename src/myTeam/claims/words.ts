@@ -30,7 +30,7 @@ export const claimColumns = {
   rank: { short: "Priority", long: "Your order for bids that settle together" },
   positions: { short: "Pos", long: "Positions" },
   claim: { short: "Bid", long: "Bid" },
-  points: { short: "Pts", long: `Points, last ${PERIOD_GAMEWEEKS.last6} gameweeks` },
+  points: { short: `Last ${PERIOD_GAMEWEEKS.last6} GWs`, long: `Points, last ${PERIOD_GAMEWEEKS.last6} gameweeks` },
   run: { short: "Settles", long: "When bids on him first settle" },
   drop: { short: "Drop", long: "Drop" },
   /** The manager's own claims say Claim and Drop as In and Out (the team-transactions picture,
