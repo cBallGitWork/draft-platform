@@ -24,7 +24,9 @@ checked on `/trades?preview=manager`. For #383.
   - an offer closes when one of its players leaves the squad.
 - A trade's players show only their position and club: no points ("1 pos club").
   New offer's two squads are the exception since 24 Dec 2026: each man has his season points and his
-  points in the last five gameweeks beside him (spec/08 `S08.41`).
+  points in the last five gameweeks beside him (spec/08 `S08.41`). Since 1 Jan 2027 the opened
+  offer's panel is too, on both sides, an offer in review included (`S08.53`; Craig, on the third
+  playtest: "Yes"). The offers list, Closed offers, Finished trades and Mail's letter stay names only.
 - Reject is the danger action ("surely red?"). The plate's danger action is orange-edged on the
   alert fill, since red is the injury and red-card chips' colour, so the picture draws that. A red
   of its own would be a new token, for the UI reskin.

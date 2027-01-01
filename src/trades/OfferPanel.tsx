@@ -4,10 +4,11 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
 import { Confirm } from "../ui/Confirm";
 import { Notice, Panel, PANEL_BODY, Problem } from "../ui/Panel";
-import { Fact, noTimeYet, OfferNote, OfferSide } from "../ui/OfferParts";
+import { Fact, noTimeYet, OfferNote } from "../ui/OfferParts";
+import { FiguredSide } from "./FiguredSide";
 import { closesOf, type OfferSides } from "./offerSides";
 import { counterLink } from "./paths";
-import type { ScreenOffer, TradeChanges } from "./seam";
+import type { ScreenOffer, TradeChanges, TradesSeam } from "./seam";
 import {
   acceptNoWords,
   acceptQuestion,
@@ -47,7 +48,8 @@ const TITLES = {
 const sideNames = (players: OfferSides["youGet"], pick: string | null) =>
   pick === null ? players.map(({ name }) => name) : [pick];
 
-/** The selected offer's panel (docs/design/approved/trades): both sides, the note, the manager's
+/** The selected offer's panel (docs/design/approved/trades): both sides with each man's figures
+ *  (`S08.53`), the note, the manager's
  *  squad after it, how it is reviewed and when it closes, with what he can do: Accept and Reject
  *  an offer to him, each behind a confirm (`S08.42`), and Counter it, Withdraw his own until it is accepted, nothing once it is in review. */
 export function OfferPanel({
@@ -58,6 +60,8 @@ export function OfferPanel({
   squadMaximum,
   open,
   changes,
+  myTeamId,
+  useSquadFigures,
 }: {
   leagueId: Id<"leagues">;
   offer: ScreenOffer;
@@ -67,6 +71,8 @@ export function OfferPanel({
   /** Trades are open: an offer can be accepted or countered. */
   open: boolean;
   changes: TradeChanges;
+  myTeamId: Id<"teams">;
+  useSquadFigures: TradesSeam["useSquadFigures"];
 }) {
   const { busy, problem, run } = useChange();
   const [question, ask] = useState<"accept" | "reject" | null>(null);
@@ -74,22 +80,28 @@ export function OfferPanel({
   const asking = sides.group === "toYou" ? question : null;
   const after = squadCount - sides.youGive.length + sides.youGet.length;
   const closes = closesOf(offer);
+  // Its two squads' figures (S08.53), read only for this offer, and for neither in a pick for a pick.
+  const playerTrade = sides.pickYouGet === null;
+  const myFigures = useSquadFigures(leagueId, playerTrade ? myTeamId : null);
+  const theirFigures = useSquadFigures(leagueId, playerTrade ? sides.otherTeamId : null);
   return (
     <Panel
       title={TITLES[sides.group](sides.otherTeamName)}
       aside={<span className="text-soft">{whenWords(offer.madeAt)}</span>}
     >
-      <OfferSide
+      <FiguredSide
         label={youGetWords}
         players={sides.youGet}
         leagueId={leagueId}
         pick={sides.pickYouGet}
+        figures={theirFigures}
       />
-      <OfferSide
+      <FiguredSide
         label={youGiveWords}
         players={sides.youGive}
         leagueId={leagueId}
         pick={sides.pickYouGive}
+        figures={myFigures}
       />
       {offer.note !== null && <OfferNote note={offer.note} />}
       <dl className="grid grid-cols-facts">

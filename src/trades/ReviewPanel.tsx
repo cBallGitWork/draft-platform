@@ -4,8 +4,9 @@ import { reviewClosesWords } from "../shared/trade/words";
 import { useChange } from "../shared/useChange";
 import { Confirm } from "../ui/Confirm";
 import { Panel, PANEL_BODY, Problem } from "../ui/Panel";
-import { Fact, OfferNote, OfferSide } from "../ui/OfferParts";
-import type { TradeChanges, TradeToReview } from "./seam";
+import { Fact, OfferNote } from "../ui/OfferParts";
+import { FiguredSide } from "./FiguredSide";
+import type { TradeChanges, TradesSeam, TradeToReview } from "./seam";
 import {
   againstWords,
   blockNoWords,
@@ -22,34 +23,43 @@ import {
   yourReviewWords,
 } from "./words";
 
-/** The selected trade the manager reviews (#383; Craig, 10 Nov 2026): both sides, the note, the
+/** The selected trade the manager reviews (#383; Craig, 10 Nov 2026): both sides with each man's
+ *  figures (`S08.53`), the note, the
  *  review's end and what he may do. Under a veto, Block behind a confirm; under a vote, Against, or
  *  once he has voted, his own vote and Take back until the review ends. */
 export function ReviewPanel({
   leagueId,
   trade,
   changes,
+  useSquadFigures,
 }: {
   leagueId: Id<"leagues">;
   trade: TradeToReview;
   changes: TradeChanges;
+  useSquadFigures: TradesSeam["useSquadFigures"];
 }) {
   const { busy, problem, run } = useChange();
   const [blocking, setBlocking] = useState(false);
   const { fromTeamName: from, toTeamName: to } = trade;
+  // Each side's men come from the other team's squad (S08.53); a pick for a pick reads neither.
+  const playerTrade = trade.picks === null;
+  const fromFigures = useSquadFigures(leagueId, playerTrade ? trade.fromTeamId : null);
+  const toFigures = useSquadFigures(leagueId, playerTrade ? trade.toTeamId : null);
   return (
     <Panel title={tradeBetweenTitle(from, to)}>
-      <OfferSide
+      <FiguredSide
         label={teamGetsWords(from)}
         players={trade.gets}
         leagueId={leagueId}
         pick={trade.picks?.gets ?? null}
+        figures={toFigures}
       />
-      <OfferSide
+      <FiguredSide
         label={teamGetsWords(to)}
         players={trade.gives}
         leagueId={leagueId}
         pick={trade.picks?.gives ?? null}
+        figures={fromFigures}
       />
       {trade.note !== null && <OfferNote note={trade.note} />}
       <dl className="grid grid-cols-facts">
