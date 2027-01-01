@@ -3,13 +3,13 @@
 
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { openCard, SAKA } from "../../support/src/playerCardScreen.harness";
+import { JOELINTON_NAMES, openCard, SAKA } from "../../support/src/playerCardScreen.harness";
 
 describe("his name", () => {
   it("S12.2: heads his card with the name he goes by, never his legal name", async () => {
-    const joelinton = { ...SAKA, name: "Joelinton", fullName: "Joelinton Cássio Apolinário de Lira" };
+    const joelinton = { ...SAKA, ...JOELINTON_NAMES };
     openCard(joelinton, { cards: [joelinton] });
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Joelinton");
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(JOELINTON_NAMES.name);
     expect(screen.queryByText(/Cássio/)).toBeNull();
   });
 });

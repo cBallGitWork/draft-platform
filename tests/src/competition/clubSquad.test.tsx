@@ -20,6 +20,7 @@ import {
 } from "../../../src/competition/words";
 import { freeAgentWords, POSITION_NAMES, teamAndYouWords, waiversWords } from "../../../src/shared/words";
 import { ARSENAL, type CompetitionData } from "../../support/src/competition.harness";
+import { JOELINTON_NAMES } from "../../support/src/playerCardScreen.harness";
 import { league, manager, openApp } from "../../support/src/shell.harness";
 
 const arsenal: ClubPageData = { club: ARSENAL, position: 1, points: 20, form: [], next: null, fixtures: [] };
@@ -133,11 +134,12 @@ describe("the Squad tab", () => {
   });
 
   it("S18.11: names each man, in the squad and the top scorers, by the name he goes by, never his legal one (#5045)", async () => {
-    const joelinton = squadPlayer(7, "Joelinton", "MID", ["CM"], { fullName: "Joelinton Cássio Apolinário de Lira", seasonPoints: 50 });
-    openClub({ squad: { ...squad, players: [joelinton], topScorers: [{ code: 7, name: "Joelinton", seasonPoints: 50 }] } });
+    const { name, fullName } = JOELINTON_NAMES;
+    const joelinton = squadPlayer(7, name, "MID", ["CM"], { fullName, seasonPoints: 50 });
+    openClub({ squad: { ...squad, players: [joelinton], topScorers: [{ code: 7, name, seasonPoints: 50 }] } });
     const panel = await squadPanel();
-    expect(within(panel).getAllByRole("row")[1].querySelector("th")!.textContent).toBe("Joelinton");
-    expect(within(await screen.findByRole("list", { name: topScorersHead })).getByRole("link").textContent).toBe("Joelinton");
+    expect(within(panel).getAllByRole("row")[1].querySelector("th")!.textContent).toBe(name);
+    expect(within(await screen.findByRole("list", { name: topScorersHead })).getByRole("link").textContent).toBe(name);
     expect(screen.queryByText(/Cássio/)).toBeNull();
   });
 });
