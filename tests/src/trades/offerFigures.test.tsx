@@ -2,9 +2,10 @@
 // on both sides, as New offer's squads do (spec/08 S08.53, replacing S08.41's last line there): an
 // offer to him, one he sent and a trade he reviews. A pick for a pick has no figures and reads none.
 
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TRADES_PATH } from "../../../src/frame/menu";
+import { figureLoadingWords } from "../../../src/shared/words";
 import type { PlayerFigures, TradesView } from "../../../src/trades/seam";
 import {
   formLabel,
@@ -97,6 +98,38 @@ describe("an opened offer's figures (S08.53)", () => {
     expect(palmer.textContent).toContain(PALMER.name);
     expect(within(palmer).queryByRole("list")).toBeNull();
     expect(within(palmer).queryByTitle(noPointsWords)).toBeNull();
+  });
+
+  it("S12.112: while one side's figures load, his points and form show the loading mark, hidden from a screen reader, and the other side its figures", async () => {
+    const app = openOffers({ view: withOffers([screenOffer()]), figures: OFFER_FIGURES });
+    app.trades.useSquadFigures.mockImplementation((_, teamId) => (teamId === MY_TEAM ? OFFER_FIGURES : undefined));
+    const title = offerToYouTitle("Team 2");
+    const palmer = await sideRowOf(title, youGetWords, PALMER.name);
+    const marks = within(palmer).getAllByText(figureLoadingWords);
+    expect(marks).toHaveLength(2);
+    for (const mark of marks) expect(mark.getAttribute("aria-hidden")).toBe("true");
+    const saka = await sideRowOf(title, youGiveWords, SAKA.name);
+    expect(within(saka).getByText("88")).toBeTruthy();
+    expect(within(saka).queryByText(figureLoadingWords)).toBeNull();
+  });
+
+  it.each<[string, PlayerFigures[]]>([
+    ["no gameweek has finished", [{ code: PALMER.code, seasonPoints: null, form: [] }]],
+    ["one gameweek has finished", [{ code: PALMER.code, seasonPoints: 9, form: [9] }]],
+    ["five have", [{ code: PALMER.code, seasonPoints: 31, form: [9, 1, 6, 12, 3] }]],
+    ["he has left the squad", []],
+  ])("S12.112: his form takes the room it was given while loading when %s", async (_, figures) => {
+    const title = offerToYouTitle("Team 2");
+    const formRoom = async (landed: PlayerFigures[] | undefined) => {
+      openOffers({ view: withOffers([screenOffer()]), figures: landed });
+      const cells = within(await sideRowOf(title, youGetWords, PALMER.name)).getAllByRole("cell");
+      const room = [...(cells.at(-1)?.firstElementChild?.classList ?? [])].filter((name) => name.startsWith("min-w-"));
+      cleanup();
+      return room;
+    };
+    const loading = await formRoom(undefined);
+    expect(loading).toHaveLength(1);
+    expect(await formRoom(figures)).toEqual(loading);
   });
 
   it("S08.53: a pick for a pick shows no figures and reads nobody's", async () => {

@@ -183,6 +183,7 @@ const latestOf = (letters: readonly LetterSummary[]) => ({
   unread: unreadMail,
   unreadLetters: letters.filter((each) => !each.read).slice(0, LATEST_LETTERS),
   needsYou: letters.filter((each) => each.needsYou),
+  cameToNothing: [],
 });
 const [latestWaiting, latestAnswered] = [latestOf(previewLetters), latestOf(answeredLetters)];
 /** The Mail panel's letters as they stand (a hook), the offer to him in Needs you till he answers it. */

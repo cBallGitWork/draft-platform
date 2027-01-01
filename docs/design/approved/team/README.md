@@ -102,6 +102,9 @@ moves; the lit and unlit players read "can swap with Mbeumo" / "can't come off" 
 "4 bookings, Ban at 5, before GW19" (S05.60); "Injured"; "Can play"; the panel title names no side; the
 pitch grows to end level with the table, and a formation's empty row closes up (plate.md, The pitch).
 
+1 Jan 2027, Craig, "Yes, build all six": while a man's Next, gameweek and
+Season load, each cell shows a muted "…", its size unchanged (`spec/12` S12.112).
+
 ## The Football Manager idea
 
 FM27's Tactics Overview: the pitch and the selection table side by side, so a manager sees his shape

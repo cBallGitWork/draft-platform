@@ -70,6 +70,10 @@ keeps the two teams, the score, when it starts and Set lineup (`spec/12` S12.65)
 score carries Matchup's "Not final" tag under it, and This gameweek carries it beside its title;
 once final, neither does (`spec/10` S10.25). Nothing else on the board moves.
 
+1 Jan 2027, Craig, "Yes, build all six": under what waits on him, Needs you lists his unread letters
+saying a bid failed or an offer closed, in the same rows, its count as it was (`spec/16` S16.27,
+S16.28). `1440.png` draws none.
+
 ## The Calendar tab
 
 `1440-calendar.png`, source `HomeCalendar.dc.html` (#2681): November, Monday first, six weeks, in

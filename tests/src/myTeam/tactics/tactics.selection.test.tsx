@@ -20,7 +20,7 @@ import {
 } from "../../../../src/myTeam/tactics/words";
 import { roleIn, rolesOfSlot } from "../../../../convex/lineup/roles";
 import { UNSURE } from "../../../../convex/shared/starsShape";
-import { leftLeagueWords, noFigureWords } from "../../../../src/shared/words";
+import { figureLoadingWords, leftLeagueWords, noFigureWords } from "../../../../src/shared/words";
 import { noDataLabel, starsLabel, unsureGlyph, unsureLabel } from "../../../../src/ui/StarRating";
 import { nextFixtureShort, notPlayingLabel, notPlayingWords } from "../../../../src/myTeam/words";
 import { gameweekShort } from "../../../../src/shared/when/words";
@@ -75,6 +75,14 @@ describe("the Selection table", () => {
     await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: TEAM_SQUAD });
     expect(within(rowOf(HAVERTZ)).getByText(leftLeagueWords).closest("th")).toBe(within(rowOf(HAVERTZ)).getByRole("button", { name: HAVERTZ.name }).closest("th"));
     expect(within(rowOf(RAYA)).queryByText(leftLeagueWords)).toBeNull();
+  });
+
+  it("S12.112: while the squad's figures load, his next match and points show the loading mark, hidden from a screen reader, and no dash", async () => {
+    await openedPitch({ tactics: SAVED, squadLoading: true });
+    for (const cell of Array.from(rowOf(RAYA).cells).slice(2, 5)) {
+      expect(cell.textContent).toBe(figureLoadingWords);
+      expect(within(cell).getByText(figureLoadingWords).getAttribute("aria-hidden")).toBe("true");
+    }
   });
 
   it("goes chip, player, next match, his points last gameweek and this season, his stars and his role, the player never a middle column", async () => {

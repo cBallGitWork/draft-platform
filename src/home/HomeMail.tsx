@@ -10,7 +10,8 @@ import { MAIL_TITLE, mailViewLabel } from "./words";
 
 /** Overview's Mail, top of the left column, split All | Needs you | Unread as Mail is (S16.3) and
  *  open on Needs you (S12.15): what waits on the manager, his doubtful or out starters first, each
- *  opening Tactics (S16.7), then the letters waiting on him, each opening in Mail; All is the
+ *  opening Tactics (S16.7), then the letters waiting on him, each opening in Mail, and last his unread ones saying a bid of his
+ *  failed or an offer closed, which the tab's count leaves out, so with nothing else there it says so above them (S16.27); All is the
  *  newest letters, Unread the newest unread. While the letters load, Needs you lists only his
  *  starters, and with none the widget says Mail is loading. */
 export function HomeMail({ mail, flagged }: { mail: LatestMail | null | undefined; flagged: readonly FlaggedStarter[] }) {
@@ -18,20 +19,24 @@ export function HomeMail({ mail, flagged }: { mail: LatestMail | null | undefine
   const name = useId();
   const starters = startersNeedingYou(flagged);
   const letters = mail?.needsYou ?? [];
+  const cameToNothing = mail?.cameToNothing ?? [];
   const waiting = starters.length + letters.length;
   const controls = <Choice label={mailViewLabel} name={name} options={MAIL_TABS} words={mailTabWords(mail?.unread ?? 0, waiting)} chosen={view} onChoose={setView} labelShown={false} onPlate />;
   let shown;
   if (view === "unread" && mail) shown = <Letters letters={mail.unreadLetters} none={noUnreadWords} />;
-  else if (view === "needsYou" && waiting > 0) {
+  else if (view === "needsYou" && waiting + cameToNothing.length > 0) {
     shown = (
-      <ol>
-        {starters.map(({ playerCode, words }) => (
-          <StarterLine key={playerCode} words={words} />
-        ))}
-        {letters.map((letter) => (
-          <HomeMailLine key={letter.letterId} letter={letter} />
-        ))}
-      </ol>
+      <>
+        {waiting === 0 && <PanelNote>{nothingNeedsYouWords}</PanelNote>}
+        <ol>
+          {starters.map(({ playerCode, words }) => (
+            <StarterLine key={playerCode} words={words} />
+          ))}
+          {[...letters, ...cameToNothing].map((letter) => (
+            <HomeMailLine key={letter.letterId} letter={letter} />
+          ))}
+        </ol>
+      </>
     );
   } else if (view === "needsYou" && mail !== undefined) shown = <PanelNote>{nothingNeedsYouWords}</PanelNote>;
   return (
