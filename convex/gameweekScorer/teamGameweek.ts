@@ -5,7 +5,7 @@ import { playsIn } from "../football/matches/fixtures";
 import { autoSubs, gameweekPlay, type AutoSubs, type GameweekPlay } from "../lineup/autoSubs";
 import { lineupModeOf, namedCodes, slotsSetIn } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
-import { ALL_CELLS, areasOf, playedCellBefore, playsCell, type Cell } from "../lineup/pitch";
+import { ALL_CELLS, areasOf, heldCell, playedCellBefore, playsCell, type Cell } from "../lineup/pitch";
 import { keptOrSwitched, type Instruction } from "../lineup/instructions";
 import { backLineOf, presetNameOf } from "../lineup/presets";
 import { instructionsOf } from "../rules/firstRules";
@@ -113,10 +113,10 @@ export interface TeamInGameweek {
   numberOf: Map<PlayerCode, number | null>;
   /** Each player's positions, read as below: a bench man's chip on the matchup is his first (#5056). */
   positionsOf: Map<PlayerCode, Position[]>;
-  /** The preset its lineup stands in, named as the league's presets in force in the gameweek name
-   *  it; null once its manager has edited the shape off every preset (presets.ts `presetNameOf`).
-   *  Read from the lineup as it locked, a slot left empty by a man gone from the squad included:
-   *  auto-subs aren't an edit. */
+  /** The preset its men stand in once auto-subs are made, as its pitch draws them (spec/10 `S10.31`),
+   *  named as the league's presets in force in the gameweek name it; null for a shape none of them is
+   *  (presets.ts `presetNameOf`). A slot nobody could fill, a man gone from the squad's included, is
+   *  still the shape's. */
   formation: string | null;
   /** The league's team instructions in force in the gameweek, which name its men's instruction
    *  lines (spec/05: "Park the bus: clean sheet +1"). */
@@ -170,10 +170,13 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
   const mode = lineupModeOf(rules, lines);
   const subs = autoSubs(lineup, positions, plays, { areaLimits: rules.areaLimits, mode }, held.vacated, (code) => kept?.stars.get(code) ?? [], outOfPosition);
   const departed = new Set(held.vacated.map(({ playerCode }) => playerCode));
-  const formation = presetNameOf(slotsSetIn(held), rules.presets);
+  // What the team adds to its points goes by the shape it locked in; the name shown, by the men on.
+  const lockedIn = presetNameOf(slotsSetIn(held), rules.presets);
+  const leftEmpty = held.vacated.filter(({ playerCode }) => subs.unfilled.includes(playerCode));
+  const formation = presetNameOf([...subs.lineup.starters, ...leftEmpty].map(heldCell), rules.presets);
   // A classic league plays no roles or team instructions (spec/22 `S22.8`): each man scores by his
   // line's row as the deadline kept it (`S22.6`, `S22.19`).
-  const scoring = mode.classic ? undefined : teamScoring(held, inputs, formation);
+  const scoring = mode.classic ? undefined : teamScoring(held, inputs, lockedIn);
   const team = scoreTeam({
     lineup,
     matches: playerMatches,
@@ -303,6 +306,12 @@ function forPlay(match: HeldMatch, code: PlayerCode) {
     minutes: record?.played === true && !match.noMinutesByHand.has(code) ? Math.max(minutes, PLAYED_MINUTES_UNKNOWN) : minutes,
     postponed: isPostponed(match),
   };
+}
+
+/** Whether the match is over and he never got on, judged as auto-subs judge it. */
+export function satOut(match: HeldMatch, code: PlayerCode): boolean {
+  const { finished, minutes } = forPlay(match, code);
+  return finished && minutes === 0;
 }
 
 /** Where a bench player's greyed points are priced while he hasn't come on: the first cell he plays

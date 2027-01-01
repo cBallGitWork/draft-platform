@@ -18,6 +18,10 @@ commentary` (16 Oct 2026).
   "they just get to view what the managers see").
 - A side's formation is named by its preset until the manager edits it: "preset until its edited,
   then we name it (as a amanger might make a custom one )" (Craig, 1 Nov 2026; #878).
+- Once an auto-sub is made the formation named is the one drawn, for both teams and in a past
+  gameweek too: a 5-4-1 whose centre back is replaced by a midfielder reads 4-5-1. A shape that is
+  none of the presets reads Custom, as an edited one does. What a team's points are worked out from
+  doesn't move (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S10.31`
 - In a league with two games a gameweek, each game's link opens its own matchup (Craig, 1 Nov
   2026: "yes"; #913).
 - With two or more games a gameweek, the matchup shows one game at a time, with a switch under the
@@ -59,6 +63,10 @@ commentary` (16 Oct 2026).
   team's name with its manager and who has played (Craig, 1 Jan 2027: "Yes, build the fewer rows and merge it"). `S10.28`
 - A sub who came on says who for, "On for Scott", where a manager can read it, never by colour alone
   (Craig, 1 Jan 2027, on the third playtest: "Yes", to building all six). `S10.29`
+- A man who never got on says "He didn't play" in his breakdown once his match is over, with who came
+  on for him: "He didn't play, so Rice came on". One who played and earned nothing still reads "No
+  category earned him points", and one whose match hasn't kicked off says neither
+  (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S10.32`
 
 ## The match page
 
@@ -85,6 +93,8 @@ commentary` (16 Oct 2026).
   on #1032). `S10.10`
 - League home's scores this gameweek carry the same "Not final" tag until the gameweek's points are
   final, then none (Craig, 29 Dec 2026, on #4290: "Yes"). `S10.25`
+- League home's Table carries it too while it counts a gameweek still being played, as the Table page
+  does, and the title bar's place and points end ", not final" (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S10.30`
 - A Highlights tab with the match's YouTube highlights: "Oh highlights tab too for YouTube
   connection?" (Craig, 10 Nov 2026, on #1032). The video comes from YouTube, from the competition's
   own English-language coverage: "YouTube, each league has English language coverage" (Craig,

@@ -6,13 +6,14 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
+import { MINUTES_STAT } from "../../../convex/stats/matchRecords";
 import { MATCHUP_PATH } from "../../../src/frame/menu";
 import { playerCardPath } from "../../../src/playerCard/paths";
 import { matchPath } from "../../../src/competition/paths";
 import { breakdownRoleWords, closeBreakdownLabel, playerCardWords, roleLineLabel, totalWords } from "../../../src/matchup/words";
-import { breakdownMatchWords, notArrivedWords, notCountedWords, overriddenWords } from "../../../src/shared/match/words";
+import { breakdownMatchWords, didNotPlayWords, notArrivedWords, notCountedWords, nothingEarnedWords, overriddenWords } from "../../../src/shared/match/words";
 import { tileOf } from "../../support/src/matchupScreen.harness";
-import { headToHead, roleOf, slot, teamSide } from "../../support/src/matchup.harness";
+import { finished, headToHead, roleOf, slot, subbed, teamSide } from "../../support/src/matchup.harness";
 import { league, manager, openApp } from "../../support/src/shell.harness";
 import { TWELVE_HOUR } from "../../support/src/twelveHour";
 
@@ -108,6 +109,47 @@ describe("a player's breakdown", () => {
     expect(screen.getByText(overriddenWords(12, "Goal given back"))).toBeTruthy();
     expect(screen.getByTitle(notArrivedWords)).toBeTruthy();
     expect(screen.queryByText(totalWords)).toBeNull();
+  });
+
+  /** What the open breakdown of `man` says, his side's starter. */
+  async function opened(man: ReturnType<typeof slot>, bench: Parameters<typeof teamSide>[2] = []) {
+    openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [man], bench), opponent: teamSide("Team 2", [], []) }) } });
+    fireEvent.click(await screen.findByRole("button", { name: tileOf(man.name) }));
+    return within(screen.getByRole("region", { name: new RegExp(man.name) }));
+  }
+  const noLines = { ...match(201, 0, 0, 0), role: undefined, categories: [] };
+  const neverGotOn = { ...noLines, minutes: 0, didNotPlay: true } as const;
+
+  it("S10.32 a starter who never got on says so, and that it is why the other man came on, once", async () => {
+    const panel = await opened(slot("Murphy", { points: 0, counts: false, status: finished, autoSub: subbed("off", "Xhaka"), breakdown: [neverGotOn] }), [slot("Xhaka", { autoSub: subbed("on", "Murphy") })]);
+    expect(panel.getByText("He didn't play, so Xhaka came on")).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
+    expect(panel.queryByText(nothingEarnedWords)).toBeNull();
+    expect(panel.queryByText(didNotPlayWords)).toBeNull();
+  });
+
+  it("S10.32 a man who never got on with nobody on for him says he didn't play", async () => {
+    const panel = await opened(slot("Murphy", { points: 0, status: finished, breakdown: [neverGotOn] }));
+    expect(panel.getByText(didNotPlayWords)).toBeTruthy();
+    expect(panel.queryByText(nothingEarnedWords)).toBeNull();
+  });
+
+  it("S10.32 a man who played and scored nothing still has no category that earned him points", async () => {
+    const panel = await opened(slot("Murphy", { points: 0, status: finished, breakdown: [noLines] }));
+    expect(panel.getByText(nothingEarnedWords)).toBeTruthy();
+    expect(panel.queryByText(didNotPlayWords)).toBeNull();
+  });
+
+  it("S10.32 a man whose match hasn't kicked off says neither", async () => {
+    const panel = await opened(slot("Murphy", { breakdown: [{ ...noLines, points: null, minutes: null }] }));
+    expect(panel.queryByText(nothingEarnedWords)).toBeNull();
+    expect(panel.queryByText(didNotPlayWords)).toBeNull();
+  });
+
+  it("S14.51 his minutes' line says minutes and points in words", async () => {
+    const minutes = (actions: number, atLeast: number, points: number) => ({ stat: MINUTES_STAT, name: "Minutes", points, why: { actions, value: { shape: "bands" as const, earned: [{ atLeast, points }] }, pricedBy: ALL, cut: null } });
+    const panel = await opened(slot("Van Dijk", { points: 3, breakdown: [{ ...noLines, points: 1, categories: [minutes(45, 1, 1)] }, { ...noLines, fixtureCode: 202, points: 2, categories: [minutes(90, 60, 2)] }] }));
+    expect(panel.getByText("45, 1 point for 1 minute or more")).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
+    expect(panel.getByText("90, 2 points for 60 minutes or more")).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
   });
 
   it("closes from its cross, or on tapping him again", async () => {

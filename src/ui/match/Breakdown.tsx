@@ -35,7 +35,7 @@ export function CategoryLines({ categories, version, ruled = false }: { categori
         shownLines.map((category) => (
           <li key={category.stat} className={line}>
             <span>
-              {category.name} <span className="text-muted">{whyWords(category.why)}</span>
+              {category.name} <span className="text-muted">{whyWords(category)}</span>
             </span>{" "}
             <span className="font-bold text-figure">{figureWords(category.points)}</span>
           </li>

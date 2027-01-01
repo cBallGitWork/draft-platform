@@ -8,6 +8,7 @@ import { CLASSIC_SET_NAME } from "../../../convex/scoring/scoredUnder";
 import type { CategoryWhy, Cut, PricedBy, SlotValue } from "../../../convex/scoring/scoring";
 import { figureWords } from "../../../convex/shared/numberWords";
 import { STARS_WINDOW } from "../../../convex/stars/stars";
+import { MINUTES_STAT } from "../../../convex/stats/matchRecords";
 import type { Result } from "../../../convex/table/standings";
 import { AREA_PLAYER_WORDS, listSeparator, notYetWords, signedWords } from "../words";
 import { weekdayTimeWords } from "../when/words";
@@ -134,20 +135,30 @@ export const noMatchWords = "No match";
 export const noMatchThisWeekWords = `${noMatchWords} this gameweek`;
 export const noMatchBreakdownWords = `${noMatchThisWeekWords}.`;
 export const nothingEarnedWords = "No category earned him points.";
+/** In its place for a man who never got on (S10.32). */
+export const didNotPlayWords = "He didn't play.";
+/** A match's one line where no category moved his points: he didn't play, or he did and earned none. */
+export const noLinesWords = ({ didNotPlay }: Pick<MatchBreakdown, "didNotPlay">) => (didNotPlay ? didNotPlayWords : nothingEarnedWords);
 /** Why a category's points are what they are (spec/14, On screen), after its name, with its points
  *  apart at the line's end (the approved picture): "1 at 5 each for Midfield", "4, 1 for every 3",
- *  "14, 2 for 10 or more and 2 for 12 or more, limited to 2", "1 at 4 each for Defence, but
+ *  "14, 2 for 10 or more and 2 for 12 or more, limited to 2", "90, 2 points for 60 minutes or more", "1 at 4 each for Defence, but
  *  none under 60 minutes", "2 at 1 each, right on its limit of 2": the last cost him
  *  nothing (#863). */
-export const whyWords = ({ actions, value, pricedBy, cut }: CategoryWhy) => `${valueWords(value, actions)}${pricedByWords(pricedBy)}${cutWords(cut)}`;
-const valueWords = (value: SlotValue, actions: number) => {
+export const whyWords = ({ stat, why: { actions, value, pricedBy, cut } }: { stat: string; why: CategoryWhy }) =>
+  `${valueWords(value, actions, stat === MINUTES_STAT)}${pricedByWords(pricedBy)}${cutWords(cut)}`;
+/** A band of minutes says both its figures' units, as two bare numbers read as a riddle (S14.51). */
+const bandWords = ({ atLeast, points }: { atLeast: number; points: number }, minutes: boolean) =>
+  minutes
+    ? `${figureWords(points)} ${points === 1 ? "point" : "points"} for ${figureWords(atLeast)} ${atLeast === 1 ? "minute" : "minutes"} or more`
+    : `${figureWords(points)} for ${figureWords(atLeast)} or more`;
+const valueWords = (value: SlotValue, actions: number, minutes: boolean) => {
   switch (value.shape) {
     case "perAction":
       return `${figureWords(actions)} at ${figureWords(value.points)} each`;
     case "perCount":
       return `${figureWords(actions)}, ${figureWords(value.points)} for every ${figureWords(value.every)}`;
     case "bands":
-      return `${figureWords(actions)}, ${value.earned.length === 0 ? "no band reached" : value.earned.map(({ atLeast, points }) => `${figureWords(points)} for ${figureWords(atLeast)} or more`).join(" and ")}`;
+      return `${figureWords(actions)}, ${value.earned.length === 0 ? "no band reached" : value.earned.map((band) => bandWords(band, minutes)).join(" and ")}`;
   }
 };
 const pricedByWords = (pricedBy: PricedBy) => {

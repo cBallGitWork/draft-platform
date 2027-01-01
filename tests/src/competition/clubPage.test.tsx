@@ -126,7 +126,7 @@ describe("the header", () => {
   it("has the club's table place and form, and its next match as an opponent card", async () => {
     openClub({ club: arsenal });
     const plate = (await screen.findByRole("heading", { level: 1, name: ARSENAL.name })).parentElement!;
-    expect(within(plate).getByText("1st").parentElement!.textContent).toBe(`1st ${PREMIER_LEAGUE_TITLE}, 20 ${pointsShortWords}`);
+    expect(within(plate).getByText("1st").parentElement!.textContent).toBe(`1st ${PREMIER_LEAGUE_TITLE}, 20 ${pointsShortWords(20)}`);
     expect(screen.getAllByRole("img", { name: formLabel(["won", "drawn"]) })).toHaveLength(1);
 
     const card = screen.getByRole("region", { name: NEXT_MATCH_TITLE });

@@ -11,7 +11,7 @@ import { gameModeOf } from "../../convex/rules/gameMode";
 import { DAY_MS, HOUR_MS } from "../../convex/shared/time";
 import { namedFixture } from "../../convex/table/roundRobin";
 import { formOf, teamsInGameweek } from "../../convex/table/standings";
-import { formLiveOf, gameNumberAt, gameScore } from "../../convex/table/teamGames";
+import { formLiveOf, gameNumberAt, gameScore, isMoving } from "../../convex/table/teamGames";
 import { previewMail, usePreviewLatestMail } from "../mail/preview";
 import { previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
 import { previewPendingClaims, previewWaiverRuns } from "../myTeam/claims/preview";
@@ -138,6 +138,8 @@ const home: LeagueHome = {
   deadline,
   nextDeadline,
   yours,
+  tableLive: isMoving(sides.get(latest)),
+  recapToCome: null,
   // A matchday open, its lines the matchup's as Football's gameweek stands (#2466), only those that
   // move a man's points, as the server's (table/liveScores.ts): its goals, each naming his scorer (#4245).
   matchday: { gameweek: current.gameweek, commentary: movingPoints(previewMatchdayLines(current.gameweek)) },

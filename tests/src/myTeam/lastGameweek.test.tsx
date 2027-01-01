@@ -66,7 +66,7 @@ describe("S12.44: the Last GW block", () => {
     const { panel } = await openSquadPanel(SCORED);
     const rows = within(lastGameweekIn(panel)).getAllByRole("listitem").map((row) => row.textContent);
     expect(rows).toEqual([
-      `Goals scored 5${whyWords(GOAL.why)}`,
+      `Goals scored 5${whyWords(GOAL)}`,
       `${roleLineLabel("Inside forward")} ${adjustmentWords(1)}${roleMadeOfWords(SAKAS_MATCH.role!.sides)}`,
       scoredUnderWords("26_27.4"),
     ]);

@@ -143,6 +143,31 @@ test("a failed write is logged and tried again later, up to a day's worth of tri
   expect((await recapOf(league))?.text).toBe(fakeReport(claude.asked[1].messages[0].content));
 });
 
+test("S12.88 League home says where the recap stands: matches to finish, being written, late after a failed try, given up on", async () => {
+  silenceConsoleError();
+  const league = await scoresLeague();
+  const stage = async () => (await homeAt(league, AFTER))!.recapToCome;
+  await fullTimeRecords(league);
+  expect(await stage()).toBe("waiting");
+
+  await lockMatch(league);
+  expect(await stage()).toBe("none");
+
+  fakeClaude().failing = true;
+  await storeLeague(league);
+  expect(await stage()).toBe("writing");
+  await elapse(league.t, 0);
+  expect(await stage()).toBe("late");
+
+  for (let tries = 1; tries < CLAUDE_TRIES_MOST; tries++) await elapse(league.t, CLAUDE_RETRY_MS);
+  expect(await stage()).toBe("failed");
+});
+
+test("S12.88 once the recap is written there is none to come, even after League home has dropped it", async () => {
+  const { league } = await recappedLeague();
+  expect((await homeAt(league, AFTER))!.recapToCome).toBeNull();
+});
+
 test("past the most tries it stops trying", async () => {
   silenceConsoleError();
   const league = await scoresLeague();

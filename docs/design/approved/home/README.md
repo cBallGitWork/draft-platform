@@ -11,6 +11,11 @@ Route: `/home`, the Overview tab, checked on `/home?preview=manager`, and on
 older picture: Home's tabs, the four boxes and the scoring notice share the title bar, which no longer repeats
 the league's name; Mail's tabs sit beside its title.
 
+1 Jan 2027, none of it drawn (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"): the Table panel carries "Not final" on its
+title bar while the gameweek is being played, and the Table box ends ", not final" (`spec/10` S10.30);
+Your matchup shows a "v" in the score's box before the gameweek starts (`spec/12` S12.86); the recap's
+panel says where the recap stands, with no outline once it couldn't be written (S12.88).
+
 ## The pictures
 
 - `1440.png`: the main board in a gameweek before its deadline, Overview open (Home E). Its
@@ -142,7 +147,7 @@ Each shows in its place and size until its data comes.
 | Premier League, GW9: live scores in matchday mode | settled: live and full-time scores (`spec/12` S12.23); kickoff times wired (S12.12; #1976) | `spec/12` S12.23 |
 | Your squad news's chips | settled: each player's chip and Sportmonks' reason, the whole squad by name (`spec/12` S12.8) | `spec/05` S05.59-S05.60 |
 | Run the league | settled 16 Nov 2026: join requests waiting (a count), teams with no lineup yet (a number only), the draft order not set before the draft, trades waiting their veto, a team with no manager | #2267 |
-| The score boxes, before the deadline (empty) | lineups locked and matches scored | `spec/12`, matchday mode (#387) |
+| The score boxes, before the deadline (empty) | settled 1 Jan 2027: a "v" in the box | `spec/12` S12.86 |
 | GW8 recap (empty lines) | the weekly recap | #387 |
 | The state boards: after, locked, break, pre-season, new joiner, season over | each state's grill | to-grill: Home through the season; `spec/13`, Breaks |
 

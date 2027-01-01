@@ -92,7 +92,7 @@ export const breakdownLabel = (gameweek: number | null) => (gameweek === null ? 
 export const LAST_SEASON_TITLE = "Last season, under today's scoring";
 export const lastSeasonWords = (season: number, { appearances, minutes }: { appearances: number; minutes: number }) =>
   `${season}/${String((season + 1) % 100).padStart(2, "0")}: ${thousandsWords(appearances)} ${appearances === 1 ? "match" : "matches"}, ${thousandsWords(minutes)} min,`;
-export const pointsShortWords = "pts";
+export { pointsShortWords } from "../shared/words";
 export const notInLastSeasonWords = "Not in the Premier League last season.";
 export const lastSeasonNotHeldWords = "No stats from last season yet.";
 

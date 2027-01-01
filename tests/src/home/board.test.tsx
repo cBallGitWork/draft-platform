@@ -27,7 +27,6 @@ import {
   recapTitle,
   recapToComeWords,
   RUN_LEAGUE_TITLE,
-  scoreToComeLabel,
   setLineupLink,
   SQUAD_NEWS_TITLE,
   startsWords,
@@ -39,7 +38,7 @@ import {
   weekdayTimeWords,
   youWords,
 } from "../../../src/home/words";
-import { scoreWords } from "../../../src/matchup/words";
+import { matchupLinkLabel, scoreWords, versusWords } from "../../../src/matchup/words";
 import { dayWords } from "../../../src/shared/when/words";
 import { clockWords, fullTime } from "../../../src/shared/match/words";
 import { gameweekOneRecap, homeFixture, homeRow, man, quietYours } from "../../support/src/home.harness";
@@ -134,11 +133,13 @@ describe("Your matchup", () => {
   const yourMatchup = () => panel(/^Your matchup/);
   const table = [homeRow(1, "Ann's", { points: 9, form: ["won", "won", "won"] }), homeRow(2, "Bob's", { points: 6, form: ["won", "won", "lost"], mine: true })];
 
-  it("before it begins, puts the reader's side first, an outline for the score, and Set lineup opens Tactics", async () => {
+  it("before it begins, S12.86 puts the reader's side first, a v opening the matchup where the score goes, and Set lineup opens Tactics", async () => {
     const app = withHome({ table, thisGameweek: { gameweek: 4, fixtures: [homeFixture("Ann's", "Bob's")], byes: [] } });
     const matchup = await yourMatchup();
     expect(follows(within(matchup).getByText("Bob's"), within(matchup).getByText("Ann's"))).toBe(true);
-    expect(within(matchup).getByRole("img", { name: scoreToComeLabel })).toBeTruthy();
+    const middle = within(matchup).getByRole("link", { name: matchupLinkLabel(versusWords, "Bob's", "Ann's", 4) });
+    expect(middle.textContent).toBe(versusWords);
+    expect(within(matchup).queryByRole("img")).toBeNull();
 
     await userEvent.click(within(matchup).getByRole("link", { name: setLineupLink }));
     expect(app.path()).toBe(MY_TEAM_PATH);
@@ -192,15 +193,15 @@ describe("the right-hand column", () => {
     const premierLeague = await panel(premierLeagueTitle(1));
     expect(within(premierLeague).getByText(noMatchesWords)).toBeTruthy();
     const recap = await panel(recapTitle(1));
-    expect(within(recap).getByText(recapToComeWords(1))).toBeTruthy();
+    expect(within(recap).getByText(recapToComeWords.waiting(1))).toBeTruthy();
     expect(within(recap).getByRole("img", { name: toComeLabel(recapTitle(1)) }).textContent).toBe(toComeLabel(recapTitle(1)));
     expect(follows(premierLeague, recap)).toBe(true);
     expect(follows(recap, await panel(SQUAD_NEWS_TITLE))).toBe(true);
 
     await userEvent.click(within(recap).getByRole("button", { name: foldLabel(recapTitle(1)) }));
-    expect(within(recap).queryByText(recapToComeWords(1))).toBeNull();
+    expect(within(recap).queryByText(recapToComeWords.waiting(1))).toBeNull();
     await userEvent.click(within(recap).getByRole("button", { name: unfoldLabel(recapTitle(1)) }));
-    expect(within(recap).getByText(recapToComeWords(1))).toBeTruthy();
+    expect(within(recap).getByText(recapToComeWords.waiting(1))).toBeTruthy();
   });
 
   it("lists this gameweek's matches with the reader's players or his opponent's, each opening its page, and All fixtures the Premier League (#1976)", async () => {
@@ -250,7 +251,7 @@ describe("the right-hand column", () => {
 
   it("shows the recap once written, in place of its outline", async () => {
     withHome({ recap: gameweekOneRecap });
-    expect(within(await panel(recapTitle(1))).queryByText(recapToComeWords(1))).toBeNull();
+    expect(within(await panel(recapTitle(1))).queryByText(recapToComeWords.waiting(1))).toBeNull();
   });
 
   it("has Run the league for whoever runs it", async () => {

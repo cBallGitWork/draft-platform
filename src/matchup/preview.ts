@@ -122,8 +122,9 @@ function slotAt({ code, name, area, clubCode, number, line }: Man, at: GameweekA
         : { kind: "finished", fixtureCode };
   const scored = cardScoreAt(code, match, played, at);
   const satOut = code === STARTING_KEEPER.code && status.kind === "finished" && previewCardMatchIn(code, at.gameweek, true) === null;
+  const didNotPlay = status.kind === "finished" && previewMinutesOf(scored.categories) === 0;
   const autoSub = satOut ? { kind: "off" as const, playerCode: BENCH_KEEPER.code, playerName: BENCH_KEEPER.name } : null;
-  const breakdown: MatchBreakdown = { fixtureCode, kickoff, home: match.home.shortName, away: match.away.shortName, score, minutes: previewMinutesOf(scored.categories), counted: true, ...scored };
+  const breakdown: MatchBreakdown = { fixtureCode, kickoff, home: match.home.shortName, away: match.away.shortName, score, minutes: previewMinutesOf(scored.categories), counted: true, ...(didNotPlay && { didNotPlay }), ...scored };
   const club = previewClubs.find((each) => each.code === clubCode) ?? null;
   return { playerCode: code, name, area: line == null ? area : LINE_CELL[line].area, ...(line !== undefined && { line }), clubCode, club, number, points: scored.points, counts: !onBench, provisional: true, overridden: scored.override !== null, status, autoSub, breakdown: [breakdown] };
 }

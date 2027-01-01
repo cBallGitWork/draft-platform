@@ -105,7 +105,7 @@ function ClubPlate({ nameId, page: { club, position, points, form }, children }:
               <TablePlace position={position} />
               {points !== null && (
                 <>
-                  , <span className="font-bold text-figure">{points}</span> {pointsShortWords}
+                  , <span className="font-bold text-figure">{points}</span> {pointsShortWords(points)}
                 </>
               )}
             </p>

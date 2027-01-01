@@ -58,7 +58,7 @@ export { BENCH_TITLE, BENCH_TITLE as statsBenchWords } from "../shared/words";
 export const benchLabel = (teamName: string) => `${teamName}'s bench`;
 /** On a tile's shirt where his match's state goes: a starter who didn't play and was replaced. */
 export const offWords = "Off";
-/** A side's formation once its manager has edited it off every preset (Craig, 1 Nov 2026, #878:
+/** A side's formation in a shape none of the presets is, its manager's edit or an auto-sub's (S10.31; Craig, 1 Nov 2026, #878:
  *  "only preset formations", a changed one "Custom"). */
 export const customFormationWords = "Custom";
 /** A side's tactics, under its standing: what its roles and instructions added or took (S10.28,
@@ -115,6 +115,8 @@ export const autoSubWords = {
   off: (playerName: string) => `Didn't play. ${autoSubWords.cameOn(playerName)}`,
   /** Shown on the tile, row and breakdown of a starter subbed off, where he shows "Off" (S10.29). */
   cameOn: (playerName: string) => `${playerName} came on`,
+  /** At the top of his breakdown, where there is room to say why (S10.32). */
+  offWhy: (playerName: string) => `He didn't play, so ${autoSubWords.cameOn(playerName)}`,
   /** No name for a slot saved empty, which he came on in for nobody (`S05.94`). */
   on: (playerName: string | null) => (playerName === null ? "Came on" : `On for ${playerName}`),
   unreplaced: "Didn't play. No one could come on",
@@ -134,7 +136,7 @@ export const tileButtonLabel = (shown: string, name: string) => `${shown}, ${ope
 export { playerCardWords } from "../shared/words";
 export const closeBreakdownLabel = "Close";
 export {
-  adjustmentWords, breakdownMatchParts, noMatchBreakdownWords, notArrivedWords, notCountedWords, nothingEarnedWords, overriddenWords, roleMadeOfWords, scoredUnderWords, whyWords,
+  adjustmentWords, breakdownMatchParts, noMatchBreakdownWords, notArrivedWords, noLinesWords, notCountedWords, overriddenWords, roleMadeOfWords, scoredUnderWords, whyWords,
 } from "../shared/match/words";
 export { roleLineLabel, TOTAL_WORDS as totalWords } from "../shared/words";
 /** The team override's failures, said where it is made (liveMatchup.ts); its other words are

@@ -21,3 +21,14 @@ test("S12.28 a team's last result is live on league home while its gameweek may 
   await lockMatch(league);
   expect(await formOf(league)).toEqual([{ played: 1, formLive: [false] }, { played: 1, formLive: [false] }]);
 });
+
+test("S10.30 the table is live while it counts a gameweek still being played, and not once it is final", async () => {
+  const league = await scoresLeague();
+  const live = async () => (await leagueHomeOf(await actingAs(league.t, COMMISSIONER), league.leagueId, Date.now())).tableLive;
+  vi.setSystemTime(LEAGUE_KICKOFF);
+  await fullTimeRecords(league);
+  expect(await live()).toBe(true);
+
+  await lockMatch(league);
+  expect(await live()).toBe(false);
+});

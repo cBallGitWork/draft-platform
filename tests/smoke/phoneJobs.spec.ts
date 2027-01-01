@@ -16,7 +16,7 @@ import { COMPARE_YOURS_TITLE, compareWithYourWords, scoutingTabsLabel, scoutingT
 import { tableTabLink } from "../../src/table/paths";
 import { SAKA } from "../support/smoke/previewSaka";
 import { closeBreakdownLabel, openBreakdownLabel } from "../../src/matchup/words";
-import { nothingEarnedWords } from "../../src/shared/match/words";
+import { didNotPlayWords } from "../../src/shared/match/words";
 import { previewOpponent } from "../../src/shared/previewDraw";
 import { LETTERS_TITLE } from "../../src/mail/words";
 import { previewLongSenderName, previewLongSenderSubject } from "../../src/mail/preview";
@@ -83,12 +83,12 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
     await expectFitsThePhone(page);
   });
 
-  // S12.14: a man who scored nothing has "No category earned him points." across the panel on one
-  // line, never one word to a line down its left side (#4530); Henderson sits on the bench unused.
+  // S12.14: a man with no lines has one in their place across the panel on one line, never one word
+  // to a line down its left side (#4530); Henderson sits on the bench unused, so his says he didn't play (S10.32).
   test("S12.14: puts the line for a man who earned nothing on one line on the phone", async ({ page }) => {
     await page.goto(previewUrl(`${MATCHUP_PATH}?minute=final`, "manager"));
     await page.getByRole("button", { name: openBreakdownLabel("Henderson"), exact: true }).first().click();
-    const lines = await page.getByText(nothingEarnedWords).evaluate((element) => {
+    const lines = await page.getByText(didNotPlayWords).evaluate((element) => {
       const range = document.createRange();
       range.selectNodeContents(element);
       return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;

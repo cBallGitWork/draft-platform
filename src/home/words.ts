@@ -45,10 +45,9 @@ export const flaggedStarterWords = ({ name, availability }: FlaggedStarter) => `
 export const moreFlaggedWords = (more: number) => ` and ${more} more`;
 /** The Table box: "2nd, 18 pts", then the gap: "1 behind 1st", or "3 ahead of 2nd" on top. */
 export const gapWords = (gap: number, onTop: boolean) => (onTop ? `${gap} ahead of 2nd` : `${gap} behind 1st`);
-export { bidsWord, listSeparator, noFigureWords, placeWords } from "../shared/words";
-export { versusWords } from "../shared/match/words";
+export { bidsWord, listSeparator, noFigureWords, placeWords, pointsShortWords } from "../shared/words";
+export { notFinalInLineWords, versusWords } from "../shared/match/words";
 export { countdownWords, firstRunShort, weekdayTimeWords } from "../shared/when/words";
-export const pointsShortWords = "pts";
 
 /** The Mail panel and Mail's All | Needs you | Unread switch (S16.3), open on Needs you (S12.15). */
 export { MAIL_TITLE } from "../shared/words";
@@ -60,7 +59,6 @@ export const openMatchupLink = "Open the matchup";
 export { leftLeagueWords, setLineupLink, statusLineWords } from "../shared/words";
 /** When his matchup starts: the first kickoff with a player of either side. */
 export const startsWords = (kickoff: number) => `starts ${weekdayTimeWords(kickoff)}`;
-export const scoreToComeLabel = toComeLabel("The score");
 
 export const THIS_GAMEWEEK_TITLE = "This gameweek";
 
@@ -98,8 +96,15 @@ export const beforeDraftLabel = "What to do before the draft";
 export const nameTeamWords = "Name your team";
 export const queuePlayersWords = "Queue up players";
 export const howDraftWorksWords = "How the draft works";
-/** The recap's panel before the gameweek is final. */
-export const recapToComeWords = (gameweek: number) => `Ready once every ${gameweekShort(gameweek)} match is final.`;
+/** The recap's panel while there is none to read, by where it stands (S12.88): the gameweek still to
+ *  finish, the recap being written, a try at it failed with more to come, given up on, or never started. */
+export const recapToComeWords = {
+  waiting: (gameweek: number) => `Ready once every ${gameweekShort(gameweek)} match is final.`,
+  writing: () => "Being written now.",
+  late: () => "Running late. We'll keep trying.",
+  failed: () => "Sorry, this one couldn't be written.",
+  none: (gameweek: number) => noRecapWords(gameweek),
+} as const satisfies Record<NonNullable<LeagueHome["recapToCome"]>, (gameweek: number) => string>;
 /** The ▾ on a right-hand panel: it folds the panel away, and opens it again. */
 export const foldLabel = (title: string) => `Hide ${title}`;
 export const unfoldLabel = (title: string) => `Open ${title}`;

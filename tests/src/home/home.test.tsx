@@ -102,6 +102,14 @@ describe("this gameweek's head-to-heads", () => {
 });
 
 describe("the table", () => {
+  it("S10.30 carries Not final while it counts a gameweek still being played, and not once it is final", async () => {
+    withHome({ tableLive: true });
+    expect(within(await panel(TABLE_TITLE)).getByText(provisionalWords)).toBeTruthy();
+    cleanup();
+    withHome({ tableLive: false });
+    expect(within(await panel(TABLE_TITLE)).queryByText(provisionalWords)).toBeNull();
+  });
+
   it("S12.65: holds each side's place and form, which Your matchup doesn't show again", async () => {
     const table = [homeRow(1, "Ann's", { points: 9, form: ["won", "won", "won"] }), homeRow(2, "Bob's", { points: 6, form: ["won", "won", "lost"], mine: true })];
     withHome({ table, thisGameweek: { gameweek: 4, fixtures: [homeFixture("Ann's", "Bob's")], byes: [] } });

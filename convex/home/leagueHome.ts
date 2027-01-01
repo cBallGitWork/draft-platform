@@ -13,7 +13,7 @@ import { scoredFixture, standingsOf } from "../table/leagueTable";
 import { gameweekVidiprinter, matchdayOfLines } from "../table/liveScores";
 import { scoredFixtures } from "../table/sentTables";
 import { formOf, RESULTS } from "../table/standings";
-import { formLiveOf, gamesOf } from "../table/teamGames";
+import { formLiveOf, gamesOf, isMoving, isSettled } from "../table/teamGames";
 import { draftOf, stillToDraft } from "../draft/draftRow";
 import { heldListsOf } from "../draft/draftLists";
 import { isNumberedName } from "../shared/teamNumbered";
@@ -24,7 +24,7 @@ import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { FIRST_GAMEWEEK, lastPlayedGameweek, scoredGameweeksOf } from "../gameweeks/usedGameweeks";
 import { moveGameweekOf, shownPinnedLetter, shownRows, TICKER_MOST } from "./glance";
-import { heldRecap, homeRecap, shownRecap } from "./recaps";
+import { heldRecap, homeRecap, recapStage, recapStageOf, shownRecap } from "./recaps";
 import { draftReportOf, draftToCome } from "./runLeague";
 import { flaggedStarter, heldYourGameweek, lineupOf, yourGameweek, yourGameweekOf } from "./yourGameweek";
 
@@ -118,6 +118,9 @@ export const leagueHome = v.object({
   matchday: v.union(v.null(), v.object({ gameweek: v.number(), commentary: homeCommentary })),
   /** The rows league home shows (glance.ts's `shownRows`), in the table's order. */
   table: v.array(homeRow),
+  /** Whether the table counts a gameweek whose points may still move, as the Table page's own tag
+   *  judges it: the latest scored (S10.30). */
+  tableLive: v.boolean(),
   /** How many teams the whole table has. */
   teams: v.number(),
   /** The latest TICKER_MOST squad moves, newest first. */
@@ -126,6 +129,9 @@ export const leagueHome = v.object({
   /** The latest weekly recap, until the next gameweek's first matchday mode begins (recaps.ts);
    *  null with none. */
   recap: v.union(v.null(), shownRecap),
+  /** Where this gameweek's recap stands while there is none to show (S12.88); null once it is
+   *  written, or with no gameweek. */
+  recapToCome: v.union(v.null(), recapStage),
   /** The panels on the reader's own team (yourGameweek.ts); null for someone running no team in it. */
   yours: v.union(v.null(), yourGameweek),
   /** In a league with no commissioner, where the reader, a manager in it, stands on asking to be
@@ -215,10 +221,12 @@ export const ofLeague = query({
         formLive: formLiveOf(schedule, results, row.teamId),
         mine: row.teamId === mine,
       })),
+      tableLive: isMoving(results.get(Math.max(...results.keys()))),
       teams: teamIds.length,
       squadMoves: await latestSquadMoves(ctx, leagueId, moveGameweekOf(deadlines)),
       pinnedLetter: shownPinnedLetter(league),
       recap: await homeRecap(ctx, leagueId, results, gameModeOf(rules).hasMatchups),
+      recapToCome: gameweek === null ? null : await recapStageOf(ctx, leagueId, gameweek, isSettled(results.get(gameweek))),
       // Total points draws no head-to-heads, so his team meets no one in its gameweek (S12.39).
       yours: team ? await yourGameweekOf(ctx, leagueId, team, gameweek === null ? undefined : { gameweek, opponents: current ? opponentsIn(current, team._id) : [] }, following, season, deadlines) : null,
       askToRun: await askStanding(ctx, league, email),
@@ -251,12 +259,7 @@ async function stageOf(ctx: QueryCtx, league: Doc<"leagues">, gameweek: number |
     return { kind: "drafting", state: draft.clock?.paused ? "paused" : draft.clock?.closing ? "ending" : "live" };
   }
   const scores = gameweek === null ? undefined : results.get(gameweek);
-  const final =
-    gameweek !== null &&
-    gameweek >= lastPlayedGameweek(league, await seasonGameweekCount(ctx)) &&
-    scores !== undefined &&
-    scores.size > 0 &&
-    [...scores.values()].every(({ provisional }) => !provisional);
+  const final = gameweek !== null && gameweek >= lastPlayedGameweek(league, await seasonGameweekCount(ctx)) && isSettled(scores);
   return final ? { kind: "over" } : { kind: "season", gameweek };
 }
 

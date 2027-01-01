@@ -44,6 +44,10 @@ export function gameNumberAt<Team>(fixtures: readonly Fixture<Team>[], index: nu
 /** A team's points in a gameweek scored, and whether they may still move (gameweekScores.ts's
  *  TeamGameweekTotal). */
 export type SideScore = { points: number; provisional: boolean };
+/** Whether any of a gameweek's scores may still move, and whether all are in and none may: a
+ *  gameweek with no scores is neither. */
+export const isMoving = (scores: ReadonlyMap<unknown, SideScore> | undefined): boolean => [...(scores?.values() ?? [])].some(({ provisional }) => provisional);
+export const isSettled = (scores: ReadonlyMap<unknown, SideScore> | undefined): boolean => scores !== undefined && scores.size > 0 && !isMoving(scores);
 
 /** A fixture's score: each side's points, the average's for the league's average, and whether
  *  either may still move (spec/07), the average while any team's may. */

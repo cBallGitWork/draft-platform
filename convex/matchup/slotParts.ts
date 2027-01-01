@@ -5,7 +5,7 @@ import { namedRole, roleIn, type Role } from "../lineup/roles";
 import type { SlotPoints } from "../scoring/teamPoints";
 import { isPlaying } from "../football/matches/matchScores";
 import { isFinished, isPostponed, overrideOf, type HeldMatch } from "../gameweekScorer/heldMatches";
-import { scoredByMatch, type TeamInGameweek } from "../gameweekScorer/teamGameweek";
+import { satOut, scoredByMatch, type TeamInGameweek } from "../gameweekScorer/teamGameweek";
 import { instructionLinesOf, namedCategoriesOf, roleLineOf } from "../scoring/breakdownShape";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { MINUTES_STAT, statValue } from "../stats/matchRecords";
@@ -116,7 +116,8 @@ export async function breakdownOf(
   const { playerCode } = slotPoints;
   const scored = scoredByMatch(slotPoints, matches).toSorted((one, other) => byKickoffOrder(one.match.fixture, other.match.fixture));
   return Promise.all(
-    scored.map(async ({ match: { fixture, overrides, records }, points: { total, categories, role, instructions: instructed, neverPlayed }, counted }) => {
+    scored.map(async ({ match, points: { total, categories, role, instructions: instructed, neverPlayed }, counted }) => {
+      const { fixture, overrides, records } = match;
       const overridden = overrides.has(playerCode) ? await overrideOf(ctx, leagueId, fixture.code, playerCode) : null;
       const record = records.get(playerCode);
       return {
@@ -127,6 +128,7 @@ export async function breakdownOf(
         minutes: record === undefined ? null : statValue(record, MINUTES_STAT),
         counted,
         ...(neverPlayed && { neverPlayed }),
+        ...(!neverPlayed && satOut(match, playerCode) && { didNotPlay: true as const }),
         categories: namedCategoriesOf(categories, ownStats),
         ...(role === undefined ? {} : { role: roleLineOf(role, ownStats) }),
         ...(instructed === undefined ? {} : { instructions: instructionLinesOf(instructed, instructions, ownStats) }),
