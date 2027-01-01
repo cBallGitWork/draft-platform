@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo, useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
-import { areasOf } from "../../convex/lineup/pitch";
+import { AREA_OF_POSITION, areasOf, type Area } from "../../convex/lineup/pitch";
 import { cardOpensAt } from "../../convex/playerCard/cardPoints";
 import type { Position } from "../../convex/positions/positionTables";
 import { isLine } from "../../convex/shared/lineNames";
@@ -64,7 +64,8 @@ function waitOnOf(draft: DraftState): string | null {
 
 /** How many players the reader's picks so far hold, of `player`'s main position and of his club too,
  *  and which of the areas his squad still needs `player` plays (S04.48), a classic league's lines
- *  none, as it has no minimums. */
+ *  none, as it has no minimums; and whether he is an attacking midfielder while it needs
+ *  midfielders (S04.83), never a classic league's AM line, which has no eleven to lack. */
 function yourSquad(board: DraftBoard, player: ListedPlayer): YourSquad {
   if (board.yourTeamId === null) return null;
   const yours = board.picks.flatMap(({ teamId, player: picked }) => (teamId === board.yourTeamId && picked !== null ? [picked] : []));
@@ -76,7 +77,15 @@ function yourSquad(board: DraftBoard, player: ListedPlayer): YourSquad {
     atClub: yours.filter(({ clubShortName }) => clubShortName === player.club.shortName).length,
     maxPerClub: board.maxPerClub,
     countsAs: board.stillNeed.flatMap(({ area }) => (his.includes(area) ? [area] : [])),
+    notAMidfielder: player.positions.includes("CAM") && !his.includes(MIDFIELD) && shortOfMidfielders(board),
   };
+}
+
+const MIDFIELD = "midfield" satisfies Area;
+
+/** Whether his squad is short of midfielders, for its minimum or its eleven (S04.83). */
+function shortOfMidfielders(board: DraftBoard): boolean {
+  return board.stillNeed.some(({ area }) => area === MIDFIELD) || board.stillNeedForEleven.some(({ position }) => AREA_OF_POSITION[position] === MIDFIELD);
 }
 
 /** The selected player as he stands now: the row he was selected from, on the team that has since

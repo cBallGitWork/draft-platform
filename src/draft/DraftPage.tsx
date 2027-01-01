@@ -191,8 +191,14 @@ function LiveFacts({ draft, board, onTheClock, paused }: { draft: Live; board: B
           {roundPickWords(roundOf(yourNext, teams), pickInRoundOf(yourNext, teams))} <span className="text-derived">{inWordsTo(yourNext - pick)}</span>
         </Fact>
       )}
-      {board.stillNeed.length > 0 && <Fact head={stillNeedHead}>{stillNeedWords(board.stillNeed)}</Fact>}
-      {board.stillNeedForEleven.length > 0 && <Fact head={stillNeedHead}>{stillNeedForElevenWords(board.stillNeedForEleven)}</Fact>}
+      {/* One fact: the eleven first, then what the minimums need beyond it (S04.82); cut short, never wrapped, at 1440. */}
+      {board.stillNeedForEleven.length > 0 ? (
+        <Fact head={stillNeedHead} shortens>
+          {stillNeedForElevenWords(board.stillNeedForEleven, board.stillNeedBeyondEleven)}
+        </Fact>
+      ) : (
+        board.stillNeed.length > 0 && <Fact head={stillNeedHead}>{stillNeedWords(board.stillNeed)}</Fact>
+      )}
     </Facts>
   );
 }

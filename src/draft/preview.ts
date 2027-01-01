@@ -86,6 +86,18 @@ const STILL_NEED: DraftBoard["stillNeed"] = [
   { area: "midfield", count: 1 },
   { area: "attack", count: 2 },
 ];
+/** What his eleven lacks, and the minimums it leaves over (S04.82). */
+const STILL_NEED_FOR_ELEVEN: DraftBoard["stillNeedForEleven"] = [
+  { position: "GK", count: 1 },
+  { position: "CB", count: 2 },
+  { position: "CM", count: 1 },
+  { position: "ST", count: 1 },
+];
+const STILL_NEED_BEYOND_ELEVEN: DraftBoard["stillNeedBeyondEleven"] = [
+  { area: "goalkeeper", count: 1 },
+  { area: "defence", count: 1 },
+  { area: "attack", count: 1 },
+];
 
 /** One pick traded before the draft (#1096): Bale Out's round-5 pick, held by Rovers XI. */
 const TRADED = [{ round: 5, teamId: order[2].teamId, ownerId: order[1].teamId }];
@@ -206,7 +218,8 @@ export const previewDraft: DraftSeam = {
     maxPerClub: 2,
     lastPickAt: isBefore() ? null : isSlow() ? slowStartsAt : live.clock.startsAt,
     stillNeed: isBefore() ? [] : STILL_NEED,
-    stillNeedForEleven: [],
+    stillNeedForEleven: isBefore() ? [] : STILL_NEED_FOR_ELEVEN,
+    stillNeedBeyondEleven: isBefore() ? [] : STILL_NEED_BEYOND_ELEVEN,
   }),
   useInMenu: () => !notDrafting(),
   // The room's players; Saka Potatoes is at its Arsenal maximum, so Rice and Raya are greyed.
