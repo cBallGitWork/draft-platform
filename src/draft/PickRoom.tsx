@@ -156,6 +156,7 @@ export function PickRoom({
               key={selected.code}
               leagueId={leagueId}
               player={selected}
+              flag={flags.get(selected.code)}
               figure={figureOf.get(selected.code) ?? null}
               lastSeason={figures?.lastSeason ?? null}
               thisSeason={figures?.thisSeason ?? null}

@@ -317,6 +317,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   doesn't count as one (Craig, 1 Jan 2027: "Yep keep building"). `S04.83`
 - A player's panel in the draft room says so too when he would fill a position the squad is short
   of: "counts as a forward" (Craig, 30 Dec 2026, on #4783: "Keep it"). `S04.56`
+- An injured, suspended or doubtful player's panel in the draft room says so by the Draft button, as
+  his player card does: his mark, what's wrong and when he's due back, where the site holds it. It
+  warns and never blocks. A tester drafted three injured men and found out afterwards (Craig, 1 Jan
+  2027: "Yes, build the six draft fixes and merge it"). `S04.85`
 - Its player list is Scouting's players list (`spec/19`). It opens on a short overview, with a way
   into the other stats: "dont overblow it, maybe a easy to see view first, and section to allow
   user to deepdive, dont want it overwhelming on launch" (Craig, 4 Nov 2026). It shows no upcoming

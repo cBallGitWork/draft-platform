@@ -83,6 +83,8 @@ FPL Draft: a column a team, a row a round. Their organisation, never their colou
 - Your squad, in the selected player's panel, ends with what he'd count as while you are short there:
   "counts as a forward", or "counts as a defender or midfielder" for one who could fill either. With
   neither short, it says nothing more.
+- Under the Draft button, for an injured, suspended or doubtful player: his mark and why, "Out: Knee
+  Injury - Expected back 22 Nov" (`S04.85`; Craig, 1 Jan 2027). He can still be drafted. Not drawn.
 - Board: six rounds show, the pick on the clock outlined in cyan; All rounds shows the lot.
   A traded pick sits in the column of the team it came from, where that team's turn comes, named
   for the team that owns it now "via" that team (`S04.33`).

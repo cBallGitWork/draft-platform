@@ -7,11 +7,12 @@ import { playerCardPath } from "../playerCard/paths";
 import { ClubShort } from "../ui/ClubName";
 import type { ListedPlayer } from "../scouting/seam";
 import { figureWords, noFigureWords } from "../scouting/words";
-import { placeWords } from "../shared/words";
+import { flagWords, placeWords, type HisFlag } from "../shared/words";
 import { useChange } from "../shared/useChange";
 import { useJustChanged } from "../shared/useJustChanged";
 import { CloseButton, PANEL_BODY, Panel, Problem } from "../ui/Panel";
 import { PositionChips } from "../ui/PositionChip";
+import { StatusLine } from "../ui/StatusLine";
 import { ClockLeft, clockStartOf, type Countdown, type OnTheClock, useCountdown } from "./ClockLeft";
 import { DESK_ACTION, DESK_ACTION_IDLE } from "./deskAction";
 import { whyNotWords } from "./DraftPlayers";
@@ -57,7 +58,9 @@ import {
 // press on Draft never undoes the pick. While another's last pick can still be undone, the reader's
 // Draft is off and counts down to his clock's start (S04.60), the line under it saying whose undo
 // it waits on (S04.80). Once his own undo is up, a drafted man's panel closes, and one opened on a
-// man already drafted says whose he is with no Draft button, on the clock too (S04.81).
+// man already drafted says whose he is with no Draft button, on the clock too (S04.81). Under the
+// button, a man injured, suspended or doubtful says so, which warns and never blocks (S04.85); no
+// game and a booking stay on his row.
 
 /** The reader's 10 seconds to undo his own last pick, and the man it takes back (null when the
  *  football data has lost him). */
@@ -80,6 +83,7 @@ const LIST_BUTTONS: readonly { list: DraftList; words: string }[] = [
 export function PickPanel({
   leagueId,
   player,
+  flag,
   figure,
   lastSeason,
   thisSeason,
@@ -97,6 +101,8 @@ export function PickPanel({
 }: {
   leagueId: Id<"leagues">;
   player: ListedPlayer;
+  /** His flag, for one out or doubtful; undefined for one with none. */
+  flag: HisFlag | undefined;
   figure: RoomFigure | null;
   lastSeason: number | null;
   /** This season once any of its matches is priced, so the panel gives its points too (S04.58). */
@@ -190,6 +196,7 @@ export function PickPanel({
             </span>
           </button>
         )}
+        {flag !== undefined && flagWords(flag) !== null && <StatusLine player={flag} className="" />}
         <Problem problem={change.problem} />
         <dl className="grid grid-cols-facts gap-x-3 gap-y-1">
           <dt className="text-soft">{playsHead}</dt>

@@ -1,6 +1,6 @@
 // The selected player's panel on the draft room (#1099; spec/04, The draft room; the approved draft
-// room pictures): his ranking, his points by season in their games, and what the reader's squad
-// holds. Its Draft button's tests are draftButton.test.tsx, its lists' buttons draftPicking.test.tsx.
+// room pictures): his ranking, his points by season in their games, whether he may miss out
+// (S04.85), and what the reader's squad holds. Its Draft button's tests are draftButton.test.tsx, its lists' buttons draftPicking.test.tsx.
 
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -16,10 +16,10 @@ import {
   yourSquadHead,
   yourSquadWords,
 } from "../../../src/draft/words";
-import { POSITION_NAMES } from "../../../src/shared/words";
+import { flagWords, noGameWords, POSITION_NAMES, type HisFlag } from "../../../src/shared/words";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 import { emptyBoard, YOUR_TEAM } from "../../support/src/draft.harness";
-import { draftAt, figure, FIGURES, list, ODEGAARD, openPickingRoom, PALMER, PICKING_PLAYERS, RICE, SAKA, selectPlayer, SS_JACKSON } from "../../support/src/draftScreen.harness";
+import { draftAt, draftButton, figure, FIGURES, list, ODEGAARD, openPickingRoom, PALMER, PICKING_PLAYERS, RICE, SAKA, selectPlayer, SS_JACKSON } from "../../support/src/draftScreen.harness";
 
 /** The panel's fact under the head `dt`, in the panel of the player `name` from `club`. */
 const factOf = (name: string, club: { shortName: string }) => (dt: string) =>
@@ -57,6 +57,31 @@ describe("the selected player's panel", () => {
     openPickingRoom({ draft: draftAt(true), figures: FIGURES });
     await selectPlayer(RICE.name);
     expect(screen.getByText(newcomerWords)).toBeTruthy();
+  });
+});
+
+describe("the selected player's panel on a man who may miss out (S04.85)", () => {
+  const panel = () => within(screen.getByRole("region", { name: `${SAKA.name}${ARSENAL.shortName}` }));
+  const openOn = async (flag: HisFlag) => {
+    openPickingRoom({ draft: draftAt(true), figures: FIGURES, flags: new Map([[SAKA.code, flag]]) });
+    await selectPlayer(SAKA.name);
+  };
+
+  it.each<[string, HisFlag, string]>([
+    ["injured", { availability: "out", availabilityReason: "Knee Injury - Expected back 22 Nov", sidelineKind: "injury" }, "Out: Knee Injury - Expected back 22 Nov"],
+    ["suspended", { availability: "out", availabilityReason: "Red Card Suspension", sidelineKind: "suspension" }, "Out: Red Card Suspension"],
+    ["doubtful", { availability: "doubtful", availabilityReason: null }, "Doubtful"],
+  ])("S04.85: says he is %s by the Draft button, his mark beside it, and still lets him be drafted", async (_, flag, words) => {
+    await openOn(flag);
+    expect(panel().getByText(words)).toBeTruthy();
+    expect(panel().getByRole("img", { name: flagWords(flag)! })).toBeTruthy();
+    expect(draftButton(SAKA.name)).toHaveProperty("disabled", false);
+  });
+
+  it("S04.85: says nothing of a man who can play, one with no game included", async () => {
+    await openOn({ availability: "available", availabilityReason: null, noGame: true });
+    expect(panel().queryByText(noGameWords)).toBeNull();
+    expect(panel().queryByRole("img")).toBeNull();
   });
 });
 
