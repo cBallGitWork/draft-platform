@@ -37,7 +37,8 @@ const WHO_GOES_ID = "waiver-who-goes";
  *  that can first take him; Pick up for a free agent; the last two naming who goes, or nobody while the squad has room: once it is full
  *  neither can be pressed until he names someone (S08.19). A bid naming a man in a trade under review
  *  is warned of, never refused (S08.57). Sign asks once more where a man goes, and signs at one press
- *  where nobody does (S08.59); then it says he is the manager's, and who went (S08.60).
+ *  where nobody does (S08.59), its question's words where the button was, so a second press there
+ *  presses nothing; then it says he is the manager's, and who went (S08.60).
  *  Before the league's draft is over, each says free agency waits for it (S08.1).
  *  One nobody drafted, still to go on waivers, says bids aren't open yet (S08.38), and one whose bids
  *  have closed but not settled says so (S08.39), unless he has one in, still his to withdraw. From the
@@ -185,7 +186,8 @@ export function WaiverAction({
     ? <span className="text-soft">{action.kind === "claim" ? bidsLockedWords : signLockedWords}</span>
     : closed
     ? bids.length === 0 && <span className="text-soft">{bidsClosedWords(card.name)}</span>
-    : fixed === undefined && asking === null && (
+    // Beside other buttons the choice stays while Sign asks, so none of them moves up under the press.
+    : fixed === undefined && (asking === null || beside !== undefined) && (
         <>
           {action.kind === "claim" && <span className="text-soft">{bidOrderWords(action.firstRun, action.order, action.wonBid)}</span>}
           <WhoGoes squad={action.squad} full={action.full} whoGoes={whoGoes} choose={setWhoGoes} />
@@ -194,10 +196,13 @@ export function WaiverAction({
   const promised = action.kind === "claim" && !closed && whoGoes !== null && action.promised.includes(whoGoes) ? action.squad.find(({ playerCode }) => playerCode === whoGoes) : undefined;
   const warning = promised !== undefined && <p role="status" className="text-event">{promisedDropWords(promised.playerName)}</p>;
   // A signing that drops a man asks first, as Drop does; a bid moves nobody yet, so it never asks.
+  // Its words fill the line Sign was on, as tall as it, with the buttons under them: the card's plate
+  // has the room for one line from lg, where Cancel is what comes under the press.
+  const onCard = fixed === undefined && beside === undefined;
   const asksFirst = action.kind === "pickUp" && goesName !== null;
   const take = !closed && (asking === "pickUp" && goesName !== null ? (
     <>
-      <span>{confirmSignWords(card.name, goesName)}</span>
+      <span className={`flex min-h-tap basis-full items-center lg:min-h-row ${onCard ? "lg:basis-auto" : ""}`}>{confirmSignWords(card.name, goesName)}</span>
       <button type="button" disabled={change.busy} onClick={() => void claimOrPickUp("pickUp")} className="danger-action">
         {pickUpWords}
       </button>

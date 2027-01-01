@@ -4,6 +4,7 @@
 // picks up Raya; the preview saves nothing and says so. Fails on any console or page error (errorsTest.ts).
 
 import { expect } from "@playwright/test";
+import { PHONE } from "../../scripts/viewports.mjs";
 import { previewSaid, proLeague } from "../../src/shared/preview";
 import { playerCardPath } from "../../src/playerCard/paths";
 import { previewPlayerCard, previewWaiverOutcomes } from "../../src/playerCard/preview";
@@ -12,6 +13,7 @@ import { previewPlayers } from "../../src/scouting/preview";
 import { availabilityWords, nameLabel, PLAYERS_TITLE } from "../../src/scouting/words";
 import { breakdownLabel, claimWords, confirmDropWords, confirmSignWords, dropWords, logViews, pickUpWords, postponedWords, SEASON_TITLE, seasonTotalWords, whoGoesLabel } from "../../src/playerCard/words";
 import { test } from "../support/smoke/errorsTest";
+import { expectNothingUnderASecondPress } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
 
 /** A Scouting preview player's code, by his name: the preview manager's own Saka, Raya a free agent
@@ -76,6 +78,13 @@ test.describe("the player card, on the dev server's preview", { tag: "@dev" }, (
     await expect(page.getByText(confirmSignWords("Raya", "Saka"))).toBeVisible();
     await page.getByRole("button", { name: pickUpWords, exact: true }).click();
     await said(previewWaiverOutcomes.pickUp);
+  });
+
+  test("S08.59: pressing Sign twice on a phone asks, and signs nobody", async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await page.goto(previewUrl(playerCardPath(proLeague.leagueId, RAYA), "manager"));
+    await page.getByLabel(whoGoesLabel).selectOption({ label: "Saka" });
+    await expectNothingUnderASecondPress(page, page.getByRole("button", { name: pickUpWords, exact: true }), page.getByText(confirmSignWords("Raya", "Saka")));
   });
 
   // The desk's tight controls kept a list's padding at 8px, so its arrow sat on its words (#4536).
