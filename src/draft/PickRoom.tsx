@@ -165,7 +165,7 @@ export function PickRoom({
         )}
         {draft.status !== "over" && (
           <>
-            <QueuePanel leagueId={leagueId} seam={seam} />
+            <QueuePanel leagueId={leagueId} seam={seam} flags={flags} />
             <AutoPickPanel leagueId={leagueId} board={board} seam={seam} />
           </>
         )}

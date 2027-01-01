@@ -146,6 +146,7 @@ export function fakeDraft({
           }),
           doNotDraft: [],
         };
+  const heldLists = serverStore(yourLists);
   return {
     useDraft: vi.fn<DraftSeam["useDraft"]>(() => held.use((now) => (loading ? undefined : now))),
     /** The draft the server holds from now on. */
@@ -158,7 +159,9 @@ export function fakeDraft({
     useGreyedOut: vi.fn<DraftSeam["useGreyedOut"]>(() => greyed),
     useFigures: vi.fn<DraftSeam["useFigures"]>(() => figures),
     useFlags: vi.fn<DraftSeam["useFlags"]>(() => flags),
-    useLists: vi.fn<DraftSeam["useLists"]>(() => (loading ? undefined : yourLists)),
+    useLists: vi.fn<DraftSeam["useLists"]>(() => heldLists.use((now) => (loading ? undefined : now))),
+    /** The reader's lists the server holds from now on. */
+    listsHold: heldLists.set,
     useDraftChanges: () => draftChanges,
     useCommissioner: vi.fn<DraftSeam["useCommissioner"]>(() => commissioner),
     useGreyedOnTheClock: vi.fn<DraftSeam["useGreyedOnTheClock"]>(() => greyedOnTheClock),
