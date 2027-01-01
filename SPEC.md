@@ -293,6 +293,9 @@ follows it; tables and fields already saved keep their names.
 | settle | on screen, a waiver run: "Bids settle Wed 6pm" (Craig, 18 Nov 2026) | run (for bids, on screen) |
 | sign | on screen, picking up a free agent: "Sign Foden", never the bid button's word (Craig, 18 Nov 2026) | pick up (on a button) |
 | signings | My team's tab of a team's comings and goings: bids, signings, drops and trades; its filter for free agents signed reads "Free agents" (Craig, 18 Nov 2026) | transaction, transactions (on screen) |
+| Signings (the menu) | after the overhaul, the menu place holding finding a player, bids and trades (Craig, 1 Jan 2027; spec/12 S12.94) | |
+| League (the menu) | after the overhaul, the menu place holding the table, every matchup, leaders, the draft report, and the rules and scoring (Craig, 1 Jan 2027; spec/12 S12.95) | |
+| assistant manager | the voice of the lines that say what is wrong with a team and offer one button to fix it, and who picks an Away mode side; never advice on how to play (Craig, 1 Jan 2027; spec/12 S12.102) | |
 | rolling | the bid order where a successful bid sends a team to the back: "Rolling", with "A successful bid sends a team to the back" under it (Craig, 18 Nov and 30 Dec 2026) | rotating (on screen) |
 | counter-offer | answering a trade offer with a changed one: "Counter-offer", then "Send counter-offer" (Craig, 18 Nov 2026) | counter (alone, on a button) |
 | move | League news and Mail's column and filter for what happened: "Move", "Every move" (Craig, 18 Nov 2026) | kind (as a column or filter) |
