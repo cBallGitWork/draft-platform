@@ -5,7 +5,7 @@ import { screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { MY_TEAM_TRANSACTIONS_PATH } from "../../../../src/frame/menu";
 import type { WaiversView } from "../../../../src/myTeam/claims/seam";
-import { WAIVER_ORDER_TITLE } from "../../../../src/myTeam/claims/words";
+import { levelBidsFirstWords, WAIVER_ORDER_TITLE } from "../../../../src/myTeam/claims/words";
 import { NO_WAIVERS } from "../../../support/src/myTeam.harness";
 import { manager, openApp } from "../../../support/src/shell.harness";
 
@@ -31,4 +31,16 @@ it("S08.18 between gameweeks, reads as before, naming no table", async () => {
   const note = await orderNote({ ...NO_WAIVERS, resetsAfter: 9, tableAfter: 8 });
   expect(note).toMatch(/^Bottom of the table bids first\. /);
   expect(note).not.toMatch(/Table/);
+});
+
+it("S08.18 with every team still on 0, says whoever drafted last bids first, never the bottom of the table", async () => {
+  const note = await orderNote({ ...NO_WAIVERS, resetsAfter: 1, tableAfter: null });
+  expect(note?.startsWith(`${levelBidsFirstWords} `)).toBe(true);
+  expect(note).not.toMatch(/Bottom of the table/);
+});
+
+it("S08.18 once a gameweek has ended, the bottom of the table bids first again", async () => {
+  const note = await orderNote({ ...NO_WAIVERS, resetsAfter: 2, tableAfter: 1 });
+  expect(note).toMatch(/^Bottom of the table bids first\. /);
+  expect(note).not.toContain(levelBidsFirstWords);
 });

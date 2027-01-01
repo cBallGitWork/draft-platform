@@ -117,8 +117,9 @@ describe("the waiver settings (#1200)", () => {
     await openedOn("waivers", { waivers: NO_WAIVERS });
     const order = () =>
       screen.getByRole("region", { name: WAIVER_ORDER_TITLE });
+    // No gameweek of the league's has ended, so every team is level (S08.18).
     expect(
-      within(order()).getByText(waiverOrderNote("reverseStandings", null)),
+      within(order()).getByText(waiverOrderNote("reverseStandings", null, undefined, true)),
     ).toBeTruthy();
 
     await userEvent.click(radio(waiverOrderWords.rotating));
@@ -153,13 +154,13 @@ describe("the waiver settings (#1200)", () => {
       within(order()).getByText(waiverOrderWords.reverseStandings),
     ).toBeTruthy();
     expect(
-      within(order()).getByText(waiverOrderNote("reverseStandings", null)),
+      within(order()).getByText(waiverOrderNote("reverseStandings", null, undefined, true)),
     ).toBeTruthy();
 
     await userEvent.click(radio(waiverOrderWords.reverseStandings));
     await userEvent.click(radio(waiverOrderWords.rotating));
     expect(
-      within(order()).getByText(waiverOrderNote("reverseStandings", null)),
+      within(order()).getByText(waiverOrderNote("reverseStandings", null, undefined, true)),
     ).toBeTruthy();
   });
 });
