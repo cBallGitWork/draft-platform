@@ -41,7 +41,7 @@ const match = (minutes: number, goals: number, assists: number, rolePoints: numb
 
 const CITY = { name: "Manchester City", shortName: "MCI" };
 const HAALAND = slot("Haaland", { area: "attack", club: CITY, status: finished, points: 11, breakdown: [match(90, 2, 0, 3)] });
-const SANCHEZ = slot("Sanchez", { area: "defence", status: finished, points: 2, counts: false, breakdown: [match(90, 0, 0, 0)] });
+const SANCHEZ = { ...slot("Sanchez", { area: "defence", status: finished, points: 2, counts: false, breakdown: [match(90, 0, 0, 0)] }), position: "CB" as const };
 const WOOD = slot("Wood", { area: "attack", status: finished, points: 3, breakdown: [match(67, 0, 1, 0)] });
 
 /** A stat the league scores that nobody in the matchup did. */
@@ -75,6 +75,16 @@ describe("the matchup's Stats view", () => {
       ["CB", "Sanchez", "90", "", "2"],
     ]);
     expect(rowsOf("Kroos Control").slice(1)).toEqual([["ST", "Wood", "67", "Assist", "3"]]);
+  });
+
+  it("S10.17: a bench man's position is his own, a winger W and a full-back FB, never his area's centre; a starter out of position reads his slot", async () => {
+    const winger = { ...slot("Iwobi", { area: "midfield", status: finished, points: 1, counts: false }), position: "W" as const };
+    const fullBack = { ...slot("Kerkez", { area: "defence", status: finished, points: 1, counts: false }), position: "FB" as const };
+    // A winger at centre forward.
+    const striker = { ...slot("Barcola", { area: "attack", club: CITY, status: finished, points: 11, breakdown: [match(90, 2, 0, 3)] }), place: { lane: "centre" as const, label: "ST" as const } };
+    openMatchup({ matchup: headToHead({ kind: "scored", team: teamSide("Saka Potatoes", [striker], [winger, fullBack, SANCHEZ], 11), opponent: teamSide("Kroos Control", [WOOD], [], 3), stats: [GOALS, ASSISTS] }) });
+    await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    expect(rowsOf("Saka Potatoes").map((cells) => cells[0])).toEqual([statsColumnWords.position.short, "ST", statsBenchWords, "CB", "W", "FB"]);
   });
 
   it("S12.68: each team's name over its men opens its team", async () => {

@@ -107,7 +107,7 @@ export const poacher = namedRole(roleIn(STRIKER_SLOT, "poacher"));
 export const teamSide = (
   teamName: string,
   starters: (Slot & Partial<Pick<MatchupStarter, "role" | "place">>)[],
-  bench: (Slot & Partial<Pick<MatchupBenchSlot, "role" | "place">>)[],
+  bench: (Slot & Partial<Pick<MatchupBenchSlot, "role" | "place" | "position">>)[],
   points = 0,
   provisional = true,
 ): Side => ({
@@ -120,7 +120,7 @@ export const teamSide = (
   provisional,
   overridden: false,
   autoTeam: false,
-  lineup: { starters: starters.map((starter) => ({ ...centreSlotOf(starter.area), ...starter })), bench: bench.map((slot) => ({ role: null, place: null, ...(slot.autoSub?.kind === "on" ? centreSlotOf(slot.area) : {}), ...slot })) },
+  lineup: { starters: starters.map((starter) => ({ ...centreSlotOf(starter.area), ...starter })), bench: bench.map((slot) => ({ role: null, place: null, position: null, ...(slot.autoSub?.kind === "on" ? centreSlotOf(slot.area) : {}), ...slot })) },
   formation: null,
   runs: [...FIRST_RUNS],
 });

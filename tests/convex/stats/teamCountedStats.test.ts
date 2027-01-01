@@ -70,6 +70,7 @@ const gameweek = (starterCounted: boolean[], unfilled: number[] = []): TeamInGam
   ]),
   clubOf: new Map(),
   numberOf: new Map(),
+  positionsOf: new Map(),
 });
 
 test("a starter and the bench player who came on count; a starter subbed off and a bench player who stayed on don't", () => {

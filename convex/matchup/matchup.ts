@@ -251,7 +251,8 @@ class SideScorer {
    *  though the scorer prices his greyed points at his bench cell's first. */
   private async benchSlot(slotPoints: SlotPoints, scored: TeamInGameweek, teamId: TeamId): Promise<MatchupBenchSlot> {
     const cameOn = scored.autoSubs.substitutions.some((each) => each.on === slotPoints.playerCode);
-    return { ...(await this.slot(slotPoints, scored, teamId)), role: cameOn ? this.roleOf(slotPoints) : null, place: cameOn ? placeOf(slotPoints) : null };
+    const position = scored.positionsOf.get(slotPoints.playerCode)?.[0] ?? null;
+    return { ...(await this.slot(slotPoints, scored, teamId)), role: cameOn ? this.roleOf(slotPoints) : null, place: cameOn ? placeOf(slotPoints) : null, position };
   }
 
   private async slot(slotPoints: SlotPoints, { autoSubs, matchesOf, clubOf, numberOf, instructions }: TeamInGameweek, teamId: TeamId): Promise<MatchupSlot> {

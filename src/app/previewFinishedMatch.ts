@@ -114,7 +114,7 @@ function finishedMatch(match: GameweekMatch, gameweek: number): MatchPageData {
 
   // Its goals: the cards' scorers at the matchup's minutes, the rest the made-up scorers'; each
   // assist the cards' first, then the made-up ones, never the scorer's own.
-  const scorerMen: Man[] = carded.map(({ player }) => ({ code: player.code, name: player.name, clubCode: player.club.code, number: null, area: areasOf(player.ownPositions)[0]!, cell: null, line: previewLineOf(player.ownPositions) }));
+  const scorerMen: Man[] = carded.map(({ player }) => ({ code: player.code, name: player.name, clubCode: player.club.code, number: null, area: areasOf(player.ownPositions)[0]!, position: player.ownPositions[0] ?? null, cell: null, line: previewLineOf(player.ownPositions) }));
   const scorersLeft = { home: [...MADE_UP_SCORERS.home], away: [...MADE_UP_SCORERS.away] };
   const assistersOf = (side: Side) => [...carded.flatMap(({ name, card, side: his }) => (his === side ? Array.from({ length: card?.stats?.[ASSISTS] ?? 0 }, () => name) : [])), ...MADE_UP_ASSISTERS[side]];
   const assistersLeft = { home: assistersOf("home"), away: assistersOf("away") };
