@@ -11,6 +11,7 @@ import { ADMIN_TEST_PATH } from "../../src/admin/paths";
 import { leagueResetWords, resetLeagueAsked, resetLeagueWords } from "../../src/admin/testTab/words";
 import { BOARD_TITLE, clockHead, roundsShownWords, startNowWords, stateWords, theOrderRoundsWords } from "../../src/draft/words";
 import { DRAFT_PATH } from "../../src/frame/menu";
+import { expectTakenToReport } from "../support/e2eDraft";
 import { e2eSeed, freshPage, newDrafted, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
 
 const boardOn = (page: Page) => page.getByRole("region", { name: BOARD_TITLE });
@@ -63,8 +64,11 @@ test("S20.26: test mode's reset opens a drafted league's draft room fresh, the s
   await expect(cells(page).first()).toBeVisible();
   expect(await slotsToCome(page).count()).toBe(await cells(page).count());
 
-  // Started again, its bots back on auto-pick pick it to its end, every slot picked once more.
+  // Started again, its bots back on auto-pick pick it to its end, which takes the room to its report
+  // (S04.84); the room opened again holds every slot picked once more.
   await page.getByRole("button", { name: startNowWords }).click();
-  await expect(stateShown(page, stateWords.over)).toBeVisible({ timeout: DRAFT_WAIT_MS });
+  await expectTakenToReport(page, DRAFT_WAIT_MS);
+  await page.goto(DRAFT_PATH);
+  await expect(stateShown(page, stateWords.over)).toBeVisible({ timeout: WAIT_MS });
   await expect(slotsToCome(page)).toHaveCount(0);
 });

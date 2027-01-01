@@ -8,6 +8,7 @@ import { Vidiprinter } from "../matchup/Vidiprinter";
 import { TERM_ENTRIES } from "../guide/paths";
 import { FormChips } from "../ui/FormChips";
 import { useLastLoaded } from "../shared/useLastLoaded";
+import { tableTabLink } from "../table/paths";
 import { TOTAL_POINTS_COLUMNS } from "../table/words";
 import { useMinute } from "../shared/useMinute";
 import { NewsPanel } from "./NewsPanel";
@@ -35,6 +36,7 @@ import {
   noMatchdayLinesWords,
   noResultsWords,
   partTableWords,
+  readDraftReportLink,
   recordWords,
   TABLE_TITLE,
   THIS_GAMEWEEK_TITLE,
@@ -147,7 +149,8 @@ function HeadToHeads({ home }: { home: LeagueHome }) {
   );
 }
 
-function TablePanel({ home: { format, table, teams } }: { home: LeagueHome }) {
+/** The table, and from the draft's end until the next deadline a line to the draft report (S04.84). */
+function TablePanel({ home: { format, table, teams, draftReport } }: { home: LeagueHome }) {
   const shown = COLUMNS_OF[format];
   const cut = table.length < teams;
   return (
@@ -166,6 +169,7 @@ function TablePanel({ home: { format, table, teams } }: { home: LeagueHome }) {
         </tbody>
       </table>
       {cut && <PanelNote>{partTableWords(teams)}</PanelNote>}
+      {draftReport && <PanelLink {...tableTabLink("draft")}>{readDraftReportLink}</PanelLink>}
       <PanelLink to={TABLE_PATH}>{wholeTableLink}</PanelLink>
     </Panel>
   );

@@ -10,7 +10,7 @@ import { timeOfDayWords, weekdayTimeWords, whenWords } from "../shared/when/word
 import type { DraftList } from "./seam";
 
 /** The page's title, its menu tab's too, and the state beside it. */
-export { DRAFT_TITLE, stateWords, draftLoadingWords as loadingWords } from "../shared/words";
+export { DRAFT_TITLE, readDraftReportLink, stateWords, draftLoadingWords as loadingWords } from "../shared/words";
 /** An old link to the draft room in a league that said "We're not drafting" (S04.68). */
 export const noDraftWords = "There's no draft in this league. The squads were filled by hand.";
 /** Beside the state while the pick on the clock is back on its full clock after the site was down

@@ -178,6 +178,7 @@ const home: LeagueHome = {
   // The Pro League has a commissioner, so no one asks to be it.
   askToRun: null,
   beforeDraft: null,
+  draftReport: false,
 };
 
 /** League home before its draft (`&beforedraft`; S12.79, S12.80): no start set, no squads, so no

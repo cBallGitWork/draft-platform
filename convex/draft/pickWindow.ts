@@ -156,7 +156,7 @@ export const makeDraftEnd = internalMutation({
     const clock = draft?.clock;
     const now = Date.now();
     if (league === null || draft === null || clock?.closing !== true || clock.paused !== undefined || now < clock.startsAt) return null;
-    await ctx.db.patch("drafts", draft._id, { clock: undefined, ...(await sendUndrafted(ctx, leagueId, now)) });
+    await ctx.db.patch("drafts", draft._id, { clock: undefined, endedAt: now, ...(await sendUndrafted(ctx, leagueId, now)) });
     for (const drafted of await teamsOf(ctx, leagueId)) await saveFirstLineup(ctx, leagueId, drafted._id);
     const moved = await startAfterDraft(ctx, league, now);
     await tellDraftOver(ctx, league, clock.pick - 1);

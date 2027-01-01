@@ -193,6 +193,21 @@ describe("the draft over", () => {
     expect(await lettersSince(before)).toEqual([COMMISSIONER, ANN, BOB].map((to) => ({ to, ...over })));
   });
 
+  test("S16.12, S04.84: the over letter links to the draft report; the paused letter still links to the draft room", async () => {
+    await start();
+    await pause();
+    await resume();
+    for (const [manager, code] of [[ANN, A1], [BOB, A2], [BOB, A3], [ANN, A4]] as const) {
+      await pick(manager, code);
+      await pass(PICK_GAP_MS);
+    }
+    const links = await t.run(async (ctx) => (await ctx.db.query("letters").collect()).filter(({ to }) => to === ANN).map(({ subject, link }) => ({ subject, link })));
+    expect(links.find(({ subject }) => subject === "The draft is paused")?.link).toEqual({ to: "draft" });
+    expect(links.find(({ subject }) => subject === "The draft is over")?.link).toEqual({ to: "draftReport" });
+    // And the draft holds when it ended, for Home's line to the report.
+    expect((await t.run((ctx) => draftOf(ctx, leagueId)))?.endedAt).toBe(Date.now());
+  });
+
   test("ending after the deadline of the gameweek scoring was to start in tells the commissioner it starts in the next (#1097)", async () => {
     // Gameweek 1 has begun and gameweek 2 hasn't.
     await holdGameweeks(t, { next: 2, kicksOffIn: DAY_MS });

@@ -20,6 +20,7 @@ import { rulesPath } from "../leagueSettings/paths";
 import { matchupLink } from "../matchup/paths";
 import { PATCH_NOTES_PATH } from "../patches/paths";
 import { reportLink } from "../scouting/paths";
+import { tableTabLink } from "../table/paths";
 import { offerLink } from "../trades/paths";
 import { letterLinkWords, openOfferWords } from "./words";
 
@@ -50,6 +51,8 @@ export function letterLinkTarget(
   switch (link.to) {
     case "report":
       return { target: reportLink(link.writtenAt), words };
+    case "draftReport":
+      return { target: tableTabLink("draft"), words };
     case "recap":
       return { target: recapLink(link.gameweek), words };
     case "matchup":

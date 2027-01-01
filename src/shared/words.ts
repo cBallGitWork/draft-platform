@@ -295,6 +295,9 @@ export const TABLE_TITLE = menuWords.table;
 export const MAIL_TITLE = menuWords.mail;
 /** The way to a gameweek's recap, from League home's recap and a recap letter in Mail (S16.2). */
 export const readRecapLink = "Read the recap";
+/** The way to the draft report once the draft is over, from the "draft is over" letter, Home and
+ *  the finished draft room (S04.84). */
+export const readDraftReportLink = "Read the draft report";
 export const DRAFT_TITLE = menuWords.draft;
 /** While the draft loads, in the draft room and on the Table page's Draft tab. */
 export const draftLoadingWords = "Loading the draft…";
