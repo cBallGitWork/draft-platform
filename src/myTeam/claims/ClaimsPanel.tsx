@@ -89,7 +89,11 @@ export function ClaimsPanel({
       {runsLeague && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 bg-plate px-3 shadow-bevel-plate lg:min-h-subtab">
           <Choice label={claimsViewLabel} labelShown={false} name="claims-view" options={claimsViews} words={claimsViewWords} chosen={view} onChoose={setView} onPlate />
-          {everyTeam && waivers && <span className="text-soft">{teamsWithoutClaimsWords(withoutClaims)}</span>}
+          {everyTeam && waivers && (
+            <GuideTerm entry={TERM_ENTRIES.bids} className="text-soft">
+              {teamsWithoutClaimsWords(withoutClaims)}
+            </GuideTerm>
+          )}
         </div>
       )}
       {closed !== null && <PanelNote>{closed}</PanelNote>}
