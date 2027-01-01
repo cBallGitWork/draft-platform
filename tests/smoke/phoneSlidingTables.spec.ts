@@ -16,9 +16,10 @@ import { scoutingTabsLabel, scoutingTabWords, STAT_RACE_TITLE } from "../../src/
 import { proLeague } from "../../src/shared/preview";
 import { squadTableLabel } from "../../src/shared/words";
 import { tableTabLink } from "../../src/table/paths";
+import { SQUADS_TITLE } from "../../src/table/words";
 import { PHONE } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
-import { expectFitsThePhone } from "../support/smoke/pageChecks";
+import { expectFitsThePhone, expectPageSound } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
 
 /** A table that slides sideways in its own box on the phone, that box: it slides, the page doesn't. */
@@ -80,6 +81,20 @@ test.describe("on a phone, a sliding table keeps its points, or whose row it is,
     await expectWhollyShown(stat);
     await expectFitsThePhone(page);
   });
+
+  // #5090: the Draft tab's Squads on the night slid in its box, with the preview's names and the limits' 30-character ones.
+  for (const atLimits of [false, true]) {
+    test(`S04.69 S12.14: the first team's name on the Table's Draft tab, its squads slid right across${atLimits ? ", at the limits" : ""}`, async ({ page }) => {
+      await page.goto(previewUrl(`${TABLE_PATH}?tab=${tableTabLink("draft").search.tab}`, "manager", { atLimits }));
+      const table = page.getByRole("region", { name: SQUADS_TITLE, exact: true }).getByRole("table");
+      const box = await slidingBox(table);
+      await box.evaluate((each) => each.scrollTo({ left: each.scrollWidth }));
+      const team = table.getByRole("rowheader").first();
+      await scrollDownTo(team);
+      await expectWhollyShown(team.getByRole("link").first());
+      await expectPageSound(page);
+    });
+  }
 
   // #4762: the squad's figures slide under the player's name, in both of the table's views.
   for (const view of ["stats", "schedule"] as const) {
