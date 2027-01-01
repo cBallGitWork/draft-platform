@@ -230,6 +230,7 @@ import type * as lineup_instructions from "../lineup/instructions.js";
 import type * as lineup_instructionsShape from "../lineup/instructionsShape.js";
 import type * as lineup_instructionsWords from "../lineup/instructionsWords.js";
 import type * as lineup_lineup from "../lineup/lineup.js";
+import type * as lineup_lineupChecks from "../lineup/lineupChecks.js";
 import type * as lineup_lineupDue from "../lineup/lineupDue.js";
 import type * as lineup_lineupDueAt from "../lineup/lineupDueAt.js";
 import type * as lineup_lineupLimits from "../lineup/lineupLimits.js";
@@ -833,6 +834,7 @@ declare const fullApi: ApiFromModules<{
   "lineup/instructionsShape": typeof lineup_instructionsShape;
   "lineup/instructionsWords": typeof lineup_instructionsWords;
   "lineup/lineup": typeof lineup_lineup;
+  "lineup/lineupChecks": typeof lineup_lineupChecks;
   "lineup/lineupDue": typeof lineup_lineupDue;
   "lineup/lineupDueAt": typeof lineup_lineupDueAt;
   "lineup/lineupLimits": typeof lineup_lineupLimits;
