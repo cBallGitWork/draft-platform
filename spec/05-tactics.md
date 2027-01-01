@@ -62,9 +62,9 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   player moving across takes the deeper (Craig, 1 Nov 2026). A plain CM takes a
   4-2-3-1's DM or AM slot (`S06.19`). `S05.100`
 - A change of formation keeps on as many of the eleven as it can: in slots they play first, then out
-  of position (`S06.20`) before one is benched for a man who plays there. If someone has to go, it is
+  of position (`S06.20`) before one is dropped for a man who plays there. If someone has to go, it is
   the weakest: a man who is out before a fit one, then the fewest points this season, and on level
-  points as the site chose before. It once benched Palmer for Saka, who had fewer (Craig, 1 Jan 2027:
+  points as the site chose before. It once dropped Palmer for Saka, who had fewer (Craig, 1 Jan 2027:
   "Yes, build it"). `S05.102`
 - Best XI, auto-subs and the first lineup field men out of position only for a slot that would otherwise stand empty:
   an auto-sub who plays the slot, then one in his own area, come before him (the same day). `S05.103`

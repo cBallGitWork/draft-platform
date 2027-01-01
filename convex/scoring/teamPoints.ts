@@ -81,7 +81,7 @@ export interface SlotPoints {
    *  position only stands in it: see `pricedCells`. */
   cell: Cell;
   /** Only for a man out of position (spec/06 `S06.21`): the cell each of `matches` is priced at, his
-   *  own position's slot, the one of his positions that pays him most in that match. */
+   *  own position's slot, the one of his positions that gets him most in that match. */
   pricedCells?: Cell[];
   /** The role he is priced in at `cell`: the one he was given, else the slot's first (spec/05
    *  Roles). None out of position, nor at a cell off the pitch, which has no roles. In a classic league, which scores no

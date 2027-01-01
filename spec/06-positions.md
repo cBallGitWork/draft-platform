@@ -56,7 +56,7 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   his list; one flagged or removed still comes to him (Craig, 23 Dec 2026: "Only changes"). `S06.14`
 - That setting is on from the start: positions from real starts count at once unless the admin turns
   it off. In the third playtest 301 of 695 players had one waiting, Groß's DM among them, so men were
-  benched from slots they play every week (Craig, 1 Jan 2027: "Yes, build it"). `S06.22`
+  left out of slots they play every week (Craig, 1 Jan 2027: "Yes, build it"). `S06.22`
 - A position the admin sets stays until he removes it; starts can still add others.
 - Support striker (SS): any forward (ST) or attacking midfielder (AM, for now; not W) can play
   there, with its own scoring, rules and tactics (Craig, 22 Oct 2026). Nobody marks him by hand.
@@ -90,10 +90,10 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   "Sure", to one row away at most; in October, "maybe a 2 area rule, like haaland could go am ... but
   further than that" no). `S06.26`
 - Out of position he scores as what he is, with no role bonus or cost, and no team instruction's
-  bonus or cost: everything priced by area or position pays as his own position does, not the slot's
+  bonus or cost: everything priced by area or position counts as it does in his own position, not the slot's
   (Craig, 1 Jan 2027: "no role bonus if you played haaland wing?"). With a goal at 5, Haaland on the
   wing with two goals and a clean sheet gets 12, as up front without his role. A man with several
-  positions scores as whichever of them pays him most in that match (Craig, 25 Oct 2026: "some players will have multi roles"). `S06.21`
+  positions scores as whichever of them gets him most in that match (Craig, 25 Oct 2026: "some players will have multi roles"). `S06.21`
 - Out of position counts for nothing else: not a squad's minimums, nor the men the draft says he still
   needs, nor his stars. `S06.24`
 - The admin can still give or take a player's SS by hand, as with any position (Craig, 1 Dec 2026:
