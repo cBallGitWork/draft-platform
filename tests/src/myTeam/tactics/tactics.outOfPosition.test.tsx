@@ -1,25 +1,24 @@
 // My team's Tactics tab, a man out of position (spec/05 `S05.104`, spec/06 `S06.20`): he is marked "No role
-// bonus" where his role would be, on the pitch and in a formation's preview, and offered no role.
+// bonus" under his next match on the pitch, and where his role would be in his row and in a formation's preview, and offered no role.
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { backGroupPattern, WINDOW_TITLE } from "../../../../src/myTeam/tactics/formationWindow/words";
-import { ROLE_CHIP_MARK } from "../../../../src/myTeam/tactics/pitch/Pitch";
 import { pitchChipOf } from "../../../../src/myTeam/tactics/pitch/pitchChip";
-import { allFormationsWords, moreAboutRolesWords, noRoleBonusWords } from "../../../../src/myTeam/tactics/words";
+import { moreAboutRolesWords, noRoleBonusWords } from "../../../../src/myTeam/tactics/words";
 import type { Cell } from "../../../../convex/lineup/pitch";
-import { blockOf, IN_A_442, openedPitch, openPanel, RICE, rowOf, SALIBA, SAVED, STARTERS, swap, WHITE } from "../../../support/src/tacticsScreen.harness";
+import { blockOf, IN_A_442, openedPitch, openPanel, RICE, rowOf, SALIBA, SAVED, STARTERS, swap, WHITE, openAllFormations } from "../../../support/src/tacticsScreen.harness";
 
 const LEFT_WING: Cell = { area: "attackingMidfield", lane: "left" };
 /** Where Rice stands in the saved lineup, a row ahead of wing back (`S06.26`). */
 const RICES_CELL = STARTERS.find(({ playerCode }) => playerCode === RICE.playerCode)!;
 
 describe("a man out of position", () => {
-  it("S05.104 his chip says he gets none and names his slot, in place of a role", () => {
+  it("S05.104 his chip names his slot and no role", () => {
     expect(noRoleBonusWords).toBe("No role bonus"); // one-home-ok: pins the spec's words
-    expect(pitchChipOf(LEFT_WING, "winger", ["ST"])).toEqual({ position: "W", slotLabel: "W", shortName: noRoleBonusWords, roleName: noRoleBonusWords, outOfPosition: true });
-    expect(pitchChipOf(LEFT_WING, "winger", ["W"]).outOfPosition).toBe(false);
+    expect(pitchChipOf(LEFT_WING, "winger", ["ST"])).toEqual({ slotLabel: "W", roleName: null });
+    expect(pitchChipOf(LEFT_WING, "winger", ["W"]).roleName).not.toBeNull();
   });
 
   it("S05.104 S06.20 White, a full-back, swapped into midfield is marked, with no role to press, and saves with none", async () => {
@@ -27,7 +26,7 @@ describe("a man out of position", () => {
     await swap(WHITE, RICE);
     const block = blockOf(WHITE, RICES_CELL);
     expect(within(block).getByText(noRoleBonusWords)).toBeTruthy();
-    expect(block.querySelector(`[${ROLE_CHIP_MARK}]`)).toBeNull();
+    expect(within(rowOf(WHITE)).queryByRole("button", { expanded: false })).toBeNull();
     expect(within(rowOf(WHITE)).getByText(noRoleBonusWords)).toBeTruthy();
     const saved = app.myTeam.lineupChanges.save.mock.lastCall![1];
     expect(saved.starters.find(({ playerCode }: { playerCode: number }) => playerCode === WHITE.playerCode)).toEqual({ playerCode: WHITE.playerCode, area: RICES_CELL.area, lane: RICES_CELL.lane });
@@ -50,7 +49,7 @@ describe("a man out of position", () => {
 
   it("S05.104 a formation's preview marks him before it is used, and nobody who stands where he plays", async () => {
     await openedPitch(IN_A_442);
-    await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+    await openAllFormations();
     const window = within(screen.getByRole("region", { name: WINDOW_TITLE }));
     expect(window.queryByText(noRoleBonusWords)).toBeNull();
     for (const group of window.getAllByRole("button", { name: backGroupPattern() })) {

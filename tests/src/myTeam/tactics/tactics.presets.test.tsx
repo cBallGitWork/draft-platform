@@ -4,15 +4,14 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { FORMATION_KEYS } from "../../../../src/myTeam/tactics/TacticsControls";
 import { backGroupPattern, cancelWords } from "../../../../src/myTeam/tactics/formationWindow/words";
 import {
-  allFormationsWords,
   BENCH_TITLE,
-  presetLabel,
   emptySlotLabel,
+  formationsWords,
+  allFormationsWords,
+  onPitchWords,
 } from "../../../../src/myTeam/tactics/words";
-import { menuGlyph } from "../../../../src/shared/controls/words";
 import { rolesOfSlot } from "../../../../convex/lineup/roles";
 import { league } from "../../../support/src/shell.harness";
 import {
@@ -28,6 +27,7 @@ import {
   STARTERS,
   WHITE,
   blockOf,
+  formationsUnder,
   openedPitch,
   openRoleCard,
   pickFormation,
@@ -40,16 +40,15 @@ import {
   swap,
   undo,
   whoseRole,
+  openAllFormations,
 } from "../../../support/src/tacticsScreen.harness";
 
 describe("a preset (spec/05; Craig, 26 Oct 2026)", () => {
-  const keys = () => within(screen.getByRole("radiogroup", { name: presetLabel })).getAllByRole("radio");
-
   it("offers the league's presets, and picking one reshapes the pitch keeping the players", async () => {
     await openedPitch();
-    // The toolbar's keys are the league's first; every one is in the formation window.
-    expect(keys().map((key) => key.parentElement!.textContent)).toEqual(SAVED.presets.slice(0, FORMATION_KEYS).map(({ name }) => name));
-    await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+    // The list on the pitch's plate holds every one, then the way to the formation window, which draws them.
+    expect(formationsUnder(formationsWords)).toEqual([...SAVED.presets.map(({ name }) => name), allFormationsWords]);
+    await openAllFormations();
     const tiles: (string | null)[] = [];
     for (const group of screen.getAllByRole("button", { name: backGroupPattern() })) {
       await userEvent.click(group);
@@ -119,12 +118,12 @@ describe("roles (spec/05 Roles; #10; Craig, 26 Oct 2026)", () => {
     expect(screen.queryByRole("button", { name: whoseRole(WHITE.name) })).toBeNull();
   });
 
-  it("the pitch shows the role's short name over his name, never its code, cut only past two lines, with its name on hover (#845, #2649)", async () => {
+  it("S05.63 the pitch keeps the role he is given for screen readers, never drawing it", async () => {
     await openedPitch();
     await pickRole(SALIBA.name, "Ball-playing centre-back");
-    const chip = within(blockOf(SALIBA, SALIBAS_CELL)).getByTitle("Ball-playing centre-back");
-    expect(chip.textContent).toBe(`Ball-playing centre-back ${menuGlyph}`);
-    expect(chip.firstElementChild!.className).toContain("line-clamp-2");
+    const block = blockOf(SALIBA, SALIBAS_CELL);
+    expect(block.getAttribute("aria-label")).toContain(`Ball-playing centre-back, ${onPitchWords(SALIBA.positions, SALIBAS_CELL.area, SALIBAS_CELL.lane)}`);
+    expect(block.textContent).not.toContain("Ball-playing centre-back");
     expect(document.activeElement).toBe(roleButton(SALIBA.name));
   });
 

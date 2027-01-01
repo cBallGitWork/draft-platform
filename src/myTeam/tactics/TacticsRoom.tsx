@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { STARTER_COUNT } from "../../../convex/lineup/lineup";
 import { startingWords, unheldNoticeWords } from "../../shared/words";
-import { Notice, Panel, Status } from "../../ui/Panel";
+import { Notice, Panel, Problem, Status } from "../../ui/Panel";
 import { PITCH_ROOM_STYLE } from "../../ui/pitch/pitchMarkings";
 import type { SquadMember } from "./lineupEdits";
 import type { OpenTactics } from "./seam";
@@ -21,71 +21,97 @@ export function SquadNotices({ tactics, squad }: { tactics: OpenTactics; squad: 
   );
 }
 
-/** The room under the toolbar in either game mode: the pitch, the Selection table and, as
- *  `children`, the panels down the right. The pitch is the tab's centrepiece (plate.md, Decided): as
- *  tall as the window, so scrolled to, its whole length shows; the table beside it takes the rest,
- *  and the panels the right; on a phone each goes under the one before. */
+/** What the tab says of the line-up, at the top of the right-hand column on the desk and between the
+ *  pitch and the table on a phone, so the pitch and the table open with the football (Craig, 1 Jan
+ *  2027: "Yes, build the fewer rows and merge it"): why the last move was refused, what stops the
+ *  eleven standing, then what the last move did or, until one has something to say, what happens if he
+ *  does nothing (spec/05 `S05.91`), when it last saved, and `children`, the squad's notices. */
+function TacticsNotes({ problem, standing, note, leaveIt, starting, saved, children }: LineupNotes & { children: ReactNode }) {
+  const short = starting < STARTER_COUNT;
+  const quiet = problem === null && standing === null && note === null && leaveIt === null && saved === null && !short;
+  return (
+    <div className={NOTES_PLACE}>
+      <div className={quiet ? "sr-only" : "flex flex-col gap-1 bg-panel px-3 py-2"}>
+        <Problem problem={problem} />
+        <Status words={standing} className="alert-strip font-semibold" />
+        <Status words={note} className="text-soft" />
+        {note === null && leaveIt !== null && <p className="text-soft">{leaveIt}</p>}
+        {short && <p className="text-event">{startingWords(starting)}</p>}
+        <Status words={saved} className="text-muted" />
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** What the notes hold, each null while there is nothing to say. */
+export type LineupNotes = {
+  /** Why the last move or save was refused, and what stops the eleven on the pitch standing; null in
+   *  classic mode, whose strip says both. */
+  problem: string | null;
+  standing: string | null;
+  /** What the last move did, who came in and who dropped out first (./useLineupEdits.ts). */
+  note: string | null;
+  leaveIt: string | null;
+  /** How many start, said while it is fewer than eleven. */
+  starting: number;
+  /** When the last save landed. */
+  saved: string | null;
+};
+
+/** The right-hand column sits beside the table from 86rem, the width that holds all three with the
+ *  table's Role column whole; on a narrower desk its parts stack with the table beside the pitch, the
+ *  notes over it and the panels under it, so nothing lies over the role menus (S05.45). On a phone the
+ *  notes come between the pitch and the table. With nothing to say they take no room on the desk; a
+ *  phone keeps a line, so the table never jumps. */
+const ROOM = "pitch-room flex flex-wrap items-start gap-2 lg:max-[86rem]:beside-pitch lg:max-[86rem]:gap-y-0";
+const PITCH_PLACE = "lg:max-[86rem]:row-span-3";
+const COLUMN = "contents min-w-0 grow basis-widgets flex-col gap-2 min-[86rem]:flex min-[86rem]:grow-0";
+const NOTES_PLACE = "order-1 flex w-full min-w-0 flex-col gap-2 max-lg:min-h-14 lg:max-[86rem]:col-start-2 lg:max-[86rem]:row-start-1 lg:max-[86rem]:mb-2 lg:not-has-[>:not(.sr-only)]:contents";
+const TABLE_PLACE = "max-lg:order-2 lg:max-[86rem]:col-start-2 lg:max-[86rem]:row-start-2";
+const PANELS_PLACE = "order-3 flex w-full min-w-0 flex-col gap-2 lg:max-[86rem]:col-start-2 lg:max-[86rem]:row-start-3 lg:max-[86rem]:mt-2";
+
+/** The room in either game mode: the pitch, under its `controls` where it has some, the Selection
+ *  table and, down the right, the notes, then the panels, its `children`. The pitch is the tab's
+ *  centrepiece (plate.md, Decided): as tall as the window, so scrolled to, its whole length shows;
+ *  the table beside it takes the rest, and the column the right. */
 export function TacticsRoom({
   title,
-  saved,
-  pitchAside,
+  controls,
   hint,
   pitch,
-  starting,
-  note,
-  leaveIt,
+  notes,
+  notices,
   selection,
   children,
 }: {
-  /** The pitch's title. */
+  /** The pitch's title, for screen readers. */
   title: string;
-  /** When the last save landed, on the plate, so a save never moves the pitch. */
-  saved: string | null;
-  pitchAside?: ReactNode;
+  controls?: ReactNode;
   /** What to do next, for screen readers. */
   hint: string;
   pitch: ReactNode;
-  /** How many start, said while it is fewer than eleven. */
-  starting: number;
-  /** What the last move did, who came in and who dropped out first (./useLineupEdits.ts): on the
-   *  Selection plate, so the pitch and the table never move under the next tap. */
-  note: string | null;
-  /** What happens if he does nothing (spec/05 `S05.91`), there until a move has something to say. */
-  leaveIt: string | null;
+  notes: LineupNotes;
+  /** The squad's notices (SquadNotices). */
+  notices: ReactNode;
   selection: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div style={PITCH_ROOM_STYLE} className="pitch-room flex flex-wrap items-start gap-2">
-      <Panel
-        title={title}
-        aside={
-          <span className="flex items-center gap-3">
-            <Status words={saved} className="text-soft" />
-            {pitchAside}
-          </span>
-        }
-        className="min-w-0 basis-pitch-panel"
-      >
+    <div style={PITCH_ROOM_STYLE} className={ROOM}>
+      <Panel title={title} titleShown={false} aside={controls} className={`min-w-0 basis-pitch-panel ${PITCH_PLACE}`}>
         <p role="status" className="sr-only">
           {hint}
         </p>
         <div className="p-2">{pitch}</div>
       </Panel>
-      <Panel
-        title={SELECTION_TITLE}
-        aside={
-          <span className="flex min-w-0 items-center justify-end gap-3">
-            <Status words={note} className="text-soft" />
-            {note === null && leaveIt !== null && <span className="text-soft">{leaveIt}</span>}
-            {starting < STARTER_COUNT && <span className="shrink-0 text-event">{startingWords(starting)}</span>}
-          </span>
-        }
-        className="min-w-0 grow basis-squad"
-      >
+      <Panel title={SELECTION_TITLE} titleShown={false} className={`min-w-0 grow basis-squad ${TABLE_PLACE}`}>
         {selection}
       </Panel>
-      <div className="flex min-w-0 grow basis-widgets flex-col gap-2 lg:grow-0">{children}</div>
+      <div className={COLUMN}>
+        <TacticsNotes {...notes}>{notices}</TacticsNotes>
+        <div className={PANELS_PLACE}>{children}</div>
+      </div>
     </div>
   );
 }

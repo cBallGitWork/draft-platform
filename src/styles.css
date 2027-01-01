@@ -179,8 +179,6 @@
   --spacing-caret-width: 10px;
   --spacing-caret-height: 6px;
   --spacing-league-list: 288px;
-  /* My team's Auto team panel, dropped from the header band's reading (the approved auto-team picture) */
-  --spacing-auto-team-panel: 380px;
   /* A starter's role menu, dropped from his role (the approved role menu picture) */
   --spacing-role-menu: 270px;
   --spacing-role-menu-row: 30px;
@@ -299,6 +297,7 @@
   --shadow-bevel-plate-pressed: inset 0 2px 0 var(--color-plate-rule), inset 0 -2px 0 var(--color-plate-edge);
   /* the active tab's cyan underline, on the top row and on a section's tabs */
   --shadow-tab-active: inset 0 -3px 0 var(--color-derived);
+  --shadow-tab-ink: inset 0 -3px 0 currentcolor; /* the same on a team's header in one ink */
   --shadow-subtab-active: inset 0 -2px 0 var(--color-derived);
   /* the current one of a list (plate.md, Marks) */
   --shadow-current-edge: inset 3px 0 0 var(--color-derived);

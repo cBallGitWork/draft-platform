@@ -1,15 +1,15 @@
 // My team's Tactics tab in a real browser on the dev server's preview (#1665; spec/05, Moving
 // players): Haaland, up front in the preview's 4-2-3-1 (src/myTeam/tactics/preview.ts), is picked
 // up and swapped with Watkins on the bench; the move saves itself, the pitch shows Watkins in his
-// place and Haaland on the bench, and the line under the toolbar says when it saved, on the smoke
+// place and Haaland on the bench, and the notes beside the table say when it saved, on the smoke
 // run's fixed clock. Fails on any console or page error (errorsTest.ts).
 
 import { expect } from "@playwright/test";
 import { MY_TEAM_PATH, MY_TEAM_SQUAD_PATH } from "../../src/frame/menu";
 import { squadTableLabel } from "../../src/myTeam/squad/words";
-import { flaggedMarkLabel, onPitchWords, pitchLabel, savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
+import { flaggedMarkLabel, onPitchWords, pitchLabel, roleMenuLabel, savedWords, selectionTableLabel, swapLabel, whoseRoleWords } from "../../src/myTeam/tactics/words";
 import { FIXED_NOW } from "../../scripts/fixedClock.mjs";
-import { DESK } from "../../scripts/viewports.mjs";
+import { DESK, LAPTOP, NARROWEST_DESK } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
 import { previewUrl } from "../support/smoke/previewUrl";
 
@@ -35,6 +35,23 @@ test.describe("the lineup, on the dev server's preview", { tag: "@dev" }, () => 
     await expect(onPitch(HAALAND)).toHaveCount(0);
     await expect(page.getByRole("status").filter({ hasText: savedWords(FIXED_NOW) })).toBeVisible();
   });
+
+  // On a desk too narrow for three columns, nothing lies over the table's last column (the press goes
+  // through only where nothing covers it), and his role menu is the one way there to change his role.
+  for (const viewport of [NARROWEST_DESK, LAPTOP]) {
+    test(`S05.45: at ${viewport.width} wide, a starter's role menu opens from the table, all of the table on show`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(previewUrl(MY_TEAM_PATH, "manager"));
+      const table = page.getByRole("table", { name: selectionTableLabel });
+      const { tableRight, panelRight } = await table.evaluate((element) => ({
+        tableRight: element.getBoundingClientRect().right,
+        panelRight: element.closest("section")!.getBoundingClientRect().right,
+      }));
+      expect(tableRight).toBeLessThanOrEqual(panelRight);
+      await table.getByRole("button", { name: new RegExp(`${whoseRoleWords(HAALAND)}$`) }).click();
+      await expect(page.getByRole("group", { name: roleMenuLabel(HAALAND) })).toBeVisible();
+    });
+  }
 
   // Latibeaudiere carries every tag a name can at once in the preview's long names.
   for (const [tab, path, table] of [["Tactics", MY_TEAM_PATH, selectionTableLabel], ["Squad", MY_TEAM_SQUAD_PATH, squadTableLabel("")]] as const) {

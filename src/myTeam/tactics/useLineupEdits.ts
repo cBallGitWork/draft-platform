@@ -53,7 +53,7 @@ export function useLineupEdits({
   // The preset last picked, whose empty slots the pitch marks; none until one is.
   const [shape, setShape] = useState<string>("");
   // When the last save landed, by the server's clock (TC-053), and past the deadline the gameweek
-  // it is for: the line under the toolbar.
+  // it is for, said in the tab's notes.
   const [saved, setSaved] = useState<string | null>(null);
   // The lineup the save last sent. A save sent after it forgets it, so the answer that lands after
   // one, about a lineup no longer on the pitch, says nothing (#642).
@@ -62,7 +62,7 @@ export function useLineupEdits({
   // Why the last drop was refused, said where a save's line is (spec/05; Craig, 4 Nov 2026), until
   // the next move.
   const [refused, setRefused] = useState<string | null>(null);
-  // What the last move did, said under the toolbar until the next move: who came into the eleven and
+  // What the last move did, said in the tab's notes until the next move: who came into the eleven and
   // who dropped out (`S05.88`), then the instruction a preset switched (spec/05, Team instructions:
   // "Park the bus needs 5 at the back: switched to Keep it tight early"), or what Best XI says (`S05.77`).
   const [note, setNote] = useState<string | null>(null);
@@ -134,7 +134,7 @@ export function useLineupEdits({
     clear();
     void save(shown);
   };
-  /** A drop refused, in words: the lineup stays as it is, and the line under the toolbar says why. */
+  /** A drop refused, in words: the lineup stays as it is, and the tab's notes say why. */
   const refuse = (words: string) => {
     onShown();
     setSaved(null);
@@ -156,7 +156,7 @@ export function useLineupEdits({
     show(last.lineup);
   };
   /** The lineup reshaped to a preset, whose empty slots the pitch marks until it saves, with the
-   *  words for any instruction it switched; `said`, a line under the toolbar about it, such as a
+   *  words for any instruction it switched; `said`, a line in the tab's notes about it, such as a
    *  loaded plan's roles no longer allowed (#992). */
   const reshape = (name: string, next: EditedLineup, switched: string | null, said: string | null = null) => {
     setShape(name);
@@ -166,7 +166,7 @@ export function useLineupEdits({
     setBestXiSaid(false);
     setRefused(said);
   };
-  /** Best XI's lineup, as any move, and its `words` under the toolbar; pressed again straight after
+  /** Best XI's lineup, as any move, and its `words` in the tab's notes; pressed again straight after
    *  with nothing to change, the line it left stays (`S05.96`). */
   const bestXi = (next: EditedLineup, words: string) => {
     if (bestXiSaid && sameLineup(next, draft)) return;

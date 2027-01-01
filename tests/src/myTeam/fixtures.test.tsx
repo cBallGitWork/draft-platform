@@ -16,7 +16,7 @@ import { otherTeamPath } from "../../../src/myTeam/paths";
 import type { TeamFixtures } from "../../../src/myTeam/seam";
 import { countdownWords, pointsShort } from "../../../src/myTeam/header/words";
 import { standingOf } from "../../../src/myTeam/header/teamStanding";
-import { formLabel, provisionalWords, resultWords, scoreWords } from "../../../src/shared/match/words";
+import { formLabel, liveWords, provisionalWords, resultWords, scoreWords } from "../../../src/shared/match/words";
 import { dateWords } from "../../../src/shared/when/words";
 import {
   byeWords,
@@ -25,7 +25,6 @@ import {
   fixturesTableLabel,
   FIXTURES_TITLE,
   leagueAverageWords,
-  liveWords,
   matchupMoreWords,
   nextGameTitle,
   nextGameWords,

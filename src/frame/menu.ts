@@ -10,10 +10,8 @@ import { DRAFT_TITLE, MAIL_TITLE, menuWords } from "../shared/words";
 import { commissionerMenuWords } from "./words";
 
 type Page = { label: string; path: string };
-/** `tabsInPlate` when its pages' title plate holds its tabs, as the approved Trades and Commissioner
- *  pictures draw them and Home's do (Craig, 1 Jan 2027); otherwise they are a row under the plate,
- *  as My team's. */
-export type Section = Page & { tabs: readonly Page[]; tabsInPlate?: true };
+/** Its tabs sit in its pages' title plate (S12.47; Craig, 1 Jan 2027). */
+export type Section = Page & { tabs: readonly Page[] };
 
 export const HOME_PATH = "/home";
 /** League home's News tab (#1356): every team's moves. */
@@ -44,7 +42,6 @@ const sections: readonly Section[] = [
   {
     label: menuWords.home,
     path: HOME_PATH,
-    tabsInPlate: true,
     // Overview, News and Calendar, as the approved Home pictures have them.
     tabs: [
       { label: menuWords.overview, path: HOME_PATH },
@@ -69,7 +66,6 @@ const sections: readonly Section[] = [
   {
     label: menuWords.trades,
     path: TRADES_PATH,
-    tabsInPlate: true,
     // Offers and New offer, as the approved Trades pictures have them (#383).
     tabs: [
       { label: menuWords.offers, path: TRADES_PATH },
@@ -91,7 +87,6 @@ const draftSection: Section = { label: DRAFT_TITLE, path: DRAFT_PATH, tabs: [] }
 const commissionerSection: Section = {
   label: commissionerMenuWords.commissioner,
   path: COMMISSIONER_PATH,
-  tabsInPlate: true,
   tabs: [
     { label: commissionerMenuWords.gameweeks, path: COMMISSIONER_PATH },
     { label: commissionerMenuWords.invites, path: COMMISSIONER_INVITES_PATH },

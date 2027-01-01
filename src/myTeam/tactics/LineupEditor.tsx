@@ -15,7 +15,7 @@ import { leaveItLine, refusalBesides, standingIssue } from "./standing";
 import { SquadNotices, TacticsRoom } from "./TacticsRoom";
 import { useTacticsDesk } from "./useTacticsDesk";
 import { focusRole } from "./useTacticsHand";
-import { RunsSwitch, TacticsToolbar } from "./TacticsControls";
+import { PitchControls } from "./TacticsControls";
 import { TacticsPlayerPanel } from "./widgets/PlayerPanel";
 import { RoleCardWindow } from "./roleCard/RoleCard";
 import { RoleMenu } from "./roleCard/RoleMenu";
@@ -24,9 +24,9 @@ import type { MyTeamSeam } from "../seam";
 import type { OpenTactics } from "./seam";
 import { bestXiWords, movingHintWords, pickHintWords, pitchTitle, refusalWords } from "./words";
 
-// The Tactics tab's lineup, once it has loaded (TacticsPage.tsx): the toolbar, then the pitch, the
-// Selection table beside it with the bench in order, and down the right the selected player's panel
-// and the two team instructions picked. Under the toolbar opens the formation window or a starter's
+// The Tactics tab's lineup, once it has loaded (TacticsPage.tsx): the pitch under its controls, the
+// Selection table beside it with the bench in order, and down the right the tab's notes, the
+// selected player's panel and the two team instructions. Over them opens the formation window or a starter's
 // role card (#848), one at a time; a starter's role drops his role menu (`S05.45`).
 
 type EditorProps = { league: LeagueSummary; tactics: OpenTactics; seam: MyTeamSeam; opened: number | undefined; now: number };
@@ -75,7 +75,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
     onSwap: (playerCode) => {
       if (picked !== null) change(swapped(draft, picked.playerCode, playerCode, ratingsOf, rules.positionsOf), picked.playerCode);
     },
-    // A refused drop says why in the toolbar's row (spec/05; Craig, 4 Nov 2026).
+    // A refused drop says why in the tab's notes (spec/05; Craig, 4 Nov 2026).
     onDrop: (target) => {
       if (picked === null) return;
       const outcome = dropOutcome(draft, picked.playerCode, target, rules);
@@ -132,26 +132,6 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
   const selectedPlace = selected === undefined ? null : placeOf(draft, selected.playerCode);
   return (
     <div ref={hand.root} className="relative mt-2 flex flex-col gap-2">
-      <TacticsToolbar
-        presets={tactics.presets}
-        inUse={presetKey}
-        onPreset={pickPreset}
-        windowOpen={formationsOpen}
-        onAllFormations={() => (formationsOpen ? hand.closeWindow() : hand.openWindow("formations"))}
-        plans={plans.loadable}
-        onPlan={plans.load}
-        onSavePreset={() => hand.openWindow("saving")}
-        canUndo={edits.canUndo}
-        onUndo={edits.undo}
-        onQuickPick={bestXi}
-        problem={refusalBesides(edits.problem, draft, squad, tactics)}
-        standing={standing}
-        cells={shape}
-        instructions={tactics.instructions}
-        picked={instructions}
-        onInstruction={pickInstruction}
-      />
-      <SquadNotices tactics={tactics} squad={squad} />
       {roleCardFor !== undefined && (
         <RoleCardWindow
           key={roleCardFor.playerCode}
@@ -200,14 +180,49 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         />
       )}
       <TacticsRoom
-        note={edits.note}
-        leaveIt={leaveItLine(leaveIt, draft, squad, tactics, shape, standing)}
         title={pitchTitle(inUse)}
-        saved={edits.saved}
-        pitchAside={<RunsSwitch shown={runsShown} onChange={setRunsShown} />}
+        controls={
+          <PitchControls
+            formations={{
+              presets: tactics.presets,
+              inUse: presetKey,
+              otherInUse: inUse,
+              onPreset: pickPreset,
+              plans: plans.loadable,
+              onPlan: plans.load,
+              onAllFormations: () => hand.openWindow("formations"),
+              onSavePreset: () => hand.openWindow("saving"),
+            }}
+            canUndo={edits.canUndo}
+            onUndo={edits.undo}
+            onQuickPick={bestXi}
+            runsShown={runsShown}
+            onRunsShown={setRunsShown}
+          />
+        }
         hint={picked === null ? pickHintWords : movingHintWords(picked.name, picked.positions)}
-        pitch={<Pitch draft={draft} squad={squad} moving={moving} slots={shape} runs={tactics.runs} runsShown={runsShown} ratingsOf={ratingsOf} />}
-        starting={draft.starters.length}
+        pitch={
+          <Pitch
+            draft={draft}
+            squad={squad}
+            moving={moving}
+            slots={shape}
+            runs={tactics.runs}
+            runsShown={runsShown}
+            ratingsOf={ratingsOf}
+            season={season}
+            gameweek={tactics.gameweek}
+          />
+        }
+        notes={{
+          problem: refusalBesides(edits.problem, draft, squad, tactics),
+          standing,
+          note: edits.note,
+          leaveIt: leaveItLine(leaveIt, draft, squad, tactics, shape, standing),
+          starting: draft.starters.length,
+          saved: edits.saved,
+        }}
+        notices={<SquadNotices tactics={tactics} squad={squad} />}
         selection={<SelectionTable draft={draft} squad={squad} season={season} gameweek={tactics.gameweek} lastGameweek={pointsGameweek} moving={moving} onBenchAt={toBenchAt} ratingsOf={ratingsOf} />}
       >
         {selected !== undefined && selectedPlace !== null && (
@@ -224,7 +239,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
             onRoleCard={hand.openRoleCard}
           />
         )}
-        <InstructionsWidget instructions={tactics.instructions} picked={instructions} points={tactics.instructionPoints} />
+        <InstructionsWidget instructions={tactics.instructions} cells={shape} picked={instructions} onPick={pickInstruction} points={tactics.instructionPoints} />
       </TacticsRoom>
       {roleMenu !== null && roleMenuFor !== undefined && (
         <RoleMenu

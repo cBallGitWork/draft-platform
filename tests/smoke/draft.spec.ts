@@ -7,10 +7,11 @@
 
 import { expect, type Page } from "@playwright/test";
 import { DRAFT_PATH } from "../../src/frame/menu";
-import { BOARD_TITLE, clockAPickHead, draftPlayerWords, notLegalWords, PLAYERS_TITLE, selectLabel, statsLabel } from "../../src/draft/words";
+import { BOARD_TITLE, draftPlayerWords, nextHead, notLegalWords, onTheClockHead, PLAYERS_TITLE, selectLabel, statsLabel, wholeBoardWords } from "../../src/draft/words";
 import { currentLeagueLabel } from "../../src/frame/words";
 import { LEAGUES_TITLE } from "../../src/leagues/words";
-import { DESK, NARROWEST_DESK, PHONE } from "../../scripts/viewports.mjs";
+import { tagShortWords } from "../../src/patches/words";
+import { DESK, LAPTOP, NARROWEST_DESK, PHONE } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
 import { previewUrl } from "../support/smoke/previewUrl";
 
@@ -41,6 +42,19 @@ test.describe("the draft room, on the dev server's preview", { tag: "@dev" }, ()
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 
+  // A slow draft's clock and waits are the bar's longest words, and everyday team names still show whole.
+  for (const viewport of [DESK, LAPTOP]) {
+    test(`S04.88 shows both team names whole in a slow draft's title bar at ${viewport.width}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(previewUrl(`${DRAFT_PATH}?draft=slow`, "manager"));
+      for (const head of [onTheClockHead, nextHead]) {
+        const name = page.locator("dt").filter({ hasText: new RegExp(`^${head}$`) }).locator("xpath=following-sibling::dd[1]").locator("[title]");
+        await expect(name).toBeVisible();
+        expect(await name.evaluate((element) => element.scrollWidth - element.clientWidth), `${head}'s words cut`).toBe(0);
+      }
+    });
+  }
+
   // S04.47: scrolled well down the list, the title bar stays at the top of the window, the list's
   // column heads under it, and the selected player's Draft button beside them, with the auto-pick
   // notice pinned in the bar too.
@@ -56,7 +70,7 @@ test.describe("the draft room, on the dev server's preview", { tag: "@dev" }, ()
       expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(SCROLLED_WELL_DOWN);
 
       const title = page.getByRole("heading", { level: 1 });
-      const clock = page.getByText(clockAPickHead(LIVE_PICK_SECONDS));
+      const clock = page.locator("dt").filter({ hasText: onTheClockHead }).locator("xpath=following-sibling::dd[1]").getByText(/^\d:\d\d$/);
       const heads = players.locator("thead");
       for (const shown of [title, clock, heads, page.getByRole("button", { name: draftPlayerWords(SALAH) })]) await expect(shown).toBeInViewport();
       // The heads sit under the title bar, none of them behind it.
@@ -102,6 +116,17 @@ test.describe("the draft room on the narrowest desk, on the dev server's preview
 test.describe("the draft room on a phone, on the dev server's preview", { tag: "@dev" }, () => {
   test.use({ viewport: PHONE });
 
+  test("S04.89 keeps All rounds and the scoring notice inside the title bar", async ({ page }) => {
+    await page.goto(previewUrl(DRAFT_PATH, "manager"));
+    const bar = page.getByRole("heading", { level: 1 }).locator("xpath=..");
+    await expect(bar).toBeVisible();
+    const foot = await bar.evaluate((element) => element.getBoundingClientRect().bottom);
+    for (const held of [bar.getByRole("button", { name: wholeBoardWords }), bar.getByRole("button", { name: tagShortWords })]) {
+      const box = (await held.boundingBox())!;
+      expect(box.y + box.height).toBeLessThan(foot);
+    }
+  });
+
   test("S04.47 pins nothing, and doesn't scroll sideways", async ({ page }) => {
     await page.goto(previewUrl(DRAFT_PATH, "manager"));
     await expect(page.getByRole("region", { name: BOARD_TITLE, exact: true })).toBeVisible();
@@ -115,8 +140,6 @@ test.describe("the draft room on a phone, on the dev server's preview", { tag: "
 const SCROLLED_WELL_DOWN = 200;
 /** How long a press waits for its league to be uncovered before it fails, well under the test's own. */
 const HIT_TIMEOUT_MS = 3000;
-/** The preview's pick time (src/draft/preview.ts). */
-const LIVE_PICK_SECONDS = 90;
 
 /** Scrolls the window to the foot of the page, the players list's last rows. */
 const scrollToFoot = (page: Page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

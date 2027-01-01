@@ -155,21 +155,21 @@ describe("a signed-in manager", () => {
     expect(within(screen.getByRole("navigation", { name: mainMenuLabel })).getByRole("link", { current: "page" }).textContent).toBe(RULES_TITLE);
   });
 
-  // The approved pictures: My team's tabs are a row under the page's title plate, Home's and
-  // Trades' are in it (Craig, 1 Jan 2027), and no page has them in the top bar.
+  // The approved pictures: every section's tabs are in the page's title
+  // plate (Craig, 1 Jan 2027), and no page has them in the top bar.
   it.each([
-    [HOME_PATH, true],
-    [HOME_NEWS_PATH, true],
-    [HOME_CALENDAR_PATH, true],
-    [MY_TEAM_PATH, false],
-    [TRADES_PATH, true],
-  ])("on %s, sees the section's tabs after the page's title, in its plate: %s", async (path, inPlate) => {
+    HOME_PATH,
+    HOME_NEWS_PATH,
+    HOME_CALENDAR_PATH,
+    MY_TEAM_PATH,
+    TRADES_PATH,
+  ])("on %s, sees the section's tabs after the page's title, in its plate", async (path) => {
     openApp(path, manager);
     const tabs = await screen.findByRole("navigation", { name: sectionTabsLabel });
     const title = screen.getByRole("heading", { level: 1 });
     expect(screen.getByRole("banner").contains(tabs)).toBe(false);
     expect(title.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(title.parentElement === tabs.parentElement).toBe(inPlate);
+    expect(title.parentElement).toBe(tabs.parentElement);
   });
 
   it("S12.47: reaches the tabs in a title bar by name and from the keyboard, straight after the title", async () => {

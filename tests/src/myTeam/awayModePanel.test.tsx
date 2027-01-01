@@ -1,43 +1,44 @@
-// The Auto team reading on My team's header band (spec/09, The auto team; the approved auto-team
-// picture): Off or On and until when, and its panel, switching it on until the end of a gameweek
-// from the next not begun, or until switched off, and switching it off.
+// Away mode's panel on My team's Settings tab (spec/09, The auto team; spec/12 S12.85; the approved
+// auto-team picture): Off or On and until when, switching it on until the end of a gameweek from the
+// next not begun, or until switched off, and switching it off; and its reading in My team's title
+// bar while it is on, which opens the tab.
 
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { AutoTeamSwitch } from "../../../../src/myTeam/header/AutoTeamSwitch";
+import { MY_TEAM_SETTINGS_PATH } from "../../../src/frame/menu";
+import { AwayModePanel } from "../../../src/myTeam/AwayModePanel";
 import {
   autoTeamHead,
   autoTeamStateWords,
   autoTeamWhatWords,
-  cancelWords,
   endGameweekLabel,
   gameweekShort,
   meterListLabel,
   switchOffWords,
   switchOnWords,
   untilSwitchedOffWords,
-} from "../../../../src/myTeam/header/words";
-import { seasonGameweeks } from "../../../../convex/gameweeks/usedGameweeks";
-import { PL_GAMEWEEKS } from "../../../support/convex/footballRows.harness";
-import { fakeMyTeam, MY_TEAM_ID } from "../../../support/src/myTeam.harness";
-import { league } from "../../../support/src/shell.harness";
-import { TACTICS_GAMEWEEK } from "../../../support/src/tactics.harness";
-import { SAVED, openTacticsTab } from "../../../support/src/tacticsScreen.harness";
-import type { MyTeamSeam } from "../../../../src/myTeam/seam";
+} from "../../../src/myTeam/header/words";
+import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
+import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
+import { fakeMyTeam, MY_TEAM_ID, type MyTeamData } from "../../support/src/myTeam.harness";
+import { league, manager, openApp } from "../../support/src/shell.harness";
+import { TACTICS_GAMEWEEK } from "../../support/src/tactics.harness";
+import { SAVED, openTacticsTab, openedPitch } from "../../support/src/tacticsScreen.harness";
+import type { MyTeamSeam } from "../../../src/myTeam/seam";
 
-const openPanel = async (state: string) => {
-  const band = within(await screen.findByRole("group", { name: meterListLabel }));
-  await userEvent.click(band.getByRole("button", { name: new RegExp(`^${state}`) }));
-  return within(screen.getByRole("region", { name: autoTeamHead }));
+/** The Settings tab, with its panel. */
+const openAwayMode = async (myTeam: MyTeamData = {}) => {
+  const app = openApp(MY_TEAM_SETTINGS_PATH, manager, { myTeam });
+  return { app, panel: within(await screen.findByRole("region", { name: autoTeamHead })) };
 };
 
 describe("My team's Auto team", () => {
   it("reads Off, and switches on until the end of the gameweek picked, from the next not begun", async () => {
     // The league skips the gameweek after next and ends at 30 (#1561).
     const endGameweeks = [TACTICS_GAMEWEEK, ...seasonGameweeks(PL_GAMEWEEKS).filter((gameweek) => gameweek > TACTICS_GAMEWEEK + 1 && gameweek <= 30)];
-    const app = openTacticsTab({ tactics: SAVED, autoTeam: { on: false, endsAfter: null, endGameweeks } });
-    const panel = await openPanel(autoTeamStateWords({ on: false, endsAfter: null }));
+    const { app, panel } = await openAwayMode({ autoTeam: { on: false, endsAfter: null, endGameweeks } });
+    expect(panel.getByRole("status").textContent).toBe(autoTeamStateWords({ on: false, endsAfter: null }));
     expect(panel.getByText(autoTeamWhatWords)).toBeTruthy();
 
     const gameweeks = panel.getByRole("combobox", { name: endGameweekLabel });
@@ -49,16 +50,14 @@ describe("My team's Auto team", () => {
     await userEvent.click(panel.getByRole("button", { name: switchOnWords }));
 
     expect(app.myTeam.autoTeamChanges.set).toHaveBeenCalledWith(league.leagueId, MY_TEAM_ID, true, TACTICS_GAMEWEEK + 4);
-    expect(screen.queryByRole("region", { name: autoTeamHead })).toBeNull();
   });
 
   /** The panel open as a deadline passes: its gameweeks go from 10 to 12 to `left`. */
   const openAsDeadlinePasses = async (left: number[]) => {
     const autoTeam = { on: false, endsAfter: null, endGameweeks: [10, 11, 12] };
     const seam = fakeMyTeam({ autoTeam });
-    const drawn = () => <AutoTeamSwitch league={league} seam={{ ...seam } as unknown as MyTeamSeam} />;
+    const drawn = () => <AwayModePanel league={league} seam={{ ...seam } as unknown as MyTeamSeam} />;
     const { rerender } = render(drawn());
-    await userEvent.click(screen.getByRole("button"));
     seam.useMyAutoTeam.mockImplementation(() => ({ ...autoTeam, teamId: MY_TEAM_ID, endGameweeks: left }));
     rerender(drawn());
     return seam;
@@ -79,8 +78,7 @@ describe("My team's Auto team", () => {
   });
 
   it("switches on until switched off, naming no gameweek", async () => {
-    const app = openTacticsTab({ tactics: SAVED });
-    const panel = await openPanel(autoTeamStateWords({ on: false, endsAfter: null }));
+    const { app, panel } = await openAwayMode();
     await userEvent.click(panel.getByRole("radio", { name: untilSwitchedOffWords }));
     await userEvent.click(panel.getByRole("button", { name: switchOnWords }));
     expect(app.myTeam.autoTeamChanges.set).toHaveBeenCalledWith(league.leagueId, MY_TEAM_ID, true, undefined);
@@ -88,23 +86,32 @@ describe("My team's Auto team", () => {
 
   it("reads On and until when, and switches off", async () => {
     const autoTeam = { on: true, endsAfter: TACTICS_GAMEWEEK + 2 };
-    const app = openTacticsTab({ tactics: SAVED, autoTeam });
+    const { app, panel } = await openAwayMode({ autoTeam });
     expect(autoTeamStateWords(autoTeam)).toBe(`On, to ${gameweekShort(TACTICS_GAMEWEEK + 2)}`);
-    const panel = await openPanel(autoTeamStateWords(autoTeam));
+    expect(panel.getByRole("status").textContent).toBe(autoTeamStateWords(autoTeam));
     expect(panel.queryByRole("radio")).toBeNull();
     await userEvent.click(panel.getByRole("button", { name: switchOffWords }));
     expect(app.myTeam.autoTeamChanges.set).toHaveBeenCalledWith(league.leagueId, MY_TEAM_ID, false, undefined);
   });
 
-  it("keeps the panel open with the server's words when it refuses, and Cancel changes nothing", async () => {
+  it("says the server's words when it refuses", async () => {
     const refusal = "No gameweeks are left to choose."; // one-home-ok: pins the exact words a manager reads
-    const app = openTacticsTab({ tactics: SAVED, autoTeamAnswer: refusal });
-    const panel = await openPanel(autoTeamStateWords({ on: false, endsAfter: null }));
+    const { app, panel } = await openAwayMode({ autoTeamAnswer: refusal });
     await userEvent.click(panel.getByRole("button", { name: switchOnWords }));
     expect(await panel.findByRole("alert")).toHaveProperty("textContent", refusal);
-
-    await userEvent.click(panel.getByRole("button", { name: cancelWords }));
-    expect(screen.queryByRole("region", { name: autoTeamHead })).toBeNull();
     expect(app.myTeam.autoTeamChanges.set).toHaveBeenCalledTimes(1);
+  });
+  it("S12.85 on shows in the title bar of every My team tab, and opens the Settings tab", async () => {
+    const autoTeam = { on: true, endsAfter: TACTICS_GAMEWEEK + 2 };
+    const app = openTacticsTab({ tactics: SAVED, autoTeam });
+    const bar = within(await screen.findByRole("group", { name: meterListLabel }));
+    await userEvent.click(bar.getByRole("link", { name: new RegExp(`^${autoTeamStateWords(autoTeam)}`) }));
+    expect(app.path()).toBe(MY_TEAM_SETTINGS_PATH);
+    expect(screen.getByRole("region", { name: autoTeamHead })).toBeTruthy();
+  });
+
+  it("S12.85 off takes no room in the title bar", async () => {
+    await openedPitch();
+    expect(screen.queryByText(autoTeamHead)).toBeNull();
   });
 });

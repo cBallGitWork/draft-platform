@@ -251,9 +251,9 @@ export const foundListLabel = "Players found";
 export const awayModeWords = "Away mode";
 /** A team in Away mode (spec/09, The auto team): its chip on the table and the matchup. */
 export const autoTeamWords = "Away";
-/** What Away mode does, in one line: the hover on its chip and on My team's switch (Craig, 18 Nov 2026). */
+/** What Away mode does, in one line: the hover on its chip and on My team's reading (Craig, 18 Nov 2026). */
 export const awayModeHoverWords = "Keeps your last line-up while you're away.";
-/** What Away mode does (spec/09), in full, in My team's Away mode panel. */
+/** What Away mode does (spec/09), in full, by the switch in My team's Settings. */
 export const autoTeamWhatWords = "Keeps your last line-up. If anyone in your XI is out, the first bench player who fits comes in. It never signs or drops anyone, and you can't trade while it's on.";
 
 /** A traded draft pick, named by the team whose pick it is: "Pickford Pirates' round 4 pick"

@@ -36,7 +36,7 @@ export function PlansGroup({
   plans: readonly ListedPlan[];
   picked: string | null;
   inUse: string | null;
-  /** Whether the window opens with the Save preset… form open, from the toolbar's Save preset…. */
+  /** Whether the window opens with the Save preset… form open, from the formations list's Save preset…. */
   saving: boolean;
   onPick(name: string): void;
   /** Resolves with null once saved, or with the words saying why not. */

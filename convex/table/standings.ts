@@ -50,7 +50,7 @@ const emptyRow = <Team>(team: Team): TableRow<Team> => ({
 });
 
 /** Which score wins in a league: gameMode.ts's answer, the one thing the table asks of it. */
-export type Winner = Pick<GameMode, "higherWins">;
+type Winner = Pick<GameMode, "higherWins">;
 
 /** The points a score earns against another, in a league where `mode` says which score wins. */
 function matchupPoints(mode: Winner, score: number, against: number): number {

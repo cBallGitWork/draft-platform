@@ -44,7 +44,7 @@ export const seasonRowIn = (season: SeasonOf, playerCode: number) => season?.get
 
 /** His club's matches in the gameweek being picked for, any with no kickoff time too: two in a
  *  double gameweek, none in a blank one (spec/05 What the pitch shows, `S05.63`). */
-const matchesIn = (season: SquadRow, gameweek: number) => season.schedule.filter((match) => match.gameweek === gameweek);
+export const matchesIn = (season: SquadRow, gameweek: number) => season.schedule.filter((match) => match.gameweek === gameweek);
 
 /** One player's row: his place and position, his name, his next match and his points, then the
  *  table's own cells. A tap on his name opens his panel and picks him up; one the player picked up

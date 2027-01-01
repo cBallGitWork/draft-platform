@@ -39,7 +39,7 @@ import { loadedPlan, presetOfPlan, type Plan } from "../savedPlans";
 
 // The formation window (the approved formation window, opened by the Tactics tab's All
 // formations): the groups on the left, the group's tiles in the middle, the picked one's preview on
-// the right, and Use this or Cancel. Opened in place under the toolbar, as a disclosure (Craig,
+// the right, and Use this or Cancel. Opened in place over the pitch, as a disclosure (Craig,
 // 2 Nov 2026, #1024: "Keep both as built"), its height on the desk fixed so Cancel and Use this sit
 // inside a 1440 by 900 window, a long group's tiles scrolling within it. Your presets are the
 // manager's saved plans (spec/05, Saved plans; #992), and the classic formations the league's (#991).
@@ -93,14 +93,14 @@ export function FormationWindow({
   /** The league's team instructions, and the two in force. */
   instructions: readonly Instruction[];
   inForce: InstructionPair;
-  /** Opened by the toolbar's Save preset…: on Your presets, its form open. */
+  /** Opened by the formations list's Save preset…: on Your presets, its form open. */
   saving?: boolean;
   onLoadPlan(name: string): void;
   onSavePlan(name: string): Promise<string | null>;
   onDeletePlan(name: string): Promise<string | null>;
 }) {
   const titleId = useId();
-  // Opened under the toolbar, it scrolls into view whole, Cancel and Use this with it.
+  // Opened over the pitch, it scrolls into view whole, Cancel and Use this with it.
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
     section.current?.scrollIntoView({ block: "nearest" });

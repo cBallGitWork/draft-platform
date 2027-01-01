@@ -17,13 +17,13 @@ const PAGE_TITLE_ID = "page-title";
 
 /** A page's section, labelled by its title plate. The plate holds, in order, its title; its tabs, the
  *  page's own (`tabs`) or its menu section's (pageTabs.tsx), `tabCounts` saying how many one holds; `beside`, what it says next to them;
- *  the scoring notice, if one shows (pageNotice.tsx); and `aside`, such as the season, at its far
+ *  the scoring notice, if one shows (pageNotice.tsx), clear of the plate's bottom edge wherever it wraps to; and `aside`, such as the season, at its far
  *  end (Craig, 1 Jan 2027: "Yes, build the fewer rows and merge it"). `className` is the caller's own (a single panel passes `bg-panel`).
  *  `plate={false}` keeps the title for screen readers only, on a page whose approved picture
  *  draws no title plate (the matchup's: its score band sits straight under the top bar), and
  *  `titleShown={false}` on one whose plate opens with its tabs (Home's). `paint`
- *  puts a team's page in its colours (spec/12 S12.25): the plate in its first, over its stripe. The
- *  menu section's tabs sit under My team's plate, not in it.
+ *  puts a team's page in its colours (spec/12 S12.25): the plate in its first, over its stripe. `shortNotice`
+ *  leaves the notice's day out, where the plate is full (the draft room's).
  *  `pinned` boxes the plate with `under` beneath it, as the draft room pins them (S04.47). */
 export function PageSection({
   title,
@@ -34,6 +34,7 @@ export function PageSection({
   plate = true,
   titleShown = true,
   paint,
+  shortNotice = false,
   className,
   pinned,
   children,
@@ -46,6 +47,7 @@ export function PageSection({
   plate?: boolean;
   titleShown?: boolean;
   paint?: TeamPaint;
+  shortNotice?: boolean;
   className?: string;
   pinned?: { className: string; ref: Ref<HTMLDivElement>; under: ReactNode };
   children?: ReactNode;
@@ -53,9 +55,9 @@ export function PageSection({
   const section = usePageTabs();
   const afterTitle = (
     <>
-      {section?.inPlate ? section.tabs(tabCounts) : tabs}
+      {section ? section(tabCounts) : tabs}
       {beside}
-      <PageNotice className="ml-auto self-center not-last:mr-3" />
+      <PageNotice short={shortNotice} className="ml-auto self-center not-last:mr-3 max-lg:mb-1 lg:my-1" />
       {aside}
     </>
   );
@@ -81,17 +83,7 @@ export function PageSection({
   );
   return (
     <section aria-labelledby={PAGE_TITLE_ID} className={className}>
-      {section?.inPlate === false ? (
-        <div className={PAGE_STACK}>
-          <div>{head}</div>
-          <div>
-            {section.banner}
-            {section.tabs(tabCounts)}
-          </div>
-        </div>
-      ) : (
-        head
-      )}
+      {head}
       {children}
     </section>
   );
@@ -169,7 +161,8 @@ export function Status({ words, className }: { words: string | null; className: 
  *  page's heading, on a page whose approved picture draws its title in a panel's plate (Create a
  *  league's), and its plate then holds the scoring notice as a page's does. `level` keeps its plate at 36px on the desk whatever stands on it, so the plates of panels
  *  side by side line up (the matchup's approved picture). `titleShown={false}` keeps the title for
- *  screen readers alone and draws no plate, where the page's tab already says it (Craig, 1 Jan 2027). */
+ *  screen readers alone, where the page's tab already says it, and draws no plate unless `beside` or
+ *  `aside` gives it something to hold (Craig, 1 Jan 2027). */
 export function Panel({
   title,
   beside,
@@ -194,8 +187,8 @@ export function Panel({
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className={className ? `bg-panel ${className}` : "bg-panel"}>
-      {titleShown ? (
-        <PanelTitle id={titleId} beside={beside} aside={aside} titleClasses={namesTeam ? "display-face" : "font-bold"} pageTitle={pageTitle} level={level}>
+      {titleShown || beside !== undefined || aside !== undefined ? (
+        <PanelTitle id={titleId} beside={beside} aside={aside} titleClasses={namesTeam ? "display-face" : "font-bold"} pageTitle={pageTitle} level={level} shown={titleShown}>
           {title}
         </PanelTitle>
       ) : (
@@ -216,6 +209,7 @@ function PanelTitle({
   titleClasses,
   pageTitle,
   level,
+  shown,
   children,
 }: {
   id: string;
@@ -224,12 +218,13 @@ function PanelTitle({
   titleClasses: string;
   pageTitle: boolean;
   level: boolean;
+  shown: boolean;
   children: ReactNode;
 }) {
   const Heading = pageTitle ? "h1" : "h2";
   return (
     <div className={level ? `${PANEL_PLATE} lg:h-subtab` : PANEL_PLATE}>
-      <Heading id={id} className={`min-w-0 text-lead ${titleClasses}${level ? " flex items-center self-stretch" : ""}`}>
+      <Heading id={id} className={shown ? `min-w-0 text-lead ${titleClasses}${level ? " flex items-center self-stretch" : ""}` : "sr-only"}>
         {children}
       </Heading>
       {beside !== undefined && <span className="grow text-soft">{beside}</span>}

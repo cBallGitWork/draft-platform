@@ -10,6 +10,10 @@ picture and the preview it's checked on:
 - The admin dashboard's Availability tab (`/admin/availability?preview=admin`):
   `1440-availability.png`.
 
+1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the
+older picture: Away mode's switch is a panel on My team's Settings,
+and My team's title bar says so only while it is on (`S12.85`).
+
 The rest of each screen keeps its own picture: My team's in [`team`](../team/README.md) and the
 table's in [`table`](../table/README.md), whose live board already marks a team on the auto team.
 Squads and the admin dashboard had no picture; these are their first.

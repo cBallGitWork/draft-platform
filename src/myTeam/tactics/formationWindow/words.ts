@@ -12,9 +12,9 @@ export const WINDOW_TITLE = "Formation and presets";
 export const inUseNowWords = "In use now";
 export const closeWindowLabel = "Close the formation window";
 export const groupsLabel = "Groups";
-export const YOUR_PRESETS = "Your presets";
+export { yourPresetsWords as YOUR_PRESETS } from "../words";
 export const yourPresetsLine = "formation, roles and team instructions, not players";
-export const FORMATIONS_HEAD = "Formations";
+export { formationsWords as FORMATIONS_HEAD } from "../words";
 export const backGroupWords = (back: number | string) => `Back ${back}`;
 /** A back group's name as a lookup matches it: any group's, or one's ("Back 4"). */
 export const backGroupPattern = (back: number | string = String.raw`\d`) => new RegExp(`^${backGroupWords(back)}`);

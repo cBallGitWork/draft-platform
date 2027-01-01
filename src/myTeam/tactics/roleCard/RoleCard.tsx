@@ -47,7 +47,7 @@ import {
 } from "./words";
 
 // The role card (spec/05 Roles; #848; the approved role card, Role card B1), opened by a starter's
-// Role ▾ in the Selection table or his role on the pitch, in place under the toolbar as the
+// Role ▾ in the Selection table in place over the pitch as the
 // formation window is. On the left every role his slot offers in the eleven's formation, in the
 // slot's fixed order, each with his stars, what it rewards and punishes in the site's set, and
 // what it would have given him over his last 5 matches played; the role in use is marked. A role's
@@ -73,7 +73,7 @@ const percentOf = (metres: number, whole: number) => `${(metres / whole) * 100}%
 /** `card` and `season` are undefined while they load. */
 function RoleCard({ player, starter, runs, card, season, onPlay, onClose }: Shown & { card: RoleCardData | undefined; season: RoleSeason | undefined }) {
   const titleId = useId();
-  // Opened under the toolbar, it scrolls into view whole, as the formation window does.
+  // Opened over the pitch, it scrolls into view whole, as the formation window does.
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
     section.current?.scrollIntoView({ block: "nearest" });

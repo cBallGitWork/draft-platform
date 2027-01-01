@@ -62,14 +62,12 @@ export function hoursLeftWords(ms: number): string {
 export const inWords = (left: number) => `in ${timeLeftWords(left)}`;
 
 /** The header's heads and readings, while the draft runs. */
-export const pickOfHead = (pick: number, picks: number) => `Pick ${pick} of ${picks}`;
+export const pickHead = "Pick";
+export const pickOfWords = (pick: number, picks: number) => `${pick} of ${picks}`;
 export const roundPickWords = (round: number, pickInRound: number) => `Round ${round}, pick ${pickInRound}`;
 export const onTheClockHead = "On the clock";
 export { teamAndYouWords as yourTeamWords, youTagWords } from "../shared/words";
-export const clockAPickHead = (seconds: number) => `${clockHead}, ${aPickWords(seconds)}`;
 export const nextHead = "Next";
-/** Between the next two teams: "Xhaka Laka, then Havertz Rent". */
-export const thenWords = ", then ";
 export const yourNextHead = (onTheClock: boolean) => (onTheClock ? "Your next pick after this" : "Your next pick");
 /** The title bar's last fact while the draft is live (S04.48): each area his squad is short in, back
  *  to front, "2 goalkeepers, 1 midfielder". */
@@ -109,8 +107,7 @@ export function inAboutWords(ms: number): string {
 
 /** The board. */
 export const BOARD_TITLE = "Board";
-export const roundsShownWords = (first: number, last: number, rounds: number) => `Rounds ${first} to ${last} of ${rounds}`;
-export const theOrderRoundsWords = (first: number, last: number, rounds: number) => `The order, rounds ${first} to ${last} of ${rounds}`;
+/** In the title bar: the board's every round, not six. */
 export const wholeBoardWords = "All rounds";
 export const roundHead = { short: "Rd", long: "Round" };
 /** Which way a round runs, for screen readers: the snake turns each round. */

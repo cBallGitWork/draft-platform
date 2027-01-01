@@ -5,11 +5,11 @@ import { markedBy } from "./focusMarks";
 /** The key that puts a picked-up player back. */
 const PUT_BACK_KEY = ESCAPE_KEY;
 
-/** The focus to the button a role belongs to: his Role ▾, or his block on the pitch. */
-export const focusRole = (role: HTMLElement) => role.closest("button")?.focus({ preventScroll: true });
+/** The focus to a role's button, his Role ▾. */
+export const focusRole = (role: HTMLElement) => role.focus({ preventScroll: true });
 
 /** What the manager has in hand on the Tactics tab and what is open over it: the player picked up,
- *  the player whose panel is open, the window under the toolbar, and the control the focus goes to
+ *  the player whose panel is open, the window over the pitch, and the control the focus goes to
  *  next. What Escape closes, and in which order, is settled here. `opened` is the player whose
  *  panel is open at first, null for none. */
 export function useTacticsHand(opened: number | null) {
@@ -23,7 +23,7 @@ export function useTacticsHand(opened: number | null) {
   // Save preset… while it is open shows the name box again (#4170).
   const [windowOpenings, setWindowOpenings] = useState(0);
 
-  // The starter whose role menu is open, and the role it dropped from, on the pitch or in his row.
+  // The starter whose role menu is open, and the Role ▾ it dropped from.
   const [roleMenu, setRoleMenu] = useState<{ playerCode: number; anchor: HTMLElement } | null>(null);
   const closeRoleMenu = useCallback(() => setRoleMenu(null), []);
 

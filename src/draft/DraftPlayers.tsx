@@ -145,7 +145,7 @@ export function DraftPlayers({
   const listed = list && figures && withFigures(list.players.filter(undrafted), figures.players);
   const players = listed && sortedPlayers(keptPlayers(listed, position, find), sort);
   const titleBar = (
-    <span className="ml-3 flex min-w-0 grow flex-wrap items-center gap-x-3 lg:flex-nowrap">
+    <span className="flex min-w-0 grow flex-wrap items-center gap-x-3 lg:flex-nowrap">
       <PositionTabs classic={list?.mode.classic ?? false} chosen={position} choose={setPosition} />
       <BesideLabel id={FIND_ID} label={findLabel} className="lg:shrink-0">
         <input id={FIND_ID} type="search" value={find} placeholder={findPlaceholder} onChange={(event) => setFind(event.target.value)} className="text-box w-full lg:min-h-bar-control lg:w-40" />
@@ -157,7 +157,7 @@ export function DraftPlayers({
     </span>
   );
   return (
-    <Panel title={PLAYERS_TITLE} aside={titleBar} level className={`min-w-0 grow basis-squad-table ${PINNED_BAR_AND_HEADS}`}>
+    <Panel title={PLAYERS_TITLE} titleShown={false} aside={titleBar} level className={`min-w-0 grow basis-squad-table ${PINNED_BAR_AND_HEADS}`}>
       {players === undefined ? (
         <Loading className="px-3 py-2">{loadingPlayersWords}</Loading>
       ) : players.length === 0 ? (

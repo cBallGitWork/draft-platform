@@ -12,9 +12,8 @@ import { ERROR_PAGE_TITLE, mainMenuLabel } from "../../src/frame/words";
 import { markedBy } from "../../src/myTeam/tactics/focusMarks";
 import { PITCH_ASPECT } from "../../src/ui/pitch/pitchMarkings";
 import { RUN_MARK } from "../../src/ui/pitch/runs";
-import { ROLE_CHIP_MARK } from "../../src/myTeam/tactics/pitch/Pitch";
 import { ROLES_TITLE } from "../../src/myTeam/tactics/roleCard/words";
-import { moreAboutRolesWords, allFormationsWords, pitchLabel, runsWords } from "../../src/myTeam/tactics/words";
+import { moreAboutRolesWords, allFormationsWords, pitchLabel, presetLabel, selectionTableLabel, whoseRoleWords, runsWords } from "../../src/myTeam/tactics/words";
 import { applyWords, backGroupPattern, cancelWords, WINDOW_TITLE } from "../../src/myTeam/tactics/formationWindow/words";
 import { SIGN_IN_PATH } from "../../src/signIn/paths";
 import { signInWords } from "../../src/signIn/words";
@@ -68,10 +67,13 @@ async function expectPlayersApart(page: Page, onPhone: boolean, shape: string) {
   );
 }
 
+/** The formation window opened from the list of formations on the pitch's plate. */
+const openAllFormations = (page: Page) => page.getByRole("combobox", { name: presetLabel, exact: true }).selectOption({ label: allFormationsWords });
+
 /** A formation picked from the formation window (the approved formation window), through its
  *  back-line groups. */
 async function pickFormation(page: Page, name: string) {
-  await page.getByRole("button", { name: allFormationsWords }).click();
+  await openAllFormations(page);
   for (const group of await page.getByRole("button", { name: backGroupPattern() }).all()) {
     await group.click();
     const tile = page.getByRole("radio", { name, exact: true }).and(page.locator("button"));
@@ -174,7 +176,6 @@ test.describe("dev server, signed out of Convex", { tag: "@dev" }, () => {
           await expect(runsSwitch, "no switch on a phone").toBeHidden();
           expect(await shownRuns(), "none until a player is tapped").toBe(0);
           const tapped = await runs.first().getAttribute(RUN_MARK);
-          // His name, as his role's chip opens his role card instead (#848).
           await thePitch.locator(markedBy("player", Number(tapped))).locator("[data-slot-label]").click();
           const shown = await runs.evaluateAll((all, mark) => all.filter((run) => getComputedStyle(run).display !== "none").map((run) => run.getAttribute(mark)), RUN_MARK);
           expect(shown, "only the tapped player's").toEqual([tapped]);
@@ -182,9 +183,9 @@ test.describe("dev server, signed out of Convex", { tag: "@dev" }, () => {
       });
 
       // Its six-column Roles table scrolls in its panel, never the page (#2791).
-      test("S05.45: a starter's role card, opened from his role on the pitch, keeps the page inside the window", async ({ page }) => {
+      test("S05.45: a starter's role card, opened from his Role ▾, keeps the page inside the window", async ({ page }) => {
         await page.goto(previewUrl(MY_TEAM_PATH, "manager"));
-        await page.getByRole("group", { name: pitchLabel }).locator(`[${ROLE_CHIP_MARK}]`).first().click();
+        await page.getByRole("table", { name: selectionTableLabel }).getByRole("button", { name: new RegExp(`${whoseRoleWords("")}$`) }).first().click();
         await expectPageSound(page);
         await page.getByRole("button", { name: moreAboutRolesWords }).click();
         await expect(page.getByText(ROLES_TITLE, { exact: true })).toBeVisible();
@@ -262,7 +263,7 @@ test.describe("dev server, signed out of Convex", { tag: "@dev" }, () => {
     // inside it, in its longest group too (the approved formation window; #1159).
     test("the formation window, on its longest group, fits the window with Cancel and Use this inside it", async ({ page }) => {
       await page.goto(previewUrl(MY_TEAM_PATH, "manager"));
-      await page.getByRole("button", { name: allFormationsWords }).click();
+      await openAllFormations(page);
       await page.getByRole("button", { name: backGroupPattern(4) }).click();
       const window = page.getByRole("region", { name: WINDOW_TITLE });
       const box = (await window.boundingBox())!;

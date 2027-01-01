@@ -1,10 +1,7 @@
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-/** A section's tabs, butted like the menu's (plate.md, Shape): the frame's, the admin's
- *  dashboard's, Scoring's and League settings'. The active one is the one marked
- *  `data-status="active"`, as a Link marks itself. Tighter on the phone, so My team's five stay on
- *  one row. */
+/** A page's own second set of tabs, butted like the menu's (plate.md, Shape): Scoring's and League
+ *  settings'. The active one is the one marked `data-status="active"`. */
 const sectionTabClasses =
   "flex min-h-tap items-center border-l border-panel-rule px-3 font-semibold text-soft no-underline first:border-l-0 hover:text-fact lg:min-h-subtab lg:px-4 " +
   "data-[status=active]:text-fact data-[status=active]:shadow-subtab-active";
@@ -14,17 +11,8 @@ export const subTabClasses =
   "min-h-tap border-l border-panel-rule px-4 font-semibold text-soft first:border-l-0 hover:text-fact lg:min-h-subtab " +
   "aria-pressed:text-fact aria-pressed:shadow-subtab-active";
 
-/** The row they sit in, under a page's title plate. */
-export const SECTION_TABS = "flex flex-wrap bg-panel shadow-panel-top";
-
-/** One section tab that is a route, active on its own address alone. */
-export function SectionTab({ path, label, children }: { path: string; label?: string; children: ReactNode }) {
-  return (
-    <Link to={path} activeOptions={{ exact: true, includeSearch: false }} className={sectionTabClasses} aria-label={label}>
-      {children}
-    </Link>
-  );
-}
+/** The row they sit in, under the title plate. */
+const SECTION_TABS = "flex flex-wrap bg-panel shadow-panel-top";
 
 /** Section tabs that switch what the page shows, its address staying put: a row of buttons, the
  *  chosen one pressed; `asides` says more after a tab's name, such as the version it holds, and
