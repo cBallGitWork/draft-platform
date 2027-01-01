@@ -96,7 +96,6 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/leagues/leagueChecks",
   "convex/leagues/leagueLimits",
   "convex/leagues/leagueOpens",
-  "convex/lineup/autoTeamSwitch",
   "convex/lineup/instructions",
   "convex/lineup/lineup",
   "convex/lineup/lineups",

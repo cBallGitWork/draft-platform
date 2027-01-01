@@ -47,7 +47,7 @@ export const EMPTIED = [
   "pastPlayerMatchStats", "pastSeasonPlayers", "pastSeasonPoints",
   // League play: a league kept goes back to before its draft.
   "drafts", "draftPicks", "draftLists", "squadPlayers", "shortlistPlayers", "waiverPlayers", "waiverClaims", "waiverOrders",
-  "waiverStarts", "tradeOffers", "closedTradeOffers", "lineups", "savedPlans", "playedFixtures", "finalScores", "liveScores",
+  "waiverStarts", "tradeOffers", "closedTradeOffers", "lineups", "savedPlans", "awayGameweeks", "playedFixtures", "finalScores", "liveScores",
   "awards", "recaps", "pointsOverrides", "teamOverrides", "scouts", "leagueEvents",
   // Sportmonks' own tables.
   "sportmonksCompetitions", "sportmonksClubs", "sportmonksPlayers", "sportmonksFixtures", "sportmonksRounds", "sportmonksScores",
