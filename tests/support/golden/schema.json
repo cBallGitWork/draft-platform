@@ -9650,6 +9650,18 @@
                     "to": {
                       "fieldType": {
                         "type": "literal",
+                        "value": "draftReport"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "to": {
+                      "fieldType": {
+                        "type": "literal",
                         "value": "recap"
                       },
                       "optional": false
@@ -31216,6 +31228,12 @@
             "optional": true
           },
           "freeAgentsFrom": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "endedAt": {
             "fieldType": {
               "type": "number"
             },
