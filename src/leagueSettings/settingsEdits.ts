@@ -9,12 +9,16 @@ import { draftShareOf, gameweekShareOf, waitingPartsOf, type LeagueSettings } fr
 import { useRulesEdits, type RulesEdits } from "../rules/rulesEdits";
 import { useDraftStartEdit, type DraftStartEdit } from "./DraftStartRow";
 import type { LeagueSettingsSeam, SettingsView } from "./seam";
-import { savedWords } from "./words";
+import { savedWords, type SettingsTab } from "./words";
 
 /** The settings' edits and the start date's, saved together (`withDraftStart`); what of them
  *  counts for the league's draft at once (#4450), the earlier gameweek a format change counts from
- *  (`formatFrom`), and the words for the last save, from its gameweek. */
-export function useSettingsEdits(leagueId: Id<"leagues">, seam: LeagueSettingsSeam, view: SettingsView, blankRefusal: (draft: LeagueSettings) => string | null) {
+ *  (`formatFrom`), and the words for the last save, from its gameweek. A save is said on the `tab`
+ *  it was made from alone, and goes once he leaves it (the second playtest, #5031): `savedHere`. */
+export function useSettingsEdits(leagueId: Id<"leagues">, seam: LeagueSettingsSeam, view: SettingsView, blankRefusal: (draft: LeagueSettings) => string | null, tab: SettingsTab) {
+  const [savedOn, setSavedOn] = useState<SettingsTab | null>(null);
+  if (savedOn !== null && savedOn !== tab) setSavedOn(null);
+  const savedHere = savedOn === tab;
   const [savedFormatFrom, setSavedFormatFrom] = useState<number | undefined>(undefined);
   const rulesEdits = useRulesEdits(
     view,
@@ -34,12 +38,20 @@ export function useSettingsEdits(leagueId: Id<"leagues">, seam: LeagueSettingsSe
   const share = gameweekShareOf(waiting, forDraft.signingsWait === true, applies);
   // What the last save changed, for its words.
   const [saved, setSaved] = useState({ forDraft, waiting });
-  const edits = withDraftStart({ ...rulesEdits, changesFrom: share.fromGameweek }, start, () => setSaved({ forDraft, waiting }));
+  const bothEdits = withDraftStart({ ...rulesEdits, changesFrom: share.fromGameweek }, start, () => setSaved({ forDraft, waiting }));
+  const edits: RulesEdits<LeagueSettings> = {
+    ...bothEdits,
+    savedFrom: savedHere ? bothEdits.savedFrom : null,
+    async saveDraft() {
+      setSavedOn(tab);
+      await bothEdits.saveDraft();
+    },
+  };
   function savedFromWords(gameweek: number): string {
     const { fromGameweek, formatFrom } = gameweekShareOf(saved.waiting, saved.forDraft.signingsWait === true, { fromGameweek: gameweek, formatFrom: savedFormatFrom });
     return savedWords(fromGameweek, saved.forDraft, formatFrom);
   }
-  return { rulesEdits, start, edits, forDraft, formatFrom: share.formatFrom, savedFromWords };
+  return { rulesEdits, start, edits, forDraft, formatFrom: share.formatFrom, savedFromWords, savedHere };
 }
 
 /** When League settings' edits would take effect: under the deadline typed, once it is a whole
