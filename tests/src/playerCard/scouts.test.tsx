@@ -19,9 +19,13 @@ import {
   olderReportWords,
   reportDayWords,
   SCOUT_REPORT_TITLE,
+  scoutExplained,
   scoutOutWords,
+  scoutReportOnlyExplained,
   sendScoutWords,
 } from "../../../src/scouting/scouts/words";
+import { SCOUT_TRIP_MS } from "../../../convex/scouting/scouts";
+import { HOUR_MS } from "../../../convex/shared/time";
 import { HELD, openCard, RICE, SAKA } from "../../support/src/playerCardScreen.harness";
 import { NO_SCOUTS_OUT, scoutOut, scoutReported, type ScoutsData } from "../../support/src/scouts.harness";
 import { league } from "../../support/src/shell.harness";
@@ -41,6 +45,15 @@ describe("Send a scout", () => {
     expect(await screen.findByText(freeScoutsWords(2, 3))).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: SEND }));
     expect(app.playerCard.sendScout).toHaveBeenCalledWith(league.leagueId, RICE.code);
+  });
+
+  // The second playtest (#5031): the wait was only said once a scout had gone.
+  it("says beside the button, before a scout is sent, that his report takes the trip's 24 hours (spec/19, Scouts)", async () => {
+    openCard(RICE, withScouts({ mine: NO_SCOUTS_OUT }));
+    await screen.findByRole("button", { name: SEND });
+    expect(screen.getByText(scoutExplained)).toBeTruthy();
+    expect(scoutExplained).toContain(`in ${SCOUT_TRIP_MS / HOUR_MS} hours`);
+    expect(scoutReportOnlyExplained).toContain(`in ${SCOUT_TRIP_MS / HOUR_MS} hours`);
   });
 
   it("can't be pressed with every scout out", async () => {
