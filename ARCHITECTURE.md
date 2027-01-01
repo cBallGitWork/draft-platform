@@ -481,6 +481,13 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   `scripts/sightings.mjs` checks each find's shape; knip skips both and `spark-secrets.mjs`, whose
   tests are Forge's. A run's accounts are `convex/e2e/spark.ts`'s, behind the test-only setting like
   the seed; its logs are in `.spark/`, which git ignores.
+  `/pitch`, the design flow for the UI overhaul, is kit (forge#109; 1 Jan 2027): its seven `pitch-*`
+  agents, and `scripts/design-lint.mjs` with `scripts/design-page.mjs`, which take their rules from
+  `.studio/design.json`; this project's half is that file and `docs/design/pitch/` (page sheets,
+  sample data, Craig's words). `/design` keeps its own lint, `scripts/design/lint.mjs`, until it is
+  retired: each skill runs its own. Fireteam, the playtesters, is kit too (`/fireteam`, the
+  `fireteam-player` and `fireteam-checker` agents, `scripts/fireteam*.mjs`; forge#108). knip skips
+  `design-lint.mjs`, `design-page.mjs` and `fireteam-parts.mjs`, whose tests are Forge's.
   Craig's shared skills (`grill`, `deepen`, `refactor`, `retro`, `verify`, `wait-what`, `handover`,
   `regression-pack`) are kit too (forge#83), so cloud runs and builds, which can't reach the private repo,
   read the same copy as his sessions; what differs here is `.studio/skills.md`. knip skips

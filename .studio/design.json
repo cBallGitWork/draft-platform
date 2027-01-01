@@ -1,0 +1,53 @@
+{
+  "_about": "draft-platform's design settings. /pitch reads all of it; scripts/design-lint.mjs reads names, radius, gradient, caps and levels. A rule's level is off, flag or fail; lowering one from fail needs its reason after a colon.",
+  "subject": "a fantasy draft game for the Premier League, played head to head in private leagues: a draft, a line-up on a pitch, roles and tactics that earn points, and a matchup that plays out live on a match day",
+  "widths": [390, 1440],
+  "render": "node scripts/design/shoot-board.mjs {file} {out} {width}",
+  "sampleData": "docs/design/pitch/sample-data",
+  "decisions": "docs/design/pitch/decisions.md",
+  "sheets": "docs/design/pitch/sheets",
+  "references": "docs/design/references",
+  "approved": "docs/design/approved",
+  "look": "docs/design/plate.md",
+  "voiceAgent": "matchday-voice",
+  "pitch": {
+    "designers": 3,
+    "refiner": true,
+    "ruleKeeper": true,
+    "outsider": true,
+    "waves": 2,
+    "riffs": 3,
+    "provePages": ["Matchup on a match day", "League, one long table page", "Home with the result"]
+  },
+  "panel": {
+    "reviewers": [
+      { "lens": "visual" },
+      {
+        "lens": "a person who uses the page",
+        "who": "a manager in his mates' league, on his phone on a Saturday with the match on the telly",
+        "jobs": ["say who is winning and by how many", "name who is still to play for each side", "say what just happened in the game"]
+      },
+      {
+        "lens": "a person who uses the page",
+        "who": "a manager in her first season of fantasy football, at a PC on Sunday night",
+        "jobs": ["say who won and by how much", "find how one player got his points"]
+      }
+    ],
+    "plantedFault": true,
+    "record": "docs/design/pitch/panel-record.md"
+  },
+  "names": {
+    "hidden": ["Sportmonks", "Opta", "Fantrax"],
+    "_why": "names never shown on a page: where the data comes from, and the site our league left"
+  },
+  "radius": { "default": "0", "allow": [] },
+  "gradient": { "allow": [] },
+  "caps": { "allow": [] },
+  "levels": {
+    "radius": "off: no look is picked yet; set once the look file is written",
+    "gradient": "off: no look is picked yet; set once the look file is written",
+    "tracked-caps": "off: no look is picked yet; set once the look file is written",
+    "blur": "off: no look is picked yet; set once the look file is written",
+    "soft-shadow": "off: no look is picked yet; set once the look file is written"
+  }
+}
