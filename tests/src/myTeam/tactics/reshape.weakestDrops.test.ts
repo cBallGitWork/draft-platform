@@ -76,8 +76,18 @@ describe("S05.102 out of position before the bench", () => {
   it("S05.102 keeps all eleven, never benching one for a man who plays the slot", () => {
     const after = reshaped({ starters: TWO_UP, bench: [BENCH_WINGER] }, presetCells("4-3-3"), { positionsOf }, () => []);
     expect(after.bench).toEqual([BENCH_WINGER]);
-    // As few as can be are out of position: one of the two strikers.
-    expect(after.starters.filter((starter) => isOutOfPosition(positionsOf(starter.playerCode), starter))).toHaveLength(1);
+    // As few as can be are out of position: a winger in the middle, which is too far back for a
+    // striker (`S06.26`), and the second striker in the winger's place.
+    expect(after.starters.filter((starter) => isOutOfPosition(positionsOf(starter.playerCode), starter))).toHaveLength(2);
+  });
+
+  it("S06.26 to a 5-4-1, Evanilson goes to the bench with a slot left empty, never out to wide midfield", () => {
+    const EVANILSON = 11;
+    const upFront = (playerCode: number): Position[] => (playerCode === EVANILSON ? ["ST"] : positionsOf(playerCode));
+    const after = reshaped({ starters: TWO_UP, bench: [] }, presetCells("5-4-1"), { positionsOf: upFront, seasonPointsOf: (playerCode) => (playerCode === EVANILSON ? 0 : PLENTY) }, () => []);
+    expect(after.bench).toEqual([EVANILSON]);
+    expect(after.starters).toHaveLength(10);
+    expect(after.vacated).toHaveLength(1);
   });
 
   it("S05.103 fills an empty slot with a bench man who plays it before one who doesn't, though he is lower", () => {

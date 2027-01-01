@@ -140,7 +140,7 @@ export function teamGameweek({ team, records, set, doubleGameweek, overrides = n
       const override = overrides.get(`${record.fixtureCode}/${place.playerCode}`);
       if (override !== undefined) return override;
       if (record.played !== true) return 0;
-      return strays ? outOfPositionPoints(record, set, positions, team) : matchPoints(record, set, how);
+      return strays ? outOfPositionPoints(record, set, positions) : matchPoints(record, set, how);
     });
     return { ...place, points: gameweekPoints(matches, doubleGameweek) };
   });

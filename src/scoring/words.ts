@@ -223,7 +223,7 @@ export const minutesNeededWords = (minutes: readonly number[]) => `Only counts i
 export const mostInAMatchWords = (points: readonly number[]) => `At most ${orFigures(points)} points a match.`;
 export const leastInAMatchWords = (points: readonly number[]) => `Never below ${orFigures(points)} points a match.`;
 /** Which area a player scores in (spec/14, How a rule scores), under the picked row's points. */
-export const scoresByPositionWords = "A player scores by the position he starts in: a centre-back at full-back scores as defence. Out of position, he scores as his own, with no role points.";
+export const scoresByPositionWords = "A player scores by the position he starts in: a centre-back at full-back scores as defence. Out of position he still scores by his own position, with no role or instruction points.";
 /** In a classic league a man scores by his own position, whatever slot he fills (spec/22 `S22.19`). */
 export const scoresByLineWords = "A player scores by his own position, wherever he starts.";
 /** In a classic league, where This set would name the site's changes: classic's set is its own. */

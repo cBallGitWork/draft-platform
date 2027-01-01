@@ -142,15 +142,27 @@ test("S06.23: their first area is still their own", () => {
   expect([["FB"], ["CDM"], ["CAM"]].map((positions) => areasOf(positions as Position[])[0])).toEqual(["defence", "defensiveMidfield", "attackingMidfield"]);
 });
 
-test("S06.20: any outfield man may stand anywhere in midfield and attack, only a defender in defence and only a keeper in goal", () => {
-  const DEFENDERS: Position[] = ["CB", "FB", "WB"];
-  for (const position of POSITIONS) {
-    for (const cell of ALL_CELLS) {
-      const label = `${position} at ${cellKey(cell)}`;
-      if (position === "GK" || cell.area === "goalkeeper") expect(mayStand([position], cell), label).toBe(position === "GK" && cell.area === "goalkeeper");
-      else expect(mayStand([position], cell), label).toBe(cell.area !== "defence" || DEFENDERS.includes(position));
-    }
-  }
+// Craig, 1 Jan 2027: one row away at most, after a tester's 5-4-1 put Evanilson in wide midfield.
+test.each([
+  ["GK", []],
+  ["CB", ["defensiveMidfield"]],
+  ["FB", ["defensiveMidfield"]],
+  ["WB", ["defensiveMidfield", "midfield"]],
+  ["CDM", ["defensiveMidfield", "midfield"]],
+  ["CM", ["defensiveMidfield", "midfield", "attackingMidfield"]],
+  ["WM", ["defensiveMidfield", "midfield", "attackingMidfield"]],
+  ["CAM", ["midfield", "attackingMidfield", "attack"]],
+  ["W", ["midfield", "attackingMidfield", "attack"]],
+  ["SS", ["midfield", "attackingMidfield", "attack"]],
+  ["ST", ["attackingMidfield", "attack"]],
+] as [Position, Area[]][])("S06.20 S06.26: a %s stands out of position no more than a row from his own, in %j, and elsewhere only where he plays", (position, rows) => {
+  for (const cell of ALL_CELLS) expect(mayStand([position], cell), cellKey(cell)).toBe(rows.includes(cell.area) || playsCell([position], cell));
+});
+
+test("S06.26: a man with several positions counts from any of them", () => {
+  const wideMidfield: Cell = { area: "midfield", lane: "left" };
+  expect(mayStand(["ST"], wideMidfield)).toBe(false);
+  expect(mayStand(["ST", "CAM"], wideMidfield)).toBe(true);
 });
 
 test("S06.20: a man with no position stands nowhere, and none of his slots is out of position", () => {

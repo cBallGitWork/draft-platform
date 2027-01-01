@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
 import { autoSubs } from "../../../convex/lineup/autoSubs.ts";
 import { FIRST_INSTRUCTIONS, keptOrSwitched, SIDES } from "../../../convex/lineup/instructions.ts";
-import { ALL_CELLS, GOALKEEPER_AREA, LINE_CELL } from "../../../convex/lineup/pitch.ts";
+import { ALL_CELLS, GOALKEEPER_AREA, LINE_CELL, mayStand } from "../../../convex/lineup/pitch.ts";
 import { backLineOf, FIRST_PRESETS } from "../../../convex/lineup/presets.ts";
+import { POSITIONS } from "../../../convex/positions/positionTables.ts";
 import { CLASSIC_SCORING } from "../../../convex/scoring/classicScoring.ts";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring.ts";
 import { scoreMatch } from "../../../convex/scoring/scoring.ts";
@@ -10,6 +11,7 @@ import { headToHeadTable as siteTable, TIE_BREAKS } from "../../../convex/table/
 import { LEAGUE_AVERAGE, seededRandom } from "../../../convex/table/roundRobin.ts";
 import { checkGameweek } from "../../../scripts/score-checker/check.mjs";
 import { formationOf } from "../../../scripts/score-checker/formation.mjs";
+import { canPlay, mayFillIn } from "../../../scripts/score-checker/pitch.mjs";
 import { matchPoints } from "../../../scripts/score-checker/points.mjs";
 import { AVERAGE, headToHeadTable } from "../../../scripts/score-checker/table.mjs";
 import { afterAutoSubs } from "../../../scripts/score-checker/team.mjs";
@@ -21,6 +23,12 @@ import { bySite, randomLeague, rowsOf } from "../../support/scripts/scoreChecker
 
 const LEAGUES = 8;
 const LINES = Object.keys(LINE_CELL);
+
+test("S06.20 S06.26 both let the same men stand in the same slots, in position or out of it", () => {
+  for (const position of POSITIONS) {
+    for (const cell of ALL_CELLS) expect(canPlay([position], cell, true) || mayFillIn([position], cell), `${position} ${cell.area} ${cell.lane}`).toBe(mayStand([position], cell));
+  }
+});
 
 test("S05.5 S05.29 S05.52 every team in random leagues gets the same total from both, auto-subs, roles, instructions and doubles in", () => {
   let subs = 0;

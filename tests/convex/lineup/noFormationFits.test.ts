@@ -2,10 +2,11 @@ import { describe, expect, test } from "vitest";
 import { onlyEmptySlots, saveProblems } from "../../../convex/lineup/emptySlots";
 import { firstLineup, type FirstLineup, type FirstLineupRules } from "../../../convex/lineup/firstLineup";
 import { lineupProblems, NOT_CLASSIC, STARTER_COUNT, type PlayerPositions } from "../../../convex/lineup/lineup";
-import { ALL_CELLS, playsCell, sameCell, withinShape, type Cell } from "../../../convex/lineup/pitch";
+import { ALL_CELLS, isOutOfPosition, mayStand, playsCell, sameCell, withinShape, type Cell } from "../../../convex/lineup/pitch";
 import type { Position } from "../../../convex/positions/positionTables";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
+import { matched } from "../../../convex/shared/matching";
 import { seededRandom } from "../../support/seededDraw";
 
 // A squad no formation fits (spec/05 `S05.49`, `S05.94`; #4793): the gap stands unless a man on the
@@ -25,18 +26,44 @@ function drafted(...squad: Position[][]) {
   return { positions, first: firstLineup(order, positions, RULES) };
 }
 
+/** The starters out of position in a first lineup. */
+function strays({ positions, first }: ReturnType<typeof drafted>) {
+  return first.starters.filter((starter) => isOutOfPosition(positions.get(starter.playerCode)!, starter));
+}
+
 // Ann's: 2 keepers, 3 centre-backs, 2 full-backs, 1 central midfielder, 4 wingers (two also a
 // second striker) and 3 strikers, the two strikers up front picked before those two.
-const ann = drafted(["GK"], ["GK"], ["CB"], ["CB"], ["CB"], ["FB"], ["FB"], ["CM"], ["W"], ["W"], ["ST"], ["ST"], ["W", "SS"], ["W", "SS"], ["ST"]);
+const annsSquad = drafted(["GK"], ["GK"], ["CB"], ["CB"], ["CB"], ["FB"], ["FB"], ["CM"], ["W"], ["W"], ["ST"], ["ST"], ["W", "SS"], ["W", "SS"], ["ST"]);
 const WINGERS = [9, 10, 13, 14];
+/** Ann's with her men out of position benched by hand, so the slots they filled stand empty. */
+const ann = {
+  positions: annsSquad.positions,
+  first: {
+    starters: annsSquad.first.starters.filter((starter) => !strays(annsSquad).includes(starter)),
+    bench: [...strays(annsSquad).map(({ playerCode }) => playerCode), ...annsSquad.first.bench],
+  },
+};
 
 describe("a squad no formation fits", () => {
-  test("S05.49 Ann's first lineup is ten in the 4-4-2, a winger among the subs", () => {
+  test("S05.103 Ann's first lineup is eleven, one man out of position in the slot nobody plays, and saves", () => {
+    expect(annsSquad.first.starters).toHaveLength(STARTER_COUNT);
+    expect(strays(annsSquad)).toHaveLength(1);
+    expect(judged(annsSquad.first, annsSquad.positions)).toEqual([]);
+  });
+
+  test("S05.103 4 centre-backs, 2 central midfielders and 5 strikers still start eleven, and save", () => {
+    const squad = drafted(["GK"], ["GK"], ["CB"], ["CB"], ["CB"], ["CB"], ["CM"], ["CM"], ["ST"], ["ST"], ["ST"], ["ST"], ["ST"]);
+    expect(squad.first.starters).toHaveLength(STARTER_COUNT);
+    expect(strays(squad).length).toBeGreaterThan(0);
+    expect(judged(squad.first, squad.positions)).toEqual([]);
+  });
+
+  test("S05.49 Ann's with him benched is ten, a winger among the subs", () => {
     expect(ann.first.starters).toHaveLength(STARTER_COUNT - 1);
     expect(ann.first.bench.some((playerCode) => WINGERS.includes(playerCode))).toBe(true);
   });
 
-  test("S05.49 S05.94 Ann's saves as the site gave it", () => {
+  test("S05.49 S05.94 Ann's ten saves", () => {
     expect(judged(ann.first, ann.positions)).toEqual([]);
   });
 
@@ -105,11 +132,20 @@ describe("mixed squads, seeded", () => {
   test("S05.49 S05.94 the first lineup saves when no sub fits a slot left open, and some lineup always saves", () => {
     const random = seededRandom(SEED);
     let shortSquads = 0;
+    let fullSquads = 0;
     for (let squad = 0; squad < SQUADS; squad += 1) {
       const size = random.between(14, 18);
       const labels = [["GK"], ["GK"], ...Array.from({ length: size - 2 }, () => random.oneOf(LABELS.slice(1)))] as Position[][];
       const { positions, first } = drafted(...labels);
-      if (first.starters.length === STARTER_COUNT) continue;
+      const order = [...positions.keys()];
+      // Eleven whenever they can fill a formation at all, out of position or not (S05.103), and it saves.
+      const canField = FIRST_PRESETS.some(({ cells }) => matched(cells, (cell) => order.filter((code) => mayStand(positions.get(code)!, cell)), (code) => code).size === STARTER_COUNT);
+      expect(first.starters.length === STARTER_COUNT, `squad ${squad}`).toBe(canField);
+      if (first.starters.length === STARTER_COUNT) {
+        expect(judged(first, positions), `squad ${squad}`).toEqual([]);
+        fullSquads += 1;
+        continue;
+      }
       shortSquads += 1;
       // Each empty slot of a formation the starters stand in where they are.
       const open = FIRST_PRESETS.filter(({ cells }) => withinShape(first.starters, cells))
@@ -122,5 +158,6 @@ describe("mixed squads, seeded", () => {
       expect(judged(lineup, positions), `squad ${squad}`).toEqual([]);
     }
     expect(shortSquads).toBeGreaterThan(0);
+    expect(fullSquads).toBeGreaterThan(0);
   });
 });

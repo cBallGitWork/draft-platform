@@ -219,10 +219,20 @@ export const playedCellBefore = (positions: readonly Position[], cell: Cell): bo
  *  defenders in defence. */
 const NATURAL_ONLY_AREAS: readonly Area[] = [GOALKEEPER_AREA, "defence"];
 
+/** The furthest row from his own a man fills in at (spec/06 `S06.26`; Craig, 1 Jan 2027). */
+const MOST_ROWS_AWAY = 1;
+
+/** How many rows this area is from a position's own: a second striker's, who has no slot of his own,
+ *  is the attacking midfield row (`S06.26`). */
+const rowsFromOwn = (position: Position, area: Area): number =>
+  Math.abs(AREAS.indexOf(area) - AREAS.indexOf(position === "SS" ? "attackingMidfield" : AREA_OF_POSITION[position]));
+
 /** Whether he may stand in this cell at all (spec/06 `S06.20`): one he plays, or, for an outfield man,
- *  any in midfield or attack, out of position. A man with no position stands nowhere. */
+ *  out of position, one in midfield or attack no more than a row from any of his own (`S06.26`). A
+ *  man with no position stands nowhere. */
 export const mayStand = (positions: readonly Position[], cell: Cell): boolean =>
-  playsCell(positions, cell) || (!NATURAL_ONLY_AREAS.includes(cell.area) && positions.length > 0 && !positions.includes(KEEPER_POSITION));
+  playsCell(positions, cell) ||
+  (!NATURAL_ONLY_AREAS.includes(cell.area) && !positions.includes(KEEPER_POSITION) && positions.some((position) => rowsFromOwn(position, cell.area) <= MOST_ROWS_AWAY));
 
 /** Whether he stands in this cell out of position: he takes no role there and scores as his own
  *  position (spec/06 `S06.21`). A man with no position isn't: he plays nothing to be out of. `plays` is

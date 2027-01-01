@@ -150,15 +150,15 @@ export function scoreTeam(input: TeamPointsInput): TeamPoints {
 }
 
 /** His points at `cell`, his role adjustment included: the role he was given, or the slot's first
- *  (spec/05 Roles). Out of position he scores as his own position, with no role and no instruction
- *  that pays (spec/06 `S06.20`, `S06.21`): the one place a slot becomes a price. A bench player who hasn't come on is priced the same way, greyed, but without
+ *  (spec/05 Roles). Out of position he scores as his own position, with no role and no team
+ *  instruction, its back line's prices included (spec/06 `S06.21`): the one place a slot becomes a price. A bench player who hasn't come on is priced the same way, greyed, but without
  *  the team's instructions and back line, which score starters and those who come on (spec/05). */
 function slotPoints(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, counts: boolean, role?: string, team?: TeamScoring): SlotPoints {
   // A cell off the pitch has no roles: scoreMatch refuses it, with the reason.
   const playing = cellOf(cell) === null ? undefined : roleIn(cell, role).key;
   if (input.lines !== undefined) return { ...classicSlotPoints(input, input.lines, playerCode, cell, counts), role: playing };
   const positions = input.positions?.get(playerCode) ?? [];
-  if (isOutOfPosition(positions, cell)) return pricedAt(input, playerCode, cell, ownCellsOf(positions), counts, undefined, team && { ...team, costsOnly: true });
+  if (isOutOfPosition(positions, cell)) return pricedAt(input, playerCode, cell, ownCellsOf(positions), counts);
   return { ...pricedAt(input, playerCode, cell, cell, counts, playing, team), role: playing };
 }
 

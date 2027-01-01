@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { lineupProblems, namedCodes, withUnmovedSetAside, type Lineup, type LineupProblem, type Placement } from "../../../convex/lineup/lineup";
+import { lineupProblems, namedCodes, withUnmovedSetAside, type Lineup, type LineupInForce, type LineupProblem, type Placement } from "../../../convex/lineup/lineup";
+import { standingProblems } from "../../../convex/lineup/standing";
 import { everyRoleOf } from "../../../convex/lineup/roles";
 import { fourFourTwo, KEEPER, LEFT_BACK, LEFT_CENTRE_BACK, LEFT_MIDFIELDER, OTHER_STRIKER, startersPositions as positions, STRIKER } from "../../support/convex/autoSubs.harness";
 import { FIRST_SUB, openLimits, withPositions } from "../../support/convex/lineup.harness";
@@ -60,11 +61,27 @@ describe("where a player may stand", () => {
   const NOT_WING_BACK_CELLS: [Area, Lane][] = [
     ["defensiveMidfield", "centre"],
     ["midfield", "centre"],
-    ["attackingMidfield", "left"],
   ];
   test.each(NOT_WING_BACK_CELLS)("S06.20 a wing back may stand out of position in %s, %s", (area, lane) => {
     const wingBack = withPositions(positions, LEFT_MIDFIELDER, ["WB"]);
     expect(lineupProblems(moved(LEFT_MIDFIELDER, area, lane), wingBack, openLimits())).toEqual([]);
+  });
+
+  test("S06.26 Evanilson, a striker, is refused in wide midfield, two rows back, and may stand wide in attacking midfield", () => {
+    const evanilson = withPositions(positions, LEFT_MIDFIELDER, ["ST"]);
+    expect(lineupProblems(moved(LEFT_MIDFIELDER, "midfield", "left"), evanilson, openLimits())).toEqual([
+      { kind: "outsideHisAreas", playerCode: LEFT_MIDFIELDER, area: "midfield", lane: "left", positions: ["ST"] },
+    ]);
+    expect(lineupProblems(moved(LEFT_MIDFIELDER, "attackingMidfield", "left"), evanilson, openLimits())).toEqual([]);
+  });
+
+  test("S06.26 one a line-up saved before it left too far away never makes it illegal at the deadline, and a save leaves him there once", () => {
+    const evanilson = withPositions(positions, LEFT_MIDFIELDER, ["ST"]);
+    const rules = openLimits();
+    expect(standingProblems(fourFourTwo, evanilson, rules)).toEqual([]);
+    const saved = (inForce: LineupInForce) => withUnmovedSetAside(lineupProblems(fourFourTwo, evanilson, rules), fourFourTwo.starters, inForce, 2);
+    expect(saved({ fromGameweek: 1, starters: fourFourTwo.starters })).toEqual({ problems: [], kept: [LEFT_MIDFIELDER] });
+    expect(saved({ fromGameweek: 1, starters: fourFourTwo.starters, keptOutOfPosition: [LEFT_MIDFIELDER] }).problems).toHaveLength(1);
   });
 
   test("S06.20 Saka at centre-back is refused: only a defender plays there", () => {

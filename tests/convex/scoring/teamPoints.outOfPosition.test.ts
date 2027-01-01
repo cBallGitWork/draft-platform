@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { ALL_CELLS, GOALKEEPER_AREA, isOutOfPosition, type Cell } from "../../../convex/lineup/pitch";
+import { TWO_AT_THE_BACK } from "../../../convex/lineup/presets";
 import { POSITIONS, type Position } from "../../../convex/positions/positionTables";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { scoreMatch } from "../../../convex/scoring/scoring";
@@ -64,9 +65,13 @@ describe("out of position", () => {
     expect(scored(TWO_GOALS_AND_A_CLEAN_SHEET, LEFT_WING, ["W"], withARole).points).toBe(priceAt(TWO_GOALS_AND_A_CLEAN_SHEET, LEFT_WING) + 2);
   });
 
-  test("S06.20 no instruction pays him, though one still costs him", () => {
+  test("S06.21 S05.101 no team instruction pays him or costs him, nor does two at the back", () => {
     const stats = { ...TWO_GOALS_AND_A_CLEAN_SHEET, assists: 1 };
-    expect(scored(stats, LEFT_WING, ["ST"], { team: TEAM }).points).toBe(priceAt(stats, UP_FRONT) - 1);
+    const haaland = scored(stats, LEFT_WING, ["ST"], { team: TEAM });
+    expect(haaland.points).toBe(priceAt(stats, UP_FRONT));
+    expect(haaland.matches[0].instructions ?? []).toEqual([]);
+    const beaten = { minutes: 90, goals_conceded: 4 };
+    expect(scored(beaten, IN_MIDFIELD, ["CB"], { team: { instructions: [], backLine: { formation: "2-3-5", scoring: TWO_AT_THE_BACK } } }).points).toBe(priceAt(beaten, AT_THE_BACK));
     expect(scored(stats, UP_FRONT, ["ST"], { team: TEAM, set: { ...SET, roles: [] } }).points).toBe(priceAt(stats, UP_FRONT) + 2 - 1);
   });
 

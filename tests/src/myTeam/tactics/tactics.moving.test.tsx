@@ -61,9 +61,9 @@ describe("moving a player", () => {
     await pickUp(WHITE);
 
     expect(screen.getByText(movingHintWords(WHITE.name, WHITE.positions))).toBeTruthy();
-    // A full back plays defence and may stand out of position further up (S06.20), never in goal; no
-    // empty cell lights.
-    expect(swaps().toSorted()).toEqual([HAVERTZ, RICE, SALIBA].map(({ name }) => swapLabel(WHITE.name, name)));
+    // A full back and wing back plays defence and may stand out of position as far up as midfield, a
+    // row from wing back (S06.26), no further; no empty cell lights.
+    expect(swaps().toSorted()).toEqual([RICE, SALIBA].map(({ name }) => swapLabel(WHITE.name, name)));
     expect(within(pitch()).queryAllByRole("button", { name: /^Put / })).toEqual([]);
 
     await userEvent.click(within(pitch()).getByRole("button", { name: swapNamed(WHITE.name, SALIBA.name) }));

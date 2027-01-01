@@ -253,20 +253,20 @@ describe("S05.103 out of position, only for a slot that would otherwise stand em
     attack: { minimum: 2, maximum: 2 },
   });
 
-  test("S05.103 the first bench man who may stand there comes on, in the slot, with no role", () => {
-    const { lineup, positions } = withBench(["GK"], ["CB"], ["CM"]);
+  test("S05.103 S06.26 the first bench man who may stand there comes on, in the slot, with no role: a winger, not the midfielder two rows away above him", () => {
+    const { lineup, positions } = withBench(["CM"], ["W"], ["CDM"]);
     const result = subbed(lineup, positions, plays(lineup, [STRIKER]), noRoomElsewhere);
     expect(result.substitutions).toEqual([strikerReplacedBy(SECOND)]);
     expect(result.lineup.starters.find(({ playerCode }) => playerCode === SECOND)).toEqual({ playerCode: SECOND, ...STRIKERS_CELL });
   });
 
   test("S05.103 one who plays the slot comes before him, however low on the bench", () => {
-    const { lineup, positions } = withBench(["CB"], ["ST"]);
+    const { lineup, positions } = withBench(["W"], ["ST"]);
     expect(subbed(lineup, positions, plays(lineup, [STRIKER]), noRoomElsewhere).substitutions).toEqual([strikerReplacedBy(SECOND)]);
   });
 
   test("S05.103 one with room in his own area comes before him too", () => {
-    const { lineup, positions } = withBench(["CM"], ["CB"]);
+    const { lineup, positions } = withBench(["W"], ["CB"]);
     const defenceTakesOne = { ...noRoomElsewhere, areaLimits: { ...noRoomElsewhere.areaLimits, defence: { minimum: 4, maximum: 5 }, attack: { minimum: 1, maximum: 2 } } };
     expect(subbed(lineup, positions, plays(lineup, [STRIKER]), defenceTakesOne).substitutions).toMatchObject([{ off: STRIKER, on: SECOND, area: "defence", into: "hisOwnArea" }]);
   });

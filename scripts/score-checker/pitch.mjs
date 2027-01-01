@@ -58,8 +58,13 @@ const PLAYED_UNTIL = {
 export const canPlay = (positions, { area, lane }, since) =>
   positions.some((position) => PLAYS[position]?.[area]?.includes(lane) || (since ? PLAYS_SINCE : PLAYED_UNTIL)[position]?.[area]?.includes(lane));
 
-/** Whether an outfield man may stand in the slot out of position: anywhere but defence and goal (S06.20). */
-export const mayFillIn = (positions, { area }) => positions.length > 0 && !positions.includes("GK") && ![KEEPER_AREA, DEFENCE_AREA].includes(area);
+/** Each outfield position's own row, back to front (S06.26). */
+const ROW_OF = { CB: 1, FB: 1, CDM: 2, WB: 2, CM: 3, WM: 3, CAM: 4, W: 4, SS: 4, ST: 5 };
+
+/** Whether an outfield man may stand in the slot out of position: never in defence or goal (S06.20),
+ *  and at most one row from a row of his own (S06.26). */
+export const mayFillIn = (positions, { area }) =>
+  !positions.includes("GK") && ![KEEPER_AREA, DEFENCE_AREA].includes(area) && positions.some((position) => Math.abs(AREAS.indexOf(area) - ROW_OF[position]) <= 1);
 
 /** A slot of each of his own positions, where he's priced out of position (S06.21). A support striker
  *  has no slot of his own: he plays behind the striker and up front (S06.9). */

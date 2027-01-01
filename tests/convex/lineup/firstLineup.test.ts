@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { firstLineup, keptOnBenchOf, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "../../../convex/lineup/firstLineup";
 import { lineupProblems } from "../../../convex/lineup/lineup";
+import { byPitchOrder, isOutOfPosition } from "../../../convex/lineup/pitch";
 import type { RoleStars } from "../../../convex/shared/starsShape";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 import type { Position } from "../../../convex/positions/positionTables";
@@ -147,6 +148,28 @@ describe("a squad that leaves a 4-4-2 slot empty takes the first preset it fills
   });
 });
 
+describe("S05.103 a squad no preset fills naturally", () => {
+  /** Nobody who plays up front, which every preset wants. */
+  const NO_STRIKER = pickedInOrder(
+    [1, ["GK"]], [2, ["CB"]], [3, ["CB"]], [4, ["CB"]], [5, ["CB"]], [6, ["CM"]], [7, ["CM"]], [8, ["W"]], [9, ["W"]], [10, ["W"]], [11, ["W"]], [12, ["W"]],
+  );
+
+  test("S05.103 takes the first in the league's order it fills with men out of position, as few as it needs, the earlier picks first", () => {
+    const { order, positions } = NO_STRIKER;
+    const first = firstLineup(order, positions, RULES);
+    expect(first.starters.map(({ area, lane }) => ({ area, lane }))).toEqual([...presetNamed("4-4-2").cells].sort(byPitchOrder));
+    expect(first.starters.filter((starter) => isOutOfPosition(positions.get(starter.playerCode)!, starter))).toHaveLength(2);
+    expect(first.bench).toEqual([12]);
+  });
+
+  test("S05.103 a man kept on the bench doesn't fill in, and a squad short of a keeper keeps its gap", () => {
+    const { order, positions } = NO_STRIKER;
+    expect(firstLineup(order, positions, RULES, new Set([12])).bench).toEqual([12]);
+    expect(firstLineup(order, positions, RULES, new Set([11, 12])).starters.length).toBeLessThan(11);
+    expect(firstLineup(order.slice(1), positions, RULES).starters.length).toBeLessThan(11);
+  });
+});
+
 describe("a full 4-4-2 the league's rules refuse gives way to the first preset they allow (S05.49)", () => {
   /** A full 4-4-2, two holding men, two wingers and a number ten. */
   const FULL = pickedInOrder(
@@ -162,10 +185,19 @@ describe("a full 4-4-2 the league's rules refuse gives way to the first preset t
     expect(first).not.toEqual(firstLineup(order, positions, NO_FALLBACK));
   });
 
+  test("S05.103 one the squad fills only out of position, where that is all they allow", () => {
+    const { order, positions } = FULL;
+    const fiveUpFront: FirstLineupRules = { ...openLimits({ attack: { minimum: 5, maximum: 5 } }), presets: FIRST_PRESETS };
+    const first = firstLineup(order, positions, fiveUpFront);
+    expect(first.starters).toHaveLength(11);
+    // His role is given after (S05.29).
+    expect(lineupProblems(first, positions, fiveUpFront).filter(({ kind }) => kind !== "roleNotHis")).toEqual([]);
+  });
+
   test("with no preset inside them either, the full 4-4-2 stands", () => {
     const { order, positions } = FULL;
-    const noStrikers: FirstLineupRules = { ...openLimits({ attack: { minimum: 5, maximum: 5 } }), presets: FIRST_PRESETS };
-    expect(firstLineup(order, positions, noStrikers)).toEqual(firstLineup(order, positions, NO_FALLBACK));
+    const noneAllowed: FirstLineupRules = { ...openLimits({ defence: { minimum: 3, maximum: 5 }, attack: { minimum: 5, maximum: 5 } }), presets: FIRST_PRESETS };
+    expect(firstLineup(order, positions, noneAllowed)).toEqual(firstLineup(order, positions, NO_FALLBACK));
   });
 
   test("a number ten up front stands: his role there is given after (S05.29), so the 4-4-2 he fills is kept", () => {

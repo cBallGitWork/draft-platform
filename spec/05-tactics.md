@@ -66,7 +66,7 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   the weakest: a man who is out before a fit one, then the fewest points this season, and on level
   points as the site chose before. It once benched Palmer for Saka, who had fewer (Craig, 1 Jan 2027:
   "Yes, build it"). `S05.102`
-- Best XI and auto-subs field men out of position only for a slot that would otherwise stand empty:
+- Best XI, auto-subs and the first lineup field men out of position only for a slot that would otherwise stand empty:
   an auto-sub who plays the slot, then one in his own area, come before him (the same day). `S05.103`
 - A man standing out of position is marked "No role bonus" on Tactics, in the eleven and in a
   formation's preview, before it is used, so he is never a surprise after the deadline (the same
@@ -85,7 +85,8 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   Craig's edits win (Craig, 18 Nov 2026: "Claude drafts, you edit"). `S05.61`
 - The game should not get in the way of managers: a defender can fill any slot in defence, so a
   centre-back can fill a full-back's cell. Further up, a wide slot is natural only for a man who plays
-  wide (`S06.25`), and anyone else may fill in there out of position (`S06.20`). `S05.105`
+  wide (`S06.25`), and a man up to a row away may fill in there out of position (`S06.20`, `S06.26`).
+  `S05.105`
 - Only a keeper plays in goal, and a keeper plays only in goal, always: "only keeper goes keeper"
   (25 Oct 2026).
 - Each area's minimum and maximum are league rules. There are no defaults yet: leagues get a lot
@@ -102,7 +103,8 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   4-4-2 leaves a slot empty, the first lineup takes the first formation the squad fills completely
   within the league's area limits, from the league's presets in order (Craig, 31 Oct 2026:
   "or find a legal formatin with 2 defenders"; then, 1 Nov 2026, on which shapes: "just the first
-  that works from our preset list"; #866). Only if none fits does a slot stay empty: it
+  that works from our preset list"; #866). If none fits, it takes the first the squad fills with men out
+  of position in the slots left over (`S05.103`). Only if none does that does a slot stay empty: it
   scores nothing, and never makes the lineup illegal or switches the auto team on. `S05.49`
 - A slot the manager saves empty because nobody left could play it follows the same rule: it scores
   nothing, never makes the lineup illegal and never switches the auto team on, at the deadline or on

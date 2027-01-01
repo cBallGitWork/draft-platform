@@ -77,15 +77,23 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   João Pedro, an AM and ST, on the wing. A man with several positions is natural wherever any of them
   is, so Palmer, an AM and W, is natural on the wing (Craig, 1 Jan 2027: "Sure", to "Shall I make wide
   spots count only for men who play wide?"). `S06.25`
-- Anywhere else in midfield and attack, any outfield man may fill in **out of position**. Only
-  defenders (CB, FB, WB) play in defence, and only keepers in goal: a striker at centre-back would
-  still outscore most defenders, so nobody would draft one (Craig, 1 Jan 2027: "we do need to have
+- Elsewhere in midfield and attack, an outfield man may fill in **out of position**, up to a row from
+  his own (`S06.26`). Only defenders (CB, FB, WB) play in defence, and only keepers in goal: a
+  striker at centre-back would still outscore most defenders, so nobody would draft one (Craig, 1 Jan 2027: "we do need to have
   limits", then "Yes, build it"). `S06.20`
-- Out of position he scores as what he is, with no role bonus or cost: everything priced by area or
-  position pays as his own position does, not the slot's (Craig, 1 Jan 2027: "no role bonus if you
-  played haaland wing?"). Haaland on the wing with two goals and a clean sheet gets 10, as up front
-  without his role. A man with several positions scores as whichever of them pays him most in
-  that match (Craig, 25 Oct 2026: "some players will have multi roles"). `S06.21`
+- He fills in at most one row from a row of his own. The rows, back to front: CB and FB; DM and WB; CM
+  and WM; AM, W and SS; ST. So a striker fills in at AM or W, never WM, CM, DM or WB; a W or AM up
+  front or in midfield; a CM or WM at DM, WB, AM or W, never up front; a DM in midfield or at WB; a CB
+  or FB at DM or WB. A man with several positions counts from any of them, and his natural spots don't
+  change. Left further away by a line-up saved before, he stays as a man who lost his position does
+  (`S06.7`). It began with a tester's 5-4-1 and "evanilson wouldn't be a WM" (Craig, 1 Jan 2027:
+  "Sure", to one row away at most; in October, "maybe a 2 area rule, like haaland could go am ... but
+  further than that" no). `S06.26`
+- Out of position he scores as what he is, with no role bonus or cost, and no team instruction's
+  bonus or cost: everything priced by area or position pays as his own position does, not the slot's
+  (Craig, 1 Jan 2027: "no role bonus if you played haaland wing?"). With a goal at 5, Haaland on the
+  wing with two goals and a clean sheet gets 12, as up front without his role. A man with several
+  positions scores as whichever of them pays him most in that match (Craig, 25 Oct 2026: "some players will have multi roles"). `S06.21`
 - Out of position counts for nothing else: not a squad's minimums, nor the men the draft says he still
   needs, nor his stars. `S06.24`
 - The admin can still give or take a player's SS by hand, as with any position (Craig, 1 Dec 2026:

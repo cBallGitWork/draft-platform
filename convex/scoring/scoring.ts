@@ -123,7 +123,7 @@ export function scoreMatch(record: MatchStats | null, set: ScoringSet, at: Cell 
   });
   const base = sum(categories.map((category) => category.points));
   const adjusted = role === undefined ? undefined : rolePoints(record, set, role);
-  const instructed = (team?.instructions ?? []).flatMap((key) => instructionPoints(record, set, key, slot.position, minutes, team?.costsOnly) ?? []);
+  const instructed = (team?.instructions ?? []).flatMap((key) => instructionPoints(record, set, key, slot.position, minutes) ?? []);
   const total = inTenths(base + (adjusted?.points ?? 0) + sum(instructed.map(({ points }) => points)));
   return { total, categories, ...(adjusted !== undefined && { role: adjusted }), ...(instructed.length > 0 && { instructions: instructed }) };
 }
