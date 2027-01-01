@@ -253,6 +253,8 @@ export const undoMyPickWords = (name: string | null) => (name === null ? "Undo" 
 export { DRAFT_PAUSED_SUBJECT as pausedPickWords } from "../../convex/mail/draftLetterWords";
 /** Under a Draft button that waits (S04.80): the last manager can still undo his pick. */
 export const undoStillOpenWords = (teamName: string) => `${teamName} can still undo their pick`;
+/** Under it when the last pick was the reader's own, his next one straight after (S04.87). */
+export const yourUndoOpenWords = "You can still undo your last pick";
 export const takenWords = (teamName: string) => `On ${teamName}`;
 export const playsHead = "Plays";
 export const rankHead = "Rank";

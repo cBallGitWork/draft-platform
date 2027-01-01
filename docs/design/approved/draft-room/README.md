@@ -104,7 +104,8 @@ FPL Draft: a column a team, a row a round. Their organisation, never their colou
 - A row: opens his panel on top of the right column. A row greyed with "Club full" can't be drafted
   and stays in its place.
 - Draft <name>, the big button in his panel, only while you are on the clock: makes the pick. For
-  10 seconds after, the button becomes Undo with the seconds left (not drawn).
+  10 seconds after, the button becomes Undo with the seconds left (not drawn). With the next pick his too, the next
+  man's Draft waits beside it, counting down (`S04.87`; Craig, 1 Jan 2027).
 - Add to queue, Do not draft, in his panel: add him to either list. Player card opens his card.
 - Your queue: drag a row to reorder it; the cross takes him off. Add from your Scouting shortlist
   opens Scouting's shortlist.

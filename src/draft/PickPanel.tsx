@@ -42,6 +42,7 @@ import {
   undoMyPickWords,
   undoStillOpenWords,
   waitWords,
+  yourUndoOpenWords,
   yourSquadHead,
   yourSquadWords,
 } from "./words";
@@ -55,7 +56,8 @@ import {
 // is already on is off. For the 10 seconds after the reader's own pick, the Draft button is Undo,
 // naming the man it takes back whichever man's panel is open (#4521), with the time left (the
 // picture's interaction notes; spec/04, The draft room; #1458), so the panel stays open once he
-// picks. As either button takes the other's place it can't be pressed for a moment, so a second
+// picks. Where his next pick is straight after, the next man's Draft waits beside it, counting down
+// (S04.87). As either button takes the other's place it can't be pressed for a moment, so a second
 // press on Draft never undoes the pick. While another's last pick can still be undone, the reader's
 // Draft is off and counts down to his clock's start (S04.60), the line under it saying whose undo
 // it waits on (S04.80). Once his own undo is up, a drafted man's panel closes, and one opened on a
@@ -80,6 +82,9 @@ const LIST_BUTTONS: readonly { list: DraftList; words: string }[] = [
   { list: "queue", words: addToQueueWords },
   { list: "doNotDraft", words: DO_NOT_DRAFT_TITLE },
 ];
+
+/** Draft and Undo, sharing the row where both show. */
+const PICK_BUTTON = "action min-w-0 grow basis-0 flex-col justify-center py-3";
 
 export function PickPanel({
   leagueId,
@@ -133,6 +138,7 @@ export function PickPanel({
 }) {
   const change = useChange();
   const lineId = useId();
+  const undoLineId = useId();
   const blocked = whyNotWords(player, whyNot, needs);
   const undoLeft = useCountdown(undo);
   // Until the next clock starts, his Draft is off and counts down to it (S04.60).
@@ -148,58 +154,65 @@ export function PickPanel({
       <ClubShort club={player.club} className="ml-2 font-normal text-soft" />
     </>
   );
+  // The pick's line sits inside each button, under his name, as drawn; the button is named by his
+  // name alone and described by the line.
+  const undoButton = undoLeft === null ? null : (
+    <button
+      type="button"
+      aria-describedby={undoLineId}
+      disabled={held}
+      onClick={() => void change.run(() => changes.undoMyPick(leagueId))}
+      className={PICK_BUTTON}
+    >
+      <span className="text-title font-bold">{undoMyPickWords(undo?.name ?? null)}</span>
+      <span id={undoLineId} className="font-normal">
+        <span className="tabular-nums">{timeLeftWords(undoLeft)}</span>
+        {leftSuffixWords}
+      </span>
+    </button>
+  );
+  // With the reader's next pick straight after, the next man's Draft waits beside the Undo (S04.87).
+  const draftButton = turn === null || player.ownerTeamName !== null ? null : (
+    <button
+      type="button"
+      aria-label={draftPlayerWords(player.name)}
+      aria-describedby={lineId}
+      disabled={!canPick}
+      onClick={() => turn.kind === "yours" && void change.run(() => changes.makePick(leagueId, turn.onTheClock.pick, player.code)).then((made) => made && picked())}
+      className={PICK_BUTTON}
+    >
+      <span className="text-title font-bold">
+        {waitLeft === null ? draftPlayerWords(player.name) : waitWords(draftPlayerWords(player.name), waitLeft)}
+      </span>
+      <span id={lineId} className="font-normal">
+        {blocked ??
+          (waitLeft !== null && waitOn !== null ? (
+            undoLeft === null ? undoStillOpenWords(waitOn) : yourUndoOpenWords
+          ) : turn.kind === "yours" ? (
+            <>
+              {pickLeftWords(turn.slot)}
+              <ClockLeft onTheClock={turn.onTheClock} />
+              {leftSuffixWords}
+            </>
+          ) : (
+            pausedPickWords
+          ))}
+      </span>
+    </button>
+  );
   return (
     <Panel
       title={title}
       aside={<CloseButton label={closePanelLabel} close={close} className="text-title leading-none lg:-my-1 lg:-mr-2 lg:min-h-8 lg:min-w-8 lg:text-lead" />}
     >
       <div className={PANEL_BODY}>
-        {/* The pick's line sits inside the button, under his name, as drawn; the button is named
-            by his name alone and described by the line. */}
-        {undoLeft !== null ? (
-          <button
-            type="button"
-            aria-describedby={lineId}
-            disabled={held}
-            onClick={() => void change.run(() => changes.undoMyPick(leagueId))}
-            className="action flex-col justify-center py-3"
-          >
-            <span className="text-title font-bold">{undoMyPickWords(undo?.name ?? null)}</span>
-            <span id={lineId} className="font-normal">
-              <span className="tabular-nums">{timeLeftWords(undoLeft)}</span>
-              {leftSuffixWords}
-            </span>
-          </button>
-        ) : turn === null || player.ownerTeamName !== null ? (
-          player.ownerTeamName !== null && <p className="text-soft">{takenWords(player.ownerTeamName)}</p>
-        ) : (
-          <button
-            type="button"
-            aria-label={draftPlayerWords(player.name)}
-            aria-describedby={lineId}
-            disabled={!canPick}
-            onClick={() => turn.kind === "yours" && void change.run(() => changes.makePick(leagueId, turn.onTheClock.pick, player.code)).then((made) => made && picked())}
-            className="action flex-col justify-center py-3"
-          >
-            <span className="text-title font-bold">
-              {waitLeft === null ? draftPlayerWords(player.name) : waitWords(draftPlayerWords(player.name), waitLeft)}
-            </span>
-            <span id={lineId} className="font-normal">
-              {blocked ??
-                (waitLeft !== null && waitOn !== null ? (
-                  undoStillOpenWords(waitOn)
-                ) : turn.kind === "yours" ? (
-                  <>
-                    {pickLeftWords(turn.slot)}
-                    <ClockLeft onTheClock={turn.onTheClock} />
-                    {leftSuffixWords}
-                  </>
-                ) : (
-                  pausedPickWords
-                ))}
-            </span>
-          </button>
+        {(undoButton !== null || draftButton !== null) && (
+          <div className="flex gap-2">
+            {draftButton}
+            {undoButton}
+          </div>
         )}
+        {undoButton === null && player.ownerTeamName !== null && <p className="text-soft">{takenWords(player.ownerTeamName)}</p>}
         {flag !== undefined && flagWords(flag) !== null && <StatusLine player={flag} className="" />}
         <Problem problem={change.problem} />
         <dl className="grid grid-cols-facts gap-x-3 gap-y-1">

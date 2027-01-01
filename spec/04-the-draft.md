@@ -295,6 +295,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   all"). `S04.60`
 - While it is off, the button says why: the last manager can still undo his pick
   (Craig, 1 Jan 2027: "Yep keep building"). `S04.80`
+- With two picks in a row, the second player's Draft button waits beside the first's Undo, off and
+  counting down to when he can press it (`S04.60`), and says "You can still undo your last pick".
+  When he may draft, and the clock, don't change (Craig, 1 Jan 2027: "Yes, build the six draft fixes
+  and merge it"). `S04.87`
 - The draft room never offers a manager a man who is already on a team. The panel of the man he has
   just drafted closes when his 10 seconds to undo are up; any other drafted man's panel says whose he
   is, with no Draft button (Craig, 1 Jan 2027: "Yep keep building"). `S04.81`
