@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
-import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA, insertClubs, insertPlayers, PALMER, SAKA } from "../../support/convex/footballRows.harness";
 import { ANN, BOB, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { changeEveryRules, HELD_FIRST_RULES } from "../../support/convex/leagueRules.harness";
@@ -12,9 +12,6 @@ import { changeEveryRules, HELD_FIRST_RULES } from "../../support/convex/leagueR
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
-
-const SAKA: HeldPlayer = { code: 101, name: "Saka", fullName: "Bukayo Saka", clubCode: ARSENAL.code, positions: ["W"] };
-const PALMER: HeldPlayer = { code: 201, name: "Palmer", fullName: "Cole Palmer", clubCode: CHELSEA.code, positions: ["CAM"] };
 
 const { as, pickAndWait: pick, start, pass, setSquadSize } = draftSteps(() => ({ t, leagueId }));
 const board = async (email: string) => (await as(email)).query(api.draft.draftBoard.ofLeague, { leagueId });
