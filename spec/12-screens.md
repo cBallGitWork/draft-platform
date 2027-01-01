@@ -144,14 +144,12 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
         (Craig, 30 Dec 2026, on #4489). `S12.74`
       - With fewer than eleven men starting, the lineup box says how many, "9 starting", never "Set",
         before any doubt about one of them (Craig, 31 Dec 2026: "Yes, save and build"). `S12.76`
-      - Until the draft is over, Home leaves out the matchup, the other head-to-heads and the
-        recap, and the strip's line-up box never says "Not set". With no start set, the strip's
-        first box says so in words (Craig, 1 Jan 2027, on #5026: "Yep keep building"). `S12.79`
-      - Until the draft is over, a reader who runs a team gets a list of what to do before it, in
-        Run the league's own panel and line style: name your team, while it still has the name it
-        was made with, opening My team's Settings; queue players, opening the draft room, gone once
-        his queue has anyone in it; how a draft works, opening the Guide. A league that skipped
-        its draft is unchanged (Craig, 1 Jan 2027, on #5026: "Yep keep building"). `S12.80`
+      - Until the draft is over, Home leaves out what only a season has: the matchup, the gameweek's
+        other head-to-heads, the recap, and "Not set" for a line-up nobody can pick yet. With no start
+        set for the draft, the first box says so in words, not with a dash (Craig, 1 Jan 2027: "Yep keep building"). `S12.79`
+      - Until the draft is over, Home lists what to do before it, each line opening where it's done:
+        name your team, while it is still called "Team 9"; queue players; and how a draft works, in
+        the Guide. A line goes once it's done; the Guide's stays (Craig, 1 Jan 2027: "Yep keep building"). `S12.80`
       - Total-points Home keeps the Premier League panel for the strip's gameweek, as head-to-head
         does (Craig, 24 Dec 2026, on #3519: "Keep it"). `S12.50`
     - Once this gameweek's deadline has passed and the next gameweek has no kickoff time yet, the
