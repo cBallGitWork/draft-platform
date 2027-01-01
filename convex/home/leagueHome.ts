@@ -19,13 +19,13 @@ import { heldListsOf } from "../draft/draftLists";
 import { isNumberedName } from "../shared/teamNumbered";
 import { askStanding, askStandingShape } from "../leagues/commissionerAsks";
 import { deadlineOf, leagueDeadlines } from "../gameweeks/leagueDeadlines";
-import { draftReportOf, heldDraftReport } from "./draftReportLine";
+import { heldDraftReport } from "./draftReportLine";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { FIRST_GAMEWEEK, lastPlayedGameweek, scoredGameweeksOf } from "../gameweeks/usedGameweeks";
 import { moveGameweekOf, shownPinnedLetter, shownRows, TICKER_MOST } from "./glance";
 import { heldRecap, homeRecap, shownRecap } from "./recaps";
-import { draftToCome } from "./runLeague";
+import { draftReportOf, draftToCome } from "./runLeague";
 import { flaggedStarter, heldYourGameweek, lineupOf, yourGameweek, yourGameweekOf } from "./yourGameweek";
 
 // League home (spec/12, League home; #387): the glance (this gameweek's head-to-heads, scored once

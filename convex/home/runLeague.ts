@@ -2,6 +2,8 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { draftHasStarted, draftIsOver, draftOf } from "../draft/draftRow";
+import type { LeagueDeadlines } from "../gameweeks/deadline";
+import type { HeldDraftReport } from "./draftReportLine";
 import { requestsWaiting } from "../joining/invitesPage";
 import { rowInForce } from "../lineup/lineupRows";
 import { callerEmail, getLeague, powersIn, refusals, teamOf, teamsOf } from "../shared/leagueAccess";
@@ -42,6 +44,15 @@ export type RunLeagueJobs = Infer<typeof runLeagueJobs>;
 export async function draftToCome(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
   if (await draftIsOver(ctx, leagueId)) return false;
   return (await draftOf(ctx, leagueId)) !== null || !(await anyoneHeld(ctx, leagueId));
+}
+
+/** Until when Home links to `leagueId`'s draft report (S04.84): the first of `deadlines` after the
+ *  draft ended, or null while it hasn't. */
+export async function draftReportOf(ctx: QueryCtx, leagueId: Id<"leagues">, deadlines: LeagueDeadlines): Promise<HeldDraftReport> {
+  const endedAt = (await draftOf(ctx, leagueId))?.endedAt;
+  if (endedAt === undefined) return null;
+  const after = [...deadlines.values()].filter((deadline): deadline is number => deadline !== null && deadline > endedAt);
+  return { until: after.length === 0 ? null : Math.min(...after) };
 }
 
 /** How many of `teams` have no line-up in `gameweek`, as the deadline strip's Not set judges one

@@ -11,7 +11,7 @@ import { draftOrder, emptyBoard } from "../../support/src/draft.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
 
 const started = { startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6 };
-const ending: DraftState = { status: "ending", ...started, endsAt: Date.now() + 10_000, ownPickBy: null };
+const ending: DraftState = { status: "ending", ...started, endsAt: Date.now() + 10_000, pausedAt: undefined, ownPickBy: null };
 const over: DraftState = { status: "over", ...started };
 const openRoom = (draft: DraftState) => openApp(DRAFT_PATH, manager, { draft: { draft, board: emptyBoard } });
 
