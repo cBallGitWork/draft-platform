@@ -134,13 +134,13 @@ export function SelectionRow({
         </div>
       </th>
       <td className={`${cellClasses("next")} lg:p-0 lg:pr-px`}>
-        {season != null && <NextMatches matches={matchesIn(season, gameweek)} none={blankWeekWords} fills="left" />}
+        <NextMatches matches={season === null ? [] : season && matchesIn(season, gameweek)} none={blankWeekWords} fills="left" />
       </td>
       <td className={cellClasses("gameweek")}>
-        <Figure points={season?.lastGameweekPoints} />
+        <Figure points={season === null ? null : season?.lastGameweekPoints} />
       </td>
       <td className={cellClasses("season")}>
-        <Figure points={season?.seasonPoints} />
+        <Figure points={season === null ? null : season?.seasonPoints} />
       </td>
       {children}
     </tr>

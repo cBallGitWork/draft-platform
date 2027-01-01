@@ -42,6 +42,10 @@ spec/08 `S08.55`, `S08.56`.
 - Sleeper, ESPN, Yahoo and Fantrax were checked: a trades area at the top of the league, both
   rosters side by side, a review before sending, and cancelling only until accepted.
 
+1 Jan 2027, Craig, "Yes, build all six": while a man's Pts and Form load,
+each cell shows a muted "…", its size unchanged (`spec/12` S12.112). Form keeps
+the room for five gameweeks when fewer have been played.
+
 ## The Football Manager idea
 
 FM's transfer offers screen: incoming and outgoing bids in one list, the selected bid's terms in

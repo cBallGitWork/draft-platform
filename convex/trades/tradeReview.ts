@@ -108,7 +108,7 @@ async function cantMake(ctx: QueryCtx, offer: Doc<"tradeOffers">, watched: boole
 /** Closes the trade unmade, telling both managers why. */
 async function failTrade(ctx: MutationCtx, offer: Doc<"tradeOffers">, words: TradeWords, failed: TradeFailed): Promise<void> {
   await endOffer(ctx, offer, "failed");
-  await fileLetter(ctx, await leagueOf(ctx, offer.leagueId), "trade", await managersOf(ctx, offer), tradeFailedLetter(words, failed));
+  await fileLetter(ctx, await leagueOf(ctx, offer.leagueId), "trade", await managersOf(ctx, offer), tradeFailedLetter(words, failed), { cameToNothing: true });
 }
 
 /** Makes the trade: its players move at once, the league gets the usual trade letter, each team's
@@ -176,7 +176,12 @@ async function blockTrade(ctx: MutationCtx, offer: Doc<"tradeOffers">, review: R
   await endOffer(ctx, offer, "blocked");
   // The commissioner's veto is from her, a vote's from the league (Craig, 10 Dec 2026, on #2969).
   const sender = by === undefined ? undefined : runnerSender(league, by);
-  await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeBlockedLetter(words, named(review)), { readBy: by, sender });
+  const letter = tradeBlockedLetter(words, named(review));
+  const dealers = await managersOf(ctx, offer);
+  const others = (await wholeLeague(ctx, league)).filter((email) => !dealers.includes(email));
+  // Home lists it to the two whose trade it was alone (`S16.27`).
+  await fileLetter(ctx, league, "trade", dealers, letter, { readBy: by, sender, cameToNothing: true });
+  await fileLetter(ctx, league, "trade", others, letter, { readBy: by, sender });
 }
 
 /** The offer in review in the league, or the refusal that it isn't. */

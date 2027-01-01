@@ -7,6 +7,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { STARTER_COUNT } from "../../convex/lineup/lineup";
 import { MY_TEAM_PATH } from "../../src/frame/menu";
+import { figureLoadingWords } from "../../src/shared/words";
 import { ownedByWords } from "../../src/playerCard/words";
 import { pitchLabel, playerCardLabel, savedWords, selectionTableLabel } from "../../src/myTeam/tactics/words";
 import { e2eSeed, freshPage, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
@@ -21,11 +22,17 @@ const selectionOn = (page: Page) => page.getByRole("table", { name: selectionTab
 /** Who stands where: each block on the pitch by its name, which says who and in which cell. */
 const lineupOn = async (page: Page) => (await pitchOn(page).getByRole("button").evaluateAll((blocks) => blocks.map((block) => block.getAttribute("aria-label")))).sort();
 
+/** Its eleven on the pitch, each with his next match, which his block's name says too: the squad's figures have landed. */
+async function elevenShown(page: Page) {
+  await expect(pitchOn(page).getByRole("button")).toHaveCount(STARTER_COUNT, { timeout: WAIT_MS });
+  await expect(selectionOn(page).getByText(figureLoadingWords)).toHaveCount(0, { timeout: WAIT_MS });
+}
+
 /** `email` signed in on Tactics, its eleven on the pitch. */
 async function onTactics(page: Page, siteUrl: string, email: string) {
   await signInByCaughtEmail(page, page.context().request, siteUrl, email);
   await page.goto(MY_TEAM_PATH);
-  await expect(pitchOn(page).getByRole("button")).toHaveCount(STARTER_COUNT, { timeout: WAIT_MS });
+  await elevenShown(page);
 }
 
 test("S20.17: a manager of the drafted seeded league sees eleven starters on Tactics", async ({ page, baseURL }) => {
@@ -49,7 +56,7 @@ test("TC-056, S05.64: Bob swaps as his network drops; the pitch never says saved
 
   await expect(page.getByText(SAVED_LINE)).toBeVisible({ timeout: WAIT_MS });
   await page.reload();
-  await expect(pitchOn(page).getByRole("button")).toHaveCount(STARTER_COUNT, { timeout: WAIT_MS });
+  await elevenShown(page);
   expect(await lineupOn(page)).toEqual(swapped);
 });
 

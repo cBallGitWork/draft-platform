@@ -123,6 +123,65 @@ describe("Needs you and Unread (S16.3)", () => {
     expect(latest.needsYou).toEqual([offer, await letterAbout(BOB, /^Pick your team/)]);
   });
 
+  /** What `email`'s Mail widget lists of bids failed and offers closed, and what it counts. */
+  const cameToNothingOf = async (email: string) => {
+    const latest = (await (await actingAs(w.t, email)).query(api.mail.mail.latest, { leagueId: w.leagueId }))!;
+    return { subjects: latest.cameToNothing.map(({ subject }) => subject), unread: latest.unread, needsYou: latest.needsYou.map(({ subject }) => subject) };
+  };
+
+  test("S16.27 S16.28: a failed bid's letter is listed to its manager alone till he opens it, and isn't in Needs you", async () => {
+    await holdPlayers(w.t, [9100]);
+    await w.onWaivers([9100]);
+    await w.claim(ANN, 9100);
+    await w.claim(BOB, 9100);
+    await w.runWaivers();
+
+    const failed = await letterAbout(ANN, /^Your bid for Player 9100 failed$/);
+    expect(await cameToNothingOf(ANN)).toMatchObject({ subjects: [failed.subject], needsYou: [PICK_COLOURS] });
+    expect(failed.needsYou).toBe(false);
+    // Nobody else, the winner included.
+    for (const other of [BOB, CAT]) expect((await cameToNothingOf(other)).subjects).toEqual([]);
+
+    await (await actingAs(w.t, ANN)).mutation(api.mail.mail.open, { letterId: failed.letterId });
+    expect((await cameToNothingOf(ANN)).subjects).toEqual([]);
+  });
+
+  test("S16.27: an offer that runs out is listed to both managers, one turned down to the one who made it", async () => {
+    await w.reject(BOB, await annOffersForSaka());
+    const rejected = await letterAbout(ANN, /^Offer closed: /);
+    expect((await cameToNothingOf(ANN)).subjects).toEqual([rejected.subject]);
+    // His own doing, so his copy is filed read.
+    expect((await cameToNothingOf(BOB)).subjects).toEqual([]);
+
+    await w.offer(ANN, w.catsTeam, [], [RICE]);
+    await passNextDeadline(w.t);
+    await w.closeDue();
+    expect((await cameToNothingOf(CAT)).subjects).toEqual([(await letterAbout(CAT, /^Offer closed: /)).subject]);
+    expect((await cameToNothingOf(ANN)).subjects).toHaveLength(2);
+    expect((await cameToNothingOf(COMMISSIONER)).subjects).toEqual([]);
+  });
+
+  test("S16.27: a trade stopped once agreed is listed to its two managers, not to the rest of the league told of it", async () => {
+    const offerId = await annOffersForSaka();
+    await w.accept(BOB, offerId);
+    await w.block(COMMISSIONER, offerId);
+
+    for (const dealer of [ANN, BOB]) expect((await cameToNothingOf(dealer)).subjects).toHaveLength(1);
+    const [stopped] = (await cameToNothingOf(ANN)).subjects;
+    expect(await unreadOf(CAT)).toContain(stopped);
+    expect((await cameToNothingOf(CAT)).subjects).toEqual([]);
+  });
+
+  test(`S16.27: one past the newest ${LATEST_LETTERS} is still listed`, async () => {
+    await w.reject(BOB, await annOffersForSaka());
+    const commissioner = await actingAs(w.t, COMMISSIONER);
+    for (let letter = 0; letter <= LATEST_LETTERS; letter += 1) {
+      vi.advanceTimersByTime(MINUTE_MS);
+      await commissioner.mutation(api.mail.mail.writeToLeague, { leagueId: w.leagueId, subject: `Letter ${letter}`, body: "Hello" });
+    }
+    expect((await cameToNothingOf(ANN)).subjects).toHaveLength(1);
+  });
+
   test("S16.1 S16.3: a Mail widget in another league holds none of this league's letters, Needs you's included (#2575)", async () => {
     await annOffersForSaka();
     const otherLeague = await adminCreatesLeague(w.t, TEST_LEAGUE_TEAMS, "Other");
