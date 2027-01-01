@@ -8,7 +8,6 @@ import { cardLinesIn } from "../positions/playerLines";
 import { leaguePosition, tradedPick } from "../schema";
 import { memberOf, ownTeamOrNone } from "../shared/leagueAccess";
 import { clubsByCode, playerByCode, wholeNameOf } from "../football/clubs/players";
-import type { Area } from "../lineup/pitch";
 import { areaShape, slotPosition } from "../lineup/pitchShape";
 import { areasShort, minimumAreas } from "../squads/areaMinimums";
 import { draftsUnder } from "./draftLegal";
@@ -72,14 +71,11 @@ const draftBoard = v.object({
    *  runs no team and in a league with no minimums. */
   stillNeed: v.array(v.object({ area: areaShape, count: v.number() })),
   /** Each position the caller's own team lacks to field eleven, back to front, and how many, in the
-   *  formation it is nearest to filling, the league's first on a tie (S04.76), from the first round
-   *  (S04.82). Empty once it can field eleven, before the start, once it is over, for a caller who
-   *  runs no team and in a classic league. */
+   *  formation it is nearest to filling, the league's first on a tie. The title bar names them only
+   *  once `stillNeed` is empty (S04.76); an attacking midfielder's panel reads them from the first
+   *  round (S04.83). Empty once it can field eleven, before the start, once it is over, for a caller
+   *  who runs no team and in a classic league. */
   stillNeedForEleven: v.array(v.object({ position: slotPosition, count: v.number() })),
-  /** What `stillNeed` still needs once `stillNeedForEleven` is filled, each place the eleven lacks
-   *  taken by a man of its position, so none is counted twice (S04.82); `stillNeed` itself with
-   *  nothing short for eleven. */
-  stillNeedBeyondEleven: v.array(v.object({ area: areaShape, count: v.number() })),
 });
 export type DraftBoard = Infer<typeof draftBoard>;
 
@@ -130,15 +126,15 @@ export const ofLeague = query({
     const under = live && team ? draftsUnder(latest, started) : null;
     const yours = rows.filter(({ teamId }) => teamId === team?._id);
     const minimums = under?.squad.minimumByArea ?? null;
-    const yourAreas = yours.map(({ positions }) => minimumAreas(positions, null));
-    const shortOf = (playersAreas: readonly (readonly Area[])[]) =>
-      minimums === null ? [] : areasShort(playersAreas, minimums).map(({ area, players, minimum }) => ({ area, count: minimum - players }));
-    const stillNeed = shortOf(yourAreas);
-    // What it lacks for eleven, from the first round (S04.76, S04.82), then the minimums left once
-    // a man of each missing position is in.
+    const stillNeed =
+      minimums === null
+        ? []
+        : areasShort(
+            yours.map(({ positions }) => minimumAreas(positions, null)),
+            minimums,
+          ).map(({ area, players, minimum }) => ({ area, count: minimum - players }));
+    // What it lacks for eleven (S04.76, S04.83).
     const stillNeedForEleven = under === null ? [] : positionsShort(yours, under.formations);
-    const elevenAreas = stillNeedForEleven.flatMap(({ position, count }) => Array.from({ length: count }, () => minimumAreas([position], null)));
-    const stillNeedBeyondEleven = elevenAreas.length === 0 ? stillNeed : shortOf([...yourAreas, ...elevenAreas]);
     return {
       picks,
       yourTeamId: team?._id ?? null,
@@ -149,7 +145,6 @@ export const ofLeague = query({
       lastPickAt: rows.at(-1)?.at ?? null,
       stillNeed,
       stillNeedForEleven,
-      stillNeedBeyondEleven,
     };
   },
 });

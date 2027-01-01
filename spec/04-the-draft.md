@@ -310,10 +310,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   men, in the formation it is nearest to filling, the league's first on a tie: "a central
   midfielder". It goes once his squad can field eleven (Craig, 31 Dec 2026: "Yes, save and build").
   `S04.76`
-- "You still need" says what his eleven lacks from the first round, not only once the minimums are
-  met, by the same short position names as the players list, then any minimum the eleven leaves
-  over: "GK, 2 CB, CM, ST, then 1 defender". One playtester drafted for a 4-3-3 and learnt he was a
-  midfielder short after the last pick (Craig, 1 Jan 2027: "Yep keep building"). `S04.82`
+- Dropped: naming what his eleven lacks from the first round, by position. "You still need" counts
+  the squad again (`S04.48`), then names positions once every minimum is met (`S04.76`): "You draft a
+  squad not a formation" (Craig, 1 Jan 2027). `S04.82 withdrawn`
 - While his squad is short of midfielders, an attacking midfielder's panel in the draft room says he
   doesn't count as one (Craig, 1 Jan 2027: "Yep keep building"). `S04.83`
 - A player's panel in the draft room says so too when he would fill a position the squad is short

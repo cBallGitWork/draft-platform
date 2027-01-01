@@ -45,7 +45,6 @@ const board: DraftBoard = {
   lastPickAt: 0,
   stillNeed: [],
   stillNeedForEleven: [],
-  stillNeedBeyondEleven: [],
 };
 /** Thursday 31 December, midday in the UK. */
 const DRAFTED_AT = Date.UTC(THIS_SEASON, 11, 31, 12);

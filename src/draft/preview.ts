@@ -11,7 +11,7 @@ import { snakeOrder } from "../../convex/draft/snakeOrder";
 import type { Position } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import { ARSENAL, CHELSEA, LIVERPOOL, previewListedPlayer, previewPlayersListOf } from "../scouting/preview";
-import { previewByHand, previewDone, previewPositions } from "../shared/preview";
+import { PREVIEW_DRAFT_BEFORE, previewByHand, previewDone, previewDraftAsked, previewPositions } from "../shared/preview";
 import { askedAutoPick, previewLists, previewListsPlayers, setPreviewPlayers, usePreviewAutoPick } from "./previewLists";
 import type { HisFlag } from "../shared/words";
 import type { BoardPick, CommissionerChanges, DraftBoard, DraftChanges, DraftLists, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "./seam";
@@ -87,26 +87,14 @@ const STILL_NEED: DraftBoard["stillNeed"] = [
   { area: "midfield", count: 1 },
   { area: "attack", count: 2 },
 ];
-/** What his eleven lacks, and the minimums it leaves over (S04.82). */
-const STILL_NEED_FOR_ELEVEN: DraftBoard["stillNeedForEleven"] = [
-  { position: "GK", count: 1 },
-  { position: "CB", count: 2 },
-  { position: "CM", count: 1 },
-  { position: "ST", count: 1 },
-];
-const STILL_NEED_BEYOND_ELEVEN: DraftBoard["stillNeedBeyondEleven"] = [
-  { area: "goalkeeper", count: 1 },
-  { area: "defence", count: 1 },
-  { area: "attack", count: 1 },
-];
 
 /** One pick traded before the draft (#1096): Bale Out's round-5 pick, held by Rovers XI. */
 const TRADED = [{ round: 5, teamId: order[2].teamId, ownerId: order[1].teamId }];
 
 /** The state `?draft=` asks for: before the start, a slow draft, or one with its emails off for the
  *  day (`emailsOff`), else live. */
-const asked = () => new URLSearchParams(window.location.search).get("draft");
-const isBefore = () => asked() === "before" || notDrafting();
+const asked = previewDraftAsked;
+const isBefore = () => asked() === PREVIEW_DRAFT_BEFORE || notDrafting();
 const isEmailsOff = () => asked() === "emailsOff";
 const isSlow = () => asked() === "slow" || isEmailsOff();
 const LIVE_PICK_SECONDS = 90;
@@ -230,8 +218,7 @@ export const previewDraft: DraftSeam = {
     maxPerClub: 2,
     lastPickAt: isBefore() ? null : isSlow() ? slowStartsAt : live.clock.startsAt,
     stillNeed: isBefore() ? [] : STILL_NEED,
-    stillNeedForEleven: isBefore() ? [] : STILL_NEED_FOR_ELEVEN,
-    stillNeedBeyondEleven: isBefore() ? [] : STILL_NEED_BEYOND_ELEVEN,
+    stillNeedForEleven: [],
   }),
   useInMenu: () => !notDrafting(),
   // The room's players; Saka Potatoes is at its Arsenal maximum, so Rice and Raya are greyed.

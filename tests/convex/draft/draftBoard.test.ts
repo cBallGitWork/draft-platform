@@ -11,7 +11,6 @@ import { changeEveryRules, NO_AREA_MINIMUMS } from "../../support/convex/leagueR
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { positionsShort } from "../../../convex/draft/fieldsEleven";
 import { latestRules } from "../../../convex/rules/rulesHistory";
-import { minimumAreas } from "../../../convex/squads/areaMinimums";
 import type { Area } from "../../../convex/lineup/pitch";
 import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import { pickGapPasses } from "../../support/convex/pickWindow.harness";
@@ -46,7 +45,7 @@ beforeEach(async () => {
 
 describe("the board", () => {
   test("holds no picks before the draft, with the caller's team and the league's pick time", async () => {
-    expect(await board(ANN)).toEqual({ picks: [], yourTeamId: teams[0], pickSeconds: 90, yourAutoPick: { on: false, timeouts: 0, limit: 2 }, tradedPicks: [], maxPerClub: null, lastPickAt: null, stillNeed: [], stillNeedForEleven: [], stillNeedBeyondEleven: [] });
+    expect(await board(ANN)).toEqual({ picks: [], yourTeamId: teams[0], pickSeconds: 90, yourAutoPick: { on: false, timeouts: 0, limit: 2 }, tradedPicks: [], maxPerClub: null, lastPickAt: null, stillNeed: [], stillNeedForEleven: [] });
     expect(await board(COMMISSIONER)).toMatchObject({ yourTeamId: null });
   });
 
@@ -235,39 +234,19 @@ describe("what you still need (S04.48)", () => {
     expect(await stillNeed()).toEqual([{ area: "goalkeeper", count: 1 }]);
   });
 
-  test("S04.82 an empty squad lists a whole eleven, then the minimums left over, none counted twice", async () => {
-    await needing({ goalkeeper: 2, defence: 6 });
-    await start();
-    const { presets } = await t.run((ctx) => latestRules(ctx, leagueId));
-    const { stillNeed: areas, stillNeedForEleven, stillNeedBeyondEleven } = await board(ANN);
-    expect(areas).toEqual([
-      { area: "goalkeeper", count: 2 },
-      { area: "defence", count: 6 },
-    ]);
-    expect(stillNeedForEleven).toEqual(positionsShort([], presets.map(({ cells }) => cells)));
-    expect(stillNeedForEleven.reduce((total, { count }) => total + count, 0)).toBe(11);
-    // The eleven's keeper and back line fill that much of each minimum.
-    const backs = stillNeedForEleven.filter(({ position }) => minimumAreas([position], null).includes("defence")).reduce((total, { count }) => total + count, 0);
-    expect(stillNeedBeyondEleven).toEqual([
-      { area: "goalkeeper", count: 1 },
-      { area: "defence", count: 6 - backs },
-    ]);
-  });
-
-  test("S04.82 what his eleven lacks shows from his first pick, before the minimums are met", async () => {
+  test("S04.83 what his eleven lacks is sent from his first pick, before the minimums are met, for an attacking midfielder's panel", async () => {
     await needing({ defence: 2 });
     await start();
     await pick(ANN, BACK.code);
-    const { stillNeed: areas, stillNeedForEleven, stillNeedBeyondEleven } = await board(ANN);
+    const { stillNeed: areas, stillNeedForEleven } = await board(ANN);
     expect(areas).toEqual([{ area: "defence", count: 1 }]);
-    expect(stillNeedForEleven).toEqual(expect.arrayContaining([{ position: "GK", count: 1 }, expect.objectContaining({ position: "CM" })]));
-    expect(stillNeedBeyondEleven).toEqual([]);
+    expect(stillNeedForEleven).toEqual(expect.arrayContaining([expect.objectContaining({ position: "CM" })]));
   });
 
-  test("S04.48 S04.82 a classic league keeps the minimums alone", async () => {
+  test("S04.48 a classic league keeps the minimums alone", async () => {
     await needing({ goalkeeper: 1 }, { classic: true });
     await start();
-    expect(await board(ANN)).toMatchObject({ stillNeedForEleven: [], stillNeedBeyondEleven: [] });
+    expect(await board(ANN)).toMatchObject({ stillNeedForEleven: [] });
   });
 
   test("S04.76 once every minimum is met, it names what his squad lacks for eleven in the league's formations", async () => {

@@ -151,21 +151,20 @@ describe("what he still needs (S04.48)", () => {
 
   const forEleven = (board: Partial<DraftBoard>) => openPickingRoom({ draft: draftAt(true), board: { ...emptyBoard, ...board }, figures: FIGURES });
 
-  it("S04.76 S04.82 once every minimum is met, it names the positions he lacks for eleven, as the players list does", async () => {
+  it("S04.76 once every minimum is met, it names the positions he lacks for eleven", async () => {
     forEleven({ stillNeedForEleven: [{ position: "CB", count: 2 }, { position: "CM", count: 1 }] });
     await screen.findByText(stillNeedHead);
-    expect(fact(stillNeedHead)).toBe("2 CB, CM"); // one-home-ok: pins the spec's words
+    expect(fact(stillNeedHead)).toBe("2 centre-backs, a central midfielder"); // one-home-ok: pins the spec's words
   });
 
-  it("S04.82 the eleven first, then what the minimums need beyond it, in one fact", async () => {
+  it("S04.48 while an area is short it names the areas alone, never the positions of an eleven", async () => {
     forEleven({
-      stillNeed: [{ area: "goalkeeper", count: 1 }, { area: "defence", count: 3 }],
-      stillNeedForEleven: [{ position: "GK", count: 1 }, { position: "CB", count: 2 }, { position: "CM", count: 1 }, { position: "ST", count: 1 }],
-      stillNeedBeyondEleven: [{ area: "defence", count: 1 }],
+      stillNeed: [{ area: "goalkeeper", count: 2 }, { area: "defence", count: 3 }],
+      stillNeedForEleven: [{ position: "GK", count: 1 }, { position: "CB", count: 2 }, { position: "CM", count: 1 }],
     });
     await screen.findByText(stillNeedHead);
     expect(screen.getAllByText(stillNeedHead)).toHaveLength(1);
-    expect(fact(stillNeedHead)).toBe("GK, 2 CB, CM, ST, then 1 defender"); // one-home-ok: pins the spec's words
+    expect(fact(stillNeedHead)).toBe("2 goalkeepers, 3 defenders"); // one-home-ok: pins the spec's words
   });
 
   it("S04.83 an attacking midfielder's panel says he isn't a midfielder while one is needed, and not after", async () => {

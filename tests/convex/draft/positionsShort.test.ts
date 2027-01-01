@@ -43,28 +43,27 @@ describe("what the squad lacks for eleven (S04.76)", () => {
 });
 
 // A man ticks off his own position before one he only fills in at, as the first line-up places him
-// (S05.89): a centre-back leaves the full-backs still wanted (Craig, 1 Jan 2027: "Yep keep building";
-// S04.82).
-describe("what the squad lacks, each man in his own position first (S04.82)", () => {
+// (S05.89): a centre-back leaves the full-backs still wanted (Craig, 1 Jan 2027: "Yep keep building").
+describe("what the squad lacks, each man in his own position first (S04.76)", () => {
   const fourFourTwo = [FIRST_PRESETS.find(({ name }) => name === "4-4-2")!.cells];
   const of = (wanted: readonly string[], squad: { positions: readonly Position[] }[]) =>
     positionsShort(squad, fourFourTwo).filter(({ position }) => wanted.includes(position));
 
-  test("S04.82: one centre-back leaves two full-backs and one centre-back for a 4-4-2", () => {
+  test("S04.76: one centre-back leaves two full-backs and one centre-back for a 4-4-2", () => {
     expect(of(["FB", "CB"], many(1, "CB"))).toEqual([
       { position: "FB", count: 2 },
       { position: "CB", count: 1 },
     ]);
   });
 
-  test("S04.82: one central midfielder leaves two wide midfielders and one central midfielder", () => {
+  test("S04.76: one central midfielder leaves two wide midfielders and one central midfielder", () => {
     expect(of(["WM", "CM"], many(1, "CM"))).toEqual([
       { position: "WM", count: 2 },
       { position: "CM", count: 1 },
     ]);
   });
 
-  test("S04.82: three centre-backs fill both centre-back slots and one full-back", () => {
+  test("S04.76: three centre-backs fill both centre-back slots and one full-back", () => {
     expect(of(["FB", "CB"], many(3, "CB"))).toEqual([{ position: "FB", count: 1 }]);
   });
 });
