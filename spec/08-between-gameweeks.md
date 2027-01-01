@@ -87,6 +87,12 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   by the waiver order like any dropped player (Craig, 11 Nov 2026, #1478). `S08.13`
 - Picking up a free agent with a full squad names who goes, and both happen at once: "think of it
   like a trade with the waiver bin" (being dropped).
+- Where signing a free agent drops a man, Sign asks first, in its own place as Drop does: "Sign Solanke,
+  drop Wilson?". With nobody going he signs at one press. A bid never asks: it moves nobody until it
+  settles. It is the same on the player card, on Scouting's panel and in Compare (Craig, 1 Jan 2027:
+  "Yes, build all six"). `S08.59`
+- Once he has signed, the page says he is yours, and who you dropped for him. A refused signing says why
+  instead (Craig, 1 Jan 2027: "Yes, build all six"). `S08.60`
 - Churning is stopped: a free agent picked up and dropped before the next deadline goes straight
   back to being a free agent, never onto waivers, so nobody holds players away from the league.
   Once he has been in the squad for a deadline, a drop sends him to waivers like anyone else.

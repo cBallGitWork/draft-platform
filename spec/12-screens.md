@@ -3,7 +3,7 @@
 Feature 12 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill screens` (16 Oct 2026).
 The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
 
-**Contents:** [The frame](#the-frame) · [The look: Plate](#the-look-plate) · [Club colours](#club-colours) ·
+**Contents:** [The frame](#the-frame) · [The overhaul](#the-overhaul) · [The look: Plate](#the-look-plate) · [Club colours](#club-colours) ·
 [Fixture difficulty](#fixture-difficulty) · [Data in mock-ups](#data-in-mock-ups) · [Times](#times)
 
 ## The frame
@@ -74,6 +74,70 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
   Tactics, and Play-off teams and Play-off legs in League settings. Nothing leaves a gap where it
   was, and every other placeholder stays (Craig, 27 Dec 2026, on the drift check: "Yes, hide them
   all", #4077). `S12.64`
+
+## The overhaul
+
+Craig, 1 Jan 2027: "this is more ui overhaul rather than reskin". His answers from `/grill the UI
+overhaul`, the same day. They say what the pages become. Until a page is drawn, approved and built
+this way, what the rest of this file says of it stands, and so does its approved picture.
+
+His brief, in his words: "premium product", "not a focus on banter", "sports like, CM inspirations",
+"has magic/charm on a match day (fantrax terrible at this)", "does the things expected from fantasy
+football", "mobile and pc", "not info overload but helps player struggling", "and remember its a
+game". Every layout and look is judged against these eight.
+
+### The shape
+
+- The menu has six places: Home, My team, Matchup, Signings, League, Football. Nothing a manager can
+  do today is lost; it is grouped (Craig: "yes", and "yes" to the six names). It replaces the menu
+  of `S12.20` and "Table stays in the top menu". `S12.89`
+- A signed-in manager lands on Home (Craig: "yes"). It replaces `S12.53`. `S12.90`
+- Home stays one page through the week, and what leads it changes: his team and the clock before
+  the deadline, the scores on a match day, his result afterwards (Craig: "yes"). `S12.91`
+- Once the gameweek's games are done, Home leads with his result: the score, who won it for him and
+  where it leaves him in the table, with the full story one tap away. A defeat gets the same care
+  (Craig: "ok"). `S12.92`
+- Matchup is the page for a match day: his game is the story, and the league's other scores run in
+  a strip along the top (Craig: "yes"). It replaces his 8 Nov 2026 answer of no strip of the
+  league's other games. `S12.93`
+- Signings holds finding a player, bids and trades in one place, so My team is only his team
+  (Craig: "yes"). `S12.94`
+- League holds the table, every matchup, leaders, the draft report, and the rules and scoring. The
+  scoring is shown in that one place (Craig: "yes"). It replaces `S12.19` and `S12.77`. `S12.95`
+- Football keeps its own place: the real fixtures, table, match and club pages (Craig: "yes").
+  `S12.96`
+- Mail stays a page but leaves the menu: a count on the right opens it, and a manager answers an
+  offer inside its letter (Craig: "yes"). `S12.97`
+- Tapping a player opens the same quick look on every page, with his full page one tap further
+  (Craig: "yes"). `S12.98`
+- The draft room keeps the layout approved on 29 Dec 2026, with Fireteam's feedback on the draft
+  taken in, the new look and a phone picture (Craig: "layout and feedback from fireteam"). `S12.99`
+
+### How it behaves
+
+- A page shows the few things a manager would act on, with every stat one tap behind, the same for
+  every manager (Craig: "yes"). `S12.100`
+- When something is wrong with his team, the site says so in one line with one button that fixes
+  it: "Saka's out. Foden can play there." It never tells him how to play: no advice on shape or
+  roles (Craig: "yes"). `S12.101`
+- The assistant manager is the voice of those lines, as the chief scout is for finding players
+  (Craig: "yes, assistant manager? (like we have a chief scout for finding players)"). He has no
+  page of his own. `S12.102`
+- In Away mode the assistant manager is who picks the side, and he says what he did: "I started
+  Foden for Saka, who's out." How the side is picked doesn't change (Craig: "or when team is on
+  auto mode", then "yes"). `S12.103`
+
+### How it is drawn
+
+- The phone and the computer are drawn together, from the first layout (Craig: "mobile and pc").
+  It replaces "Desk designed first" and "focus on desktop for now, mobile can wait" (1 Nov 2026).
+  `S12.104`
+- Layouts are drawn in grey first, then the look (Craig: "yes"). `S12.105`
+- The order: the menu, Matchup, Home with the result, then one long table page. Tactics is drawn
+  last, after roles and tactics have had their rethink (Craig: "yes" to both). `S12.106`
+- The look gets a fresh round: three or four looks that are nothing alike, each on one whole page,
+  and Craig picks. One is a TV presentation, and today's look may be another (Craig: "yes (and
+  other stuff like a sky sports/tv like presentation)"). `S12.107`
 
 ## The look: Plate
 
@@ -286,6 +350,13 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     "just common sense, so strikers don't see CS"), then his base points; a switch shows every stat
     we hold instead. A postponed or blank gameweek keeps its row, saying so (Claude's call, 7 Nov
     2026);
+  - over the game log's points, in a league that plays roles and team instructions, "Stat points", as
+    they leave both out; a classic league has neither, so it says "Pts" (Craig, 1 Jan 2027: "Yes,
+    build all six"). `S12.110`
+  - his season added up as the game log's last row, under Scoring and All stats alike: his minutes,
+    each stat and his points, over the matches his figures beside his name count, so a match still
+    being played waits for full time (Craig, 1 Jan 2027: "Yes, build all six", in place of the
+    approved picture's "No season total on the card"). `S12.111`
   - one line of last season's totals, under the site's scoring as it stands (`spec/14`);
   - his role stars and the manager's latest scout report on him, where the manager can see them
     (`spec/19`), and the club captain hint `spec/17` adds after the mini beta, from Sportmonks'

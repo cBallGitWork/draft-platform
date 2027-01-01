@@ -30,3 +30,17 @@ export async function expectFitsThePhone(page: Page) {
 
 /** The opened panel's title is on the phone's screen straight after the tap (#4519). */
 export const expectTitleShown = (panel: Locator) => expect(panel.getByRole("heading").first()).toBeInViewport();
+
+/** Presses the button, then fails if anywhere it was now has something else to press, as a second
+ *  press in the same place would press that. */
+export async function expectNothingUnderASecondPress(page: Page, button: Locator, shown: Locator) {
+  await button.scrollIntoViewIfNeeded();
+  const was = (await button.boundingBox())!;
+  await button.click();
+  await expect(shown).toBeVisible();
+  const under = await page.evaluate(({ x, y, width, height }) => {
+    const ends = (from: number, size: number) => [from + 1, from + size / 2, from + size - 1];
+    return ends(x, width).flatMap((left) => ends(y, height).flatMap((top) => document.elementFromPoint(left, top)?.closest("button, a, select")?.textContent ?? []));
+  }, was);
+  expect(under, "what a second press would press").toEqual([]);
+}

@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { categoryName } from "../../../convex/scoring/categories";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
 import type { Stats } from "../../../convex/stats/statTotals";
-import { bidInWords, pickUpWords, whoGoesLabel, withdrawWords } from "../../../src/playerCard/words";
+import { bidInWords, confirmSignWords, pickUpWords, signedHimWords, whoGoesLabel, withdrawWords } from "../../../src/playerCard/words";
 import { playerCardPath } from "../../../src/playerCard/paths";
 import type { CardAction } from "../../../src/playerCard/seam";
 import { freeAgentWords, noPointsWords } from "../../../src/shared/words";
@@ -293,7 +293,9 @@ describe("replacing a man, from the Squad tab's Replace him (S08.45)", () => {
     expect(lastAsk(app)[1]).toEqual({ availability: "freeAgents", position: "CDM", clubCode: null });
     expect(goes().value).toBe("11");
     await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords })); // asked first (S08.59)
     expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledExactlyOnceWith(league.leagueId, RICE.code, 11);
+    expect(await screen.findByText(signedHimWords("Rice", "Collins"))).toBeTruthy(); // and his panel says so (S08.60)
   });
 
   it("lets the manager name another instead", async () => {
@@ -301,7 +303,17 @@ describe("replacing a man, from the Squad tab's Replace him (S08.45)", () => {
     await pickRice();
     await userEvent.selectOptions(goes(), "Keane");
     await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords })); // asked first (S08.59)
     expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledExactlyOnceWith(league.leagueId, RICE.code, 12);
+  });
+
+  it("S08.59: keeps the Drop list while Sign asks, so the buttons under it stay put, and asks about the man named last", async () => {
+    openReplacing("?replacing=11&position=CDM");
+    await pickRice();
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
+    expect(screen.getByText(confirmSignWords("Rice", "Collins"))).toBeTruthy();
+    await userEvent.selectOptions(goes(), "Keane");
+    expect(screen.getByText(confirmSignWords("Rice", "Keane"))).toBeTruthy();
   });
 
   it("names nobody for a man not in the squad, and drops a position no league has", async () => {
