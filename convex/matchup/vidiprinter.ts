@@ -106,6 +106,8 @@ export interface PricedLine extends VidiprinterLine {
     about: PlayerId[];
     /** What it moves each of them by; none where it moves no one's points. */
     moves: LineMove[];
+    /** A goal's match and the score it made, where the feed sent one (`S10.37`). */
+    score?: string;
   };
 }
 
@@ -225,7 +227,7 @@ function priced(
     const points = inTenths(totalOf(moved.after, player, set) - totalOf(moved.before, player, set));
     return points === 0 ? [] : [{ playerId: code, name: player.name, points }];
   });
-  return { text: stored.text, points: worth(moves, codes.length), priced: { fixtureId, about, moves } };
+  return { text: stored.text, points: worth(moves, codes.length), priced: { fixtureId, about, moves, score: stored.score } };
 }
 
 /** The lineups' men who played in the match, most points first. */

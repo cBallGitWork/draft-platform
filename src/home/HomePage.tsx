@@ -90,7 +90,8 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
             <HomeMail mail={mail} flagged={flagged ?? []} />
             <NewsPanel home={home} now={now} />
           </div>
-          <div className="flex flex-col gap-2">
+          {/* While a gameweek is in play a phone opens on the scores (S12.114). */}
+          <div className={`flex flex-col gap-2${home.tableLive ? " max-lg:order-first" : ""}`}>
             <BeforeDraft beforeDraft={home.beforeDraft} />
             {season && <YourMatchup home={home} />}
             {season && <HeadToHeads home={home} />}

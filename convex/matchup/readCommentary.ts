@@ -48,11 +48,14 @@ export interface CommentaryOf {
   countingOnly: boolean;
 }
 
-/** A line with whom it is about and, for each of the teams in the order asked, what it is worth to
- *  that team's men, bench included: "+4", or null where it names none of them (`columnOf`). */
+/** A line with whom it is about and, for each of the teams in the order asked, what it moves that
+ *  team's score by: "+4", or null where it moves none of it (`columnOf`); a goal's match and score, null
+ *  on any other line (`S10.37`); and the bench men whose points it shows, by name (`S10.38`). */
 export interface TeamsLine extends VidiprinterLine {
   about: PlayerId[];
   columns: (string | null)[];
+  score: string | null;
+  bench: string[];
 }
 
 /** The lines, newest first, and the moment any of the matches' commentary is delayed from
@@ -86,6 +89,7 @@ export async function commentaryByMatch(
   const players = new Map<PlayerId, VidiprinterPlayer>();
   const matches = new Map<number, HeldMatch>();
   const counting: Counting[] = [];
+  const benched = new Set<PlayerId>();
   for (const teamId of teamIds) {
     const scored = await inGameweek.slotsOf(teamId);
     const counts: Counting = new Map();
@@ -98,8 +102,8 @@ export async function commentaryByMatch(
       // Only men who count: a starter no sub could replace moves nothing in a match but one overridden.
       const unmoved = new Set(countingOnly ? his.filter((match) => unreplacedIn(scored, slot.playerId, match)).map((match) => match.fixture.fixtureId) : []);
       players.set(slot.playerId, { ...man, inMatch: new Map([...man.inMatch].filter(([fixtureId]) => !unmoved.has(fixtureId))) });
-      const shown = slot.counts ? scoredByMatch(slot, his).flatMap(({ match, counted }) => (counted ? [match] : [])) : his;
-      counts.set(slot.playerId, new Set(shown.map((match) => match.fixture.fixtureId)));
+      if (isBenched(slot, scored)) benched.add(slot.playerId);
+      if (slot.counts) counts.set(slot.playerId, new Set(scoredByMatch(slot, his).flatMap(({ match, counted }) => (counted ? [match.fixture.fixtureId] : []))));
     }
   }
   const held = await Promise.all(
@@ -123,6 +127,8 @@ export async function commentaryByMatch(
       return name === undefined ? [] : [{ playerId, name }];
     }),
     columns: counting.map((counts) => columnOf(line, counts)),
+    score: line.priced.score ?? null,
+    bench: [...new Set(line.priced.moves.flatMap(({ playerId }) => (benched.has(playerId) ? [players.get(playerId)!.name] : [])))],
   }));
   return { lines, delays: held.map(({ fixture, row, score }) => ({ fixtureId: fixture.fixtureId, delayedFrom: row === null ? null : delayedFrom(row, score) })) };
 }
@@ -132,18 +138,18 @@ export async function commentaryByMatch(
  *  who hasn't come on is priced without his team's instructions and back line, as his greyed slot
  *  is (scoreTeam; spec/05); a starter subbed off keeps them, as his slot does. */
 export function lineupMan(name: string, slot: SlotPoints, matches: readonly HeldMatch[], scored: Pick<TeamInGameweek, "scoring" | "instructions" | "team">): VidiprinterPlayer {
-  const benched = !slot.counts && scored.team.bench.some(({ playerId }) => playerId === slot.playerId);
-  return { name, cell: slot.cell, role: slot.role, line: slot.line, inLineup: true, inMatch: inMatchOf(slot, matches), team: benched ? undefined : vidiprinterTeam(scored, slot.pricedCells !== undefined) };
+  return { name, cell: slot.cell, role: slot.role, line: slot.line, inLineup: true, inMatch: inMatchOf(slot, matches), team: isBenched(slot, scored) ? undefined : vidiprinterTeam(scored, slot.pricedCells !== undefined) };
 }
 
-/** Each man on a team's lineup and the matches whose lines show in its column: for one whose points
- *  count, a starter not subbed off or a sub who came on, the matches his points there count from
- *  (all but the lower under best match); for a bench man, every match he plays in. */
+/** Whether he is on the bench and hasn't come on. */
+const isBenched = (slot: SlotPoints, { team }: Pick<TeamInGameweek, "team">) => !slot.counts && team.bench.some(({ playerId }) => playerId === slot.playerId);
+
+/** Each man on a team's lineup whose points count, a starter not subbed off or a sub who came on, and
+ *  the matches they count from (all but the lower under best match). */
 type Counting = Map<PlayerId, ReadonlySet<number>>;
 
-/** What a line's men on a team's lineup earn, in that team's column: a bench man's points show too,
- *  though the team's score counts only the men whose points count (spec/10, The commentary: "for
- *  every player, owned or not, bench included"; Craig, 1 Dec 2026, on #2856: "show his points"). */
+/** What a line moves a team's score by, in that team's column. A bench man's points show after his name
+ *  alone, marked as the bench's (`S10.38`; Craig, 2 Jan 2027, which replaces his 1 Dec 2026 answer on #2856). */
 function columnOf({ priced: { fixtureId, moves } }: PricedLine, counts: Counting): string | null {
   const counted = moves.filter(({ playerId }) => counts.get(playerId)?.has(fixtureId) === true);
   if (counted.length === 0) return null;

@@ -76,6 +76,9 @@ export const commentaryLine = v.object({
   playerIds: v.optional(v.array(v.union(v.number(), v.null()))),
   /** On a goal sent with no assister, how its ruled assist stands (spec/24 `S24.18`). Absent on lines stored before it was kept. */
   ruled: v.optional(ruledLine),
+  /** On a goal, its match and the score it made, "ARS 2–1 CHE" (`S10.37`). Absent on any other line, on
+   *  a goal sent with no score yet, and on lines stored before it was kept. */
+  score: v.optional(v.string()),
 });
 
 /** Why a match's commentary is delayed, and since when: a read that failed, a stream behind the

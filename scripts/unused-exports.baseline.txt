@@ -44,7 +44,6 @@ convex/football/feed/sportmonksRaw.ts: RawTeamStat
 convex/football/feed/sportmonksRaw.ts: RawVenue
 convex/football/feed/sportmonksTeamSheets.ts: sheetMen
 convex/football/matches/afterFootballSync.ts: afterMatchesMoved
-convex/football/matches/commentary.ts: MatchHeader
 convex/football/matches/commentaryChunks.ts: COMMENTARY_CHUNKS_MOST
 convex/football/matches/commentaryChunks.ts: ChunkWrites
 convex/football/matches/droppedRows.ts: TableWrites

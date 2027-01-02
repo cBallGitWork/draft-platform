@@ -7,7 +7,8 @@
 
 import { expect } from "@playwright/test";
 import { BOARD_TITLE } from "../../src/draft/words";
-import { DRAFT_PATH, MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH, MY_TEAM_SQUAD_PATH, SCOUTING_PATH, TABLE_PATH } from "../../src/frame/menu";
+import { DRAFT_PATH, HOME_PATH, MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH, MY_TEAM_SQUAD_PATH, SCOUTING_PATH, TABLE_PATH } from "../../src/frame/menu";
+import { MAIL_TITLE, MATCHUP_PANEL_TITLE, THIS_GAMEWEEK_TITLE } from "../../src/home/words";
 import { openPanelLabel } from "../../src/myTeam/squad/words";
 import { previewPlayerCard } from "../../src/playerCard/preview";
 import { SEASON_TITLE } from "../../src/playerCard/words";
@@ -38,6 +39,15 @@ import { meetingRead } from "../support/src/clubCode";
 
 test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: "@dev" }, () => {
   test.use({ viewport: PHONE });
+
+  test("S12.114: while the gameweek is in play, Home opens on your matchup, above Mail", async ({ page }) => {
+    await page.goto(previewUrl(HOME_PATH, "manager"));
+    const top = async (name: string | RegExp) => (await page.getByRole("region", { name }).boundingBox())!.y;
+    const [matchup, scores, mail] = [await top(new RegExp(`^${MATCHUP_PANEL_TITLE}`)), await top(THIS_GAMEWEEK_TITLE), await top(new RegExp(`^${MAIL_TITLE}`))];
+    expect(matchup).toBeLessThan(scores);
+    expect(scores).toBeLessThan(mail);
+    await expectFitsThePhone(page);
+  });
 
   // S05.9: tap a player, then a lit one, to swap them.
   test("S05.9 S12.14: swaps a starter with a bench player on the phone", async ({ page }) => {

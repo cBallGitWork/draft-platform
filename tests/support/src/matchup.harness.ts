@@ -146,6 +146,8 @@ export const commentaryLine = (key: string, text: string, rest: Partial<Omit<Tea
   points: null,
   about: [],
   columns: [null, null],
+  score: null,
+  bench: [],
   ...rest,
 });
 

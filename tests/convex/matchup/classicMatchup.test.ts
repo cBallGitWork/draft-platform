@@ -67,7 +67,7 @@ async function linesAfterTwoReads(league: ScoresLeague) {
   await liveRecords(league, live(4, 2), 58);
   const { commentary } = await annsScoredGame(league, GAMEWEEK);
   if (commentary.kind !== "read") throw new Error(`the commentary wasn't read: ${commentary.reason}`);
-  return commentary.lines.map(({ text, columns }) => ({ text, columns }));
+  return commentary.lines.map(({ text, points, columns }) => ({ text, points, columns }));
 }
 
 test("S22.14 a CM's midfield stat going from 3 to 4 has its +1 line in a classic league, and none in a normal one", async () => {
@@ -76,7 +76,7 @@ test("S22.14 a CM's midfield stat going from 3 to 4 has its +1 line in a classic
   await keepDeadline(classic);
   const scorer = await nameOf(classic, HULL_SCORER);
   const midfieldStat = countedName(categoryName(MIDFIELD_STAT, CLASSIC_SCORING.ownStats), 4).toLowerCase();
-  expect(await linesAfterTwoReads(classic)).toContainEqual({ text: `~58' ${scorer}: 4 ${midfieldStat}`, columns: ["+1", null] });
+  expect(await linesAfterTwoReads(classic)).toContainEqual({ text: `~58' ${scorer}: 4 ${midfieldStat}`, points: "+1", columns: ["+1", null] });
 
   const normal = await scoresLeague();
   expect((await linesAfterTwoReads(normal)).filter(({ text }) => text.includes(midfieldStat) || text.startsWith(`~58' ${scorer}`))).toEqual([]);
@@ -87,7 +87,8 @@ test("S22.13 a keeper's 2nd save has its +1 line in a classic league though the 
   await league.t.run((ctx) => setLines(ctx));
   await keepDeadline(league);
   const keeper = await nameOf(league, HULL_KEEPER);
-  expect(await linesAfterTwoReads(league)).toContainEqual({ text: `~58' ${keeper}: 2 ${countedName(categoryName(SAVES), 2).toLowerCase()}`, columns: ["+1", null] });
+  // He is on the bench, so his team's column stays empty (S10.38).
+  expect(await linesAfterTwoReads(league)).toContainEqual({ text: `~58' ${keeper}: 2 ${countedName(categoryName(SAVES), 2).toLowerCase()}`, points: "+1", columns: [null, null] });
 });
 
 test("a league that isn't classic sends no line", async () => {

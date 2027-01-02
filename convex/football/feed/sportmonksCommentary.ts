@@ -11,7 +11,7 @@ import type { ruledLine } from "../../schema";
 import { FULL_MINUTES, HALF_MINUTES } from "../../shared/time";
 import type { ScoreRead } from "../matches/scoreReads";
 import { byEventMinute, type SportmonksEvent } from "./sportmonksMatch";
-import { assistWords, FEED_TYPE, fullTimeWords, halfTimeWords, isHalfTimeLine, kickOffWords, minuteOf, UNLISTED_NAME, type WrittenLine } from "../matches/commentary";
+import { assistWords, FEED_TYPE, fullTimeWords, halfTimeWords, isHalfTimeLine, kickOffWords, matchScoreWords, minuteOf, UNLISTED_NAME, type MatchHeader, type WrittenLine } from "../matches/commentary";
 import { behind, joinedReasons, type CommentaryRead, type MatchClubs } from "../matches/matchCommentary";
 import { ASSIST_REASON } from "./sportmonksAssistRule";
 import { GOAL_TYPES } from "./sportmonksEventStats";
@@ -172,7 +172,12 @@ export function sportmonksCommentaryRead({ events, comments, score, clubs, nameB
   const kickOff: WrittenLine = { sourceId: KICK_OFF_LINE_ID, text: kickOffWords(clubs), minute: 0, type: FEED_TYPE.start, ...untimed };
   const atHalfTime = { ...clubs, ...halfTimeScore(events) };
   const named = comments.map((line) => (isHalfTimeLine(line) ? { ...line, text: halfTimeWords(line, atHalfTime) } : line));
-  const lines = inOrder(kickOff, named, eventLines);
+  const scoreAt = new Map(events.map((event) => [event.id, goalScore(event)]));
+  const scored = eventLines.map((line) => {
+    const made = scoreAt.get(line.sourceId) ?? null;
+    return made === null ? line : { ...line, score: matchScoreWords({ ...clubs, ...made }) };
+  });
+  const lines = inOrder(kickOff, named, scored);
   if (score.state === "fullTime") {
     const header = { ...clubs, homeGoals: score.homeGoals ?? 0, awayGoals: score.awayGoals ?? 0 };
     lines.unshift({ sourceId: FULL_TIME_LINE_ID, text: fullTimeWords(header), minute: FULL_MINUTES, type: FEED_TYPE.matchEnds, ...untimed });
@@ -180,16 +185,24 @@ export function sportmonksCommentaryRead({ events, comments, score, clubs, nameB
   return { lines, delayed: joinedReasons([behind(lines, score), unwordedReason(unworded)]) };
 }
 
+type Goals = Pick<MatchHeader, "homeGoals" | "awayGoals">;
+
+/** The score a goal made, off its `result` ("2-1", home first), so an own goal counts for the side it
+ *  went to; null for any other event, or a goal sent with no score yet (while VAR checks it). */
+function goalScore({ typeId, result }: SportmonksEvent): Goals | null {
+  const found = GOAL_TYPES.has(typeId) ? /^(\d+)-(\d+)$/.exec(result ?? "") : null;
+  return found === null ? null : { homeGoals: Number(found[1]), awayGoals: Number(found[2]) };
+}
+
 /** The score at half-time: the first half's last goal's `result` ("1-0", home first), so an own
  *  goal counts for the side it went to. A goal sent with no score yet (while VAR checks it) is left
  *  out until a read brings it. */
-function halfTimeScore(events: readonly SportmonksEvent[]): { homeGoals: number; awayGoals: number } {
+function halfTimeScore(events: readonly SportmonksEvent[]): Goals {
   let score = { homeGoals: 0, awayGoals: 0 };
   for (const event of events) {
-    const found = /^(\d+)-(\d+)$/.exec(event.result ?? "");
-    if (!GOAL_TYPES.has(event.typeId) || event.minute === null || event.minute > HALF_MINUTES || found === null) continue;
-    const [homeGoals, awayGoals] = [Number(found[1]), Number(found[2])];
-    if (homeGoals + awayGoals > score.homeGoals + score.awayGoals) score = { homeGoals, awayGoals };
+    const made = goalScore(event);
+    if (made === null || event.minute === null || event.minute > HALF_MINUTES) continue;
+    if (made.homeGoals + made.awayGoals > score.homeGoals + score.awayGoals) score = made;
   }
   return score;
 }

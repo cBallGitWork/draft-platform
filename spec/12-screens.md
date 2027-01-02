@@ -180,6 +180,10 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     - Your matchup holds the two teams, the score, when it starts and Set lineup, never either
       side's place or form: the table panel shows those, so each shows once (Craig, 27 Dec 2026,
       on #4078: "Yes, drop them"). `S12.65`
+      - While a gameweek is in play, from its deadline until it is final, a phone's Home opens on your
+        own matchup's score, then the league's other scores and the table, with Mail and signings
+        below them (Craig, 2 Jan 2027: "Your score, then the rest", on Fireteam's pub run). The desk
+        keeps its columns. `S12.114`
       - Before the gameweek starts a "v" sits where the score goes, as in the rows below, and opens
         the matchup (Craig, 1 Jan 2027: "Yes, build all twelve fixes and merge them"). `S12.86`
     - The deadline strip's Your lineup box names the first flagged starter in the pitch's order,

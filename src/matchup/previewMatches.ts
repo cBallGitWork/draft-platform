@@ -2,7 +2,7 @@
 // each match's clock, score and lines as the matchup reads them now or in its replay (#2455). Each
 // match comes with its goals at full time, home first, which preview.ts reads from Football's.
 
-import { FEED_TYPE, fullTimeWords, halfTimeWords, kickOffWords, withFullTimePoints, withKickOffMen } from "../../convex/football/matches/commentary";
+import { FEED_TYPE, fullTimeWords, halfTimeWords, kickOffWords, matchScoreWords, withFullTimePoints, withKickOffMen } from "../../convex/football/matches/commentary";
 import { HALF_MINUTES } from "../../convex/shared/time";
 import type { MatchBreakdown } from "../../convex/matchup/matchupShape";
 import type { MatchStats } from "../../convex/scoring/values";
@@ -75,19 +75,25 @@ export function recordAt(fullTime: MatchStats, played: number, goals: readonly G
 /** The record of a man who sits his match out. */
 export const SAT_OUT: MatchStats = { [MINUTES_STAT]: 0 };
 
-/** A match's lines, by its minute, each with the men it is about and its scorer: kickoff with the `men` in it, each goal, named for its scorer or
+/** A match's lines, by its minute, each with the men it is about, its scorer and, on a goal, the score it made: kickoff with the `men` in it, each goal, named for its scorer or
  *  else his club, half-time, and full time with the points of those who played, most first, as the
  *  server's are (convex/matchup/vidiprinter.ts). */
-export function linesOf(match: ReplayMatch, goals: readonly Goal[], men: readonly { playerId: number; name: string; points: number | null }[]): { minute: number; text: string; about: number[]; scorer: number | null }[] {
+export function linesOf(match: ReplayMatch, goals: readonly Goal[], men: readonly { playerId: number; name: string; points: number | null }[]): { minute: number; text: string; about: number[]; scorer: number | null; score?: string }[] {
   const { home, away } = match;
   const played = men.flatMap((man) => (man.points === null ? [] : [{ ...man, points: man.points }])).toSorted((one, other) => other.points - one.points);
   const [homeAtFullTime, awayAtFullTime] = match.fullTime;
+  const clubs = { home: home.shortName, away: away.shortName };
+  const inOrder = goals.toSorted((one, other) => one.minute - other.minute);
+  const scoreAfter = (count: number) => {
+    const homeGoals = inOrder.slice(0, count).filter(({ club }) => club.clubId === home.clubId).length;
+    return matchScoreWords({ ...clubs, homeGoals, awayGoals: count - homeGoals });
+  };
   const firstHalf = goals.filter(({ minute }) => minute <= HALF_MINUTES);
   const homeAtHalfTime = firstHalf.filter(({ club }) => club.clubId === home.clubId).length;
   const atHalfTime = { home: home.shortName, away: away.shortName, homeGoals: homeAtHalfTime, awayGoals: firstHalf.length - homeAtHalfTime };
   return [
     { minute: 0, text: withKickOffMen(kickOffWords({ home: home.shortName, away: away.shortName }), men.map(({ name }) => name)), about: men.map(({ playerId }) => playerId), scorer: null },
-    ...goals.map(({ minute, club, scorer }) => ({ minute, text: `${minute}' GOAL ${scorer?.name ?? club.shortName}`, about: scorer === null ? [] : [scorer.playerId], scorer: scorer?.playerId ?? null })),
+    ...inOrder.map(({ minute, club, scorer }, index) => ({ minute, score: scoreAfter(index + 1), text: `${minute}' GOAL ${scorer?.name ?? club.shortName}`, about: scorer === null ? [] : [scorer.playerId], scorer: scorer?.playerId ?? null })),
     { minute: HALF_MINUTES, text: halfTimeWords({ minute: HALF_MINUTES, addedMinute: null, type: FEED_TYPE.end1 }, atHalfTime), about: [], scorer: null },
     {
       minute: MATCH_MINUTES,

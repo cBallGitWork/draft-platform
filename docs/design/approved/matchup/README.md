@@ -94,6 +94,8 @@ and are still to play. Their organisation, never their colours.
   sets the team's total for the gameweek, with a reason that goes to the league in Mail, and becomes
   "Remove override" once set (`spec/14`, S14.3 to S14.6). Managers never see it.
 - The vidiprinter scrolls inside its panel, newest first.
+- 2 Jan 2027, neither drawn: a goal's line ends with its match and score, "ARS 2–1 CHE" (`S10.37`), and a
+  bench man's points read "+4 (bench)" with his team's column empty (`S10.38`).
 - Vidiprinter | Stats, the centre column's tabs: the vidiprinter opens first while anyone is still
   to finish, Stats once the gameweek is over (`spec/10`, S10.15).
 - The Stats view: per team, its name and total, then Pos, Player with his club, Min (a live

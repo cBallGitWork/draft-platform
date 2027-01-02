@@ -9,8 +9,8 @@ import { silenceConsoleWarn } from "../../support/convex/test.harness";
 
 // The matchup's vidiprinter gives each team its own column of what a line is worth to its men, and
 // each line the men it is about, whom a tapped man's cyan bar marks (the approved picture, #1026).
-// A column shows what a line is worth to its team's men, bench included, though the score counts
-// only the men whose points count (spec/10:94; Craig, 1 Dec 2026, on #2856). Ann fields
+// A column shows what a line moves its team's score by, so a bench man's points show in the line alone
+// until he comes on (S10.38). Ann fields
 // Hull, whose unused keeper Phillips is replaced at full time by the bench's Tzolakis
 // (HULL_KEEPER); Bob fields Everton.
 
@@ -27,27 +27,29 @@ test("a starter's goal is in his team's column alone, about him; the full-time l
   const league = await scoresLeague();
   await fullTimeRecords(league);
   const scorer = await nameOf(league, HULL_SCORER);
-  await holdLines(league, [storedLine(2, "FT HUL 1–2 EVE", 1, "end 14"), storedLine(1, `64' GOAL ${scorer}`, 64, "goal", [HULL_SCORER])]);
+  await holdLines(league, [storedLine(2, "FT HUL 1–2 EVE", 1, "end 14"), { ...storedLine(1, `64' GOAL ${scorer}`, 64, "goal", [HULL_SCORER]), score: "HUL 1–2 EVE" }]);
 
   const [fullTime, goal] = await readLines(league);
+  expect([goal.score, fullTime.score]).toEqual(["HUL 1–2 EVE", null]);
   expect(goal.about).toEqual([HULL_SCORER]);
   expect(goal.columns).toEqual([`+${MIDFIELD_GOAL}`, null]);
   expect(fullTime.columns).toEqual([null, null]);
   expect(fullTime.about).toContain(HULL_SCORER);
 });
 
-test("spec/10:94 an auto-sub's line shows in his team's column while a bench man and once he has come on", async () => {
+test("S10.38 an auto-sub's line is marked the bench's until he has come on, then shows in his team's column", async () => {
   const league = await scoresLeague();
   const booked = storedLine(1, "30' YELLOW Tzolakis", 30, "yellow card", [HULL_KEEPER]); // one-home-ok: the feed's event type, not words on screen
   await holdLines(league, [booked]);
   // The records write threshold lines too.
   const bookingOf = async (from: typeof league) => (await readLines(from)).find((line) => line.text === booked.text)!;
 
-  // Mid-match, he is still a bench man: the line is priced for him, in his team's column alone.
+  // Mid-match, he is still a bench man: the line is priced for him, in no team's column.
   await liveRecords(league, mergedHullEverton(), 70);
   const whileOnBench = await bookingOf(league);
   expect(whileOnBench.points).not.toBeNull();
-  expect(whileOnBench.columns).toEqual([whileOnBench.points, null]);
+  expect(whileOnBench.columns).toEqual([null, null]);
+  expect(whileOnBench.bench).toEqual([await nameOf(league, HULL_KEEPER)]);
 
   // At full time Phillips hasn't played, so Tzolakis comes on, and his line counts for Ann.
   await fullTimeRecords(league);
@@ -58,6 +60,7 @@ test("spec/10:94 an auto-sub's line shows in his team's column while a bench man
   expect(cameOn.points).not.toBeNull();
   expect(cameOn.columns[ANNS_COLUMN]).toBe(cameOn.points);
   expect(cameOn.columns[BOBS_COLUMN]).toBeNull();
+  expect(cameOn.bench).toEqual([]);
 });
 
 test("a breakdown names its match by its clubs and its score as the newest read gives it", async () => {

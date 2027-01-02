@@ -16,6 +16,9 @@ title bar while the gameweek is being played, and the Table box ends ", not fina
 Your matchup shows a "v" in the score's box before the gameweek starts (`spec/12` S12.86); the recap's
 panel says where the recap stands, with no outline once it couldn't be written (S12.88).
 
+2 Jan 2027, for the phone alone, which has no picture: while a gameweek is in play the centre column
+comes first, so Home opens on your own score (`spec/12` S12.114). The desk's columns stay as drawn.
+
 ## The pictures
 
 - `1440.png`: the main board in a gameweek before its deadline, Overview open (Home E). Its

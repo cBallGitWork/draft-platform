@@ -4370,6 +4370,12 @@
                       }
                     },
                     "optional": true
+                  },
+                  "score": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
                   }
                 }
               }
