@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saka Potatoes v Kroos Control, gameweek 9</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@800;900&family=Sofia+Sans+Semi+Condensed:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--claret:#300a1a;--claret2:#451228;--claret3:#64203c;--cream:#fdf1e4;--soft:#dcb9bd;--you:#ff9a2b;--them:#dcecff;--ink:#1d0610;--live:#ffe13a}
+*{box-sizing:border-box;margin:0}
+html{background:var(--claret)}
+body{font:500 15px/1.25 "Sofia Sans Semi Condensed",sans-serif;color:var(--cream);background:var(--claret)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--live);outline-offset:2px}
+.big{font-family:"Sofia Sans Extra Condensed",sans-serif;font-weight:900}
+.y{color:var(--you)}.t{color:var(--them)}
+.head{padding:8px 14px 0}
+.where{display:flex;justify-content:space-between;color:var(--soft);font-size:14px}
+.now{color:var(--cream);font-weight:800}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--live);flex:none}
+.now .dot{margin-right:6px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:end;font-weight:800;font-size:19px;line-height:1.05;margin-top:6px}
+.sides :last-child{text-align:right}
+.score{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;line-height:.72;font-size:166px;letter-spacing:-.01em;padding:6px 0 0}
+.score i{flex:none;width:.16em;height:.055em;background:var(--soft)}
+.score b{font-weight:900}
+.line{display:flex;align-items:baseline;gap:10px;font-size:17px;font-weight:700;padding:5px 0 4px}
+.line .big{font-size:33px;line-height:1}
+.dock{background:var(--claret2);padding:6px 14px 7px}
+.dock[data-on=still] #man,.dock[data-on=man] #still{display:none}
+.ko{display:grid;grid-template-columns:76px 1fr 126px;gap:6px;font-weight:700;line-height:17px}
+.ko>:nth-child(2){text-align:center}.ko>:nth-child(3){text-align:right}
+.ko.th{font-size:13px;font-weight:700;line-height:15px;align-items:end;grid-template-columns:1fr auto 1fr}
+.ko.th>:nth-child(2){font-size:15px;font-weight:800}
+.ko+.ko{margin-top:3px}.ko+.ko+.ko{margin-top:4px;padding-top:4px;border-top:1px solid var(--claret3)}
+.when{font-weight:500;color:var(--soft);font-size:13px;white-space:nowrap}.when b{display:block;color:var(--cream);font-weight:800;font-size:15px}
+.none{color:var(--soft);font-weight:500}
+.mh{display:flex;justify-content:space-between;font-weight:800;font-size:17px}
+.ph{height:11px;border-radius:2px;background:#8d6a75;opacity:.55;margin-top:7px}
+.phl{color:var(--soft);font-size:14px;margin-top:4px}
+.back{text-decoration:underline;text-underline-offset:3px;min-height:26px}
+
+/* one pitch, a half each */
+.pitch{position:relative;height:500px;--mid:44.444%;overflow:hidden;
+ background:repeating-linear-gradient(0deg,#0000 0 11.111%,#0000000f 11.111% 22.222%),linear-gradient(180deg,#1a4a58 0 var(--mid),#1a6a49 var(--mid))}
+.pitch svg.ln{position:absolute;inset:0;width:100%;height:100%}
+.man{position:absolute;left:calc(var(--w)*1%);top:calc((var(--r) + .5)*11.111%);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;white-space:nowrap;min-width:44px}
+.shirt{width:33px;height:29px;display:block}
+.tag{font-weight:700;font-size:13px;line-height:14px;height:14px;padding:0 5px;margin-top:-3px;color:var(--ink);position:relative;border-radius:2px}
+.man.you .tag{background:var(--you)}.man.them .tag{background:var(--them)}
+.pts{display:flex;align-items:center;gap:3px;height:15px;font-size:19px;line-height:15px;color:#fff}
+.pts .big{padding-top:1px}
+.pts svg{width:12px;height:12px;display:block}
+.off{font-size:13px;font-weight:700}
+.next .shirt{opacity:.68}.next .pts{font-size:17px}
+.half{position:absolute;left:12px;width:132px;font-weight:800;font-size:14px;line-height:1.05}
+.half.them{top:9px;color:var(--them)}.half.you{bottom:9px;color:var(--you)}
+.key{position:absolute;right:11px;top:8px;font-size:12.5px;line-height:15px;color:#fff}
+.key span{display:grid;grid-template-columns:16px auto;align-items:center;gap:4px}
+.key .dot{justify-self:center}.key .shirt{width:16px;height:14px;opacity:.68}
+.after{padding:12px 14px 14px;background:var(--claret2)}
+.after.lg{background:var(--claret)}
+h2{font-size:15px;font-weight:800;color:var(--soft);margin-bottom:6px}
+.ev{display:grid;grid-template-columns:32px 1fr auto;gap:8px;padding:3px 0;align-items:baseline}
+.ev .m{color:var(--soft)}.ev b,.ev .pt{font-weight:800}.ev .at{display:none}
+.ev.last{font-size:17px;font-weight:700;padding-bottom:7px}.ev.last .m{color:var(--cream);font-weight:800}
+.pair{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.pair b{font-weight:800}
+.pair{font-size:14px}
+
+@media (min-width:900px){
+ body{display:grid;grid-template-columns:432px 1fr;grid-template-rows:auto auto 1fr auto;min-height:900px;font-size:17px}
+ .head{grid-column:1;padding:20px 26px 0}
+ .where{font-size:16px}
+ .sides{font-size:24px;margin-top:20px}
+ .score{font-size:204px;padding:10px 0 6px}
+ .line{font-size:20px;padding:8px 0 16px;gap:12px}.line .big{font-size:42px}
+ .dock{grid-column:1;padding:16px 26px 14px}
+ .ko{grid-template-columns:80px 1fr 146px;line-height:20px}.ko.th{font-size:15px;line-height:18px}.ko.th>:nth-child(2){font-size:17px}
+ .ko+.ko{margin-top:8px}.ko+.ko+.ko{margin-top:8px;padding-top:8px}
+ .when{font-size:15px;white-space:normal}.when b{font-size:17px}
+ .after.hp{grid-column:1;padding:14px 26px;border-top:1px solid var(--claret3)}
+ h2{font-size:17px;margin-bottom:8px}
+ .ev{grid-template-columns:36px 1fr auto;padding:4px 0}.ev .at{display:block;font-size:15px;color:var(--soft)}
+ .ev.last{font-size:20px;line-height:1.2;padding-bottom:10px}
+ .pitch{grid-column:2;grid-row:1/4;height:auto;--mid:50%;background:repeating-linear-gradient(90deg,#0000 0 10%,#0000000f 10% 20%),linear-gradient(90deg,#1a6a49 0 50%,#1a4a58 50%)}
+ .man{left:calc(var(--x)*1%);top:calc(var(--v)*1%)}
+ .shirt{width:72px;height:64px}
+ .tag{font-size:16px;line-height:20px;height:20px;padding:0 8px;margin-top:-5px}
+ .pts{height:28px;font-size:30px;line-height:28px;gap:5px}.pts svg{width:18px;height:18px}.pts .dot{width:11px;height:11px}
+ .next .pts{font-size:24px}.off{font-size:16px}
+ .half{font-size:22px;width:auto;max-width:440px;top:20px!important;bottom:auto!important}
+ .half.you{left:26px}.half.them{left:auto;right:26px;text-align:right}
+ .key{font-size:15px;line-height:19px;right:auto;left:26px;top:auto;bottom:20px}.key .shirt{width:20px;height:18px}.key span{grid-template-columns:20px auto;gap:7px}
+ .after.lg{grid-column:1/3;display:flex;justify-content:space-between;gap:26px;padding:13px 26px;background:var(--ink);font-size:16px}
+ .lg h2{display:none}.pair{padding:0;white-space:nowrap}.pair{display:block;font-size:16px}
+}
+</style></head><body>
+<header class="head">
+ <div class="where"><span id="lg"></span><span class="now"><i class="dot"></i>Live, Saturday 4.20pm</span></div>
+ <div class="sides"><span class="y" id="ty"></span><span class="t" id="tt"></span></div>
+ <h1 class="score big" id="score"></h1>
+ <p class="line" id="line"></p>
+</header>
+<section class="dock" data-on="still"><div id="still"></div><div id="man"></div></section>
+<main class="pitch" id="pitch"></main>
+<section class="after hp"><h2>What's happened</h2><div id="feed"></div></section>
+<section class="after lg"><h2>Elsewhere in the league</h2><div id="league" style="display:contents"></div></section>
+<script>
+const D={"keyFrame":{"moment":"Saturday, 4.20pm. The 3pm games are 63 minutes in and a goal has just gone in.","league":"The Sunday Lot","gameweek":9,"status":"live","you":{"team":"Saka Potatoes","manager":"Sam","points":71,"tablePlace":4},"them":{"team":"Kroos Control","manager":"Kroosy","points":78,"tablePlace":2},"line":"7 behind. You've 2 to play, they've 4","justHappened":"Haaland scores at Brighton. Saka Potatoes were 13 behind, now 7"},"matches":[{"day":"Friday","kickOff":"8pm","home":"Brentford","away":"Liverpool","state":"full time","score":"1-2"},{"day":"Saturday","kickOff":"12.30pm","home":"Arsenal","away":"Wolves","state":"full time","score":"3-2"},{"day":"Saturday","kickOff":"3pm","home":"Aston Villa","away":"Ipswich Town","state":"live","minute":63,"score":"0-1"},{"day":"Saturday","kickOff":"3pm","home":"Bournemouth","away":"Leeds United","state":"live","minute":63,"score":"1-0"},{"day":"Saturday","kickOff":"3pm","home":"Brighton","away":"Man City","state":"live","minute":63,"score":"0-1"},{"day":"Saturday","kickOff":"3pm","home":"Crystal Palace","away":"West Ham","state":"live","minute":63,"score":"1-1"},{"day":"Saturday","kickOff":"3pm","home":"Everton","away":"Fulham","state":"live","minute":63,"score":"0-0"},{"day":"Saturday","kickOff":"5.30pm","home":"Chelsea","away":"Man Utd","state":"to play"},{"day":"Sunday","kickOff":"2pm","home":"Coventry City","away":"Newcastle","state":"to play"},{"day":"Sunday","kickOff":"4.30pm","home":"Nottingham Forest","away":"Spurs","state":"to play"}],"you":{"shape":"4-2-3-1","starters":[{"name":"Pickford","club":"Everton","position":"goalkeeper","state":"playing","points":5,"marks":[]},{"name":"Gvardiol","club":"Man City","position":"defence","state":"playing","points":7,"marks":[]},{"name":"Gabriel","club":"Arsenal","position":"defence","state":"finished","points":12,"marks":["goal"]},{"name":"Van Dijk","club":"Liverpool","position":"defence","state":"finished","points":6,"marks":[]},{"name":"Muñoz","club":"Crystal Palace","position":"defence","state":"playing","points":4,"marks":["yellow card"]},{"name":"Guimarães","club":"Newcastle","position":"midfield","state":"to play","fixture":"Coventry City away, Sunday 2pm","points":null,"marks":[]},{"name":"Rice","club":"Arsenal","position":"midfield","state":"finished","points":9,"marks":["assist"]},{"name":"Rogers","club":"Aston Villa","position":"midfield","state":"taken off, 58 minutes","points":3,"marks":[]},{"name":"Palmer","club":"Chelsea","position":"midfield","state":"to play","fixture":"Man Utd at home, Saturday 5.30pm","points":null,"marks":[]},{"name":"Saka","club":"Arsenal","position":"midfield","state":"finished","points":14,"marks":["goal","assist"]},{"name":"Haaland","club":"Man City","position":"attack","state":"playing","points":11,"marks":["goal"]}],"bench":[{"name":"Henderson","club":"Crystal Palace","position":"goalkeeper","points":3},{"name":"Murillo","club":"Nottingham Forest","position":"defence","points":null},{"name":"Mbeumo","club":"Man Utd","position":"attack","points":null},{"name":"Watkins","club":"Aston Villa","position":"attack","points":2},{"name":"Calvert-Lewin","club":"Leeds United","position":"attack","points":1},{"name":"Elanga","club":"Newcastle","position":"midfield","points":null}]},"them":{"shape":"3-4-3","starters":[{"name":"Sánchez","club":"Chelsea","position":"goalkeeper","state":"to play","fixture":"Man Utd at home, Saturday 5.30pm","points":null,"marks":[]},{"name":"Konaté","club":"Liverpool","position":"defence","state":"finished","points":5,"marks":[]},{"name":"Cucurella","club":"Chelsea","position":"defence","state":"to play","fixture":"Man Utd at home, Saturday 5.30pm","points":null,"marks":[]},{"name":"Saliba","club":"Arsenal","position":"defence","state":"finished","points":6,"marks":[]},{"name":"Mac Allister","club":"Liverpool","position":"midfield","state":"finished","points":10,"marks":["assist"]},{"name":"Enzo Fernández","club":"Chelsea","position":"midfield","state":"to play","fixture":"Man Utd at home, Saturday 5.30pm","points":null,"marks":[]},{"name":"Bruno Fernandes","club":"Man Utd","position":"midfield","state":"to play","fixture":"Chelsea away, Saturday 5.30pm","points":null,"marks":[]},{"name":"Ødegaard","club":"Arsenal","position":"midfield","state":"finished","points":12,"marks":["assist"]},{"name":"Ekitiké","club":"Liverpool","position":"attack","state":"finished","points":18,"marks":["goal","goal"]},{"name":"Mateta","club":"Crystal Palace","position":"attack","state":"playing","points":13,"marks":["goal"]},{"name":"Bowen","club":"West Ham","position":"attack","state":"playing","points":14,"marks":["goal"]}],"bench":[{"name":"Pope","club":"Newcastle","position":"goalkeeper","points":null},{"name":"Timber","club":"Arsenal","position":"defence","points":4},{"name":"Kluivert","club":"Bournemouth","position":"midfield","points":6},{"name":"Thiago","club":"Brentford","position":"attack","points":7}]},"whatJustHappened":[{"minute":62,"match":"Brighton 0-1 Man City","what":"goal","who":"Haaland","side":"you","points":6},{"minute":58,"match":"Aston Villa 0-1 Ipswich Town","what":"taken off","who":"Rogers","side":"you","points":0},{"minute":52,"match":"Crystal Palace 1-1 West Ham","what":"goal","who":"Bowen","side":"them","points":6},{"minute":38,"match":"Crystal Palace 1-0 West Ham","what":"yellow card","who":"Muñoz","side":"you","points":-1},{"minute":23,"match":"Crystal Palace 1-0 West Ham","what":"goal","who":"Mateta","side":"them","points":6}],"otherScores":[{"home":"Lingard Franca","homePoints":64,"away":"Neville Wears Prada","awayPoints":59},{"home":"Wolverhampton Wanderers Reserves","homePoints":88,"away":"Haaland Oates","awayPoints":41},{"home":"Dinamo Kiev Leave","homePoints":52,"away":"Expected Toulouse","awayPoints":52},{"home":"Murder on Zidane's Floor","homePoints":70,"away":"League average","awayPoints":63}],"mustFit":{"longestTeam":"Wolverhampton Wanderers Reserves","longestPlayers":["Alexander-Arnold","Enzo Fernández","Bruno Fernandes","Calvert-Lewin"],"lowestScore":"0-0","highestScore":"142-138"}};
+const q=new URLSearchParams(location.search);
+if(q.has("max")){const m=D.mustFit;D.keyFrame.you.team=m.longestTeam;D.keyFrame.them.team=m.longestTeam;[D.keyFrame.you.points,D.keyFrame.them.points]=m[q.get("max")==="0"?"lowestScore":"highestScore"].split("-");D.you.starters[1].name="Alexander-Arnold";D.you.starters[2].name="Calvert-Lewin"}
+const $=i=>document.getElementById(i),K=D.keyFrame;
+// club kits: body, sleeves, trim, stripe
+const KIT={Everton:["#2549b8","#2549b8","#fff"],"Man City":["#7fb8e6","#7fb8e6","#fff"],Arsenal:["#cf1726","#f4f1ee","#f4f1ee"],Liverpool:["#b3121f","#b3121f","#f2e6c8"],"Crystal Palace":["#1c479c","#1c479c","#fff","#c5202e"],Newcastle:["#f2f2f0","#1a1a1c","#1a1a1c","#1a1a1c"],"Aston Villa":["#6f1735","#94bfe4","#94bfe4"],Chelsea:["#2458e0","#2458e0","#fff"],"Man Utd":["#d0202b","#d0202b","#141414"],"West Ham":["#7a2136","#7a2136","#8fc4ea"]};
+const BD="M19 4Q30 11 41 4L48 7 59 20 50 28 45.500 23V51Q30 55 14.500 51V23L10 28 1 20 12 7Z";
+const shirt=c=>{const[b,sl,tr,st]=KIT[c];return`<svg class="shirt" viewBox="0 0 60 54" role="img" aria-label="${c} shirt"><g clip-path="url(#cs)"><path fill="${b}" d="M0 0h60v56H0z"/>${st?[19,30,41].map(x=>`<path fill="${st}" d="M${x-2.800} 0h5.600v56h-5.600z"/>`).join(""):""}<path fill="${sl}" d="M0 0H13L14.500 23V34H0zM60 0H47L45.500 23V34H60z"/><path d="M1 20 10 28M59 20 50 28" stroke="${tr}" stroke-width="4"/><path fill="url(#sh)" d="M0 0h60v56H0z"/><path d="M14.500 23 17 36M45.500 23 43 36" stroke="#000" stroke-opacity=".22" stroke-width="1.500" fill="none"/></g><path d="M19 4Q30 12.500 41 4" fill="none" stroke="${tr}" stroke-width="3"/></svg>`};
+const IC={goal:'<svg viewBox="0 0 16 16" role="img" aria-label="goal"><circle cx="8" cy="8" r="7" fill="#fff"/><path d="M8 4.6l3.2 2.3L10 10.6H6L4.8 6.9zM8 1v2.2M14.6 6l-2 .7M12 13.6l-1.2-1.7M4 13.6l1.2-1.7M1.4 6l2 .7" fill="#1d0610" stroke="#1d0610"/></svg>',
+assist:'<svg viewBox="0 0 16 16" role="img" aria-label="assist"><path d="M1 3.2 4.6 2l1 2.2c1.7 2 4 3 7 3.5 1.600.3 2.400 1.200 2.400 3.300H1z" fill="#fff"/><path d="M2 12v2M5.500 12v2M9.500 12v2M13 12v2" stroke="#fff" stroke-width="1.800"/></svg>',
+"yellow card":'<svg viewBox="0 0 16 16" role="img" aria-label="yellow card"><rect x="3.500" y="1.500" width="9" height="13" rx="1" fill="#ffe13a" stroke="#1d0610"/></svg>'};
+$("lg").textContent=`${K.league}, gameweek ${K.gameweek}`;
+$("ty").textContent=K.you.team;$("tt").textContent=K.them.team;
+$("score").innerHTML=`<b class="y">${K.you.points}</b><i></i><b class="t">${K.them.points}</b>`;
+{const [a,...r]=K.line.split(". ");$("line").innerHTML=`<span class="big">${a}</span><span>${r.join(". ")}</span>`}
+// r: row down the phone pitch, w: across it; x, v: across and down the PC pitch
+const P={you:[[8,50,5,50],[7,14.500,15,16],[7,39.500,14,39],[7,62,14,61],[7,86,15,84],[6,31,24.500,31],[6,69,24.500,69],[5,19,35,20],[5,50,34.500,50],[5,81,35,80],[4,50,44.500,50]],
+them:[[0,50,95,50],[1,82,84,80],[1,50,85,50],[1,18,84,20],[2,87.500,71,86],[2,63,71,62],[2,37,71,38],[2,12.500,71,14],[3,82,57.500,80],[3,50,57,50],[3,18,57.500,20]]};
+const short=f=>f.replace(/.*, /,"").replace("Saturday ","").replace("Sunday","Sun");
+let h="";
+for(const s of["them","you"])D[s].starters.forEach((m,i)=>{const st=m.state==="to play"?"next":m.state==="playing"?"on":"done",off=m.state.match(/taken off, (\d+)/),p=P[s][i];
+ h+=`<button class="man ${s} ${st}" data-s="${s}" data-i="${i}" style="--r:${p[0]};--w:${p[1]};--x:${p[2]};--v:${p[3]}">${shirt(m.club)}<span class="tag">${m.name}</span><span class="pts">${st==="on"?'<i class="dot"></i>':""}<span class="big">${m.points??short(m.fixture)}</span>${m.marks.map(x=>IC[x]).join("")}${off?`<span class="off">off ${off[1]}'</span>`:""}</span></button>`});
+$("pitch").innerHTML=`<svg class="ln" id="ln"></svg><svg width="0" height="0" style="position:absolute"><clipPath id="cs"><path d="${BD}"/></clipPath><linearGradient id="sh"><stop offset=".2" stop-opacity=".13"/><stop offset=".42" stop-opacity="0"/><stop offset=".62" stop-opacity="0"/><stop offset=".82" stop-opacity=".12"/></linearGradient></svg><div class="half them">${K.them.team}</div><div class="half you">${K.you.team}</div>${h}<div class="key"><span><i class="dot"></i>Playing now</span><span>${shirt("Chelsea")}Still to play</span></div>`;
+const ms=D.matches.filter(m=>m.state==="to play").map(m=>{const g=s=>D[s].starters.filter(p=>p.state==="to play"&&[m.home,m.away].includes(p.club)).map(p=>p.name.replace(" ","\u00a0"));return{...m,y:g("you"),t:g("them")}}).filter(m=>m.y.length+m.t.length);
+$("still").innerHTML=`<div class="ko th"><span class="y">${K.you.team}</span><span>Still to play</span><span class="t">${K.them.team}</span></div>`+ms.map(m=>`<div class="ko"><span class="y">${m.y.join(", ")||'<span class="none">None of yours</span>'}</span><span class="when"><b>${m.day==="Saturday"?"Today":m.day} ${m.kickOff}</b>${m.home} v ${m.away}</span><span class="t">${m.t.join(", ")||'<span class="none">None of theirs</span>'}</span></div>`).join("");
+const sg=n=>n>0?"+"+n:n<0?"\u2212"+-n:"0";
+$("feed").innerHTML=D.whatJustHappened.map((e,i)=>i?`<div class="ev"><span class="m">${e.minute}'</span><span><b class="${e.side==="you"?"y":"t"}">${e.who}</b> ${e.what}<span class="at">${e.match}</span></span><span class="pt">${sg(e.points)}</span></div>`:`<div class="ev last"><span class="m">${e.minute}'</span><span><b class="y">Haaland</b> scored at Brighton. You were 13 behind, now 7</span><span class="pt">${sg(e.points)}</span></div>`).join("");
+$("league").innerHTML=D.otherScores.map(o=>`<div class="pair"><span>${o.home} <b>${o.homePoints}\u2013${o.awayPoints}</b> ${o.away}</span></div>`).join("");
+const dock=document.querySelector(".dock");
+document.querySelectorAll(".man").forEach(b=>b.onclick=()=>{const m=D[b.dataset.s].starters[b.dataset.i];
+ $("man").innerHTML=`<div class="mh"><span class="${b.dataset.s==="you"?"y":"t"}">${m.name}, ${m.club}</span><span>${m.points??"\u2013"}</span></div><div>${m.fixture||m.state[0].toUpperCase()+m.state.slice(1)}</div><div class="ph" style="width:80%"></div><div class="ph" style="width:55%"></div><p class="phl">Points from: not in the data yet</p><button class="back">Back to still to play</button>`;
+ dock.dataset.on="man";document.querySelector(".back").onclick=()=>dock.dataset.on="still"});
+function draw(){
+ const s=$("score");s.style.fontSize="";const need=[...s.children].reduce((a,k)=>a+k.getBoundingClientRect().width,0),fs=parseFloat(getComputedStyle(s).fontSize);
+ s.style.fontSize=Math.min(fs,fs*s.clientWidth/(need*1.04))+"px";
+ const p=$("pitch"),W=p.clientWidth,H=p.clientHeight,pc=innerWidth>=900,mid=pc?.5:4/9;
+ const r=(a,b,c,d)=>{const[x,y,X,Y]=pc?[a,c,b,d]:[c,a,d,b];return`<rect x="${x*W}" y="${y*H}" width="${(X-x)*W}" height="${(Y-y)*H}"/>`};
+ $("ln").innerHTML=`<g fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.500">${r(.01,.99,.015,.985)}${r(.01,.13,.24,.76)}${r(.87,.99,.24,.76)}${r(.01,.05,.38,.62)}${r(.95,.99,.38,.62)}<circle cx="${pc?W/2:W/2}" cy="${pc?H/2:H*mid}" r="${pc?100:56}"/></g><path stroke="#fff" stroke-opacity=".75" stroke-width="2" d="${pc?`M${W/2} ${H*.01}V${H*.99}`:`M${W*.015} ${H*mid}H${W*.985}`}"/>`;
+}
+document.fonts.ready.then(draw);addEventListener("resize",draw);
+</script></body></html>

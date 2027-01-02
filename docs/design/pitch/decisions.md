@@ -46,6 +46,13 @@ look file, never here.
 | 1 Jan 2027 | "Graphs suck, players play different times" | Sofascore | Matchup | stands | no momentum graphs |
 | 1 Jan 2027 | "Old ux" | CM 01/02's match screen | Matchup | stands | CM as a homage, never its layout |
 | 1 Jan 2027 | "Boring" | FM26's line-up graphic | Matchup | stands | the match-screen card takes FM26's match day, not this |
+| 2 Jan 2027 | "Feel like we missed anFM soured and retro lines" | the first six pages of Matchup's round | Matchup's round | stands | the FM screen and Retro cards were drawn |
+| 2 Jan 2027 | "And the pitches look a little cartoony"; asked which, "Gantry and lit do" | Gantry's and Lit up to now's phone pictures (not The Halfway Line's) | those two pitches | stands | any redraw of either |
+| 2 Jan 2027 | "Goals popping up like a user is reading it the whole 35 mins. It would be open phone, check scores then close" | Gantry's goal caption | Matchup | stands | the last goal is a fact already on the page, with its minute; nothing arrives |
+| 2 Jan 2027 | "No not what changed since last looked" | Claude's question on the sheet's fourth thing | Matchup | stands | the fourth thing stays the last goal, card or sub |
+| 2 Jan 2027 | "You can have a vidiprinter on some" | the round's pages | Matchup | stands | Flash's earlier events |
+| 2 Jan 2027 | "Shirts instead of cards?"; asked for which page, "Prob all" | Interlocked's plates and Flash's boxes | Matchup: every man on the pitch is a shirt | stands | both were redrawn with shirts |
+| 2 Jan 2027 | "None seem to use the tab system for each team"; "Could have some with halves"; "And it's either tabs or we let users scroll down for each team" | the redraws with a half each on one pitch | Matchup on a phone: the sides share the pitch by tabs or by scrolling, a team at a time | stands | tab versions drawn; scroll versions next |
 
 ## What we heard, by round
 
@@ -56,6 +63,16 @@ look file, never here.
 3. Clean is not enough: Sleeper and ESPN, the testers' favourites, were not for him.
 4. Nothing that reads as a template for every sport, and no graphs.
 5. Three directions go to the designers: On the telly, The proper pitch, The manager's match screen. Faces first is left out.
+
+His correction: none yet.
+
+### 2 Jan 2027, Matchup's first full round
+
+1. He opens the phone, checks the scores and closes it: nothing on the page may act as if he had been watching.
+2. Shirts, never cards or boxes, and nothing cartoony: Gantry's and Lit up to now's pitches were.
+3. The round missed an FM line and a retro line; both were added and ranked first and second with the panel.
+4. On a phone the two sides share the pitch by tabs or by scrolling down; a vidiprinter is allowed on some pages.
+5. No pick yet. Claude's own order of the first four was The Halfway Line, Interlocked, Flash, the refiner's.
 
 His correction: none yet.
 

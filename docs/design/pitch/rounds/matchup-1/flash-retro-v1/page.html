@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Matchup: Saka Potatoes v Kroos Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Days+One&family=Saira+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --you:#1231d6; --you-d:#0a1f96; --them:#d3102f; --them-d:#8d0519;
+  --flash:#ffee00; --time:#8ff4ff; --room:#1a0b52; --room-l:#33208a; --ink:#0c0626;
+  --grass:#3fa648; --grass-2:#379b41;
+  --lift:inset 2px 2px 0 rgba(255,255,255,.45), inset -2px -2px 0 rgba(0,0,0,.35);
+  --big:"Days One",sans-serif; --txt:"Saira Condensed",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--room);color:#fff;font:600 16px/1.25 var(--txt)}
+ul{list-style:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.you{--c:var(--you);--d:var(--you-d)} .them{--c:var(--them);--d:var(--them-d)}
+
+/* status */
+.when{display:flex;justify-content:space-between;align-items:center;height:32px;padding:0 10px}
+.when b{font:400 14px/22px var(--big);background:var(--flash);color:var(--ink);padding:0 9px}
+
+/* match bar */
+.bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"ny nt" "fy ft" "fl fl" "li li" "ly lt"}
+.bar>.you,.bar>.them,.score span{background:var(--c)}
+.name{font:400 20px/1.1 var(--big);padding:10px 8px 0;text-align:center;text-shadow:2px 2px 0 var(--d);display:flex;align-items:end;justify-content:center;text-wrap:balance}
+.name.you{grid-area:ny}.name.them{grid-area:nt}
+.score{display:contents}
+.score span{font:400 136px/.78 var(--big);letter-spacing:-.03em;text-align:center;padding:12px 0 13px;text-shadow:5px 5px 0 var(--d);font-variant-numeric:lining-nums}
+.score .you{grid-area:fy}.score .them{grid-area:ft}
+.score.three span{font-size:90px;line-height:1.48;padding:0}
+.flash{grid-area:fl;background:var(--flash);color:var(--ink);box-shadow:var(--lift);padding:8px 12px 9px;text-align:center;animation:flash .36s steps(1) 1.6s 4}
+.flash strong{display:block;font:400 32px/1.1 var(--big)}
+.flash span{font-size:17px;font-weight:700}
+@keyframes flash{0%{background:var(--ink);color:var(--flash)}50%{background:var(--flash);color:var(--ink)}}
+.line{grid-area:li;font:400 17px/1.2 var(--big);text-align:center;padding:9px 6px}
+.line em{font-style:normal;color:var(--flash)}
+.left{padding:7px 10px 9px}
+.left.you{grid-area:ly}.left.them{grid-area:lt}
+.left li{display:flex;justify-content:space-between;gap:8px;font-size:18px;font-weight:700;line-height:22px;white-space:nowrap}
+.left time{color:var(--flash)} .left i{display:none}
+
+/* pitch */
+.pitch{position:relative;padding:12px 6px;display:flex;flex-direction:column;gap:9px;overflow:hidden;
+  background:repeating-linear-gradient(180deg,var(--grass) 0 54px,var(--grass-2) 54px 108px)}
+.pitch .mk{position:absolute;border:2px solid rgba(255,255,255,.75);pointer-events:none}
+.mk.edge{inset:5px}.mk.half{left:5px;right:5px;top:55.6%;height:0;border-width:2px 0 0}
+.mk.circ{width:124px;height:124px;border-radius:50%;left:50%;top:55.6%;transform:translate(-50%,-50%)}
+.mk.b1,.mk.b2{left:22%;right:22%;height:76px}.mk.b1{top:5px}.mk.b2{bottom:5px}
+.row{position:relative;display:flex;justify-content:space-evenly;gap:4px}
+.man{background:var(--c);min-width:66px;height:46px;padding:3px 3px 0;text-align:left;box-shadow:var(--lift);display:flex;flex-direction:column}
+.man .fig{display:flex;align-items:center;gap:3px;height:22px}
+.man .fig b{font:400 18px/22px var(--big);min-width:33px;text-align:center;background:#fff;color:var(--ink);padding:0 3px}
+.man.on .fig b{background:var(--flash)}
+.man.off .fig b{background:#b9b6c6}
+.man.wait{background:var(--ink);box-shadow:inset 0 0 0 2px var(--c)}
+.man.wait .fig b{background:none;color:var(--time);font:700 16px/22px var(--txt);flex:1;padding:0}
+.man .who{font-size:15px;font-weight:700;line-height:18px;white-space:nowrap;padding:0 2px;text-align:center}
+.man small{font-size:13px;line-height:22px;font-weight:700;white-space:nowrap}
+.man svg{width:15px;height:15px;flex:none}
+.man:focus-visible{outline:3px solid var(--flash)}
+.key{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;padding:8px 10px;font-size:15px}
+.key i{display:inline-block;width:14px;height:14px;margin-right:5px;vertical-align:-2px;background:#fff}
+.key .k1{background:var(--flash)}.key .k3{background:var(--ink);box-shadow:inset 0 0 0 2px var(--time)}
+
+/* what just happened */
+h2{font:400 17px/1.2 var(--big);padding:14px 10px 8px}
+.feed li{display:grid;grid-template-columns:44px 1fr auto;align-items:center;background:var(--c);margin-bottom:2px;height:50px}
+.feed li.now{display:none}
+.feed b{font:400 18px/1 var(--big);color:var(--flash);text-align:center}
+.feed strong{font:400 18px/1.1 var(--big)} .feed span{display:block;font-size:15px;line-height:17px}
+.feed u{text-decoration:none;font:400 18px/50px var(--big);width:50px;text-align:center;background:var(--d)}
+.feed li.scale{display:none}
+
+/* other scores */
+.rest{padding-bottom:24px}
+.rest li{display:grid;grid-template-columns:1fr 40px 40px 1fr;align-items:center;gap:2px;background:var(--room-l);margin:0 0 2px;min-height:44px;line-height:18px}
+.rest li>span{padding:3px 8px 3px 10px;text-wrap:balance}.rest li>span:last-child{text-align:right;padding:3px 10px 3px 8px}
+.rest b{font:400 18px/30px var(--big);background:#fff;color:var(--ink);text-align:center}
+
+.say{position:fixed;left:8px;right:8px;bottom:12px;max-width:620px;margin:auto;background:var(--flash);color:var(--ink);box-shadow:var(--lift);padding:10px 14px;text-align:center;font-size:17px;font-weight:700;z-index:5}
+.say strong{display:block;font:400 24px/1.15 var(--big)} .say[hidden]{display:none}
+.say s{display:inline-block;text-decoration:none;background:#c9c6b4;color:#55513f;padding:0 8px;margin-top:5px}
+
+@media(min-width:900px){
+  body{font-size:18px}
+  .when{height:36px;padding:0 24px}.when b{font-size:16px;line-height:26px}
+  .bar{--f:26.6vw;grid-template-columns:calc(50vw - var(--f)) var(--f) var(--f) calc(50vw - var(--f));grid-template-rows:auto 1fr auto;grid-template-areas:"ny fy ft nt" "ly fy ft lt" "fl fl li li"}
+  .name{font-size:36px;padding:26px 24px 8px;justify-content:flex-start;text-align:left}
+  .name.them{justify-content:flex-end;text-align:right}
+  .score span{font-size:18vw;padding:20px 12px 22px;text-shadow:9px 9px 0 var(--d)}
+  .score .you{text-align:right}.score .them{text-align:left}
+  .score.three span{font-size:11.6vw;line-height:1.4}
+  .left{padding:6px 24px 16px}
+  .left{display:grid;grid-template-columns:auto auto auto;column-gap:12px;justify-content:start;align-content:start}
+  .left.them{justify-content:end}
+  .left li{display:contents;font-size:21px;line-height:30px}
+  .left i{display:inline;font-style:normal;font-weight:600;font-size:17px}
+  .flash{padding:12px 24px 13px;text-align:left}
+  .flash strong{font-size:46px}.flash span{font-size:20px}
+  .line{font-size:28px;display:flex;align-items:center;justify-content:center;gap:10px}
+  .pitch{flex-direction:row;height:452px;padding:16px 20px;gap:0;background:repeating-linear-gradient(90deg,var(--grass) 0 120px,var(--grass-2) 120px 240px)}
+  .row{flex:1;flex-direction:column;align-items:center;justify-content:space-evenly}
+  .mk.edge{inset:9px 14px}.mk.half{left:55.4%;right:auto;top:9px;bottom:9px;height:auto;width:0;border-width:0 0 0 2px}
+  .mk.circ{width:190px;height:190px;left:55.4%;top:50%}
+  .mk.b1,.mk.b2{top:20%;bottom:20%;height:auto;width:170px}.mk.b1{left:14px;right:auto}.mk.b2{right:14px;left:auto}
+  .man{width:138px;height:66px;padding:5px 5px 0}
+  .man .fig{height:30px;gap:5px}.man .fig b{font-size:25px;line-height:30px;min-width:48px}
+  .man.wait .fig b{font-size:20px;line-height:30px}
+  .man .who{font-size:19px;line-height:27px;text-align:left}.man.wait .who{text-align:center}
+  .man svg{width:21px;height:21px}.man small{font-size:17px;line-height:30px}
+  .key{position:absolute;right:24px;padding:12px 0 0;font-size:17px}
+  .happened{position:relative}
+  .happened h2,.rest h2{font-size:20px;padding:12px 24px 0}
+  .feed{position:relative;height:112px;margin:4px 48px 0 24px}
+  .feed::before{content:"";position:absolute;left:0;right:0;top:53px;height:8px;background:linear-gradient(90deg,var(--flash) 70%,var(--room-l) 70%)}
+  .feed li,.feed li.now{position:absolute;left:calc(var(--m)/90*100%);display:flex;gap:9px;width:max-content;height:34px;padding-left:9px;margin:0;top:12px;white-space:nowrap;border-left:3px solid #fff}
+  .feed li.them{top:68px}
+  .feed li.back{left:auto;right:calc(100% - var(--m)/90*100%);border-left:0;border-right:3px solid #fff}
+  .feed li::after{content:"";position:absolute;left:-3px;width:3px;top:34px;height:8px;background:#fff}
+  .feed li.them::after{top:-8px}.feed li.back::after{left:auto;right:-3px}
+  .feed span{display:none}.feed u{line-height:34px;width:44px}
+  .feed li.scale{display:block;background:none;border:0;padding:0;top:70px;font:400 16px/24px var(--big);color:#cfc6ff}
+  .feed li.scale::after{display:none}.feed li.end{transform:translateX(-50%)}
+  .rest ul{display:grid;grid-template-columns:1.25fr 1fr 1fr 1.15fr;gap:6px;padding:8px 24px 0}
+  .rest li{grid-template-columns:1fr 44px;gap:0;padding:0}
+  .rest li>span,.rest li>span:last-child{text-align:left;padding:6px 12px;order:0;white-space:nowrap}
+  .rest li>b:nth-of-type(2){order:3}.rest li>span:last-child{order:2}
+  .rest b{font-size:20px;line-height:32px}
+}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div class="say" role="status" hidden></div>
+<script>
+const D={"keyFrame": {"moment": "Saturday, 4.20pm. The 3pm games are 63 minutes in and a goal has just gone in.", "league": "The Sunday Lot", "gameweek": 9, "status": "live", "you": {"team": "Saka Potatoes", "manager": "Sam", "points": 71, "tablePlace": 4}, "them": {"team": "Kroos Control", "manager": "Kroosy", "points": 78, "tablePlace": 2}, "line": "7 behind. You've 2 to play, they've 4", "justHappened": "Haaland scores at Brighton. Saka Potatoes were 13 behind, now 7"}, "matches": [{"day": "Friday", "kickOff": "8pm", "home": "Brentford", "away": "Liverpool", "state": "full time", "score": "1-2"}, {"day": "Saturday", "kickOff": "12.30pm", "home": "Arsenal", "away": "Wolves", "state": "full time", "score": "3-2"}, {"day": "Saturday", "kickOff": "3pm", "home": "Aston Villa", "away": "Ipswich Town", "state": "live", "minute": 63, "score": "0-1"}, {"day": "Saturday", "kickOff": "3pm", "home": "Bournemouth", "away": "Leeds United", "state": "live", "minute": 63, "score": "1-0"}, {"day": "Saturday", "kickOff": "3pm", "home": "Brighton", "away": "Man City", "state": "live", "minute": 63, "score": "0-1"}, {"day": "Saturday", "kickOff": "3pm", "home": "Crystal Palace", "away": "West Ham", "state": "live", "minute": 63, "score": "1-1"}, {"day": "Saturday", "kickOff": "3pm", "home": "Everton", "away": "Fulham", "state": "live", "minute": 63, "score": "0-0"}, {"day": "Saturday", "kickOff": "5.30pm", "home": "Chelsea", "away": "Man Utd", "state": "to play"}, {"day": "Sunday", "kickOff": "2pm", "home": "Coventry City", "away": "Newcastle", "state": "to play"}, {"day": "Sunday", "kickOff": "4.30pm", "home": "Nottingham Forest", "away": "Spurs", "state": "to play"}], "you": {"shape": "4-2-3-1", "starters": [{"name": "Pickford", "club": "Everton", "position": "goalkeeper", "state": "playing", "points": 5, "marks": []}, {"name": "Gvardiol", "club": "Man City", "position": "defence", "state": "playing", "points": 7, "marks": []}, {"name": "Gabriel", "club": "Arsenal", "position": "defence", "state": "finished", "points": 12, "marks": ["goal"]}, {"name": "Van Dijk", "club": "Liverpool", "position": "defence", "state": "finished", "points": 6, "marks": []}, {"name": "Muñoz", "club": "Crystal Palace", "position": "defence", "state": "playing", "points": 4, "marks": ["yellow card"]}, {"name": "Guimarães", "club": "Newcastle", "position": "midfield", "state": "to play", "fixture": "Coventry City away, Sunday 2pm", "points": null, "marks": []}, {"name": "Rice", "club": "Arsenal", "position": "midfield", "state": "finished", "points": 9, "marks": ["assist"]}, {"name": "Rogers", "club": "Aston Villa", "position": "midfield", "state": "taken off, 58 minutes", "points": 3, "marks": []}, {"name": "Palmer", "club": "Chelsea", "position": "midfield", "state": "to play", "fixture": "Man Utd at home, Saturday 5.30pm", "points": null, "marks": []}, {"name": "Saka", "club": "Arsenal", "position": "midfield", "state": "finished", "points": 14, "marks": ["goal", "assist"]}, {"name": "Haaland", "club": "Man City", "position": "attack", "state": "playing", "points": 11, "marks": ["goal"]}], "bench": [{"name": "Henderson", "club": "Crystal Palace", "position": "goalkeeper", "points": 3}, {"name": "Murillo", "club": "Nottingham Forest", "position": "defence", "points": null}, {"name": "Mbeumo", "club": "Man Utd", "position": "attack", "points": null}, {"name": "Watkins", "club": "Aston Villa", "position": "attack", "points": 2}, {"name": "Calvert-Lewin", "club": "Leeds United", "position": "attack", "points": 1}, {"name": "Elanga", "club": "Newcastle", "position": "midfield", "points": null}]}, "them": {"shape": "3-4-3", "starters": [{"name": "Sánchez", "club": "Chelsea", "position": "goalkeeper", "state": "to play", "fixture": "Man Utd at home, Saturday 5.30pm", "points": null, "marks": []}, {"name": "Konaté", "club": "Liverpool", "position": "defence", "state": "finished", "points": 5, "marks": []}, {"name": "Cucurella", "club": "Chelsea", "position": "defence", "state": "to play", "fixture": "Man Utd at home, Saturday 5.30pm", "points": null, "marks": []}, {"name": "Saliba", "club": "Arsenal", "position": "defence", "state": "finished", "points": 6, "marks": []}, {"name": "Mac Allister", "club": "Liverpool", "position": "midfield", "state": "finished", "points": 10, "marks": ["assist"]}, {"name": "Enzo Fernández", "club": "Chelsea", "position": "midfield", "state": "to play", "fixture": "Man Utd at home, Saturday 5.30pm", "points": null, "marks": []}, {"name": "Bruno Fernandes", "club": "Man Utd", "position": "midfield", "state": "to play", "fixture": "Chelsea away, Saturday 5.30pm", "points": null, "marks": []}, {"name": "Ødegaard", "club": "Arsenal", "position": "midfield", "state": "finished", "points": 12, "marks": ["assist"]}, {"name": "Ekitiké", "club": "Liverpool", "position": "attack", "state": "finished", "points": 18, "marks": ["goal", "goal"]}, {"name": "Mateta", "club": "Crystal Palace", "position": "attack", "state": "playing", "points": 13, "marks": ["goal"]}, {"name": "Bowen", "club": "West Ham", "position": "attack", "state": "playing", "points": 14, "marks": ["goal"]}], "bench": [{"name": "Pope", "club": "Newcastle", "position": "goalkeeper", "points": null}, {"name": "Timber", "club": "Arsenal", "position": "defence", "points": 4}, {"name": "Kluivert", "club": "Bournemouth", "position": "midfield", "points": 6}, {"name": "Thiago", "club": "Brentford", "position": "attack", "points": 7}]}, "whatJustHappened": [{"minute": 62, "match": "Brighton 0-1 Man City", "what": "goal", "who": "Haaland", "side": "you", "points": 6}, {"minute": 58, "match": "Aston Villa 0-1 Ipswich Town", "what": "taken off", "who": "Rogers", "side": "you", "points": 0}, {"minute": 52, "match": "Crystal Palace 1-1 West Ham", "what": "goal", "who": "Bowen", "side": "them", "points": 6}, {"minute": 38, "match": "Crystal Palace 1-0 West Ham", "what": "yellow card", "who": "Muñoz", "side": "you", "points": -1}, {"minute": 23, "match": "Crystal Palace 1-0 West Ham", "what": "goal", "who": "Mateta", "side": "them", "points": 6}], "otherScores": [{"home": "Lingard Franca", "homePoints": 64, "away": "Neville Wears Prada", "awayPoints": 59}, {"home": "Wolverhampton Wanderers Reserves", "homePoints": 88, "away": "Haaland Oates", "awayPoints": 41}, {"home": "Dinamo Kiev Leave", "homePoints": 52, "away": "Expected Toulouse", "awayPoints": 52}, {"home": "Murder on Zidane's Floor", "homePoints": 70, "away": "League average", "awayPoints": 63}], "mustFit": {"longestTeam": "Wolverhampton Wanderers Reserves", "longestPlayers": ["Alexander-Arnold", "Enzo Fernández", "Bruno Fernandes", "Calvert-Lewin"], "lowestScore": "0-0", "highestScore": "142-138"}};
+const K=D.keyFrame, esc=s=>String(s).replace(/&/g,'&amp;');
+const ball='<svg viewBox="0 0 20 20" aria-label="goal"><circle cx="10" cy="10" r="9.3" fill="#fff" stroke="#0c0626" stroke-width="1.4"/><path d="M10 5.6l4.2 3-1.6 5H7.4l-1.6-5z" fill="#0c0626"/><path d="M10 5.6V1M14.2 8.6l4.3-1.4M12.6 13.6l2.7 3.6M7.4 13.6l-2.7 3.6M5.8 8.6L1.5 7.2" stroke="#0c0626" stroke-width="1.4"/></svg>';
+const boot='<svg viewBox="0 0 24 20" aria-label="assist"><path d="M2 2.5c2 1 4.5 1 6.500 0L11 7l8 3.200c2.600 1 4 2.200 4 4.800H2z" fill="#fff"/><path d="M3 14h3l-.6 4H3.600zM8 14h3l-.6 4H8.600zM17 14h3l-.6 4h-1.800z" fill="#fff"/><path d="M9.500 9.500l2.200-2M12.500 10.800l2.200-2" stroke="#0c0626" stroke-width="1.400"/></svg>';
+const card='<svg viewBox="0 0 20 20" aria-label="yellow card"><path d="M4 1h12v18H4z" fill="#ffee00" stroke="#0c0626"/></svg>';
+const icon={goal:ball,assist:boot,'yellow card':card};
+// "Man Utd at home, Saturday 5.30pm" -> opponent, venue, short time
+const fx=m=>{const [a,b]=m.fixture.split(', ');const home=/ at home$/.test(a);const day=b.split(' ')[0],t=b.split(' ')[1];
+  return{opp:a.replace(/ at home$| away$/,'')+(home?' at home':' away'),t:(day==='Saturday'?'':day.slice(0,3)+' ')+t}};
+const man=(m,side)=>{const w=m.state==='to play',off=/^taken off/.test(m.state),on=m.state==='playing';
+  return `<button class="man ${side} ${w?'wait':off?'off':on?'on':''}" data-side="${side}" data-n="${m.name}"><span class="fig"><b>${w?fx(m).t:m.points}</b>${m.marks.map(x=>icon[x]).join('')}${off?`<small>off ${m.state.match(/\d+/)[0]}</small>`:''}</span><span class="who">${m.name}</span></button>`};
+const lines=s=>{let i=1;const out=[s.starters.slice(0,1)];s.shape.split('-').forEach(n=>{out.push(s.starters.slice(i,i+=+n))});return out};
+const rows=(ls,side)=>ls.map(l=>`<div class="row">${l.map(m=>man(m,side)).join('')}</div>`).join('');
+const order=m=>/Sunday/.test(m.fixture)?1:0;
+const left=(s,side)=>`<ul class="left ${side}">${s.starters.filter(m=>m.state==='to play').sort((a,b)=>order(a)-order(b)).map(m=>`<li><span>${m.name}</span><time>${fx(m).t}</time><i>${fx(m).opp}</i></li>`).join('')}</ul>`;
+const said={goal:w=>w+' scores!','taken off':w=>w+' taken off','yellow card':w=>w+' booked'};
+const sign=n=>n>0?'+'+n:String(n).replace('-','\u2212');
+const feed=D.whatJustHappened.map((e,i)=>`<li class="${e.side} ${i?'':'now'} ${[38,58].includes(e.minute)?'back':''}" style="--m:${e.minute}"><b>${e.minute}</b><div><strong>${said[e.what](e.who)}</strong><span>${e.match}</span></div><u>${sign(e.points)}</u></li>`).join('');
+const [l1,l2]=K.line.split(/(?<=behind\.) /);
+document.getElementById('app').innerHTML=`
+<div class="when"><span>Gameweek ${K.gameweek}</span><b>Live</b><span>${K.league}</span></div>
+<section class="bar">
+  <div class="name you">${K.you.team}</div><div class="name them">${K.them.team}</div>
+  <h1 class="score ${Math.max(K.you.points,K.them.points)>99?'three':''}" aria-label="${K.you.team} ${K.you.points}, ${K.them.team} ${K.them.points}"><span class="you">${K.you.points}</span><span class="them">${K.them.points}</span></h1>
+  <div class="flash" role="status"><strong>Haaland scores!</strong><span>At Brighton. ${K.justHappened.split('. ')[1]}</span></div>
+  <p class="line"><em>${l1}</em> ${l2}</p>
+  ${left(D.you,'you')}${left(D.them,'them')}
+</section>
+<section class="pitch" aria-label="Both sides on one pitch">
+  <i class="mk edge"></i><i class="mk half"></i><i class="mk circ"></i><i class="mk b1"></i><i class="mk b2"></i>
+  ${rows(lines(D.you),'you')}${rows(lines(D.them).reverse(),'them')}
+</section>
+<section class="happened">
+  <p class="key"><span><i class="k1"></i>Playing now</span><span><i></i>Finished</span><span><i class="k3"></i>To play</span></p>
+  <h2>Your 3pm games, 63 minutes in</h2>
+  <ul class="feed">${feed}<li class="scale" style="--m:0">3pm</li><li class="scale end" style="--m:90">90</li></ul>
+</section>
+<section class="rest"><h2>Also in ${K.league}</h2><ul>${D.otherScores.map(o=>`<li><span>${o.home}</span><b>${o.homePoints}</b><b>${o.awayPoints}</b><span>${o.away}</span></li>`).join('')}</ul></section>`;
+// Tap a man and the commentary line speaks about him.
+const say=document.querySelector('.say');let t;
+document.querySelectorAll('.man').forEach(b=>b.onclick=()=>{
+  const m=D[b.dataset.side].starters.find(x=>x.name===b.dataset.n);
+  say.innerHTML=`<strong>${m.name}${m.points==null?'':', '+m.points+' points'}</strong>${m.club}. ${m.fixture||m.state[0].toUpperCase()+m.state.slice(1)}<br><s>Points from: not in the sample data</s>`;
+  say.hidden=false;clearTimeout(t);t=setTimeout(()=>say.hidden=true,5000)});
+</script>
+</body>
+</html>

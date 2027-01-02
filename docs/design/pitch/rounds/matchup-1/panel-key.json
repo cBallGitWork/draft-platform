@@ -1,0 +1,38 @@
+{
+ "visual": {
+  "K": "fm-screen",
+  "L": "rule-keeper",
+  "M": "proper-pitch",
+  "N": "planted(telly)",
+  "P": "retro",
+  "Q": "telly",
+  "R": "today",
+  "S": "refiner",
+  "T": "outsider",
+  "U": "match-screen"
+ },
+ "phone-saturday": {
+  "K": "retro",
+  "L": "match-screen",
+  "M": "telly",
+  "N": "outsider",
+  "P": "rule-keeper",
+  "Q": "planted(telly)",
+  "R": "refiner",
+  "S": "fm-screen",
+  "T": "proper-pitch",
+  "U": "today"
+ },
+ "pc-sunday": {
+  "K": "today",
+  "L": "outsider",
+  "M": "telly",
+  "N": "rule-keeper",
+  "P": "refiner",
+  "Q": "retro",
+  "R": "match-screen",
+  "S": "planted(telly)",
+  "T": "fm-screen",
+  "U": "proper-pitch"
+ }
+}

@@ -1,0 +1,7 @@
+Name: Interlocked. Idea: both elevens stand on one tactics board as they would in a real match, their front three on your back four, each man carrying his points, with a pen ring round whoever just scored.
+Phone skeleton (designer's): full-width score, "7 behind" line, a tabbed dock open on still to play, one upright board with all 22 men, ribbon with the last goal. Exactly 844 tall, nothing scrolls.
+PC skeleton: the score heads a left-hand dock with still to play and just happened hanging from it, one board on its side fills the rest with the ribbon at its foot, league scores along the bottom.
+Measured phone: score 166px, body 15px, board names 13px, next biggest 33px, 118 words. PC: score 204px, body 17px, board names 16px, next 46px, 187 words. No sideways scroll.
+Cut: benches, managers' names, table places, other real matches. On the phone the league's scores and older events sit behind tabs. "Points from" greyed.
+Risk: interlocking the sides: you find your men by colour, not by half. Left and right positions are the designer's reading.
+Weakest: (1) phone board dense, 844 assumes a full screen; the 0-0 check with two long names ran 18px over on phone and 11px on PC; (2) the pen arrow clips the edge of Sánchez's plate on the phone; ring and arrow only placed for a lone striker; (3) playing now against finished rests on a lit or dark plate and a small key; the board handles only these two shapes.
