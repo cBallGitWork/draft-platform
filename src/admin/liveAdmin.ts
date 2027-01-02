@@ -38,8 +38,8 @@ const useMatchMoveLog: AdminSeam["useMatchMoveLog"] = () => useQuery(api.gamewee
 const useMatchMarks: AdminSeam["useMatchMarks"] = () => useQuery(api.admin.matchStatReads.tabMarks, {});
 
 /** No match asks the server nothing. */
-const useMatch: AdminSeam["useMatch"] = (fixtureCode) => useQuery(api.admin.matchStatReads.matchOf, fixtureCode === null ? "skip" : { fixtureCode });
-const usePlayerMatchStats: AdminSeam["usePlayerMatchStats"] = (fixtureCode, playerCode) => useQuery(api.admin.matchStatReads.playerStatsOf, { fixtureCode, playerCode });
+const useMatch: AdminSeam["useMatch"] = (fixtureId) => useQuery(api.admin.matchStatReads.matchOf, fixtureId === null ? "skip" : { fixtureId });
+const usePlayerMatchStats: AdminSeam["usePlayerMatchStats"] = (fixtureId, playerId) => useQuery(api.admin.matchStatReads.playerStatsOf, { fixtureId, playerId });
 
 const useTestModeOn: AdminSeam["useTestModeOn"] = () => useQuery(api.admin.testMode.isOn, {});
 
@@ -52,9 +52,9 @@ const useDraftRanking: AdminSeam["useDraftRanking"] = () => {
 const useTestLeagues: AdminSeam["useTestLeagues"] = () => useQuery(api.admin.testMode.leagues, {});
 
 /** No player asks the server nothing. */
-const useAvailabilityOf: AdminSeam["useAvailabilityOf"] = (code) => useQuery(api.availability.availability.forAdmin, code === null ? "skip" : { code });
+const useAvailabilityOf: AdminSeam["useAvailabilityOf"] = (code) => useQuery(api.availability.availability.forAdmin, code === null ? "skip" : { playerId: code });
 
-const usePlayer: AdminSeam["usePlayer"] = (code) => useQuery(api.positions.playerPositions.ofPlayer, { code });
+const usePlayer: AdminSeam["usePlayer"] = (code) => useQuery(api.positions.playerPositions.ofPlayer, { playerId: code });
 
 /** Blank text asks the server nothing, and finds no one. */
 const useFoundPlayers: AdminSeam["useFoundPlayers"] = (text) => {
@@ -111,28 +111,28 @@ export function useLiveAdmin(): AdminSeam {
       useSetByHand,
       useAvailabilityOf,
       usePlatformSettings,
-      approvePlayer: (code) => refusalOf(() => approvePlayer({ code }), "Approving a player", changeFailedWords),
-      approveClub: (clubCode) => refusalOf(() => approveClub({ clubCode }), "Approving a club", changeFailedWords),
-      setPosition: (code, position) => refusalOf(() => setPosition({ code, position }), "Setting a position", changeFailedWords),
-      removePosition: (code, position) => refusalOf(() => removePosition({ code, position }), "Removing a position", changeFailedWords),
-      setUnplacedArea: (code, area) => refusalOf(() => setUnplacedArea({ code, area }), "Setting a player's area", changeFailedWords),
-      setNameByHand: (code, byHand) => refusalOf(() => setNameByHand({ code, byHand }), "Setting how a player's name shows", changeFailedWords),
+      approvePlayer: (code) => refusalOf(() => approvePlayer({ playerId: code }), "Approving a player", changeFailedWords),
+      approveClub: (clubId) => refusalOf(() => approveClub({ clubId }), "Approving a club", changeFailedWords),
+      setPosition: (code, position) => refusalOf(() => setPosition({ playerId: code, position }), "Setting a position", changeFailedWords),
+      removePosition: (code, position) => refusalOf(() => removePosition({ playerId: code, position }), "Removing a position", changeFailedWords),
+      setUnplacedArea: (code, area) => refusalOf(() => setUnplacedArea({ playerId: code, area }), "Setting a player's area", changeFailedWords),
+      setNameByHand: (playerId, byHand) => refusalOf(() => setNameByHand({ playerId, byHand }), "Setting how a player's name shows", changeFailedWords),
       setApproveMode: (approveMode) => refusalOf(() => setApproveMode({ approveMode }), "Changing the approve mode", changeFailedWords),
       setChangeThresholds: (thresholds) => refusalOf(() => setChangeThresholds(thresholds), "Changing the thresholds", changeFailedWords),
-      setClubColours: (code, colours) => refusalOf(() => setClubColours({ code, ...colours }), "Setting a club's colours", changeFailedWords),
+      setClubColours: (code, colours) => refusalOf(() => setClubColours({ clubId: code, ...colours }), "Setting a club's colours", changeFailedWords),
       useClubPoints,
-      setClubPoints: (clubCode, points) => refusalOf(() => setClubPoints({ clubCode, points }), "Setting a club's points", changeFailedWords),
-      setAvailability: (code, availability, sidelineKind) => refusalOf(() => setAvailability({ code, availability, sidelineKind }), "Setting a player's availability", changeFailedWords),
+      setClubPoints: (clubId, points) => refusalOf(() => setClubPoints({ clubId, points }), "Setting a club's points", changeFailedWords),
+      setAvailability: (code, availability, sidelineKind) => refusalOf(() => setAvailability({ playerId: code, availability, sidelineKind }), "Setting a player's availability", changeFailedWords),
       savePlatformSettings: (settings) => refusalOf(() => savePlatformSettings(settings), "Saving the site's settings", changeFailedWords),
       useBookingLimits,
       saveBookingLimits: (competition, limits) => refusalOf(() => saveBookingLimits({ competition, limits: [...limits] }), "Saving the booking limits", changeFailedWords),
-      moveMatch: (fixtureCode, gameweek) => answerOf(() => moveMatch({ fixtureCode, gameweek }), "Moving a match", changeFailedWords),
-      saveMatchStats: (fixtureCode, playerCode, figures) => refusalOf(() => saveMatchStats({ fixtureCode, playerCode, figures }), "Saving a man's match stats", changeFailedWords),
-      moveLocks: (fixtureCode, gameweek) => answerOf(() => convex.query(api.gameweeks.matchMoves.moveLocks, { fixtureCode, gameweek }), "Reading what a move locks", changeFailedWords),
-      moveGoal: (fixtureCode, eventId, playerCode) => refusalOf(() => moveGoal({ fixtureCode, eventId, playerCode }), "Giving a goal to another man", changeFailedWords),
-      makeOwnGoal: (fixtureCode, eventId, playerCode) => refusalOf(() => makeOwnGoal({ fixtureCode, eventId, playerCode }), "Making a goal an own goal", changeFailedWords),
-      giveGoalBack: (fixtureCode, eventId) => refusalOf(() => giveGoalBack({ fixtureCode, eventId }), "Giving a goal back", changeFailedWords),
-      tickWinningGoal: (fixtureCode, eventId) => refusalOf(() => tickWinningGoal({ fixtureCode, eventId }), "Ticking the winning goal", changeFailedWords),
+      moveMatch: (fixtureId, gameweek) => answerOf(() => moveMatch({ fixtureId, gameweek }), "Moving a match", changeFailedWords),
+      saveMatchStats: (fixtureId, playerId, figures) => refusalOf(() => saveMatchStats({ fixtureId, playerId, figures }), "Saving a man's match stats", changeFailedWords),
+      moveLocks: (fixtureId, gameweek) => answerOf(() => convex.query(api.gameweeks.matchMoves.moveLocks, { fixtureId, gameweek }), "Reading what a move locks", changeFailedWords),
+      moveGoal: (fixtureId, eventId, playerId) => refusalOf(() => moveGoal({ fixtureId, eventId, playerId }), "Giving a goal to another man", changeFailedWords),
+      makeOwnGoal: (fixtureId, eventId, playerId) => refusalOf(() => makeOwnGoal({ fixtureId, eventId, playerId }), "Making a goal an own goal", changeFailedWords),
+      giveGoalBack: (fixtureId, eventId) => refusalOf(() => giveGoalBack({ fixtureId, eventId }), "Giving a goal back", changeFailedWords),
+      tickWinningGoal: (fixtureId, eventId) => refusalOf(() => tickWinningGoal({ fixtureId, eventId }), "Ticking the winning goal", changeFailedWords),
       setDeadline: (gameweek, deadline) => refusalOf(() => setDeadline({ gameweek, deadline }), "Setting a deadline", changeFailedWords),
       nextDeadline: () => answerOf(() => nextDeadline({}), "Moving on to the next deadline", changeFailedWords),
       resetLeague: (leagueId) => refusalOf(() => resetLeague({ leagueId }), "Resetting a league", changeFailedWords),

@@ -22,7 +22,7 @@ import { NEXT as WAIVERS_NEXT, SAKA, waiverLeague, type WaiverLeague } from "../
 // once moved off DEF never fills a DEF gap, and a starter whose line changed by any route, his
 // first three starts after a label or a run of six in another line, never costs his manager the eleven.
 
-const inArea = (area: string) => FOUR_FOUR_TWO.starters.filter((starter) => starter.area === area).map(({ playerCode }) => playerCode);
+const inArea = (area: string) => FOUR_FOUR_TWO.starters.filter((starter) => starter.area === area).map(({ playerId }) => playerId);
 const [DROPPED_DEFENDER, , , MADE_MIDFIELDER] = inArea("defence");
 const [SIGNING, MADE_MIDFIELD_STRIKER] = inArea("attack");
 /** First on the bench: ten starts at DEF, then six in a row at CM, so a run moved him to CM. */
@@ -40,14 +40,14 @@ beforeEach(async () => {
 
 const annSaves = async (lineup: Lineup) => (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: sent(lineup) });
 const heldFor = (gameweek: number) => t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek));
-const startersOf = async (gameweek: number) => (await heldFor(gameweek)).starters.map(({ playerCode }) => playerCode);
+const startersOf = async (gameweek: number) => (await heldFor(gameweek)).starters.map(({ playerId }) => playerId);
 /** His positions row as the feed and the admin leave it: no admin line, these starts, this label. */
-const asFedIn = (t: TestConvex, playerCode: number, starts: Start[], plLabel?: string) =>
+const asFedIn = (t: TestConvex, playerId: number, starts: Start[], plLabel?: string) =>
   t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerPositions").collect()).find(({ code }) => code === playerCode)!;
+    const row = (await ctx.db.query("playerPositions").collect()).find(({ playerId: code }) => code === playerId)!;
     await ctx.db.patch("playerPositions", row._id, { line: undefined, starts, plLabel });
   });
-const asFed = (playerCode: number, starts: Start[], plLabel?: string) => asFedIn(t, playerCode, starts, plLabel);
+const asFed = (playerId: number, starts: Start[], plLabel?: string) => asFedIn(t, playerId, starts, plLabel);
 const deadlinePassesIn = async (t: TestConvex) => {
   await passNextDeadline(t);
   vi.advanceTimersByTime(0);
@@ -85,8 +85,8 @@ describe("S22.11 S22.6 a bench man a run moved off DEF, with three DEF starting,
     await setUp("CM");
     await (await squadMoves(t, leagueId, COMMISSIONER)).release(DROPPED_DEFENDER);
     const held = await heldFor(NEXT);
-    expect(held.starters.map(({ playerCode }) => playerCode)).not.toContain(MOVED_OFF_DEFENCE);
-    expect(held.vacated.map(({ playerCode }) => playerCode)).toEqual([DROPPED_DEFENDER]);
+    expect(held.starters.map(({ playerId }) => playerId)).not.toContain(MOVED_OFF_DEFENCE);
+    expect(held.vacated.map(({ playerId }) => playerId)).toEqual([DROPPED_DEFENDER]);
   });
 });
 
@@ -113,14 +113,14 @@ describe.each(changes)("S22.6 S22.24 S06.7 the only FWD, %s, left in place", (_,
     await availabilityIs(t, inArea("midfield")[0], "out");
     const lettersBefore = await lettersTo(t, ANN);
     await deadlinePasses();
-    expect(await startersOf(NEXT)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => playerCode));
+    expect(await startersOf(NEXT)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerId }) => playerId));
     expect(await lettersTo(t, ANN)).toEqual(lettersBefore);
   });
 
   test("S22.6 S06.7 a sixth CM the manager brings on for a defender himself is still refused", async () => {
     const [benchMidfielder] = FOUR_FOUR_TWO.bench;
     const sixthMidfielder: Lineup = {
-      starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerCode === DROPPED_DEFENDER ? { ...starter, playerCode: benchMidfielder } : starter)),
+      starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerId === DROPPED_DEFENDER ? { ...starter, playerId: benchMidfielder } : starter)),
       bench: FOUR_FOUR_TWO.bench.map((code) => (code === benchMidfielder ? DROPPED_DEFENDER : code)),
     };
     const refusal = [
@@ -155,7 +155,7 @@ const handovers: [string, () => Promise<WaiverLeague>, (w: WaiverLeague) => Prom
 describe.each(handovers)("S22.6 S06.7 the only FWD turns AM, then a CM %s and a CM comes on", (_, league, handOn) => {
   let w: WaiverLeague;
   const heldNow = () => w.t.run((ctx) => lineupInGameweek(ctx, w.leagueId, w.annsTeam, WAIVERS_NEXT));
-  const codesNow = async () => (await heldNow()).starters.map(({ playerCode }) => playerCode);
+  const codesNow = async () => (await heldNow()).starters.map(({ playerId }) => playerId);
   beforeEach(async () => {
     w = await league();
     await w.t.run((ctx) => setLines(ctx, new Map<number, Line>([[MADE_MIDFIELD_STRIKER, "CM"]])));
@@ -169,7 +169,7 @@ describe.each(handovers)("S22.6 S06.7 the only FWD turns AM, then a CM %s and a 
 
   test("S22.6 S06.7 a bench reorder still saves", async () => {
     const { starters, bench } = await heldNow();
-    const reordered = { starters: starters.map(({ playerCode, area, lane, role }) => ({ playerCode, area, lane, ...(role !== undefined && { role }) })), bench: bench.toReversed() };
+    const reordered = { starters: starters.map(({ playerId, area, lane, role }) => ({ playerId, area, lane, ...(role !== undefined && { role }) })), bench: bench.toReversed() };
     expect(await (await actingAs(w.t, ANN)).mutation(api.lineup.lineups.save, { leagueId: w.leagueId, lineup: reordered })).toBe(WAIVERS_NEXT);
   });
 
@@ -242,7 +242,7 @@ describe.each(cases)("S22.6 S06.7 a CM turned DEF, then a DEF %s", (_, swapped, 
 
   test("S22.6 S06.7 a bench reorder still saves", async () => {
     const { starters, bench } = await heldFor(gameweek);
-    const reordered = { starters: starters.map(({ playerCode, area, lane, role }) => ({ playerCode, area, lane, ...(role !== undefined && { role }) })), bench: bench.toReversed() };
+    const reordered = { starters: starters.map(({ playerId, area, lane, role }) => ({ playerId, area, lane, ...(role !== undefined && { role }) })), bench: bench.toReversed() };
     expect(await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: reordered })).toBe(gameweek);
   });
 

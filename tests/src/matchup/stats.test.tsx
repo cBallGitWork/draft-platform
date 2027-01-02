@@ -23,7 +23,7 @@ const ASSISTS = { stat: "assists", shortCode: "A", name: "Assists" };
 
 /** His one match: `minutes` played, goals at 4 and assists at 3 each, and his role's line. */
 const match = (minutes: number, goals: number, assists: number, rolePoints: number): MatchBreakdown => ({
-  fixtureCode: 1,
+  fixtureId: 1,
   kickoff: null,
   home: "MCI",
   away: "BRE",
@@ -108,7 +108,7 @@ describe("the matchup's Stats view", () => {
   });
 
   it("S10.14: greys a starter yet to play with no points, his points among it, and no one who has played", async () => {
-    openMatchup({ matchup: scored({ wood: { ...WOOD, points: null, breakdown: [], status: { kind: "yetToPlay", fixtureCode: 1, kickoff: null } } }) });
+    openMatchup({ matchup: scored({ wood: { ...WOOD, points: null, breakdown: [], status: { kind: "yetToPlay", fixtureId: 1, kickoff: null } } }) });
     await userEvent.click(await screen.findByRole("button", { name: STATS_TITLE }));
     const rowOf = (teamName: string) => within(screen.getByRole("table", { name: statsTableLabel(teamName) })).getAllByRole("row")[1];
     expect(rowOf("Kroos Control").className).toContain("text-muted");
@@ -117,7 +117,7 @@ describe("the matchup's Stats view", () => {
   });
 
   it("S10.14, S10.17: a starter with points from his first match of a double gameweek, his second still to come, is not greyed and shows the minutes he has played", async () => {
-    const saka = { ...WOOD, points: 9, breakdown: [match(90, 1, 1, 2)], status: { kind: "yetToPlay" as const, fixtureCode: 2, kickoff: null } };
+    const saka = { ...WOOD, points: 9, breakdown: [match(90, 1, 1, 2)], status: { kind: "yetToPlay" as const, fixtureId: 2, kickoff: null } };
     openMatchup({ matchup: scored({ wood: saka }) });
     await userEvent.click(await screen.findByRole("button", { name: STATS_TITLE }));
     const row = within(screen.getByRole("table", { name: statsTableLabel("Kroos Control") })).getAllByRole("row")[1];
@@ -128,7 +128,7 @@ describe("the matchup's Stats view", () => {
   });
 
   it("S10.14, S10.17: a starter unused in his first match of a double gameweek, 0 minutes and 0 points, his second still to come, shows the day of his next", async () => {
-    const status = { kind: "yetToPlay" as const, fixtureCode: 2, kickoff: null };
+    const status = { kind: "yetToPlay" as const, fixtureId: 2, kickoff: null };
     const saka = { ...WOOD, points: 0, breakdown: [match(0, 0, 0, 0)], status };
     openMatchup({ matchup: scored({ wood: saka }) });
     await userEvent.click(await screen.findByRole("button", { name: STATS_TITLE }));
@@ -147,8 +147,8 @@ describe("the matchup's Stats view", () => {
   });
 
   it("S10.14: a sub who came on is listed with the men who count, and the man he replaced is not", async () => {
-    const off = slot("Saka", { area: "attack", status: finished, points: 0, counts: false, autoSub: { kind: "off", playerCode: WOOD.playerCode, playerName: "Wood" } });
-    const on = { ...WOOD, autoSub: { kind: "on" as const, playerCode: off.playerCode, playerName: "Saka" } };
+    const off = slot("Saka", { area: "attack", status: finished, points: 0, counts: false, autoSub: { kind: "off", playerId: WOOD.playerId, playerName: "Wood" } });
+    const on = { ...WOOD, autoSub: { kind: "on" as const, playerId: off.playerId, playerName: "Saka" } };
     openMatchup({
       matchup: headToHead({
         kind: "scored",
@@ -165,7 +165,7 @@ describe("the matchup's Stats view", () => {
   });
 
   it("S10.14: a sub on for a man who has left the squad is listed once, with the men who count", async () => {
-    const on = { ...WOOD, autoSub: { kind: "on" as const, playerCode: 999, playerName: "Gone" } };
+    const on = { ...WOOD, autoSub: { kind: "on" as const, playerId: 999, playerName: "Gone" } };
     openMatchup({
       matchup: headToHead({
         kind: "scored",
@@ -236,7 +236,7 @@ describe("the matchup's Stats view", () => {
 
     // The lineup comes back to front; the pitch on screen runs front to back.
     it("S10.19: pitch order, top of the pitch first, while anyone is still to finish", async () => {
-      openMatchup({ matchup: scored({ starters: [PALMER, HAALAND], wood: { ...WOOD, status: { kind: "yetToPlay", fixtureCode: 1, kickoff: null } } }) });
+      openMatchup({ matchup: scored({ starters: [PALMER, HAALAND], wood: { ...WOOD, status: { kind: "yetToPlay", fixtureId: 1, kickoff: null } } }) });
       await userEvent.click(await screen.findByRole("button", { name: STATS_TITLE }));
       expect(startersShown()).toEqual(["Haaland MCI", "Palmer"]);
     });
@@ -256,7 +256,7 @@ describe("the matchup's Stats view", () => {
     expect(rowsOf("Saka Potatoes")[0].at(-1)).toBe(statsColumnWords.points.short);
   });
 
-  const YET_TO_PLAY = { ...WOOD, status: { kind: "yetToPlay", fixtureCode: 1, kickoff: null } } as const;
+  const YET_TO_PLAY = { ...WOOD, status: { kind: "yetToPlay", fixtureId: 1, kickoff: null } } as const;
   const LINE = commentaryLine("1", "KO MCI v BRE");
   const beforeTheEnd = (lines: (typeof LINE)[]) => scored({ wood: YET_TO_PLAY, lines });
   const pressed = async (name: string) => (await screen.findByRole("button", { name })).getAttribute("aria-pressed");

@@ -56,8 +56,8 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     const football = mapSportmonks(payloads, ranAt);
     const { upsertClubs, upsertPlayers, upsertRounds } = internal.football.matches.footballRows;
     const run = { competition, ranAt };
-    const manned = new Set(football.players.map(({ clubCode }) => clubCode));
-    await ctx.runQuery(internal.football.feed.sportmonksSync.refuseEmptiedSquads, { clubs: football.clubs.filter(({ code }) => !manned.has(code)).map(({ code, name }) => ({ code, name })) });
+    const manned = new Set(football.players.map(({ clubId }) => clubId));
+    await ctx.runQuery(internal.football.feed.sportmonksSync.refuseEmptiedSquads, { clubs: football.clubs.filter(({ clubId }) => !manned.has(clubId)).map(({ clubId, name }) => ({ clubId, name })) });
     // Clubs first, so a player or a match never names a club not yet held.
     const clubs = await syncTable(ctx, "clubs", upsertClubs, football.clubs, run);
     const players = await syncTable(ctx, "players", upsertPlayers, football.players, run);
@@ -102,7 +102,7 @@ async function markNeverPlayed(ctx: ActionCtx, schedule: RawStage[]): Promise<vo
   await ctx.runMutation(internal.match.abandonedMatches.takeBackForReplays, {});
   for (const { id, state_id } of schedule.flatMap((stage) => stage.rounds ?? []).flatMap((round) => round.fixtures ?? [])) {
     const called = calledNeverPlayed(state_id);
-    if (called !== null) await ctx.runMutation(internal.match.abandonedMatches.calledByFeed, { fixtureCode: id, called });
+    if (called !== null) await ctx.runMutation(internal.match.abandonedMatches.calledByFeed, { fixtureId: id, called });
   }
 }
 
@@ -139,10 +139,10 @@ export const competitionsOn = internalMutation({
  *  an empty club. Written, it would mark them all as gone and end the claims and trades for them,
  *  which the next good read can't bring back. */
 export const refuseEmptiedSquads = internalQuery({
-  args: { clubs: v.array(v.object({ code: v.number(), name: v.string() })) },
+  args: { clubs: v.array(v.object({ clubId: v.number(), name: v.string() })) },
   returns: v.null(),
   handler: async (ctx, { clubs }) => {
-    const held = await Promise.all(clubs.map(({ code }) => ctx.db.query("players").withIndex("by_clubCode_and_droppedAt", (q) => q.eq("clubCode", code).eq("droppedAt", undefined)).first()));
+    const held = await Promise.all(clubs.map(({ clubId }) => ctx.db.query("players").withIndex("by_clubId_and_droppedAt", (q) => q.eq("clubId", clubId).eq("droppedAt", undefined)).first()));
     const emptied = clubs.filter((_, at) => held[at] !== null);
     if (emptied.length > 0) throw new Error(`Sportmonks sent no players for ${emptied.map(({ name }) => name).join(", ")}, where some are held`);
     return null;

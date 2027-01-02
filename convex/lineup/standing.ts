@@ -3,7 +3,7 @@
 // moved line, which a save and the deadline set aside (spec/22 `S22.6`; #4442, #4496). Pure.
 
 import { OUT_OF_POSITION, STARTER_COUNT, lineProblems, lineupProblems, type ClassicLineup, type Lineup, type LineupInForce, type LineupMode, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 import type { Line } from "../shared/lineNames";
 
 /** Whether `after` has a problem `before` hadn't, or any further from legal: a limit missed by more
@@ -41,7 +41,7 @@ function shortfall(problem: LineupProblem): number {
  *  outfield line above its minimum, and the eleven is weighed as it stands, as is one a rules change
  *  left outside the limits. */
 export function linesHeLeft(absentee: Placement, before: LineupProblem[], mode: ClassicLineup): { line: Line | null; before: LineupProblem[] }[] {
-  const line = mode.lines.get(absentee.playerCode) ?? null;
+  const line = mode.lines.get(absentee.playerId) ?? null;
   const short = line === null ? before.filter((problem) => problem.kind === "lineBelowMinimum") : [];
   if (short.length === 0) return [{ line, before }];
   return short.map((gap) => ({
@@ -82,14 +82,14 @@ const lineLimitProblems = (starters: readonly Placement[], mode: ClassicLineup):
  *  stand as a lost position does (spec/22 `S22.6`; spec/06, When positions change; #4496). A man
  *  coming on was set on no line, so he counts on his line today. Null when none changed or the
  *  limits are still missed. */
-function movedOutOfLine(starters: readonly Placement[], mode: ClassicLineup): PlayerCode[] | null {
-  const changed = starters.flatMap(({ playerCode, line }) => {
-    const today = mode.lines.get(playerCode) ?? null;
-    return line === undefined || today === null || today === line ? [] : [[playerCode, line] as const];
+function movedOutOfLine(starters: readonly Placement[], mode: ClassicLineup): PlayerId[] | null {
+  const changed = starters.flatMap(({ playerId, line }) => {
+    const today = mode.lines.get(playerId) ?? null;
+    return line === undefined || today === null || today === line ? [] : [[playerId, line] as const];
   });
   if (changed.length === 0) return null;
   const asSet = new Map([...mode.lines, ...changed]);
-  return lineLimitProblems(starters, { ...mode, lines: asSet }).length === 0 ? changed.map(([playerCode]) => playerCode) : null;
+  return lineLimitProblems(starters, { ...mode, lines: asSet }).length === 0 ? changed.map(([playerId]) => playerId) : null;
 }
 
 /** The starters as a classic lineup is written: each keeps the line he was set on, else takes his
@@ -97,7 +97,7 @@ function movedOutOfLine(starters: readonly Placement[], mode: ClassicLineup): Pl
 export function withLinesSet<Starter extends Placement>(starters: readonly Starter[], mode: LineupMode): Starter[] {
   if (!mode.classic) return [...starters];
   return starters.map((starter) => {
-    const line = starter.line ?? mode.lines.get(starter.playerCode) ?? null;
+    const line = starter.line ?? mode.lines.get(starter.playerId) ?? null;
     return line === null ? starter : { ...starter, line };
   });
 }
@@ -110,17 +110,17 @@ export function withLinesSet<Starter extends Placement>(starters: readonly Start
 export function withLinesStoodOn<Starter extends Placement>(starters: readonly Starter[], mode: LineupMode): Starter[] {
   const set = withLinesSet(starters, mode);
   if (!mode.classic) return set;
-  const asSet = new Map([...mode.lines, ...set.flatMap(({ playerCode, line }) => (line === undefined ? [] : [[playerCode, line] as const]))]);
+  const asSet = new Map([...mode.lines, ...set.flatMap(({ playerId, line }) => (line === undefined ? [] : [[playerId, line] as const]))]);
   if (lineLimitProblems(set, { ...mode, lines: asSet }).length === 0 || lineLimitProblems(starters, mode).length > 0) return set;
   return withLinesSet(linesAsLeft(starters, []), mode);
 }
 
 /** `starters` with the line each `named` was set on in `before`, the lineup in force, where he
  *  starts in it; any line they came with dropped, as a manager's browser sends them. */
-export function linesAsLeft<Starter extends Placement>(starters: readonly Starter[], before: readonly Placement[], named: (playerCode: PlayerCode) => boolean = () => true): Starter[] {
+export function linesAsLeft<Starter extends Placement>(starters: readonly Starter[], before: readonly Placement[], named: (playerId: PlayerId) => boolean = () => true): Starter[] {
   return starters.map((starter) => {
     const { line: _sent, ...rest } = starter;
-    const line = named(starter.playerCode) ? before.find(({ playerCode }) => playerCode === starter.playerCode)?.line : undefined;
+    const line = named(starter.playerId) ? before.find(({ playerId }) => playerId === starter.playerId)?.line : undefined;
     return (line === undefined ? rest : { ...rest, line }) as Starter;
   });
 }
@@ -136,14 +136,14 @@ export function withMovedLinesSetAside(
   mode: RulesInMode["mode"],
   inForce: LineupInForce | null,
   gameweek: number,
-): { problems: LineupProblem[]; kept: PlayerCode[] } {
+): { problems: LineupProblem[]; kept: PlayerId[] } {
   const asIs = { problems: [...problems], kept: [] };
   if (!mode.classic || inForce === null) return asIs;
   const limits = problems.filter(({ kind }) => LINE_LIMIT_KINDS.includes(kind));
   // Each left in place is weighed on the line the lineup in force set him on (#4496).
   const moved = limits.length === 0 ? null : movedOutOfLine(linesAsLeft(starters, inForce.starters), mode);
   if (moved === null) return asIs;
-  if (inForce.fromGameweek < gameweek && moved.some((playerCode) => inForce.keptOutOfPosition?.includes(playerCode))) return asIs;
+  if (inForce.fromGameweek < gameweek && moved.some((playerId) => inForce.keptOutOfPosition?.includes(playerId))) return asIs;
   if (isWorse(limits, lineLimitProblems(inForce.starters, mode))) return asIs;
   return { problems: problems.filter((problem) => !limits.includes(problem)), kept: moved };
 }

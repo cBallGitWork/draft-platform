@@ -26,11 +26,11 @@ import {
 } from "./words";
 
 /** Whose card it is, and where. */
-type Whose = { leagueId: Id<"leagues">; playerCode: number; seam: Pick<PlayerCardSeam, "useRuledGoals"> };
+type Whose = { leagueId: Id<"leagues">; playerId: number; seam: Pick<PlayerCardSeam, "useRuledGoals"> };
 
 /** How the assist stands of each of his goals in the match sent with no assister (spec/24 S24.18). */
-function RuledGoals({ leagueId, playerCode, fixtureCode, seam }: Whose & { fixtureCode: number }) {
-  const goals = seam.useRuledGoals(leagueId, playerCode, fixtureCode) ?? [];
+function RuledGoals({ leagueId, playerId, fixtureId, seam }: Whose & { fixtureId: number }) {
+  const goals = seam.useRuledGoals(leagueId, playerId, fixtureId) ?? [];
   if (goals.length === 0) return null;
   return (
     <ul aria-label={RULED_GOALS_LABEL} className="border-t border-panel-rule px-3 py-2 text-soft">
@@ -47,7 +47,7 @@ function RuledGoals({ leagueId, playerCode, fixtureCode, seam }: Whose & { fixtu
  *  team's instructions' points (spec/05), the Total his team got from him, and the league's
  *  override with its reason. `children` is what whoever runs the
  *  league does to it: the override (#32). */
-export function MatchBreakdown({ match, shown, clubCode, children, ...whose }: Whose & { match: PlayedMatch; shown: number; clubCode: number; children?: ReactNode }) {
+export function MatchBreakdown({ match, shown, clubId, children, ...whose }: Whose & { match: PlayedMatch; shown: number; clubId: number; children?: ReactNode }) {
   const total = pointsOf(match, shown);
   const { override } = match;
   const score = scoreOf(match);
@@ -57,13 +57,13 @@ export function MatchBreakdown({ match, shown, clubCode, children, ...whose }: W
   return (
     <Panel
       title={
-        opponentOf(match, clubCode) === null ? (
+        opponentOf(match, clubId) === null ? (
           <MatchName match={match} />
         ) : (
           // "GW8, LIV (A) 2–1".
           <>
             {match.gameweek !== null && `${gameweekShort(match.gameweek)}, `}
-            <OpponentName match={match} clubCode={clubCode} />
+            <OpponentName match={match} clubId={clubId} />
             {score !== null && ` ${score}`}
           </>
         )
@@ -90,7 +90,7 @@ export function MatchBreakdown({ match, shown, clubCode, children, ...whose }: W
           <CategoryLines categories={match.points[shown].categories} version={match.version} ruled />
         </div>
       )}
-      {(match.stats?.[GOALS] ?? 0) > 0 && <RuledGoals {...whose} fixtureCode={match.fixtureCode} />}
+      {(match.stats?.[GOALS] ?? 0) > 0 && <RuledGoals {...whose} fixtureId={match.fixtureId} />}
       {forTeam !== undefined && total !== null && <TotalLine label={STAT_POINTS_WORDS} points={total} className="border-t border-panel-rule px-3 py-2" />}
       {override === null && match.role !== undefined && match.points[shown].total !== null && (
         <>

@@ -18,31 +18,31 @@ beforeEach(async () => {
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
     await insertPlayers(ctx, [SAKA, PALMER]);
-    for (const { code } of [SAKA, PALMER]) await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerCode: code });
+    for (const { playerId } of [SAKA, PALMER]) await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId });
   });
 });
 
-const squadRowOf = async (code: number) => (await teamSquadOf(await actingAs(t, ANN), leagueId)).players.find((each) => each.code === code)!;
+const squadRowOf = async (code: number) => (await teamSquadOf(await actingAs(t, ANN), leagueId)).players.find((each) => each.playerId === code)!;
 const RED_CROSS = { availability: "out", sidelineKind: "injury", availabilityReason: null, noGame: false };
 
 describe("S12.69: on his squad, a man who has left the Premier League", () => {
   test("wears the red cross once the feed drops him, whatever his last flag said", async () => {
-    await availabilityIs(t, PALMER.code, "doubtful", "Knock - 50% chance of playing");
-    await leavesLeague(t, PALMER.code);
-    expect(await squadRowOf(PALMER.code)).toMatchObject({ gone: true, ...RED_CROSS });
+    await availabilityIs(t, PALMER.playerId, "doubtful", "Knock - 50% chance of playing");
+    await leavesLeague(t, PALMER.playerId);
+    expect(await squadRowOf(PALMER.playerId)).toMatchObject({ gone: true, ...RED_CROSS });
   });
 
   test("wears the red cross once he moves to another competition's club, over a ban the admin set", async () => {
     await t.run(async (ctx) => {
-      const palmer = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", PALMER.code)).unique();
+      const palmer = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", PALMER.playerId)).unique();
       await ctx.db.patch("players", palmer!._id, { competition: SCOTTISH });
-      await ctx.db.insert("availabilitySettings", { code: PALMER.code, availability: "out", sidelineKind: "suspension" });
+      await ctx.db.insert("availabilitySettings", { playerId: PALMER.playerId, availability: "out", sidelineKind: "suspension" });
     });
-    expect(await squadRowOf(PALMER.code)).toMatchObject({ gone: true, ...RED_CROSS });
+    expect(await squadRowOf(PALMER.playerId)).toMatchObject({ gone: true, ...RED_CROSS });
   });
 
   test("leaves the man still in it as he is", async () => {
-    await leavesLeague(t, PALMER.code);
-    expect(await squadRowOf(SAKA.code)).toMatchObject({ gone: false, availability: "available", sidelineKind: null });
+    await leavesLeague(t, PALMER.playerId);
+    expect(await squadRowOf(SAKA.playerId)).toMatchObject({ gone: false, availability: "available", sidelineKind: null });
   });
 });

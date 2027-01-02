@@ -17,7 +17,7 @@ beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
 afterEach(() => vi.useRealTimers());
 
 /** The room as the server holds it: the reader's Team 2 on the clock, Rice on his queue. */
-const openRoom = (draft: ReturnType<typeof liveDraft>) => openApp(DRAFT_PATH, manager, { draft: { draft, players: [RICE], queue: [RICE.code] } });
+const openRoom = (draft: ReturnType<typeof liveDraft>) => openApp(DRAFT_PATH, manager, { draft: { draft, players: [RICE], queue: [RICE.playerId] } });
 const selectRice = async () => userEvent.click(within(await screen.findByRole("region", { name: PLAYERS_TITLE })).getByRole("button", { name: selectLabel(RICE.name) }));
 const draftRice = () => screen.queryByRole("button", { name: draftPlayerWords(RICE.name) });
 

@@ -19,7 +19,7 @@ test.describe("the match page at 648 wide, on the dev server's preview", { tag: 
 
   // S12.14: WCAG 2.1 AA's reflow, so the page never scrolls sideways, a player's panel open.
   test("S12.14: the match page stays inside the window at 648 with a player open, the desk keeping both names", async ({ page }) => {
-    await page.goto(previewUrl(`${matchPath(previewMatch.fixtureCode)}?player=${davis}`, "manager"));
+    await page.goto(previewUrl(`${matchPath(previewMatch.fixtureId)}?player=${davis}`, "manager"));
     const scoreboard = page.getByRole("region", { name: SCORE_LABEL });
     await expect(scoreboard.getByRole("link", { name: away.name, exact: true })).toBeVisible();
     await expect(scoreboard.getByRole("link", { name: home.name, exact: true })).toBeVisible();

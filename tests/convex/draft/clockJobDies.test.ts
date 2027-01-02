@@ -32,7 +32,7 @@ let teams: Id<"teams">[];
 const { start, read, pass, pick, pickAndWait, pause, resume, setSquadSize, as } = draftSteps(() => ({ t, leagueId }));
 
 const paused = () => t.run(async (ctx) => (await ctx.db.query("drafts").unique())?.clock?.paused !== undefined);
-const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ pick: number, playerCode }) => [number, playerCode]));
+const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ pick: number, playerId }) => [number, playerId]));
 const failureSubjects = new Set([autoPickFailedLetter(1, "").subject, pickClockFailedLetter(1, "").subject, draftEndFailedLetter().subject]);
 /** The 10 seconds after a pick pass, its next job due then dies, and its check looks a few
  *  seconds on. The check is a pass of its own: in one, convex-test would run it beside the job. */

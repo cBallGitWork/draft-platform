@@ -10,7 +10,7 @@ import { FOUR_FOUR_TWO, holdSquad, leavesLeague, NEXT, passNextDeadline } from "
 // Away mode and a starter who has left the Premier League (spec/09 `S09.3`, spec/12 `S12.4`; #4402):
 // he scores nothing, so he is out, though the football sync left his club and last flag as they were.
 
-const MIDFIELDER = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerCode;
+const MIDFIELDER = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerId;
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -29,7 +29,7 @@ test("S09.3 S12.4: a starter who has left the Premier League is swapped at the d
   await t.finishInProgressScheduledFunctions();
 
   const { starters, bench } = await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT));
-  expect(starters.map(({ playerCode }) => playerCode)).toContain(FIRST_SUB);
-  expect(starters.map(({ playerCode }) => playerCode)).not.toContain(MIDFIELDER);
+  expect(starters.map(({ playerId }) => playerId)).toContain(FIRST_SUB);
+  expect(starters.map(({ playerId }) => playerId)).not.toContain(MIDFIELDER);
   expect(bench).toContain(MIDFIELDER);
 });

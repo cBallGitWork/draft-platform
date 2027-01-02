@@ -50,7 +50,7 @@ const DRAFTED: readonly Drafted[] = ROWS.flatMap((row, roundIndex) =>
     const [position, club, figure] = [words[0] as Position, words.at(-2)!, words.at(-1)!];
     const pick = roundIndex * order.length + (roundIndex % 2 === 0 ? column + 1 : order.length - column);
     const thisSeason = Number.parseInt(figure, 10);
-    const player = { code: 9500 + pick, name: words.slice(1, -2).join(" "), wholeName: true as const, clubShortName: club, clubName: MORE_CLUBS[club] ?? previewClubName(club), position: previewPositions([position])[0]! };
+    const player = { playerId: 9500 + pick, name: words.slice(1, -2).join(" "), wholeName: true as const, clubShortName: club, clubName: MORE_CLUBS[club] ?? previewClubName(club), position: previewPositions([position])[0]! };
     return { pick: { pick, teamId: order[column]!.teamId, auto: figure.endsWith("a"), player }, thisSeason, lastSeason: PROMOTED.has(club) ? null : (thisSeason * 7 + pick * 3) % 140 };
   }),
 ).toSorted((one, other) => one.pick.pick - other.pick.pick);
@@ -97,7 +97,7 @@ const LISTS = {
 const listed = (rows: readonly (readonly [number, number, number])[]) =>
   rows.map(([pick, points, rank]) => {
     const made = DRAFTED[pick - 1]!.pick;
-    return { pick, teamId: made.teamId, playerCode: made.player!.code, points, rank };
+    return { pick, teamId: made.teamId, playerId: made.player!.playerId, points, rank };
   });
 
 /** The report for `season`: the picture's test draft, last season's made up. */

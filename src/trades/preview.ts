@@ -31,10 +31,10 @@ import type {
 /** A Pro League player as Trades names him: Scouting's (../scouting/preview.ts), at his first
  *  position, so each team holds the men it holds on every other screen (#2450). Trades has always
  *  named Man City in full. */
-const traded = ({ code, name, positions, club }: ListedPlayer): TradedPlayer => {
-  const { availability, availabilityReason, sidelineKind } = previewFlagOf(code);
+const traded = ({ playerId, name, positions, club }: ListedPlayer): TradedPlayer => {
+  const { availability, availabilityReason, sidelineKind } = previewFlagOf(playerId);
   return {
-    code,
+    playerId,
     name,
     position: positions[0],
     gone: false,
@@ -212,7 +212,7 @@ export const usePreviewOfferToYouWaits = () =>
 /** The men `codes` names from `teamName`'s squad. */
 const menOf = (teamName: string, codes: readonly number[]) => {
   const { players } = view.teams.find((each) => each.teamName === teamName)!;
-  return codes.map((code) => players.find((each) => each.code === code)!).map(({ held: _, ...man }) => man);
+  return codes.map((code) => players.find((each) => each.playerId === code)!).map(({ held: _, ...man }) => man);
 };
 /** A new offer from the manager to `toTeamName`, open till the next deadline, under Sent. */
 const sent = (toTeamName: string, { gives, gets, note }: Parameters<TradeChanges["offer"]>[2]) =>
@@ -251,9 +251,9 @@ const changes: TradeChanges = {
 
 export const previewTrades: TradesSeam = {
   useTrades: () => useSyncExternalStore(subscribe, () => view),
-  useSquadFigures: (_, teamId) => view.teams.find((each) => each.teamId === teamId)?.players.map(({ code }) => {
-    const { seasonPoints, form } = previewSeasonOf(code);
-    return { code, seasonPoints, form };
+  useSquadFigures: (_, teamId) => view.teams.find((each) => each.teamId === teamId)?.players.map(({ playerId }) => {
+    const { seasonPoints, form } = previewSeasonOf(playerId);
+    return { playerId, seasonPoints, form };
   }),
   useTickWarnings: (_, toTeamId, ticks) => (toTeamId === null ? undefined : previewTickWarnings(toTeamId, ticks)),
   useReviews: () => toReview,

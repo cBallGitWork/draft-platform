@@ -14,18 +14,18 @@ import { ACTION_LINE, Problem } from "../../ui/Panel";
  *  2027: "Yes, build the fewer rows and merge it"); a `label` of its
  *  own ("Scout him again", "Scout Eze") is where that has been said, so the button stands alone. `showsStars` is
  *  whether the league shows role stars (gameMode.ts), part of what he gets you. */
-export function ScoutAction({ leagueId, playerCode, gone, seam, showsStars = true, label, explainedOnPress = false }: { leagueId: Id<"leagues">; playerCode: number; gone: boolean; seam: ScoutsSeam; showsStars?: boolean; label?: string; explainedOnPress?: boolean }) {
+export function ScoutAction({ leagueId, playerId, gone, seam, showsStars = true, label, explainedOnPress = false }: { leagueId: Id<"leagues">; playerId: number; gone: boolean; seam: ScoutsSeam; showsStars?: boolean; label?: string; explainedOnPress?: boolean }) {
   const mine = seam.useMyScouts(leagueId);
   const send = seam.useSendScout();
   const change = useChange();
   const [pressed, setPressed] = useState(false);
   if (mine === null || mine === undefined || gone) return null;
   const free = Math.max(0, mine.scouts - mine.out.length);
-  const onHim = mine.out.some((scout) => scout.playerCode === playerCode);
+  const onHim = mine.out.some((scout) => scout.playerId === playerId);
   const explained = showsStars ? scoutExplained : scoutReportOnlyExplained;
   const press = () => {
     setPressed(true);
-    void change.run(() => send(leagueId, playerCode));
+    void change.run(() => send(leagueId, playerId));
   };
   return (
     <>

@@ -15,10 +15,10 @@ import { openCard } from "../../support/src/playerCardScreen.harness";
 import { league } from "../../support/src/shell.harness";
 
 /** The panel holding `table`, its plate's club name a link to the club's page. */
-function expectPlateLinks(table: HTMLElement, club: { code: number; name: string }) {
+function expectPlateLinks(table: HTMLElement, club: { clubId: number; name: string }) {
   const plate = within(table.closest("section")!);
   const link = plate.getByRole("link", { name: club.name });
-  expect(link.getAttribute("href")).toBe(clubPath(club.code));
+  expect(link.getAttribute("href")).toBe(clubPath(club.clubId));
   expect(link.querySelector("[data-club-mark]")).toBeNull();
 }
 
@@ -33,5 +33,5 @@ test("S18.6 the club names heading the team sheets and the Player stats tables l
 test("S18.6 the club's name in the player card's next fixtures title links to its page", async () => {
   openCard();
   const fixtures = await screen.findByRole("region", { name: nextFixturesTitle(CARD_CLUB.name) });
-  expect(within(fixtures).getByRole("link", { name: CARD_CLUB.name }).getAttribute("href")).toBe(`${clubPath(CARD_CLUB.code)}?league=${league.leagueId}`);
+  expect(within(fixtures).getByRole("link", { name: CARD_CLUB.name }).getAttribute("href")).toBe(`${clubPath(CARD_CLUB.clubId)}?league=${league.leagueId}`);
 });

@@ -81,7 +81,7 @@ export function isFullTime(stateId: number): boolean {
 export function smScoreRead(match: RawFixture): ScoreRead {
   const state = STATES[match.state_id];
   if (state === undefined) throw new Error(`${SPORTMONKS} sent state ${match.state_id} for match ${match.id}`);
-  const base = { fixtureCode: match.id, state };
+  const base = { fixtureId: match.id, state };
   if (state === "upcoming") return { ...base, homeGoals: null, awayGoals: null, minutes: null };
   const goals = (side: string) => {
     const score = match.scores?.find((one) => one.description === CURRENT_SCORE && one.score.participant === side);

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lineupProblems, namedCodes, NOT_CLASSIC, STARTER_COUNT, type AreaLimit, type LineupProblem, type RulesInMode } from "../../../../convex/lineup/lineup";
+import { lineupProblems, namedIds, NOT_CLASSIC, STARTER_COUNT, type AreaLimit, type LineupProblem, type RulesInMode } from "../../../../convex/lineup/lineup";
 import { problemWords } from "../../../../convex/lineup/lineupWords";
 import { AREAS, areasOf, cellsOf, isOutOfPosition, LANES, mayStand, playsCell, positionOfSlot, type Area, type Cell } from "../../../../convex/lineup/pitch";
 import { everyRoleOf } from "../../../../convex/lineup/roles";
@@ -65,7 +65,7 @@ function drawnSquad(draw: Draw): PickedFrom[] {
   return Array.from({ length: size }, (_, index) => {
     const own = slots[index] === undefined ? [] : [positionOfSlot(slots[index])];
     const positions = [...new Set([...own, ...draw.oneOf(DRAWN_POSITIONS)])];
-    return { playerCode: index + 1, positions, stars: drawnStars(draw, positions), availability: draw.oneOf([...AVAILABILITIES, null]), unheld: draw.between(0, 9) === 0, gone: false, notPlaying: false };
+    return { playerId: index + 1, positions, stars: drawnStars(draw, positions), availability: draw.oneOf([...AVAILABILITIES, null]), unheld: draw.between(0, 9) === 0, gone: false, notPlaying: false };
   });
 }
 
@@ -92,11 +92,11 @@ function drawnCase(seed: number) {
   const draw = seededRandom(seed);
   const rules = drawnRules(draw);
   const squad = drawnSquad(draw);
-  const byCode = new Map(squad.map((member) => [member.playerCode, member]));
-  const positionsOf = (playerCode: number) => byCode.get(playerCode)?.positions ?? [];
-  const ratingsOf = (playerCode: number) => byCode.get(playerCode)?.stars ?? [];
-  const positions = new Map(squad.map(({ playerCode, positions }) => [playerCode, positions]));
-  const opening = reshaped({ starters: [], bench: squad.map(({ playerCode }) => playerCode) }, draw.oneOf(rules.presets).cells, { positionsOf }, ratingsOf);
+  const byCode = new Map(squad.map((member) => [member.playerId, member]));
+  const positionsOf = (playerId: number) => byCode.get(playerId)?.positions ?? [];
+  const ratingsOf = (playerId: number) => byCode.get(playerId)?.stars ?? [];
+  const positions = new Map(squad.map(({ playerId, positions }) => [playerId, positions]));
+  const opening = reshaped({ starters: [], bench: squad.map(({ playerId }) => playerId) }, draw.oneOf(rules.presets).cells, { positionsOf }, ratingsOf);
   return { draw, rules, squad, positions, positionsOf, ratingsOf, opening };
 }
 
@@ -109,7 +109,7 @@ const SHORT_KINDS: readonly LineupProblem["kind"][] = ["wrongStarterCount", "bel
  *  where it can't, it is short only of the slots nobody plays, and every problem has words. Either
  *  way every squad player is named once. */
 function expectStands(after: EditedLineup, cells: readonly Cell[], { rules, squad, positions }: Drawn, label: string) {
-  expect(namedCodes(after).toSorted((one, other) => one - other), label).toEqual(squad.map(({ playerCode }) => playerCode));
+  expect(namedIds(after).toSorted((one, other) => one - other), label).toEqual(squad.map(({ playerId }) => playerId));
   const problems = lineupProblems(after, positions, rules);
   if (canFill(cells, squad)) {
     expect(problems, label).toEqual([]);
@@ -117,7 +117,7 @@ function expectStands(after: EditedLineup, cells: readonly Cell[], { rules, squa
   }
   expect(after.starters.length, label).toBeLessThan(STARTER_COUNT);
   expect(problems.filter(({ kind }) => !SHORT_KINDS.includes(kind)), label).toEqual([]);
-  for (const problem of problems) expect(problemWords(problem, (playerCode) => `Player ${playerCode}`), label).not.toBe("");
+  for (const problem of problems) expect(problemWords(problem, (playerId) => `Player ${playerId}`), label).not.toBe("");
 }
 
 const eachSeed = (run: (drawnOne: Drawn, seed: number) => void) => {
@@ -171,7 +171,7 @@ describe("every reshaper's lineup stands under the league's rules, or its refusa
       // Nobody stands out of position where the squad has a man who plays every slot (S05.103).
       if (!canFill(preset.cells, squad, playsCell)) return;
       naturally += 1;
-      expect(best.starters.filter((starter) => isOutOfPosition(positionsOf(starter.playerCode), starter)), `seed ${seed}`).toEqual([]);
+      expect(best.starters.filter((starter) => isOutOfPosition(positionsOf(starter.playerId), starter)), `seed ${seed}`).toEqual([]);
     });
     expect(naturally).toBeGreaterThan(0);
   });
@@ -184,9 +184,9 @@ describe("every reshaper's lineup stands under the league's rules, or its refusa
       let draft = opening;
       for (let drop = 1; drop <= DROPS; drop++) {
         const label = `seed ${seed}, drop ${drop}`;
-        const picked = draw.oneOf(namedCodes(draft));
-        const other = draw.oneOf(namedCodes(draft));
-        const onBench = (playerCode: number) => !startersInOrder(draft).some((starter) => starter.playerCode === playerCode);
+        const picked = draw.oneOf(namedIds(draft));
+        const other = draw.oneOf(namedIds(draft));
+        const onBench = (playerId: number) => !startersInOrder(draft).some((starter) => starter.playerId === playerId);
         // As the screen does (SelectionTable.tsx): a bench player dropped on a bench row is put in
         // order there, never asked as a swap.
         if (onBench(picked) && onBench(other)) {
@@ -194,7 +194,7 @@ describe("every reshaper's lineup stands under the league's rules, or its refusa
         } else if (onBench(picked) && heads(draw)) {
           draft = benchedAt(draft, picked, draw.between(0, draft.bench.length - 1));
         } else {
-          const outcome = dropOutcome(draft, picked, { playerCode: other }, { ...rules, positionsOf });
+          const outcome = dropOutcome(draft, picked, { playerId: other }, { ...rules, positionsOf });
           if ("swapWith" in outcome) draft = swapped(draft, picked, outcome.swapWith, ratingsOf, positionsOf);
         }
         // A move never adds a kind of problem: a lineup that stood still stands, and one short stays

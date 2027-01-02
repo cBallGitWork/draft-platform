@@ -38,7 +38,7 @@ describe("an offer's ticks", () => {
     const annHas = await t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).filter(({ teamId }) => teamId === w.annsTeam).length);
     await t.run(async (ctx) => {
       for (let code = 0; code < MOST_IN_SQUAD - annHas; code++) {
-        await ctx.db.insert("squadPlayers", { leagueId, teamId: w.annsTeam, playerCode: 900000 + code });
+        await ctx.db.insert("squadPlayers", { leagueId, teamId: w.annsTeam, playerId: 900000 + code });
       }
     });
     const [mine] = await w.ticks(ANN, w.bobsTeam, [], [SAKA]);

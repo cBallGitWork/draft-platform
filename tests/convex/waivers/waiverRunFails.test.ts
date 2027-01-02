@@ -58,7 +58,7 @@ function crashAtTheFourthClaim({ always }: { always: boolean }) {
 }
 
 const runWithRetries = () => w.t.action(internal.waivers.waiverRunRetries.runWithRetries, { leagueId: w.leagueId, at, backFrom: null });
-const claimedBy = async () => [...(await w.squadCodes(w.bobsTeam)), ...(await w.squadCodes(w.catsTeam))];
+const claimedBy = async () => [...(await w.squadIds(w.bobsTeam)), ...(await w.squadIds(w.catsTeam))];
 const delayed = async () => (await waiversOf(await actingAs(w.t, BOB), w.leagueId)).delayed;
 
 test("a run crashing after 3 of 6 claims leaves all 6 undone (S08.23)", async () => {

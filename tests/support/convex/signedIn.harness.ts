@@ -13,7 +13,7 @@ import { openLimits } from "./lineup.harness";
 import { FOUR_FOUR_TWO, RICE, SAKA, SQUAD, STARTER_POSITIONS } from "./lineupSquad.harness";
 
 const inArea = (area: string) => FOUR_FOUR_TWO.starters.filter((starter) => starter.area === area);
-const withoutRoles = (starters: Lineup["starters"]) => starters.map(({ playerCode, area, lane }) => ({ playerCode, area, lane }));
+const withoutRoles = (starters: Lineup["starters"]) => starters.map(({ playerId, area, lane }) => ({ playerId, area, lane }));
 const CM: Position[] = ["CM"];
 const noStars = () => [];
 /** Every starter on his slot's positions, the bench and the men signed in centre midfield but as `changed` says. */
@@ -39,12 +39,12 @@ export const signings = {
   secondSub,
   thirdSub,
   withoutRoles,
-  codesOf: (starters: Lineup["starters"]) => starters.map(({ playerCode }) => playerCode),
+  codesOf: (starters: Lineup["starters"]) => starters.map(({ playerId }) => playerId),
   /** The 4-4-2's slots with `signed` where `dropped` stood. */
   swappedIn: (signed: number, dropped: number) =>
-    withoutRoles(FOUR_FOUR_TWO.starters).map((starter) => (starter.playerCode === dropped ? { ...starter, playerCode: signed } : starter)),
+    withoutRoles(FOUR_FOUR_TWO.starters).map((starter) => (starter.playerId === dropped ? { ...starter, playerId: signed } : starter)),
   /** The 4-4-2 as a saved row holds it. */
-  ELEVEN: { starters: FOUR_FOUR_TWO.starters.map(({ playerCode, ...cell }) => ({ playerCode, ...heldCell(cell) })), bench: [...FOUR_FOUR_TWO.bench] },
+  ELEVEN: { starters: FOUR_FOUR_TWO.starters.map(({ playerId, ...cell }) => ({ playerId, ...heldCell(cell) })), bench: [...FOUR_FOUR_TWO.bench] },
   positionsWith,
   normal,
   /** The squad once `departed` have left and `arrived` joined, in that order. */
@@ -52,7 +52,7 @@ export const signings = {
   /** A classic league's: each starter on his area's line, the bench and SAKA as given. */
   classic: (signedLine: Line | null, benchLines: Line[], inSquad?: readonly number[], injured?: readonly number[]): SigningPlayers => {
     const lines = new Map<number, Line | null>([
-      ...FOUR_FOUR_TWO.starters.map(({ playerCode, area }): [number, Line] => [playerCode, LINES[area]]),
+      ...FOUR_FOUR_TWO.starters.map(({ playerId, area }): [number, Line] => [playerId, LINES[area]]),
       ...FOUR_FOUR_TWO.bench.map((code, index): [number, Line] => [code, benchLines[index] ?? "CM"]),
       [SAKA, signedLine],
       [RICE, "CM"],

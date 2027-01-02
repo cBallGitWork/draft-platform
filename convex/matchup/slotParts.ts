@@ -19,9 +19,9 @@ import type { MatchBreakdown, MatchupPlace, MatchupSlot, SlotStatus } from "./ma
 /** The role the scorer priced him in at his cell, so the matchup and the table never disagree; null
  *  out of position, where he takes none (spec/06 `S06.21`). Its run is read from the role set at his
  *  place (spec/05 Runs), so only its key is sent. */
-export function pricedRole({ playerCode, cell, role, pricedCells }: SlotPoints): Pick<Role, "key" | "name"> | null {
+export function pricedRole({ playerId, cell, role, pricedCells }: SlotPoints): Pick<Role, "key" | "name"> | null {
   if (pricedCells !== undefined) return null;
-  if (role === undefined) throw new Error(`player ${playerCode} plays at ${cell.area} ${cell.lane}, which has no roles`);
+  if (role === undefined) throw new Error(`player ${playerId} plays at ${cell.area} ${cell.lane}, which has no roles`);
   return namedRole(roleIn(cell, role));
 }
 
@@ -33,17 +33,17 @@ export const placeOf = ({ cell, role, pricedCells }: SlotPoints): MatchupPlace =
 });
 
 /** His shirt on the matchup's pitch (#1026): his club, whose colours it wears and whose names the
- *  Stats view writes after his (spec/10 `S10.14`), and `number`, the one on it. `clubCode` is the club the
+ *  Stats view writes after his (spec/10 `S10.14`), and `number`, the one on it. `clubId` is the club the
  *  scorer scored him at in the gameweek (TeamInGameweek's `clubOf`), so a man who has moved since
  *  wears his old club's shirt there (#4165). `club` reads a club once. */
 export async function shirtOf(
-  clubCode: number | null,
+  clubId: number | null,
   number: number | null,
   club: (code: number) => Promise<Doc<"clubs"> | null>,
-): Promise<Pick<MatchupSlot, "clubCode" | "club" | "number">> {
-  const held = clubCode === null ? null : await club(clubCode);
+): Promise<Pick<MatchupSlot, "clubId" | "club" | "number">> {
+  const held = clubId === null ? null : await club(clubId);
   return {
-    clubCode,
+    clubId,
     club: held === null ? null : { name: held.name, shortName: held.shortName },
     number,
   };
@@ -54,41 +54,41 @@ export async function shirtOf(
  *  the next kickoff. A postponed match with no new date is left out first, as the scorer counts
  *  it never played (spec/05 `S05.4`, `S05.54`; #4648): undated ones sort last, so the finished
  *  case would otherwise name it. */
-export async function statusOf(held: readonly HeldMatch[], score: (fixtureCode: number) => Promise<Doc<"matchScores"> | null>): Promise<SlotStatus> {
+export async function statusOf(held: readonly HeldMatch[], score: (fixtureId: number) => Promise<Doc<"matchScores"> | null>): Promise<SlotStatus> {
   const matches = held.filter((match) => !isPostponed(match));
   if (matches.length === 0) return { kind: "noMatch" };
-  const states = await Promise.all(matches.map(async (match) => ({ match, score: await score(match.fixture.code) })));
+  const states = await Promise.all(matches.map(async (match) => ({ match, score: await score(match.fixture.fixtureId) })));
   for (const { match, score } of states) {
     if (!isFinished(match) && score !== null && isPlaying(score.state)) {
-      return { kind: "playing", fixtureCode: match.fixture.code, state: score.state, minute: score.minutes, stoppage: score.stoppage };
+      return { kind: "playing", fixtureId: match.fixture.fixtureId, state: score.state, minute: score.minutes, stoppage: score.stoppage };
     }
   }
   const toCome = states.filter(({ match, score }) => !isFinished(match) && score?.state !== "fullTime").map(({ match }) => match.fixture);
-  if (toCome.length === 0) return { kind: "finished", fixtureCode: byKickoff(matches.map(({ fixture }) => fixture)).at(-1)!.code };
+  if (toCome.length === 0) return { kind: "finished", fixtureId: byKickoff(matches.map(({ fixture }) => fixture)).at(-1)!.fixtureId };
   const [next] = byKickoff(toCome);
-  return { kind: "yetToPlay", fixtureCode: next.code, kickoff: next.kickoff };
+  return { kind: "yetToPlay", fixtureId: next.fixtureId, kickoff: next.kickoff };
 }
 
 /** The log when the football sync doesn't hold a match's club, so his breakdown names it by kickoff. */
-export const missingClubLog = (fixtureCode: number, clubCode: number) =>
-  `match ${fixtureCode}'s club ${clubCode} isn't in the football sync, so the matchup's breakdown names the match by its kickoff`;
+export const missingClubLog = (fixtureId: number, clubId: number) =>
+  `match ${fixtureId}'s club ${clubId} isn't in the football sync, so the matchup's breakdown names the match by its kickoff`;
 
 /** A match as his breakdown names it (#1026, "NFO 1–0 BRE 67'"): its clubs' names, short and full, null for
  *  one the football sync doesn't hold (logged, so a missing club is never silent), and its score
  *  and clock as the newest read gives them, null before any. */
 export async function namedMatch(
-  fixture: Pick<Doc<"fixtures">, "code" | "homeClubCode" | "awayClubCode">,
+  fixture: Pick<Doc<"fixtures">, "fixtureId" | "homeClubId" | "awayClubId">,
   club: (code: number) => Promise<Doc<"clubs"> | null>,
-  score: (fixtureCode: number) => Promise<Doc<"matchScores"> | null>,
+  score: (fixtureId: number) => Promise<Doc<"matchScores"> | null>,
 ): Promise<Pick<MatchBreakdown, "home" | "away" | "homeName" | "awayName" | "score">> {
-  const read = await score(fixture.code);
-  const heldClub = async (clubCode: number) => {
-    const held = await club(clubCode);
-    if (held === null) console.warn(missingClubLog(fixture.code, clubCode));
+  const read = await score(fixture.fixtureId);
+  const heldClub = async (clubId: number) => {
+    const held = await club(clubId);
+    if (held === null) console.warn(missingClubLog(fixture.fixtureId, clubId));
     return held;
   };
-  const home = await heldClub(fixture.homeClubCode);
-  const away = await heldClub(fixture.awayClubCode);
+  const home = await heldClub(fixture.homeClubId);
+  const away = await heldClub(fixture.awayClubId);
   return {
     home: home?.shortName ?? null,
     away: away?.shortName ?? null,
@@ -104,7 +104,7 @@ export async function namedMatch(
 /** What a breakdown reads once a screen: each club and each match's score. */
 type BreakdownReads = {
   club: (code: number) => Promise<Doc<"clubs"> | null>;
-  score: (fixtureCode: number) => Promise<Doc<"matchScores"> | null>;
+  score: (fixtureId: number) => Promise<Doc<"matchScores"> | null>;
 };
 
 /** Each of his matches as his slot scored it, kickoff first: its categories, his role's line and
@@ -118,23 +118,23 @@ export async function breakdownOf(
   matches: readonly HeldMatch[],
   instructions: TeamInGameweek["instructions"],
 ): Promise<MatchBreakdown[]> {
-  const { playerCode } = slotPoints;
+  const { playerId } = slotPoints;
   const scored = scoredByMatch(slotPoints, matches).toSorted((one, other) => byKickoffOrder(one.match.fixture, other.match.fixture));
   return Promise.all(
     scored.map(async ({ match, points: { total, categories, role, instructions: instructed, neverPlayed }, counted }) => {
       const { fixture, overrides, records } = match;
-      const overridden = overrides.has(playerCode) ? await overrideOf(ctx, leagueId, fixture.code, playerCode) : null;
-      const record = records.get(playerCode);
+      const overridden = overrides.has(playerId) ? await overrideOf(ctx, leagueId, fixture.fixtureId, playerId) : null;
+      const record = records.get(playerId);
       const marks = marksOf(record?.stats);
       return {
-        fixtureCode: fixture.code,
+        fixtureId: fixture.fixtureId,
         kickoff: fixture.kickoff,
         ...(await namedMatch(fixture, club, score)),
         points: total,
         minutes: record === undefined ? null : statValue(record, MINUTES_STAT),
         counted,
         ...(neverPlayed && { neverPlayed }),
-        ...(!neverPlayed && satOut(match, playerCode) && { didNotPlay: true as const }),
+        ...(!neverPlayed && satOut(match, playerId) && { didNotPlay: true as const }),
         ...(marksInOrder(marks).length > 0 && { marks }),
         categories: namedCategoriesOf(categories, ownStats),
         ...(role === undefined ? {} : { role: roleLineOf(role, ownStats) }),

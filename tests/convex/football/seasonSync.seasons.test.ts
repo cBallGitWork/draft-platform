@@ -4,7 +4,7 @@ import { heldGameweeksSeason } from "../../../convex/gameweeks/seasonGameweeks";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { JULY } from "../../../convex/shared/time";
 import { held, NOTHING_CHANGED, syncRun, syncWith } from "../../support/convex/seasonSync.harness";
-import { CLUB_CODE, clubIn, matchesOf, notStarted, RECORDED_COUNT, recordedKickoffs, recordedOpening } from "../../support/recorded/season.payloads";
+import { CLUB_ID, clubIn, matchesOf, notStarted, RECORDED_COUNT, recordedKickoffs, recordedOpening } from "../../support/recorded/season.payloads";
 import type { SportmonksPayloads } from "../../../convex/football/feed/sportmonksRaw";
 import { actingAs, ANN, freshLeague } from "../../support/convex/leagues.harness";
 import { api } from "../../../convex/_generated/api";
@@ -91,7 +91,7 @@ function nextWholeSeason() {
 test("the read that first sends a whole new season marks last season's whole season gone at once, and the Football page, table and club page still open (#4757)", async () => {
   const { t, leagueId } = await freshLeague({ managers: [ANN], morning: THIS_SEASON_SYNC });
   await syncWith(t, recordedKickoffs());
-  const lastSeason = (await held(t)).fixtures.map(({ code }) => code);
+  const lastSeason = (await held(t)).fixtures.map(({ fixtureId }) => fixtureId);
   expect(lastSeason).toHaveLength(SEASON_MATCHES);
 
   vi.setSystemTime(NEXT_SEASON_SYNC);
@@ -99,12 +99,12 @@ test("the read that first sends a whole new season marks last season's whole sea
 
   expect(outcome).toMatchObject({ ok: true, fixtures: { received: SEASON_MATCHES, inserted: SEASON_MATCHES, marked: SEASON_MATCHES } });
   const fixtures = (await held(t)).fixtures;
-  expect(fixtures.filter(({ code }) => lastSeason.includes(code)).map(({ droppedAt }) => droppedAt)).toEqual(Array(SEASON_MATCHES).fill(NEXT_SEASON_SYNC));
+  expect(fixtures.filter(({ fixtureId }) => lastSeason.includes(fixtureId)).map(({ droppedAt }) => droppedAt)).toEqual(Array(SEASON_MATCHES).fill(NEXT_SEASON_SYNC));
   expect(fixtures.filter(({ droppedAt }) => droppedAt === undefined)).toHaveLength(SEASON_MATCHES);
   const ann = await actingAs(t, ANN);
   await expect(ann.query(api.football.competitionTable.rounds.firstKickoffs, {})).resolves.toBeTruthy();
   await expect(ann.query(api.football.competitionTable.standings.ofSeason, {})).resolves.toBeTruthy();
-  await expect(ann.query(api.football.clubs.clubPage.ofClub, { leagueId, clubCode: CLUB_CODE.arsenal })).resolves.toBeTruthy();
+  await expect(ann.query(api.football.clubs.clubPage.ofClub, { leagueId, clubId: CLUB_ID.arsenal })).resolves.toBeTruthy();
 });
 
 /** What the promoted clubs' ids are past every held club's. */
@@ -113,7 +113,7 @@ const PROMOTED_CODES = 10_000;
 /** `payloads` with two squadless clubs, never Arsenal or Coventry, swapped for two promoted ones in its
  *  clubs and its matches; returns the two gone down. */
 function withTwoPromoted(payloads: SportmonksPayloads): number[] {
-  const named: number[] = Object.values(CLUB_CODE);
+  const named: number[] = Object.values(CLUB_ID);
   const relegated = payloads.teams.filter(({ id, players }) => !named.includes(id) && (players ?? []).length === 0).slice(0, 2);
   const promoted = new Map(relegated.map(({ id }) => [id, id + PROMOTED_CODES]));
   for (const team of relegated) Object.assign(team, { id: promoted.get(team.id)!, name: `Promoted ${team.id}`, short_code: null });
@@ -132,12 +132,12 @@ test("between seasons, with next season's clubs held and none of its matches, ev
   expect(await syncWith(t, summer)).toMatchObject({ ok: true, betweenSeasons: true });
 
   const ann = await actingAs(t, ANN);
-  const pageOf = (clubCode: number) => ann.query(api.football.clubs.clubPage.ofClub, { leagueId, clubCode });
+  const pageOf = (clubId: number) => ann.query(api.football.clubs.clubPage.ofClub, { leagueId, clubId });
   for (const code of stayedUp) {
     const page = (await pageOf(code))!;
     expect(page.fixtures.length).toBeGreaterThan(0);
     for (const gone of relegated) {
-      const against = page.fixtures.filter(({ opponent }) => opponent.code === gone);
+      const against = page.fixtures.filter(({ opponent }) => opponent.clubId === gone);
       expect(against.map(({ opponent }) => opponent.name)).toEqual(against.map(() => clubIn(recordedKickoffs(), gone).name));
     }
   }
@@ -188,7 +188,7 @@ describe("the season just played is last season from then on, priced whole under
   async function playedSeason() {
     const t = freshConvex();
     await syncWith(t, recordedOpening());
-    await t.run((ctx) => ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: PLAYED, playerCode: 1, stats: { minutes: 90 } }));
+    await t.run((ctx) => ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: PLAYED, playerId: 1, stats: { minutes: 90 } }));
     return t;
   }
 

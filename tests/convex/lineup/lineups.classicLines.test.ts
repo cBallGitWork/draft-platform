@@ -37,8 +37,8 @@ test("S22.8 any eleven whose lines sit inside the limits stand: a defender and a
   const swapped: Lineup = {
     ...FOUR_FOUR_TWO,
     starters: FOUR_FOUR_TWO.starters.map((starter) => {
-      if (starter === striker) return { ...striker, playerCode: defender.playerCode };
-      if (starter === defender) return { ...defender, playerCode: striker.playerCode };
+      if (starter === striker) return { ...striker, playerId: defender.playerId };
+      if (starter === defender) return { ...defender, playerId: striker.playerId };
       return starter;
     }),
   };
@@ -48,25 +48,25 @@ test("S22.8 any eleven whose lines sit inside the limits stand: a defender and a
 
 test("S22.9, S22.21 the Tactics tab is sent each player's line, none for one without it, and the league's limits on each", async () => {
   await t.run(async (ctx) => {
-    const row = await ctx.db.query("playerPositions").filter((q) => q.eq(q.field("code"), striker.playerCode)).unique();
+    const row = await ctx.db.query("playerPositions").filter((q) => q.eq(q.field("playerId"), striker.playerId)).unique();
     await ctx.db.patch("playerPositions", row!._id, { line: undefined, set: [], starts: [] });
   });
   // The club holdSquad puts every player at.
-  await t.run((ctx) => ctx.db.insert("clubs", { code: 1, name: "Arsenal", shortName: "ARS" }));
+  await t.run((ctx) => ctx.db.insert("clubs", { clubId: 1, name: "Arsenal", shortName: "ARS" }));
   const tactics = await tacticsOf(await actingAs(t, ANN), leagueId);
   if (tactics.kind !== "open") throw new Error("expected an open gameweek");
   expect(tactics.lineLimits).toEqual(lineLimitsOf({}));
-  const lineOf = new Map(tactics.squad.map(({ playerCode, line }) => [playerCode, line]));
-  expect(lineOf.get(defender.playerCode)).toBe("DEF");
-  expect(lineOf.get(striker.playerCode)).toBeNull();
+  const lineOf = new Map(tactics.squad.map(({ playerId, line }) => [playerId, line]));
+  expect(lineOf.get(defender.playerId)).toBe("DEF");
+  expect(lineOf.get(striker.playerId)).toBeNull();
 });
 
 test("S22.21 a new signing the admin set at ST by hand, with no starts or label, is benched when assigned to a first lineup of ten men with lines, not put into the striker's place free", async () => {
-  const signing = { code: 500, name: "Signing", fullName: "New Signing", clubCode: SQUAD_CLUB.code };
+  const signing = { playerId: 500, name: "Signing", fullName: "New Signing", clubId: SQUAD_CLUB.clubId };
   await t.run(async (ctx) => {
     // The striker and the bench gone: ten men with lines, so no eleven stands without the signing.
-    for (const playerCode of [striker.playerCode, ...FOUR_FOUR_TWO.bench]) {
-      const row = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode)).unique();
+    for (const playerId of [striker.playerId, ...FOUR_FOUR_TWO.bench]) {
+      const row = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId).eq("playerId", playerId)).unique();
       await ctx.db.delete("squadPlayers", row!._id);
     }
     await ctx.db.insert("clubs", SQUAD_CLUB);
@@ -75,14 +75,14 @@ test("S22.21 a new signing the admin set at ST by hand, with no starts or label,
     for (const row of await ctx.db.query("lineups").collect()) await ctx.db.delete("lineups", row._id);
     await pickFirstLineupAgain(ctx, leagueId, annsTeam);
   });
-  await (await asAdmin(t)).mutation(api.positions.playerPositions.setPosition, { code: signing.code, position: "ST" });
-  await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerCode: signing.code, teamId: annsTeam });
-  const lineup = (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT)))!;  expect(lineup.starters.map(({ playerCode }) => playerCode)).not.toContain(signing.code);
-  expect(lineup.bench).toContain(signing.code);
+  await (await asAdmin(t)).mutation(api.positions.playerPositions.setPosition, { playerId: signing.playerId, position: "ST" });
+  await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerId: signing.playerId, teamId: annsTeam });
+  const lineup = (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT)))!;  expect(lineup.starters.map(({ playerId }) => playerId)).not.toContain(signing.playerId);
+  expect(lineup.bench).toContain(signing.playerId);
 });
 
 test("S22.9 a lineup starting more of a line than its limit is refused: two midfielders moved to FWD make four up front, past the first limit of three", async () => {
-  await t.run((ctx) => setLines(ctx, new Map([[oneMidfielder.playerCode, "FWD"], [otherMidfielder.playerCode, "FWD"]])));
+  await t.run((ctx) => setLines(ctx, new Map([[oneMidfielder.playerId, "FWD"], [otherMidfielder.playerId, "FWD"]])));
   const reason = problemWords({ kind: "lineAboveMaximum", line: "FWD", starterCount: 4, maximum: 3 }, nameOf);
   await expectRefused(annSaves(FOUR_FOUR_TWO), reason);
 });

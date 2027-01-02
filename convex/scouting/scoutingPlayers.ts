@@ -31,14 +31,14 @@ const NO_POSITION_INPUTS: ScoutingFields["positions"] = { starts: [], approved: 
  *  holds in another competition, has no row. Four reads. */
 export async function keepScoutingPlayer(ctx: MutationCtx, code: number): Promise<void> {
   const [player, positions, totals, held] = await Promise.all([
-    ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).filter(premierLeagueOnly).unique(),
-    ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique(),
+    ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", code)).filter(premierLeagueOnly).unique(),
+    ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique(),
     ctx.db
       .query("playerSeasonStats")
-      .withIndex("by_playerCode_and_competition_and_season", (q) => q.eq("playerCode", code).eq("competition", PREMIER_LEAGUE))
+      .withIndex("by_playerId_and_competition_and_season", (q) => q.eq("playerId", code).eq("competition", PREMIER_LEAGUE))
       .order("desc")
       .first(),
-    scoutingPlayerByCode(ctx, code),
+    scoutingPlayerById(ctx, code),
   ]);
   if (player === null) {
     if (held !== null) await ctx.db.delete("scoutingPlayers", held._id);
@@ -55,22 +55,22 @@ export async function keepScoutingPlayers(ctx: MutationCtx, codes: Iterable<numb
 }
 
 function scoutingFields(
-  { code, name, fullName, clubCode, droppedAt }: Doc<"players">,
+  { playerId, name, fullName, clubId, droppedAt }: Doc<"players">,
   positions: Doc<"playerPositions"> | null,
   totals: Doc<"playerSeasonStats"> | null,
 ): ScoutingFields {
   return {
-    code,
+    playerId,
     name,
     fullName,
-    clubCode,
+    clubId,
     ...(droppedAt !== undefined && { droppedAt }),
     positions: positions === null ? NO_POSITION_INPUTS : positionInputsOf(positions),
     ...(totals !== null && { totals: { season: totals.season, stats: totals.stats } }),
   };
 }
 
-function positionInputsOf({ _id, _creationTime, code, unplacedArea, line, startsBySeason, ...inputs }: Doc<"playerPositions">): ScoutingFields["positions"] {
+function positionInputsOf({ _id, _creationTime, playerId, unplacedArea, line, startsBySeason, ...inputs }: Doc<"playerPositions">): ScoutingFields["positions"] {
   return inputs;
 }
 
@@ -93,19 +93,19 @@ export function sameValue(one: unknown, other: unknown): boolean {
 }
 
 /** His Scouting row, dropped or not, or null while none is held. */
-export function scoutingPlayerByCode(ctx: QueryCtx, code: number): Promise<ScoutingPlayer | null> {
+export function scoutingPlayerById(ctx: QueryCtx, code: number): Promise<ScoutingPlayer | null> {
   return ctx.db
     .query("scoutingPlayers")
-    .withIndex("by_code", (q) => q.eq("code", code))
+    .withIndex("by_playerId", (q) => q.eq("playerId", code))
     .unique();
 }
 
 /** The Scouting rows of the players at the club now, the dropped left out. */
-export function currentScoutingPlayersAt(ctx: QueryCtx, clubCode: number): Promise<ScoutingPlayer[]> {
+export function currentScoutingPlayersAt(ctx: QueryCtx, clubId: number): Promise<ScoutingPlayer[]> {
   return takeAllOrThrow(
-    ctx.db.query("scoutingPlayers").withIndex("by_clubCode_and_droppedAt", (q) => q.eq("clubCode", clubCode).eq("droppedAt", undefined)),
+    ctx.db.query("scoutingPlayers").withIndex("by_clubId_and_droppedAt", (q) => q.eq("clubId", clubId).eq("droppedAt", undefined)),
     CLUB_PLAYERS_MOST,
-    `More than ${CLUB_PLAYERS_MOST} players are held at club ${clubCode}, so they would be cut short`,
+    `More than ${CLUB_PLAYERS_MOST} players are held at club ${clubId}, so they would be cut short`,
   );
 }
 

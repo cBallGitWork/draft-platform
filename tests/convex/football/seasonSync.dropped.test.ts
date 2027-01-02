@@ -11,7 +11,7 @@ import {
   syncWith,
   TEAMS_READ,
 } from "../../support/convex/seasonSync.harness";
-import { matchesOf, PLAYER_CODE, RECORDED_COUNT, recordedOpening, seasonRounds } from "../../support/recorded/season.payloads";
+import { matchesOf, PLAYER_ID, RECORDED_COUNT, recordedOpening, seasonRounds } from "../../support/recorded/season.payloads";
 import { freshConvex, refusedError, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 
@@ -25,6 +25,8 @@ const ONE_MARKED = { ...NOTHING_CHANGED, marked: 1 };
 const ONE_UNMARKED = { ...NOTHING_CHANGED, unmarked: 1 };
 const NO_ROW_MARKED = { clubs: [], players: [], fixtures: [], rounds: [] };
 const FOOTBALL_TABLES = ["clubs", "players", "fixtures", "rounds"] as const;
+/** The field each of them is keyed on. */
+const KEY_OF = { clubs: "clubId", players: "playerId", fixtures: "fixtureId", rounds: "number" } as const;
 /** The first key of the rows a test holds that the recording never sends. */
 const UNSENT_KEY_FROM = 900_000;
 
@@ -35,10 +37,10 @@ function withOneOfEachDropped() {
   const playing = new Set(matchesOf(payloads).flatMap((match) => match.participants!.map(({ id }) => id)));
   const club = payloads.teams.find((team) => !playing.has(team.id) && team.players!.length === 0)!;
   payloads.teams = payloads.teams.filter((team) => team !== club);
-  for (const team of payloads.teams) team.players = team.players!.filter(({ player_id }) => player_id !== PLAYER_CODE.raya);
+  for (const team of payloads.teams) team.players = team.players!.filter(({ player_id }) => player_id !== PLAYER_ID.raya);
   const round = seasonRounds(payloads).at(-1)!;
   for (const stage of payloads.schedule) stage.rounds = stage.rounds!.filter((each) => each !== round);
-  return { payloads, dropped: { club: club.id, player: PLAYER_CODE.raya, fixture: round.fixtures![0].id, gameweek: Number(round.name) } };
+  return { payloads, dropped: { club: club.id, player: PLAYER_ID.raya, fixture: round.fixtures![0].id, gameweek: Number(round.name) } };
 }
 
 /** Each held row's key with its mark, only for the rows that are marked. */
@@ -47,9 +49,9 @@ async function marks(t: TestConvex) {
   const marked = <Row extends { droppedAt?: number }>(table: Row[], keyOf: (row: Row) => number) =>
     table.filter((row) => "droppedAt" in row).map((row) => [keyOf(row), row.droppedAt]);
   return {
-    clubs: marked(rows.clubs, (club) => club.code),
-    players: marked(rows.players, (player) => player.code),
-    fixtures: marked(rows.fixtures, (fixture) => fixture.code),
+    clubs: marked(rows.clubs, (club) => club.clubId),
+    players: marked(rows.players, (player) => player.playerId),
+    fixtures: marked(rows.fixtures, (fixture) => fixture.fixtureId),
     rounds: marked(rows.rounds, (gameweek) => gameweek.number),
   };
 }
@@ -107,7 +109,7 @@ test("a marked row sent again is unmarked, updated if it changed, and counted on
   });
   expect(await marks(t)).toEqual(NO_ROW_MARKED);
   const rows = await held(t);
-  expect(rows.players.find((player) => player.code === dropped.player)?.name).toBe("David Raya");
+  expect(rows.players.find((player) => player.playerId === dropped.player)?.name).toBe("David Raya");
   expect(rows.players.filter((player) => "unsentAt" in player)).toEqual([]);
   expect(rows.fixtures.filter((fixture) => "unsentAt" in fixture)).toEqual([]);
 });
@@ -210,7 +212,7 @@ test("past several pages of every table, only unsent rows not yet marked are mar
       for (let index = 0; index < unsent; index++) {
         const key = UNSENT_KEY_FROM + index;
         const alreadyMarked = index % 2 === 0;
-        const keyed = table === "rounds" ? { number: key } : { code: key };
+        const keyed = { [KEY_OF[table]]: key };
         // A man or match not yet marked was left out of the read before too, so this one marks it (#4730).
         const missedBefore = table === "players" || table === "fixtures" ? { unsentAt: FIRST_SYNC } : {};
         const mark = alreadyMarked ? { droppedAt: FIRST_SYNC } : missedBefore;

@@ -16,9 +16,9 @@ export async function numberNow(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   teamId: Id<"teams">,
-  playerCode: number,
+  playerId: number,
   player: Pick<Doc<"players">, "clubNumber"> | null,
 ): Promise<number | null> {
-  const place = await placeOf(ctx, leagueId, playerCode);
+  const place = await placeOf(ctx, leagueId, playerId);
   return shirtNumber(place?.teamId === teamId ? place.number : undefined, player);
 }

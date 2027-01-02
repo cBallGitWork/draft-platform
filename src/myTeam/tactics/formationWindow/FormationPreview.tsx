@@ -36,7 +36,7 @@ function rolesBesides(one: EditedLineup, other: EditedLineup, { positionsOf }: R
   const more = new Map<string, number>();
   const add = (lineup: EditedLineup, by: number) => {
     for (const starter of lineup.starters) {
-      if (isOutOfPosition(positionsOf(starter.playerCode), starter)) continue;
+      if (isOutOfPosition(positionsOf(starter.playerId), starter)) continue;
       const { name } = roleIn(starter, starter.role);
       more.set(name, (more.get(name) ?? 0) + by);
     }
@@ -104,7 +104,7 @@ export function FormationPreview({
                     <PositionChip label={positionOfSlot(cell)} />
                     {standing === undefined ? (
                       <span className="bg-name-plate text-small text-event">{emptyInPreviewWords}</span>
-                    ) : isOutOfPosition(rules.positionsOf(standing.playerCode), cell) ? (
+                    ) : isOutOfPosition(rules.positionsOf(standing.playerId), cell) ? (
                       <span className={`text-small ${MARK_COLOURS}`}>{noRoleBonusWords}</span>
                     ) : (
                       <span className="bg-name-plate text-small">{roleIn(cell, standing.role).name}</span>

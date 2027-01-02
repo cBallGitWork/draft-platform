@@ -18,19 +18,19 @@ import { dubiousGoalsOf, handSetOf, MATCH_GOALS_MOST, readMatchOf, statusOf, tak
 // writes over one. Plain helpers: no Convex function lives here.
 
 /** The figure the admin set for his stat in the match, or null with none. */
-export function handSetFigureOf(ctx: QueryCtx, fixtureCode: number, playerCode: number, stat: string): Promise<Doc<"matchStatEdits"> | null> {
+export function handSetFigureOf(ctx: QueryCtx, fixtureId: number, playerId: number, stat: string): Promise<Doc<"matchStatEdits"> | null> {
   return ctx.db
     .query("matchStatEdits")
-    .withIndex("by_fixtureCode_and_playerCode_and_stat", (q) => q.eq("fixtureCode", fixtureCode).eq("playerCode", playerCode).eq("stat", stat))
+    .withIndex("by_fixtureId_and_playerId_and_stat", (q) => q.eq("fixtureId", fixtureId).eq("playerId", playerId).eq("stat", stat))
     .unique();
 }
 
 /** Every goal the admin gave to another man in the match (`S07.18`), standing or dropped. */
-export function goalMovesOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"movedGoals">[]> {
+export function goalMovesOf(ctx: QueryCtx, fixtureId: number): Promise<Doc<"movedGoals">[]> {
   return takeAllOrThrow(
-    ctx.db.query("movedGoals").withIndex("by_fixtureCode_and_eventId", (q) => q.eq("fixtureCode", fixtureCode)),
+    ctx.db.query("movedGoals").withIndex("by_fixtureId_and_eventId", (q) => q.eq("fixtureId", fixtureId)),
     MATCH_GOALS_MOST,
-    `Match ${fixtureCode} holds more than ${MATCH_GOALS_MOST} moved goals, so some would be lost`,
+    `Match ${fixtureId} holds more than ${MATCH_GOALS_MOST} moved goals, so some would be lost`,
   );
 }
 
@@ -48,7 +48,7 @@ export const statsPicksOf = (rows: readonly Pick<Doc<"dubiousGoals">, "eventId" 
 /** The match's stored rulings, with the stats assists its dubious goals keep (`statsPicksOf`). */
 export const heldAssistsOf = async (ctx: QueryCtx, match: Doc<"sportmonksMatches">): Promise<RuledAssist[]> => [
   ...(match.ruledAssists ?? []),
-  ...statsPicksOf(await dubiousGoalsOf(ctx, match.fixtureCode)),
+  ...statsPicksOf(await dubiousGoalsOf(ctx, match.fixtureId)),
 ];
 
 /** The man Sportmonks' newest read has setting the goal (`event`) up: its named assister, else the man
@@ -58,20 +58,20 @@ export const sentAssisterOf = (match: Doc<"sportmonksMatches">, held: readonly R
 
 /** A goal the admin gave to `to`, off the man Sportmonks' newest read names (`sent`), null with none,
  *  and the man that read has setting it up (`assister`, `sentAssisterOf`), null with none. */
-type MovedGoal = Pick<Doc<"movedGoals">, "eventId" | "to" | "ownGoal"> & { sent: { playerCode: number; ownGoal: boolean } | null; assister: number | null };
+type MovedGoal = Pick<Doc<"movedGoals">, "eventId" | "to" | "ownGoal"> & { sent: { playerId: number; ownGoal: boolean } | null; assister: number | null };
 
 /** Every goal the admin gave to another man in the match that still counts (`S07.18`): never one
  *  Sportmonks has since given to his man too (`S07.21`), nor one its newest read no longer has, ruled out. */
-export async function movedGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<MovedGoal[]> {
-  const moves = await goalMovesOf(ctx, fixtureCode);
+export async function movedGoalsOf(ctx: QueryCtx, fixtureId: number): Promise<MovedGoal[]> {
+  const moves = await goalMovesOf(ctx, fixtureId);
   if (moves.length === 0) return [];
-  const match = await readMatchOf(ctx, fixtureCode);
+  const match = await readMatchOf(ctx, fixtureId);
   const held = match === null ? [] : await heldAssistsOf(ctx, match);
   return moves.flatMap((move) => {
     const event = match?.events.find(({ id }) => id === move.eventId);
     if (event === undefined || sportmonksAgrees(event, move)) return [];
     const { eventId, to, ownGoal } = move;
-    const sent = event.playerId === null ? null : { playerCode: event.playerId, ownGoal: isOwnGoal(event) };
+    const sent = event.playerId === null ? null : { playerId: event.playerId, ownGoal: isOwnGoal(event) };
     return [{ eventId, to, ownGoal, sent, assister: sentAssisterOf(match!, held, event) }];
   });
 }
@@ -83,13 +83,13 @@ export const assistTaken = (move: Pick<Doc<"movedGoals">, "to" | "ownGoal"> | nu
 
 /** The goals and own goals the admin's moves give him, less than none where they take his away, and
  *  the assists they take off him (`assistTaken`). */
-export function movedTo(moves: readonly MovedGoal[], playerCode: number): Record<string, number> {
+export function movedTo(moves: readonly MovedGoal[], playerId: number): Record<string, number> {
   const moved = { [GOALS]: 0, [OWN_GOALS]: 0, [ASSISTS]: 0 };
   for (const move of moves) {
     const { sent, to, ownGoal } = move;
-    if (sent?.playerCode === playerCode) moved[sent.ownGoal ? OWN_GOALS : GOALS] -= 1;
-    if (to === playerCode) moved[ownGoal === true ? OWN_GOALS : GOALS] += 1;
-    if (to === playerCode && assistTaken(move, move.assister)) moved[ASSISTS] -= 1;
+    if (sent?.playerId === playerId) moved[sent.ownGoal ? OWN_GOALS : GOALS] -= 1;
+    if (to === playerId) moved[ownGoal === true ? OWN_GOALS : GOALS] += 1;
+    if (to === playerId && assistTaken(move, move.assister)) moved[ASSISTS] -= 1;
   }
   return moved;
 }
@@ -103,36 +103,36 @@ export function withGoalsMoved(stats: Record<string, number>, moved: Record<stri
 
 /** The feed's figure kept beside his hand-set `stat` in the match moved `by`, never below none, where he
  *  set one: his own figure stands, and a read after the lock is compared with this (`lockedAsSent`). */
-export async function moveKeptFeed(ctx: MutationCtx, fixtureCode: number, playerCode: number, stat: string, by: number): Promise<void> {
-  const figure = await handSetFigureOf(ctx, fixtureCode, playerCode, stat);
+export async function moveKeptFeed(ctx: MutationCtx, fixtureId: number, playerId: number, stat: string, by: number): Promise<void> {
+  const figure = await handSetFigureOf(ctx, fixtureId, playerId, stat);
   if (figure !== null && by !== 0) await ctx.db.patch("matchStatEdits", figure._id, { feed: withGoalsMoved({ [stat]: figure.feed ?? 0 }, { [stat]: by })[stat] });
 }
 
 /** The goal the admin ticked as the match's winning goal (`S07.11`), or null with none. */
-export function winningGoalTickOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"winningGoalTicks"> | null> {
+export function winningGoalTickOf(ctx: QueryCtx, fixtureId: number): Promise<Doc<"winningGoalTicks"> | null> {
   return ctx.db
     .query("winningGoalTicks")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
 }
 
 /** The man the match's winning goal goes to with the admin's answers laid over Sportmonks' goals
  *  (`winningScorer`), null before any read. */
-export async function winningScorerOf(ctx: QueryCtx, fixtureCode: number): Promise<number | null> {
-  const match = await readMatchOf(ctx, fixtureCode);
+export async function winningScorerOf(ctx: QueryCtx, fixtureId: number): Promise<number | null> {
+  const match = await readMatchOf(ctx, fixtureId);
   if (match === null) return null;
-  return winningScorer(await answeredGoalsOf(ctx, match), (await winningGoalTickOf(ctx, fixtureCode))?.eventId ?? null);
+  return winningScorer(await answeredGoalsOf(ctx, match), (await winningGoalTickOf(ctx, fixtureId))?.eventId ?? null);
 }
 
 /** The match's goals with the admin's answers laid over them (`goalsWithMoves`), read against its held
  *  score: past full time its final score, so a goal Sportmonks never sent leaves them short (#4579).
  *  Before then, and where the admin took a mark of abandoned or awarded back, as one still being
  *  played, as an awarded score needn't be what its goals come to (football/feed/sportmonksStoreMatch.ts). */
-export async function answeredGoalsOf(ctx: QueryCtx, { fixtureCode, events }: Pick<Doc<"sportmonksMatches">, "fixtureCode" | "events">): Promise<AnsweredGoals> {
-  const held = await scoreOf(ctx, fixtureCode);
-  const final = held?.state === "fullTime" && (await takenBackOf(ctx, fixtureCode)) === null;
-  const score = final ? held : ({ fixtureCode, state: "live", homeGoals: null, awayGoals: null, minutes: null } as const);
-  return goalsWithMoves(events, score, await movedGoalsOf(ctx, fixtureCode));
+export async function answeredGoalsOf(ctx: QueryCtx, { fixtureId, events }: Pick<Doc<"sportmonksMatches">, "fixtureId" | "events">): Promise<AnsweredGoals> {
+  const held = await scoreOf(ctx, fixtureId);
+  const final = held?.state === "fullTime" && (await takenBackOf(ctx, fixtureId)) === null;
+  const score = final ? held : ({ fixtureId, state: "live", homeGoals: null, awayGoals: null, minutes: null } as const);
+  return goalsWithMoves(events, score, await movedGoalsOf(ctx, fixtureId));
 }
 
 /** Each record with the goals the admin moved and the winning goal he ticked (`S07.11`, `S07.18`),
@@ -149,24 +149,24 @@ export async function withHandSet(
   fromFeed: boolean,
   { afterLock = false }: { afterLock?: boolean } = {},
 ): Promise<PlayerMatchRecord[]> {
-  const figuresOf = readOnce((fixtureCode: number) => handSetOf(ctx, fixtureCode));
-  const movesOf = readOnce((fixtureCode: number) => movedGoalsOf(ctx, fixtureCode));
+  const figuresOf = readOnce((fixtureId: number) => handSetOf(ctx, fixtureId));
+  const movesOf = readOnce((fixtureId: number) => movedGoalsOf(ctx, fixtureId));
   // Undefined where he has neither moved a goal nor ticked one, so the read's own stands.
-  const winningOf = readOnce(async (fixtureCode: number) =>
-    (await movesOf(fixtureCode)).length > 0 || (await winningGoalTickOf(ctx, fixtureCode)) !== null ? winningScorerOf(ctx, fixtureCode) : undefined,
+  const winningOf = readOnce(async (fixtureId: number) =>
+    (await movesOf(fixtureId)).length > 0 || (await winningGoalTickOf(ctx, fixtureId)) !== null ? winningScorerOf(ctx, fixtureId) : undefined,
   );
   /** His sent stats with the goals moved, and the winning goal as the admin's answers give it where
    *  the record has one to give, from full time. */
-  const answersLaid = async ({ fixtureCode, playerCode, stats }: PlayerMatchRecord): Promise<Record<string, number>> => {
-    const moved = withGoalsMoved(stats, movedTo(await movesOf(fixtureCode), playerCode));
-    const winning = WINNING_GOAL in stats ? await winningOf(fixtureCode) : undefined;
-    return winning === undefined ? moved : { ...moved, [WINNING_GOAL]: winning === playerCode ? 1 : 0 };
+  const answersLaid = async ({ fixtureId, playerId, stats }: PlayerMatchRecord): Promise<Record<string, number>> => {
+    const moved = withGoalsMoved(stats, movedTo(await movesOf(fixtureId), playerId));
+    const winning = WINNING_GOAL in stats ? await winningOf(fixtureId) : undefined;
+    return winning === undefined ? moved : { ...moved, [WINNING_GOAL]: winning === playerId ? 1 : 0 };
   };
   const laid: PlayerMatchRecord[] = [];
   for (const sent of records) {
     const fresh = fromFeed && sent.held !== true;
     const record = fresh ? { ...sent, stats: await answersLaid(sent) } : sent;
-    const figures = (await figuresOf(record.fixtureCode)).filter(({ playerCode }) => playerCode === record.playerCode);
+    const figures = (await figuresOf(record.fixtureId)).filter(({ playerId }) => playerId === record.playerId);
     if (figures.length === 0 || afterLock) {
       laid.push(record);
       continue;
@@ -194,8 +194,8 @@ export function lockedAsSent(stats: Record<string, number>, figures: readonly Do
 
 /** The match clock while it is being played, undefined after full time or with no clock read: where
  *  the line of a card or an assist the admin sets falls (spec/10 `S10.24`, #4633). */
-export async function clockNowOf(ctx: QueryCtx, fixtureCode: number): Promise<number | undefined> {
-  return (await statusOf(ctx, fixtureCode)) === null ? ((await scoreOf(ctx, fixtureCode))?.minutes ?? undefined) : undefined;
+export async function clockNowOf(ctx: QueryCtx, fixtureId: number): Promise<number | undefined> {
+  return (await statusOf(ctx, fixtureId)) === null ? ((await scoreOf(ctx, fixtureId))?.minutes ?? undefined) : undefined;
 }
 
 /** The threshold steps a write by hand makes, from his `held` row to his `records`, stored as a read's
@@ -203,8 +203,8 @@ export async function clockNowOf(ctx: QueryCtx, fixtureCode: number): Promise<nu
  *  `S10.24`, #4459). The next read lays his figure over its own, so sees no move of its own. */
 export async function storeHandSetSteps(
   ctx: MutationCtx,
-  { fixtureCode, playing, records, held }: { fixtureCode: number; playing: boolean; records: readonly PlayerMatchRecord[]; held: ReadonlyMap<number, Doc<"playerMatchStats">> },
+  { fixtureId, playing, records, held }: { fixtureId: number; playing: boolean; records: readonly PlayerMatchRecord[]; held: ReadonlyMap<number, Doc<"playerMatchStats">> },
 ): Promise<void> {
-  const at = playing ? ((await scoreOf(ctx, fixtureCode))?.minutes ?? null) : FULL_TIME;
-  await storeThresholdSteps(ctx, fixtureCode, at, records, held);
+  const at = playing ? ((await scoreOf(ctx, fixtureId))?.minutes ?? null) : FULL_TIME;
+  await storeThresholdSteps(ctx, fixtureId, at, records, held);
 }

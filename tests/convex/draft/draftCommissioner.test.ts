@@ -23,11 +23,11 @@ let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
 const MIDS = [101, 102, 103, 104, 105, 106].map((code) => midfielder(code));
-const [P1, P2, P3] = MIDS.map(({ code }) => code);
+const [P1, P2, P3] = MIDS.map(({ playerId }) => playerId);
 
 const { as, read, start, pause, resume, pick, pass, setSquadSize, commissionerUndo: undo, pickFor: pickForTeam } = draftSteps(() => ({ t, leagueId }));
 /** The commissioner picks for the team on the clock as the draft room shows it. */
-const pickFor = async (playerCode: number, email = COMMISSIONER) => pickForTeam(await onTheClock(), playerCode, undefined, email);
+const pickFor = async (playerId: number, email = COMMISSIONER) => pickForTeam(await onTheClock(), playerId, undefined, email);
 const onTheClock = async () => {
   const draft = await read();
   if (draft?.status !== "live") throw new Error("No team is on the clock");
@@ -37,9 +37,9 @@ const setPickTime = async (pickSeconds: number, email = COMMISSIONER) =>
   (await as(email)).mutation(api.draft.draftCommissioner.setPickTime, { leagueId, pickSeconds });
 const mark = async (teamId: Id<"teams">, marked = true, email = COMMISSIONER) =>
   (await as(email)).mutation(api.draft.draftCommissioner.markForCommissioner, { leagueId, teamId, marked });
-const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ pick, teamId, playerCode }) => ({ pick, teamId, playerCode })));
+const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ pick, teamId, playerId }) => ({ pick, teamId, playerId })));
 const squad = (teamId: Id<"teams">) =>
-  t.run(async (ctx) => (await ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", teamId)).collect()).map(({ playerCode }) => playerCode));
+  t.run(async (ctx) => (await ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", teamId)).collect()).map(({ playerId }) => playerId));
 const timeouts = () => t.run(async (ctx) => (await ctx.db.query("drafts").unique())?.timeouts ?? null);
 const isMarked = (teamId: Id<"teams">) => t.run(async (ctx) => (await ctx.db.get("teams", teamId))?.commissionerPicks === true);
 /** The squad holds 11, enough for the rules a League settings save checks. */
@@ -89,8 +89,8 @@ describe("the commissioner's undo", () => {
     // Each filed as an undone pick, never a release (S12.5; #4518).
     const events = await eventsIn(t, leagueId);
     expect(events.filter(({ kind }) => kind === "pickUndone")).toMatchObject([
-      { playerCode: P2, by: COMMISSIONER },
-      { playerCode: P1, by: COMMISSIONER },
+      { playerId: P2, by: COMMISSIONER },
+      { playerId: P1, by: COMMISSIONER },
     ]);
     expect(events.filter(({ kind }) => kind === "playerReleased")).toEqual([]);
   });
@@ -206,7 +206,7 @@ describe("the commissioner's undo", () => {
     await pick(BOB, P2);
     await undo(2);
     await expectRefused(undo(2), commissionerRefusals.notLastPick);
-    expect(await picked()).toEqual([{ pick: 1, teamId: teams[0], playerCode: P1 }]);
+    expect(await picked()).toEqual([{ pick: 1, teamId: teams[0], playerId: P1 }]);
   });
 });
 
@@ -217,7 +217,7 @@ describe("the commissioner's pick for a team", () => {
 
     expect(await squad(teams[0])).toEqual([P1]);
     expect(await timeouts()).toBeNull();
-    expect(await eventsIn(t, leagueId)).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "playerDrafted", playerCode: P1, by: COMMISSIONER })]));
+    expect(await eventsIn(t, leagueId)).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "playerDrafted", playerId: P1, by: COMMISSIONER })]));
     expect(await subjects()).toContain(`Player ${P1} was picked for ${(await read())?.order?.[0]?.name}`);
     expect(await read()).toMatchObject({ onTheClock: { pick: 2, teamId: teams[1] } });
   });
@@ -288,7 +288,7 @@ describe("the pick time", () => {
 
   test("is refused once the draft is over", async () => {
     await start();
-    for (const [email, code] of [[ANN, P1], [BOB, P2], [BOB, P3], [ANN, MIDS[3].code], [ANN, MIDS[4].code], [BOB, MIDS[5].code]] as const) {
+    for (const [email, code] of [[ANN, P1], [BOB, P2], [BOB, P3], [ANN, MIDS[3].playerId], [ANN, MIDS[4].playerId], [BOB, MIDS[5].playerId]] as const) {
       await pick(email, code);
       await pass(PICK_GAP_MS);
     }

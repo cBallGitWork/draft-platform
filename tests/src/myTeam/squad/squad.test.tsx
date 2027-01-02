@@ -99,8 +99,8 @@ describe("the rows", () => {
   });
 
   it("go by position group, his main position's, the eleven first in each, then by squad number", async () => {
-    const BENCHED_W = { ...SAKA, code: 1004, name: "Benched", number: 3 };
-    const UNNUMBERED_W = { ...SAKA, code: 1005, name: "Unnumbered", number: null };
+    const BENCHED_W = { ...SAKA, playerId: 1004, name: "Benched", number: 3 };
+    const UNNUMBERED_W = { ...SAKA, playerId: 1005, name: "Unnumbered", number: null };
     const players = [SAKA, BENCHED_W, UNNUMBERED_W, PALMER, RAYA];
     openSquad({ squad: squadOf(players), tactics: tacticsWith(players, [[SAKA, { area: "attackingMidfield", lane: "right" }]]) });
     await screen.findByRole("table");

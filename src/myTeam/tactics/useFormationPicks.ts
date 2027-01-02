@@ -51,12 +51,12 @@ export function useFormationPicks({
    *  roles, so its lineup's roles replace every one. */
   const { remembered, remember } = edits;
   const rememberRolesOf = (lineup: EditedLineup) =>
-    remember(new Map(lineup.starters.flatMap(({ playerCode, role }) => (role === undefined ? [] : [[playerCode, role] as const]))));
+    remember(new Map(lineup.starters.flatMap(({ playerId, role }) => (role === undefined ? [] : [[playerId, role] as const]))));
   /** The lineup with a role picked on a starter's role card, remembered for him until another
    *  replaces it. */
-  const pickRole = (playerCode: number, role: string) => {
-    remember(new Map(remembered).set(playerCode, role));
-    return withRole(draft, playerCode, role);
+  const pickRole = (playerId: number, role: string) => {
+    remember(new Map(remembered).set(playerId, role));
+    return withRole(draft, playerId, role);
   };
   /** The pitch reshaped to a preset, or a plan loaded on its own pair (spec/05; #990): an instruction
    *  the new shape offers stays, one it blocks switches to its default. */

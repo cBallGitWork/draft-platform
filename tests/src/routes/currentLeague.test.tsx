@@ -14,10 +14,10 @@ import { league, managerIn, miniBeta, openApp } from "../../support/src/shell.ha
 
 const inTwo = managerIn(league, miniBeta);
 const inMiniBeta = { ...inTwo, currentLeagueId: miniBeta.leagueId };
-const A_FIXTURE_CODE = 2_561_895;
+const A_FIXTURE_ID = 2_561_895;
 
 describe("a switch to another league", () => {
-  it.each([HOME_PATH, TABLE_PATH, SCOUTING_PATH, MATCHUP_PATH, MY_TEAM_PATH, matchPath(A_FIXTURE_CODE)])(
+  it.each([HOME_PATH, TABLE_PATH, SCOUTING_PATH, MATCHUP_PATH, MY_TEAM_PATH, matchPath(A_FIXTURE_ID)])(
     "starts %s afresh, a new page rather than the last league's",
     async (path) => {
       const app = openApp(path, inTwo);

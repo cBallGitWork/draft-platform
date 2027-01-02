@@ -22,8 +22,8 @@ import { elapse, expectRefused, silenceConsoleError, type TestConvex } from "../
 const FULL_TIME = LEAGUE_KICKOFF + 2 * HOUR_MS;
 const { moveGoal, giveGoalBack, makeOwnGoal } = api.admin.matchStatEdits;
 const { settle, waiting } = api.stats.dubiousGoals;
-const REBOUND = { fixtureCode: HULL_EVERTON, eventId: 502 };
-const SECOND = { fixtureCode: HULL_EVERTON, eventId: 506 };
+const REBOUND = { fixtureId: HULL_EVERTON, eventId: 502 };
+const SECOND = { fixtureId: HULL_EVERTON, eventId: 506 };
 
 let league: ScoresLeague;
 let t: TestConvex;
@@ -43,13 +43,13 @@ const commentaryGivesKeeperTheSecond = () =>
     const line = raw.comments!.find(({ minute, is_goal }) => minute === 45 && is_goal)!;
     line.comment = `${line.comment} Assisted by Kasper Schmeichel.`;
   });
-const assistsOf = async (playerCode: number) =>
-  (await t.run((ctx) => ctx.db.query("playerMatchStats").collect())).find((row) => row.playerCode === playerCode)!.stats.assists ?? 0;
+const assistsOf = async (playerId: number) =>
+  (await t.run((ctx) => ctx.db.query("playerMatchStats").collect())).find((row) => row.playerId === playerId)!.stats.assists ?? 0;
 const annsPoints = async () => (await readTable(league))!.results.find((each) => each.gameweek === GAMEWEEK)!.teams[0].points!;
 const onPanel = async (eventId: number) => (await (await asAdmin(t)).query(waiting, {})).goals.find((goal) => goal.eventId === eventId);
 const pickable = (goal: { men: { playerId: number }[] } | undefined) => goal!.men.map(({ playerId }) => playerId);
 const keeperGetsSecond = async () => {
-  await (await asAdmin(t)).mutation(moveGoal, { ...SECOND, playerCode: HULL_KEEPER });
+  await (await asAdmin(t)).mutation(moveGoal, { ...SECOND, playerId: HULL_KEEPER });
   await elapse(t, 0);
 };
 const giveSecondBack = async () => {
@@ -132,7 +132,7 @@ test("S24.2, S24.3, S07.18: the admin gives a goal to the man whose own stats ca
   const scorers = await assistsOf(HULL_SCORER);
   expect([await assistsOf(HULL_KEEPER), await onPanel(REBOUND.eventId)]).toEqual([1, undefined]);
 
-  await (await asAdmin(t)).mutation(moveGoal, { ...REBOUND, playerCode: HULL_KEEPER });
+  await (await asAdmin(t)).mutation(moveGoal, { ...REBOUND, playerId: HULL_KEEPER });
   await elapse(t, 0);
   expect(await assistsOf(HULL_KEEPER)).toBe(0);
   const goal = await onPanel(REBOUND.eventId);
@@ -158,7 +158,7 @@ test("S24.2, S24.3, S07.18: the admin gives a goal to the man whose own stats ca
 // tell which of them his assist is for.
 test("S24.2, S24.3, S07.18: a goal given to the man whose own stats carry its assist keeps that assist off him when a later read sends a second goal for his side with no assister, and gives it back once the goal is", async () => {
   await lateRunReads(t, FULL_TIME + 10 * MINUTE_MS, keeperStatsAssistFirst());
-  await (await asAdmin(t)).mutation(moveGoal, { ...REBOUND, playerCode: HULL_KEEPER });
+  await (await asAdmin(t)).mutation(moveGoal, { ...REBOUND, playerId: HULL_KEEPER });
   await elapse(t, 0);
   expect(await assistsOf(HULL_KEEPER)).toBe(0);
 
@@ -176,7 +176,7 @@ test("S24.2, S24.3, S07.18: a goal given to the man whose own stats carry its as
 
 test("S24.11, S07.18: a goal the admin makes an own goal by the other side can have its assist given to the man Sportmonks named its scorer", async () => {
   const scorers = await assistsOf(HULL_SCORER);
-  await (await asAdmin(t)).mutation(makeOwnGoal, { ...REBOUND, playerCode: DEWSBURY_HALL });
+  await (await asAdmin(t)).mutation(makeOwnGoal, { ...REBOUND, playerId: DEWSBURY_HALL });
   const goal = await onPanel(REBOUND.eventId);
   expect(goal).toMatchObject({ scorer: { playerId: DEWSBURY_HALL }, ownGoal: true });
   expect(pickable(goal)).toContain(HULL_SCORER);

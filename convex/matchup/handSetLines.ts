@@ -15,21 +15,21 @@ import { CLEAN_SHEETS, RED_CARDS, SECOND_YELLOWS, YELLOW_CARDS } from "../scorin
 import { inTenths, type MatchStats } from "../scoring/values";
 import { signedWords } from "../shared/numberWords";
 import type { Line } from "../shared/lineNames";
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 import { EVENT_STATS } from "../stats/matchRecords";
 import { instructionLines, type Moved } from "./instructionLines";
 import type { PricedLine, VidiprinterMatch, VidiprinterPlayer } from "./vidiprinter";
 
 /** A figure the admin set by hand for one man's stat in the match, and the match clock when he set it,
  *  none after full time (schema/matchStats.ts's matchStatEdits). */
-export type HandSetFigure = Pick<Doc<"matchStatEdits">, "playerCode" | "stat" | "value" | "minute">;
+export type HandSetFigure = Pick<Doc<"matchStatEdits">, "playerId" | "stat" | "value" | "minute">;
 
 /** One man's count of one stat, as a match's lines and steps tally them. */
-export const tallyKey = (playerCode: PlayerCode, stat: string) => `${playerCode}/${stat}`;
+export const tallyKey = (playerId: PlayerId, stat: string) => `${playerId}/${stat}`;
 
 /** Each man's hand-set figure by `tallyKey`: what his lines of that stat are shown up to. */
 export const handSetCounts = (figures: readonly HandSetFigure[]): ReadonlyMap<string, number> =>
-  new Map(figures.map(({ playerCode, stat, value }) => [tallyKey(playerCode, stat), value]));
+  new Map(figures.map(({ playerId, stat, value }) => [tallyKey(playerId, stat), value]));
 
 /** The stats a card line moves, the sending-off for a second yellow among them. */
 const CARD_STATS: readonly string[] = [YELLOW_CARDS, RED_CARDS, SECOND_YELLOWS];
@@ -39,7 +39,7 @@ const CARD_STATS: readonly string[] = [YELLOW_CARDS, RED_CARDS, SECOND_YELLOWS];
 const LINED_STATS: ReadonlySet<string> = new Set([...Object.values(EVENT_STATS), SECOND_YELLOWS]);
 
 /** `lines` of a man's `stat`, never past the admin's figure (`held`). */
-function heldTo(code: PlayerCode, stat: string, lines: number, held: ReadonlyMap<string, number>): number {
+function heldTo(code: PlayerId, stat: string, lines: number, held: ReadonlyMap<string, number>): number {
   const figure = held.get(tallyKey(code, stat));
   return figure === undefined ? lines : Math.min(lines, figure);
 }
@@ -48,7 +48,7 @@ function heldTo(code: PlayerCode, stat: string, lines: number, held: ReadonlyMap
  *  figures. A second yellow's line counts a red too, so its red goes only as far as the second
  *  yellow the admin left of it (#4805). */
 function shownCards(
-  code: PlayerCode,
+  code: PlayerId,
   counted: ReadonlyMap<string, number>,
   held: ReadonlyMap<string, number>,
   less: Readonly<Record<string, number>> = {},
@@ -68,7 +68,7 @@ function shownCards(
  *  the red less the first yellow's line, −1 then −2 under the first set, −3 in all (spec/14 `S14.27`). */
 export function eventMove(
   stats: MatchStats,
-  code: PlayerCode,
+  code: PlayerId,
   stat: string,
   sentOff: boolean,
   counted: ReadonlyMap<string, number>,
@@ -92,31 +92,31 @@ const cardOrder = ({ stat }: HandSetFigure) => CARD_STATS.indexOf(stat);
  *  A card's is priced from his cards as the lines and his cards' lines before it show them, so his
  *  card lines add up to his card points (#4805). */
 export function handSetLines(
-  { fixtureCode, handSet = [] }: Pick<VidiprinterMatch, "fixtureCode" | "handSet">,
-  players: ReadonlyMap<PlayerCode, VidiprinterPlayer>,
+  { fixtureId, handSet = [] }: Pick<VidiprinterMatch, "fixtureId" | "handSet">,
+  players: ReadonlyMap<PlayerId, VidiprinterPlayer>,
   set: ScoringSet,
   counted: ReadonlyMap<string, number>,
 ): { line: PricedLine; minute: number | null; fullTime: boolean }[] {
   const held = handSetCounts(handSet);
-  const cardsSoFar = new Map<PlayerCode, MatchStats>();
-  return handSet.toSorted((one, other) => cardOrder(one) - cardOrder(other)).flatMap(({ playerCode, stat, value, minute }) => {
-    const shown = counted.get(tallyKey(playerCode, stat)) ?? 0;
-    const player = players.get(playerCode);
-    const stats = player?.inMatch.get(fixtureCode)?.stats ?? null;
+  const cardsSoFar = new Map<PlayerId, MatchStats>();
+  return handSet.toSorted((one, other) => cardOrder(one) - cardOrder(other)).flatMap(({ playerId, stat, value, minute }) => {
+    const shown = counted.get(tallyKey(playerId, stat)) ?? 0;
+    const player = players.get(playerId);
+    const stats = player?.inMatch.get(fixtureId)?.stats ?? null;
     if (!LINED_STATS.has(stat) || value <= shown || player === undefined || stats === null) return [];
     const when = minute === undefined ? "" : `~${minute}' `;
-    const key = `${fixtureCode}:hand:${playerCode}:${stat}`;
-    const cards = CARD_STATS.includes(stat) ? (cardsSoFar.get(playerCode) ?? shownCards(playerCode, counted, held)) : {};
+    const key = `${fixtureId}:hand:${playerId}:${stat}`;
+    const cards = CARD_STATS.includes(stat) ? (cardsSoFar.get(playerId) ?? shownCards(playerId, counted, held)) : {};
     const moved = { before: { ...stats, ...cards, [stat]: shown }, after: { ...stats, ...cards, [stat]: value } };
-    if (CARD_STATS.includes(stat)) cardsSoFar.set(playerCode, { ...cards, [stat]: value });
+    if (CARD_STATS.includes(stat)) cardsSoFar.set(playerId, { ...cards, [stat]: value });
     const points = inTenths(totalOf(moved.after, player, set) - totalOf(moved.before, player, set));
     const line: PricedLine = {
       key,
       text: `${when}${player.name}: ${statWords(stat, value, set)}`,
       points: worth([{ name: player.name, points }], 1),
-      priced: { fixtureCode, about: [playerCode], moves: [{ playerCode, points }] },
+      priced: { fixtureId, about: [playerId], moves: [{ playerId, points }] },
     };
-    const instructed = instructionLines(moved, { key, when, fixtureCode, playerCode }, player, set);
+    const instructed = instructionLines(moved, { key, when, fixtureId, playerId }, player, set);
     return [...instructed, ...(points === 0 ? [] : [line])].map((each) => ({ line: each, minute: minute ?? null, fullTime: minute === undefined }));
   });
 }

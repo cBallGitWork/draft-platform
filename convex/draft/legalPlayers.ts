@@ -40,11 +40,11 @@ function placesShort(squad: readonly DraftPlayer[], minimumByArea: SquadRules["m
  *  squad's own players, to each area's minimum. */
 function canFinish(squad: readonly DraftPlayer[], picks: number, left: readonly Alike[], { minimumByArea, maxPerClub }: SquadRules): boolean {
   const held = new Map<number, number>();
-  for (const { clubCode } of squad) held.set(clubCode, (held.get(clubCode) ?? 0) + 1);
-  const roomAt = (clubCode: number) => (maxPerClub === null ? Infinity : Math.max(0, maxPerClub - (held.get(clubCode) ?? 0)));
+  for (const { clubId } of squad) held.set(clubId, (held.get(clubId) ?? 0) + 1);
+  const roomAt = (clubId: number) => (maxPerClub === null ? Infinity : Math.max(0, maxPerClub - (held.get(clubId) ?? 0)));
   const leftAt = new Map<number, number>();
-  for (const { player, count } of left) leftAt.set(player.clubCode, (leftAt.get(player.clubCode) ?? 0) + count);
-  const pickable = [...leftAt].reduce((total, [clubCode, count]) => total + Math.min(count, roomAt(clubCode)), 0);
+  for (const { player, count } of left) leftAt.set(player.clubId, (leftAt.get(player.clubId) ?? 0) + count);
+  const pickable = [...leftAt].reduce((total, [clubId, count]) => total + Math.min(count, roomAt(clubId)), 0);
   if (pickable < picks) return false;
   if (minimumByArea === null) return true;
 
@@ -60,9 +60,9 @@ function canFinish(squad: readonly DraftPlayer[], picks: number, left: readonly 
   const sink = 2 + clubs.length + left.length + squadAlike.length + AREAS.length;
   const edges: Edge[] = [
     [source, picksNode, picks],
-    ...clubs.map((clubCode, index): Edge => [picksNode, clubNode(index), roomAt(clubCode)]),
+    ...clubs.map((clubId, index): Edge => [picksNode, clubNode(index), roomAt(clubId)]),
     ...left.flatMap(({ player, count }, index): Edge[] => [
-      [clubNode(clubs.indexOf(player.clubCode)), leftNode(index), count],
+      [clubNode(clubs.indexOf(player.clubId)), leftNode(index), count],
       ...player.areas.map((area): Edge => [leftNode(index), areaNode(area), Infinity]),
     ]),
     ...squadAlike.flatMap(({ player, count }, index): Edge[] => [
@@ -113,10 +113,10 @@ function spareKinds(
     const held = new Map<number, number>();
     for (const { player, count } of alikeOf(squad).values()) {
       edges.push([source, playingNode(player.areas), count]);
-      held.set(player.clubCode, (held.get(player.clubCode) ?? 0) + count);
+      held.set(player.clubId, (held.get(player.clubId) ?? 0) + count);
     }
     for (const [kind, { player }] of left) {
-      const room = maxPerClub === null ? Infinity : maxPerClub - (held.get(player.clubCode) ?? 0);
+      const room = maxPerClub === null ? Infinity : maxPerClub - (held.get(player.clubId) ?? 0);
       if (room > 0) edges.push([nodeOf(kind), playingNode(player.areas), room]);
     }
     for (const area of AREAS) edges.push([nodeOf(`${team} at ${area}`), sink, minimumByArea[area]]);
@@ -150,7 +150,7 @@ export function whyNotLegal(
   /** Why the checks on the team's squad alone refuse him, or null when they don't. */
   const whyBySquad = (player: DraftPlayer): NotLegal | null => {
     if (picksLeft < 1) return "squadFull";
-    if (maxPerClub !== null && squad.filter(({ clubCode }) => clubCode === player.clubCode).length >= maxPerClub) return "clubFull";
+    if (maxPerClub !== null && squad.filter(({ clubId }) => clubId === player.clubId).length >= maxPerClub) return "clubFull";
     return placesShort([...squad, player], minimumByArea) <= picksLeft - 1 ? null : "areasShort";
   };
   const bySquad = (player: DraftPlayer) => whyBySquad(player) === null;

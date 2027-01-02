@@ -43,7 +43,7 @@ describe("the report's figures (S04.69, S04.72)", () => {
     if (team === 4 && [7, 8, 9, 14].includes(round)) position = "FB";
     if (team === 6 && position === "ST") position = "CB";
     if (team === 8 && position === "FB") position = "CB";
-    return { pick, teamId: teams[team], playerCode: pick, positions: [position], points: TWEAKS.has(pick) ? TWEAKS.get(pick)! : 1000 - 5 * pick };
+    return { pick, teamId: teams[team], playerId: pick, positions: [position], points: TWEAKS.has(pick) ? TWEAKS.get(pick)! : 1000 - 5 * pick };
   });
   const report = draftReportOf(teams, picks, [formation("4-4-2")]);
 
@@ -78,14 +78,14 @@ describe("the report's figures (S04.69, S04.72)", () => {
 
   test("S04.69, S04.71: the three steals and three too early, widest first, a dash in neither", () => {
     expect(report.steals).toEqual([
-      { pick: 140, teamId: teams[4], playerCode: 140, points: 998, rank: 1 },
-      { pick: 130, teamId: teams[3], playerCode: 130, points: 948, rank: 9 },
-      { pick: 120, teamId: teams[6], playerCode: 120, points: 898, rank: 20 },
+      { pick: 140, teamId: teams[4], playerId: 140, points: 998, rank: 1 },
+      { pick: 130, teamId: teams[3], playerId: 130, points: 948, rank: 9 },
+      { pick: 120, teamId: teams[6], playerId: 120, points: 898, rank: 20 },
     ]);
     expect(report.tooEarly).toEqual([
-      { pick: 2, teamId: teams[1], playerCode: 2, points: 100, rank: 143 },
-      { pick: 5, teamId: teams[4], playerCode: 5, points: 150, rank: 142 },
-      { pick: 9, teamId: teams[8], playerCode: 9, points: 200, rank: 141 },
+      { pick: 2, teamId: teams[1], playerId: 2, points: 100, rank: 143 },
+      { pick: 5, teamId: teams[4], playerId: 5, points: 150, rank: 142 },
+      { pick: 9, teamId: teams[8], playerId: 9, points: 200, rank: 141 },
     ]);
   });
 
@@ -98,7 +98,7 @@ describe("the report's figures (S04.69, S04.72)", () => {
       // Neither a dash nor a minus adds to it.
       { position: "GK" as const, points: null, index: 11 },
       { position: "CB" as const, points: -5, index: 12 },
-    ].map(({ position, points, index }) => ({ pick: index + 1, teamId: teams[0], playerCode: index + 1, positions: [position], points }));
+    ].map(({ position, points, index }) => ({ pick: index + 1, teamId: teams[0], playerId: index + 1, positions: [position], points }));
     expect(draftReportOf([teams[0]], squad, [formation("4-4-2"), formation("4-3-1-2")]).squads[0]).toEqual({
       teamId: teams[0],
       bestEleven: 140,
@@ -118,17 +118,17 @@ describe("the report as a league reads it (S04.70, S04.71)", () => {
   let teams: Id<"teams">[];
   const LAST_SEASON = TESTS_SEASON - 1;
   // Ann drafts a CM (1) and an ST (4), Bob a CM (2) and a GK (3).
-  const DRAFTED: { code: number; team: number; positions: Position[] }[] = [
-    { code: 1, team: 0, positions: ["CM"] },
-    { code: 2, team: 1, positions: ["CM"] },
-    { code: 3, team: 1, positions: ["GK"] },
-    { code: 4, team: 0, positions: ["ST"] },
+  const DRAFTED: { playerId: number; team: number; positions: Position[] }[] = [
+    { playerId: 1, team: 0, positions: ["CM"] },
+    { playerId: 2, team: 1, positions: ["CM"] },
+    { playerId: 3, team: 1, positions: ["GK"] },
+    { playerId: 4, team: 0, positions: ["ST"] },
   ];
   const read = async (season?: "this" | "last") => (await actingAs(t, ANN)).query(api.draft.draftReport.report, { leagueId, ...(season && { season }) });
   const makePicks = (count: number) =>
     t.run(async (ctx) => {
-      for (const [index, { code, team, positions }] of DRAFTED.slice(0, count).entries()) {
-        await ctx.db.insert("draftPicks", { leagueId, pick: index + 1, teamId: teams[team], playerCode: code, at: Date.now(), positions });
+      for (const [index, { playerId, team, positions }] of DRAFTED.slice(0, count).entries()) {
+        await ctx.db.insert("draftPicks", { leagueId, pick: index + 1, teamId: teams[team], playerId, at: Date.now(), positions });
       }
     });
 
@@ -137,7 +137,7 @@ describe("the report as a league reads it (S04.70, S04.71)", () => {
     await draftStarted(t, leagueId, teams, 2);
     await t.run(async (ctx) => {
       // A match this season, not yet played; last season's points for three of the four.
-      await ctx.db.insert("fixtures", { code: 1, gameweek: 1, homeClubCode: 1, awayClubCode: 2, kickoff: Date.UTC(TESTS_SEASON, 7, 20), competition: PREMIER_LEAGUE });
+      await ctx.db.insert("fixtures", { fixtureId: 1, gameweek: 1, homeClubId: 1, awayClubId: 2, kickoff: Date.UTC(TESTS_SEASON, 7, 20), competition: PREMIER_LEAGUE });
       await insertSeasonPoints(ctx, LAST_SEASON, 1, { CM: 40 });
       await insertSeasonPoints(ctx, LAST_SEASON, 2, { CM: 90 });
       await insertSeasonPoints(ctx, LAST_SEASON, 4, { ST: 70 });
@@ -159,8 +159,8 @@ describe("the report as a league reads it (S04.70, S04.71)", () => {
     const report = (await read())!;
     expect(report).toMatchObject({ opensOn: "last", season: "last", seasons: { this: TESTS_SEASON, last: LAST_SEASON } });
     // Ranks: Bob's CM 90 first, Ann's ST 70 second, Ann's CM 40 third; Bob's GK (3) has none.
-    expect(report.steals).toEqual([{ pick: 4, teamId: teams[0], playerCode: 4, points: 70, rank: 2 }, { pick: 2, teamId: teams[1], playerCode: 2, points: 90, rank: 1 }]);
-    expect(report.tooEarly).toEqual([{ pick: 1, teamId: teams[0], playerCode: 1, points: 40, rank: 3 }]);
+    expect(report.steals).toEqual([{ pick: 4, teamId: teams[0], playerId: 4, points: 70, rank: 2 }, { pick: 2, teamId: teams[1], playerId: 2, points: 90, rank: 1 }]);
+    expect(report.tooEarly).toEqual([{ pick: 1, teamId: teams[0], playerId: 1, points: 40, rank: 3 }]);
     expect(report.squads.map(({ teamId, bestEleven, wholeSquad }) => ({ teamId, bestEleven, wholeSquad }))).toEqual([
       { teamId: teams[0], bestEleven: 110, wholeSquad: 110 },
       { teamId: teams[1], bestEleven: 90, wholeSquad: 90 },
@@ -171,7 +171,7 @@ describe("the report as a league reads it (S04.70, S04.71)", () => {
     await makePicks(4);
     await t.run((ctx) => insertSeasonPoints(ctx, TESTS_SEASON, 3, { GK: 6 }));
     // Only Bob's GK (pick 3) has points this season: rank 1, a steal by two.
-    expect(await read()).toMatchObject({ opensOn: "this", season: "this", steals: [{ pick: 3, teamId: teams[1], playerCode: 3, points: 6, rank: 1 }], tooEarly: [] });
+    expect(await read()).toMatchObject({ opensOn: "this", season: "this", steals: [{ pick: 3, teamId: teams[1], playerId: 3, points: 6, rank: 1 }], tooEarly: [] });
     expect((await read())!.squads.find(({ teamId }) => teamId === teams[1])).toMatchObject({ bestEleven: 6, keeper: 6 });
     expect(await read("last")).toMatchObject({ opensOn: "this", season: "last" });
   });
@@ -201,7 +201,7 @@ describe("the report as a league reads it (S04.70, S04.71)", () => {
         await ctx.db.patch("drafts", draft._id, { started: { ...draft.started!, at } });
       });
     await t.run((ctx) =>
-      ctx.db.insert("fixtures", { code: 2, gameweek: 2, homeClubCode: 1, awayClubCode: 2, kickoff: Date.UTC(TESTS_SEASON, 7, 27), competition: PREMIER_LEAGUE }),
+      ctx.db.insert("fixtures", { fixtureId: 2, gameweek: 2, homeClubId: 1, awayClubId: 2, kickoff: Date.UTC(TESTS_SEASON, 7, 27), competition: PREMIER_LEAGUE }),
     );
     const beforeTheSeason = Date.UTC(TESTS_SEASON, 7, 1);
     await startAt(beforeTheSeason);
@@ -218,8 +218,8 @@ describe("the report as a league reads it (S04.70, S04.71)", () => {
     const before = await read();
     // Bob sells his CM (2) to Ann's squad, and signs a free agent with points.
     await t.run(async (ctx) => {
-      await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerCode: 2 });
-      await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: 99 });
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: 2 });
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: 99 });
       await insertSeasonPoints(ctx, LAST_SEASON, 99, { CM: 500 });
     });
     expect(await read()).toEqual(before);

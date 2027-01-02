@@ -86,8 +86,8 @@ describe("each side's pitch", () => {
   it("puts each replaced starter on the bench once, in his sub's place, when two share a name (#1778)", async () => {
     // Two men called Martinez, neither playing: Rice on for the striker, then Singh for the wide man.
     const [wideCode, strikerCode] = [1, 2];
-    const wide = { ...off, playerCode: wideCode, name: "Martinez", autoSub: subbed("off", "Singh") };
-    const upFront = { ...slot("Martinez", { area: "attack", points: 0, counts: false, status: FINISHED, autoSub: subbed("off", "Rice") }), playerCode: strikerCode };
+    const wide = { ...off, playerId: wideCode, name: "Martinez", autoSub: subbed("off", "Singh") };
+    const upFront = { ...slot("Martinez", { area: "attack", points: 0, counts: false, status: FINISHED, autoSub: subbed("off", "Rice") }), playerId: strikerCode };
     const riceOn = { ...sub, area: "attack", role: POACHER, place: { lane: "centre", label: "ST" }, autoSub: subbed("on", "Martinez", strikerCode) } as const;
     const singhOn = { ...benched, counts: true, role: WIDE_ROLE, place: { lane: "right", label: WIDE_LABEL }, autoSub: subbed("on", "Martinez", wideCode) } as const;
     await opened(teamSide("Team 1", [keeper, wide, upFront], [riceOn, singhOn]));
@@ -105,7 +105,7 @@ describe("each side's pitch", () => {
 
   it("draws each moving role's run, the sub's in the slot he came on in, none for a role that holds or the man he replaced", async () => {
     await opened();
-    expect(runsOn("Team 1")).toEqual([centre, striker, sub].map(({ playerCode }) => playerCode).toSorted());
+    expect(runsOn("Team 1")).toEqual([centre, striker, sub].map(({ playerId }) => playerId).toSorted());
     expect(runsOn("Team 2")).toHaveLength(1);
   });
 

@@ -24,10 +24,10 @@ const holdPastStarts = () =>
       [WINGER, "Right Wing"],
       [CENTRE_FORWARD, "Centre Forward"],
     ] as const) {
-      await ctx.db.insert("playerPositions", { code: man, plLabel: label, starts: [], approved: [], set: [], removed: [] });
+      await ctx.db.insert("playerPositions", { playerId: man, plLabel: label, starts: [], approved: [], set: [], removed: [] });
     }
     const stats = { goals_scored: 1, ontarget_scoring_att: 2, big_chance_missed: 0 };
-    await holdPastMatch(ctx, 1, [WINGER, CENTRE_FORWARD].map((player) => ({ player, club: ARSENAL.code, at: STRIKER, stats })));
+    await holdPastMatch(ctx, 1, [WINGER, CENTRE_FORWARD].map((player) => ({ player, club: ARSENAL.clubId, at: STRIKER, stats })));
   });
 
 describe("the backtest's one command", () => {
@@ -45,7 +45,7 @@ describe("the backtest's one command", () => {
 
   test("S05.29 a past man with no positions held counts for every role in his slot", async () => {
     await holdPastStarts();
-    await t.run((ctx) => holdPastMatch(ctx, 2, [{ player: NO_POSITIONS, club: ARSENAL.code, at: STRIKER, stats: {} }]));
+    await t.run((ctx) => holdPastMatch(ctx, 2, [{ player: NO_POSITIONS, club: ARSENAL.clubId, at: STRIKER, stats: {} }]));
 
     const { averages } = await t.action(internal.balanceLab.roleBacktestRun.run, {});
 

@@ -12,20 +12,20 @@ export type WaitingKind = (typeof WAITING_KINDS)[number];
  *  has no `kind`. `changing` is the position flagged or removed. */
 export type PlayerRow = {
   key: string;
-  code: number;
+  playerId: number;
   name: string;
   fullName: string;
-  clubCode: number;
+  clubId: number;
   positions: readonly Position[];
   kind: WaitingKind | null;
   what: string;
   changing: Position | null;
 };
 
-type Player = Pick<PlayerRow, "code" | "name" | "fullName" | "clubCode" | "positions">;
+type Player = Pick<PlayerRow, "playerId" | "name" | "fullName" | "clubId" | "positions">;
 
-export function rowOf({ code, name, fullName, clubCode, positions }: Player, kind: WaitingKind | null = null, what = "", changing: Position | null = null): PlayerRow {
-  return { key: [kind, code, changing].join(" "), code, name, fullName, clubCode, positions, kind, what, changing };
+export function rowOf({ playerId, name, fullName, clubId, positions }: Player, kind: WaitingKind | null = null, what = "", changing: Position | null = null): PlayerRow {
+  return { key: [kind, playerId, changing].join(" "), playerId, name, fullName, clubId, positions, kind, what, changing };
 }
 
 /** Everyone waiting, a row for each thing that waits, kind by kind and by name in each. */

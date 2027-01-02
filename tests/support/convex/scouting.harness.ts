@@ -26,8 +26,8 @@ export async function scoutingLeague(
 }
 
 /** The player's season totals as the football sync holds them, this season unless `season` says. */
-export const holdSeasonTotals = (ctx: MutationCtx, playerCode: number, stats: Record<string, number>, season = RECORDED_SEASON) =>
-  ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season, playerCode, stats });
+export const holdSeasonTotals = (ctx: MutationCtx, playerId: number, stats: Record<string, number>, season = RECORDED_SEASON) =>
+  ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season, playerId, stats });
 
 /** The kickoff of the first gameweek `playGameweeks` holds. */
 export const PLAYED_FROM = Date.parse("2026-08-15T14:00:00Z");
@@ -38,8 +38,8 @@ export const PLAYED_FROM = Date.parse("2026-08-15T14:00:00Z");
 export const playGameweeks = (t: TestConvex, sides: Record<number, [number, number]>, last: number, minutesIn: Record<number, number[]>) =>
   t.run(async (ctx: MutationCtx) => {
     for (let gameweek = 1; gameweek <= last; gameweek++) {
-      const [homeClubCode, awayClubCode] = sides[gameweek];
-      await ctx.db.insert("fixtures", { code: gameweek, gameweek, homeClubCode, awayClubCode, kickoff: PLAYED_FROM + (gameweek - 1) * WEEK_MS });
+      const [homeClubId, awayClubId] = sides[gameweek];
+      await ctx.db.insert("fixtures", { fixtureId: gameweek, gameweek, homeClubId, awayClubId, kickoff: PLAYED_FROM + (gameweek - 1) * WEEK_MS });
       await insertLockedStatus(ctx, gameweek, PLAYED_FROM);
     }
     await insertGameweekStarts(ctx, PLAYED_FROM + (last - 1) * WEEK_MS);

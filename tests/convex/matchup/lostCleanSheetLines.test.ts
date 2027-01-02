@@ -33,7 +33,7 @@ function stepsOver(reads: readonly Read[]): StoredStep[] {
   return reads.flatMap(({ stats, minute }, index) => {
     const before: Partial<Stats> = index === 0 ? {} : reads[index - 1].stats;
     return thresholdSteps(before, stats, SET).map((step) => ({
-      playerCode: SALIBAS_CODE,
+      playerId: SALIBAS_CODE,
       ...step,
       minutes: stats.minutes,
       minutesBefore: before.minutes ?? 0,
@@ -50,7 +50,7 @@ function linesOver(reads: readonly Read[], team?: VidiprinterTeam) {
   const players = new Map<number, VidiprinterPlayer>([
     [SALIBAS_CODE, { name: "Saliba", cell: CENTRE_BACKS_CELL, role: undefined, line: undefined, inLineup: true, team, inMatch: new Map([[HIS_MATCH, { stats: record, played: true, points: 0 }]]) }],
   ]);
-  const lines = vidiprinter([{ fixtureCode: HIS_MATCH, kickoff: KICKOFF, lines: [], steps: stepsOver(reads) }], players, SET);
+  const lines = vidiprinter([{ fixtureId: HIS_MATCH, kickoff: KICKOFF, lines: [], steps: stepsOver(reads) }], players, SET);
   const moved = lines.flatMap(({ priced }) => priced.moves).reduce((total, { points }) => total + points, 0);
   const firstBand = scoreMatch({ minutes: 1 }, SET, CENTRE_BACKS_CELL).total!;
   return {

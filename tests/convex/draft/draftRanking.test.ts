@@ -40,14 +40,14 @@ const upload = async (file: string) => (await actingAs(t, ADMIN)).mutation(api.d
 const held = () => t.run((ctx) => draftRanking(ctx));
 
 test("a good file is stored best first, and read back as the admin uploaded it", async () => {
-  expect(await upload(`player,rank\n${RICE.code},7\n${SAKA.code},2\n${ODEGAARD.code},30`)).toEqual({ ok: true, ranked: 3, skipped: [] });
+  expect(await upload(`player,rank\n${RICE.playerId},7\n${SAKA.playerId},2\n${ODEGAARD.playerId},30`)).toEqual({ ok: true, ranked: 3, skipped: [] });
 
   const view = await (await actingAs(t, ADMIN)).query(api.draft.draftRanking.view, {});
   expect(view).toEqual({
     players: [
-      { code: SAKA.code, rank: 2 },
-      { code: RICE.code, rank: 7 },
-      { code: ODEGAARD.code, rank: 30 },
+      { playerId: SAKA.playerId, rank: 2 },
+      { playerId: RICE.playerId, rank: 7 },
+      { playerId: ODEGAARD.playerId, rank: 30 },
     ],
     uploadedAt: Date.now(),
   });
@@ -58,33 +58,33 @@ test("with none uploaded, the read is null", async () => {
 });
 
 test("a new upload replaces the last, so there is one ranking", async () => {
-  await upload(`${SAKA.code},1\n${RICE.code},2`);
-  await upload(`${ODEGAARD.code},1`);
+  await upload(`${SAKA.playerId},1\n${RICE.playerId},2`);
+  await upload(`${ODEGAARD.playerId},1`);
 
-  expect((await held())?.players).toEqual([{ code: ODEGAARD.code, rank: 1 }]);
+  expect((await held())?.players).toEqual([{ playerId: ODEGAARD.playerId, rank: 1 }]);
   expect(await t.run((ctx) => ctx.db.query("draftRanking").collect())).toHaveLength(1);
 });
 
 describe("a bad file", () => {
   test("every bad line is reported, an unknown player among them, and nothing is stored", async () => {
-    await upload(`${SAKA.code},1`);
+    await upload(`${SAKA.playerId},1`);
 
-    const outcome = await upload(`${UNHELD},1\n${RICE.code},2\n${RICE.code},3\n${ODEGAARD.code},2\n${SAKA.code},x`);
+    const outcome = await upload(`${UNHELD},1\n${RICE.playerId},2\n${RICE.playerId},3\n${ODEGAARD.playerId},2\n${SAKA.playerId},x`);
 
     expect(outcome).toEqual({
       ok: false,
       problems: [
         { line: 1, words: rankingProblems.unknownPlayer(UNHELD) },
-        { line: 3, words: rankingProblems.samePlayer(RICE.code, 2) },
+        { line: 3, words: rankingProblems.samePlayer(RICE.playerId, 2) },
         { line: 4, words: rankingProblems.sameRank(2, 2) },
         { line: 5, words: rankingProblems.badRank("x") },
       ],
     });
-    expect((await held())?.players).toEqual([{ code: SAKA.code, rank: 1 }]);
+    expect((await held())?.players).toEqual([{ playerId: SAKA.playerId, rank: 1 }]);
   });
 
   test("S04.8: a file naming players by FPL's code, not Sportmonks' id, is refused, each line listed", async () => {
-    const fplCode = (player: { code: number }) => player.code + 500_000;
+    const fplCode = (player: { playerId: number }) => player.playerId + 500_000;
 
     expect(await upload(`${fplCode(SAKA)},1\n${fplCode(RICE)},2`)).toEqual({
       ok: false,
@@ -97,9 +97,9 @@ describe("a bad file", () => {
   });
 
   test("a file ranking no one is refused, and the ranking held stays", async () => {
-    await upload(`${SAKA.code},1`);
+    await upload(`${SAKA.playerId},1`);
     await expectRefused(upload("player,rank\n\n"), rankingRefusals.empty);
-    expect((await held())?.players).toEqual([{ code: SAKA.code, rank: 1 }]);
+    expect((await held())?.players).toEqual([{ playerId: SAKA.playerId, rank: 1 }]);
   });
 
   test("a file ranking more than the most is refused whole", async () => {
@@ -110,20 +110,20 @@ describe("a bad file", () => {
 });
 
 test("a player who has left the game is skipped and listed, and the rest is stored", async () => {
-  expect(await upload(`${SAKA.code},1\n${GONE.code},2\n${RICE.code},3`)).toEqual({ ok: true, ranked: 2, skipped: [{ line: 2, player: GONE.code }] });
+  expect(await upload(`${SAKA.playerId},1\n${GONE.playerId},2\n${RICE.playerId},3`)).toEqual({ ok: true, ranked: 2, skipped: [{ line: 2, player: GONE.playerId }] });
   expect((await held())?.players).toEqual([
-    { code: SAKA.code, rank: 1 },
-    { code: RICE.code, rank: 3 },
+    { playerId: SAKA.playerId, rank: 1 },
+    { playerId: RICE.playerId, rank: 3 },
   ]);
 });
 
 test("a player now at another competition's club has left the league, so he is skipped and listed (S20.39)", async () => {
   await t.run(async (ctx) => {
-    const rice = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", RICE.code)).unique();
+    const rice = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", RICE.playerId)).unique();
     await ctx.db.patch("players", rice!._id, { competition: SCOTTISH });
   });
 
-  expect(await upload(`${SAKA.code},1\n${RICE.code},2`)).toEqual({ ok: true, ranked: 1, skipped: [{ line: 2, player: RICE.code }] });
+  expect(await upload(`${SAKA.playerId},1\n${RICE.playerId},2`)).toEqual({ ok: true, ranked: 1, skipped: [{ line: 2, player: RICE.playerId }] });
 });
 
 describe("the file of every player (S04.40)", () => {
@@ -136,18 +136,18 @@ describe("the file of every player (S04.40)", () => {
     });
 
     expect(await playersFile()).toEqual([
-      { player: SAKA.code, name: SAKA.fullName, club: ARSENAL.name },
-      { player: RICE.code, name: RICE.fullName, club: ARSENAL.name },
-      { player: ODEGAARD.code, name: ODEGAARD.fullName, club: ARSENAL.name },
-      { player: PALMER.code, name: PALMER.fullName, club: CHELSEA.name },
+      { player: SAKA.playerId, name: SAKA.fullName, club: ARSENAL.name },
+      { player: RICE.playerId, name: RICE.fullName, club: ARSENAL.name },
+      { player: ODEGAARD.playerId, name: ODEGAARD.fullName, club: ARSENAL.name },
+      { player: PALMER.playerId, name: PALMER.fullName, club: CHELSEA.name },
     ]);
   });
 
   test("S04.40: uploads as it is with the ranks typed in, a player with none left out", async () => {
-    const riceLine = `${RICE.code},${RICE.fullName},${ARSENAL.name},`;
+    const riceLine = `${RICE.playerId},${RICE.fullName},${ARSENAL.name},`;
     const typed = writePlayersFile(await playersFile()).replace(riceLine, `${riceLine}1`);
 
     expect(await upload(typed)).toEqual({ ok: true, ranked: 1, skipped: [] });
-    expect((await held())?.players).toEqual([{ code: RICE.code, rank: 1 }]);
+    expect((await held())?.players).toEqual([{ playerId: RICE.playerId, rank: 1 }]);
   });
 });

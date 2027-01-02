@@ -33,7 +33,7 @@ const by = (email = COMMISSIONER) => actingAs(w.t, email);
 const press = async (email = COMMISSIONER) => (await by(email)).mutation(api.draft.notDrafting.markNotDrafting, { leagueId: w.leagueId });
 const read = async () => (await by()).query(api.draft.notDrafting.ofLeague, { leagueId: w.leagueId });
 /** The codes of the players on the league's waivers. */
-const waiverCodes = () => w.t.run(async (ctx) => (await waiverRowsIn(ctx, w.leagueId)).map(({ playerCode }) => playerCode));
+const waiverCodes = () => w.t.run(async (ctx) => (await waiverRowsIn(ctx, w.leagueId)).map(({ playerId }) => playerId));
 
 describe("the not-drafting button (S04.54)", () => {
   test("S04.54: refused with a squad short, naming it, and the button doesn't show", async () => {
@@ -61,7 +61,7 @@ describe("the not-drafting button (S04.54)", () => {
     await elapse(w.t, 0);
     await w.runWaivers();
     await w.pickUp(CAT, FREE_AGENT);
-    expect(await w.squadCodes(w.catsTeam)).toContain(FREE_AGENT);
+    expect(await w.squadIds(w.catsTeam)).toContain(FREE_AGENT);
     await w.onWaivers([ON_WAIVERS]);
     await w.claim(BOB, ON_WAIVERS);
     expect(await w.pending(BOB)).toHaveLength(1);
@@ -89,7 +89,7 @@ describe("the not-drafting button (S04.54)", () => {
     expect(await read()).toEqual({ notDrafting: false, canPress: false });
     await expectRefused(press(), notDraftingRefusals.squadShort(await teamName(w.t, w.catsTeam), 1));
 
-    await w.t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.catsTeam, playerCode: 6000 }));
+    await w.t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.catsTeam, playerId: 6000 }));
     expect(await read()).toEqual({ notDrafting: false, canPress: true });
   });
 

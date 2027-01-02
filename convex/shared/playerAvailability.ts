@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { MARKS } from "../availability/availabilities";
 import { availability, sidelineKind } from "../schema";
-import { hasLeft, playerByCode } from "../football/clubs/players";
+import { hasLeft, playerById } from "../football/clubs/players";
 import { clubsPlayingIn } from "../football/matches/fixtures";
 import { gameweekStillToPlay } from "../gameweeks/seasonGameweeks";
 import { bookingLine, type BookingLine } from "./bookingLine";
@@ -41,7 +41,7 @@ interface PlayerAvailability {
  *  each caller says how it takes. One who has left the Premier League is out, as he scores nothing
  *  (spec/12 `S12.4`), whatever his last flag says (#4402). */
 export async function availabilityOf(ctx: QueryCtx, code: number): Promise<PlayerAvailability | null> {
-  const player = await playerByCode(ctx, code);
+  const player = await playerById(ctx, code);
   if (player === null) return null;
   const counting = availabilityFrom(player, await settingOf(ctx, code));
   return hasLeft(player) ? { ...counting, availability: "out" } : counting;
@@ -84,13 +84,13 @@ export type PlayerFlag = Infer<typeof playerFlagShape>;
 export const LEFT_FLAG: PlayerFlag = { availability: "out", availabilityReason: null, sidelineKind: "injury" };
 
 /** What his flag is read from: his row's own flag, and whether he has left (`hasLeft`). */
-type FlaggedRow = Pick<Doc<"players">, "code" | "availability" | "availabilityReason" | "sidelineKind" | "droppedAt" | "competition">;
+type FlaggedRow = Pick<Doc<"players">, "playerId" | "availability" | "availabilityReason" | "sidelineKind" | "droppedAt" | "competition">;
 
 /** His flag now: the admin's setting over the feed's, with the feed's reason where he may miss out;
  *  `LEFT_FLAG` once he has left the Premier League, whatever either says. */
 export async function flagOf(ctx: QueryCtx, player: FlaggedRow): Promise<PlayerFlag> {
   if (hasLeft(player)) return LEFT_FLAG;
-  return flagFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)));
+  return flagFrom(player, availabilityFrom(player, await settingOf(ctx, player.playerId)));
 }
 
 /** His flag as his status chips show it (S05.58, S05.59, S05.60): with whether he has no game, in
@@ -107,16 +107,16 @@ export type ChipReads = { clubsPlaying: ReadonlySet<number> | null; oneBookingAw
 /** His chip's flag now, `reads` as `ChipReads` says, read once by the caller. */
 export async function chipFlagOf(
   ctx: QueryCtx,
-  player: FlaggedRow & Pick<Doc<"players">, "clubCode">,
+  player: FlaggedRow & Pick<Doc<"players">, "clubId">,
   reads: ChipReads,
 ): Promise<ChipFlag> {
-  return chipFlagFrom(await flagOf(ctx, player), player.clubCode, reads.clubsPlaying, await reads.oneBookingAwayOf(player));
+  return chipFlagFrom(await flagOf(ctx, player), player.clubId, reads.clubsPlaying, await reads.oneBookingAwayOf(player));
 }
 
 /** His chip's flag from his flag and his line one booking away, for a read that holds them already. Pure. */
-export const chipFlagFrom = (flag: PlayerFlag, clubCode: number, clubsPlaying: ReadonlySet<number> | null, oneBookingAway: BookingLine | null): ChipFlag => ({
+export const chipFlagFrom = (flag: PlayerFlag, clubId: number, clubsPlaying: ReadonlySet<number> | null, oneBookingAway: BookingLine | null): ChipFlag => ({
   ...flag,
-  noGame: noGameOf(flag, clubCode, clubsPlaying),
+  noGame: noGameOf(flag, clubId, clubsPlaying),
   oneBookingAway,
 });
 
@@ -149,7 +149,7 @@ export type PlayerMark = Infer<typeof playerMarkShape>;
  *  beats no game when both apply (Craig, 24 Dec 2026, on #2669: "The injury"). One the admin has out
  *  is injured or suspended as he picked, whatever the feed says (S06.16). Pure. */
 export function markFrom(
-  player: Pick<Doc<"players">, "clubCode" | "availabilityReason" | "sidelineKind">,
+  player: Pick<Doc<"players">, "clubId" | "availabilityReason" | "sidelineKind">,
   counting: Counting,
   clubsPlaying: ReadonlySet<number>,
 ): PlayerMark {
@@ -157,13 +157,13 @@ export function markFrom(
   const { availabilityReason: reason, sidelineKind: kind } = flagFrom(player, counting);
   if (availability === "out") return { mark: kind === "suspension" ? "suspended" : "injured", reason };
   if (availability === "doubtful") return { mark: "doubtful", reason };
-  return { mark: noGameOf(counting, player.clubCode, clubsPlaying) ? "noGame" : null, reason: null };
+  return { mark: noGameOf(counting, player.clubId, clubsPlaying) ? "noGame" : null, reason: null };
 }
 
 /** Whether his mark is no game (S05.57): able to play, by the availability that counts, and his club
  *  with no match in the gameweek `clubsPlaying` is for. Never with no gameweek to judge (null). Pure. */
-export function noGameOf({ availability }: Pick<PlayerAvailability, "availability">, clubCode: number, clubsPlaying: ReadonlySet<number> | null): boolean {
-  return clubsPlaying !== null && availability === UNFLAGGED && !clubsPlaying.has(clubCode);
+export function noGameOf({ availability }: Pick<PlayerAvailability, "availability">, clubId: number, clubsPlaying: ReadonlySet<number> | null): boolean {
+  return clubsPlaying !== null && availability === UNFLAGGED && !clubsPlaying.has(clubId);
 }
 
 /** The clubs with a match in the gameweek still to play (seasonGameweeks.ts), the one a no game
@@ -174,14 +174,14 @@ export async function clubsPlayingNext(ctx: QueryCtx): Promise<ReadonlySet<numbe
 }
 
 /** His mark now, reading the admin's setting for him. */
-export async function markOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "clubCode" | "availability" | "availabilityReason" | "sidelineKind">, clubsPlaying: ReadonlySet<number>): Promise<PlayerMark> {
-  return markFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)), clubsPlaying);
+export async function markOf(ctx: QueryCtx, player: Pick<Doc<"players">, "playerId" | "clubId" | "availability" | "availabilityReason" | "sidelineKind">, clubsPlaying: ReadonlySet<number>): Promise<PlayerMark> {
+  return markFrom(player, availabilityFrom(player, await settingOf(ctx, player.playerId)), clubsPlaying);
 }
 
 /** The admin's setting for him, null for none. */
 export function settingOf(ctx: QueryCtx, code: number) {
   return ctx.db
     .query("availabilitySettings")
-    .withIndex("by_code", (q) => q.eq("code", code))
+    .withIndex("by_playerId", (q) => q.eq("playerId", code))
     .unique();
 }

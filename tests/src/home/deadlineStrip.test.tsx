@@ -20,7 +20,7 @@ const inNine = { stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekN
 const MONDAY_EIGHT = [{ day: "monday", hour: 20, minute: 0 }] as const;
 /** Monday's latest 20:00 run made, so none is due when a test runs in the minutes after one (S08.39). */
 const mondayMade = { ...quietYours.runState, ranAt: latestRunAt([...MONDAY_EIGHT], Date.now()) };
-const flagged = (name: string, availability: FlaggedStarter["availability"], playerCode = name.length) => ({ playerCode, name, availability, kickoff: null });
+const flagged = (name: string, availability: FlaggedStarter["availability"], playerId = name.length) => ({ playerId, name, availability, kickoff: null });
 const boxes = async () => within(await screen.findByRole("list", { name: stripLabel })).getAllByRole("listitem").map((box) => box.textContent);
 
 describe("the title plate and the deadline strip", () => {

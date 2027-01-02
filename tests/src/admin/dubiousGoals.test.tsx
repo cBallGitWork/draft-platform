@@ -46,12 +46,12 @@ const BALEBA = { playerId: 17, name: "Carlos Baleba", number: 17, onPitch: true 
 const MINTEH = { playerId: 11, name: "Yankuba Minteh", number: 11, onPitch: true };
 const GROSS = { playerId: 13, name: "Pascal Groß", number: 13, onPitch: false };
 const MITOMA: DubiousGoal = {
-  fixtureCode: 1,
+  fixtureId: 1,
   eventId: 1,
   competition: PREMIER_LEAGUE_TITLE,
   competitionId: PREMIER_LEAGUE,
-  home: { code: 36, name: "Brighton", shortName: "BHA", goals: 2 },
-  away: { code: 54, name: "Fulham", shortName: "FUL", goals: 1 },
+  home: { clubId: 36, name: "Brighton", shortName: "BHA", goals: 2 },
+  away: { clubId: 54, name: "Fulham", shortName: "FUL", goals: 1 },
   minute: 34,
   extraMinute: null,
   scorer: { playerId: 22, name: "Kaoru Mitoma", number: 22 },
@@ -186,7 +186,7 @@ describe("settling a goal", () => {
     const { settle } = openGoals(MITOMA);
     if (pick !== null) await userEvent.click(choice(pick));
     await userEvent.click(settleButton());
-    expect(settle).toHaveBeenCalledExactlyOnceWith({ fixtureCode: 1, eventId: 1, assisterId });
+    expect(settle).toHaveBeenCalledExactlyOnceWith({ fixtureId: 1, eventId: 1, assisterId });
   });
 
   it("S24.21 opens the next goal once one is settled, says what was settled, and puts the keyboard on it", async () => {

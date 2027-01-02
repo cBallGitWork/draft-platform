@@ -122,7 +122,7 @@ describe("every page has the notice", () => {
     expect(await screen.findByRole("button", { name: TAG })).toBeTruthy();
   });
 
-  it.each([playerCardPath(league.leagueId, RICE.code), DRAFT_PATH])("as a tag without its day on %s, whose title bar is full", async (path) => {
+  it.each([playerCardPath(league.leagueId, RICE.playerId), DRAFT_PATH])("as a tag without its day on %s, whose title bar is full", async (path) => {
     openApp(path, manager, { playerCard: HELD, ...withNotice });
     expect(await screen.findByRole("button", { name: tagShortWords })).toBeTruthy();
     expect(details()).toBeNull();

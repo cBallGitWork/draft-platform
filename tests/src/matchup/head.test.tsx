@@ -21,7 +21,7 @@ const colourOf = (name: HTMLElement) => name.closest<HTMLElement>("[data-team-co
 describe("the matchup's heads", () => {
   // In a matchup that isn't the manager's, which has no line by the score (S10.34).
   it("says under each team's name how many of its men have played, are live and are still to play", async () => {
-    const team = teamSide("Team 3", [slot("Raya", { area: "goalkeeper", status: { kind: "finished", fixtureCode: SLOT_MATCH } }), slot("Coyle", { status: playing(60) }), slot("Delap", { area: "attack" })], []);
+    const team = teamSide("Team 3", [slot("Raya", { area: "goalkeeper", status: { kind: "finished", fixtureId: SLOT_MATCH } }), slot("Coyle", { status: playing(60) }), slot("Delap", { area: "attack" })], []);
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent: teamSide("Team 2", [], []) }) } });
     const head = await screen.findByRole("region", { name: SCORE_LABEL });
     expect(head.textContent).toContain(`${standingWords.played(1)}, ${standingWords.live(1)}, ${standingWords.toPlay(1)}`);
@@ -29,7 +29,7 @@ describe("the matchup's heads", () => {
   });
 
   it("S05.49: leaves out of the played count a finished starter no sub could replace", async () => {
-    const finished = { kind: "finished" as const, fixtureCode: SLOT_MATCH };
+    const finished = { kind: "finished" as const, fixtureId: SLOT_MATCH };
     const team = teamSide("Team 3", [slot("Raya", { area: "goalkeeper", status: finished }), slot("Jaouen", { status: finished, points: 0, autoSub: { kind: "unreplaced" } })], []);
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent: teamSide("Team 2", [], []) }) } });
     const head = await screen.findByRole("region", { name: SCORE_LABEL });
@@ -133,7 +133,7 @@ describe("the matchup's heads", () => {
 });
 
 describe("what the manager needs, by the score", () => {
-  const finished = { kind: "finished" as const, fixtureCode: SLOT_MATCH };
+  const finished = { kind: "finished" as const, fixtureId: SLOT_MATCH };
   const men = (toPlay: number, rest: Parameters<typeof slot>[1][] = []) => [
     ...Array.from({ length: toPlay }, (_, at) => slot(`Waiting ${at}`)),
     ...rest.map((each, at) => slot(`Other ${at}`, each)),

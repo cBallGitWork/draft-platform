@@ -21,7 +21,7 @@ let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
 const MIDS = [101, 102, 103, 104, 105, 106].map((code) => midfielder(code));
-const [P1, P2, P3] = MIDS.map(({ code }) => code);
+const [P1, P2, P3] = MIDS.map(({ playerId }) => playerId);
 
 const { as, start, pause, resume, pick, pass, commissionerUndo: undo } = draftSteps(() => ({ t, leagueId }));
 const putOn = async (teamId: Id<"teams">, email = COMMISSIONER) => (await as(email)).mutation(api.draft.draftCommissioner.putOnAutoPick, { leagueId, teamId });

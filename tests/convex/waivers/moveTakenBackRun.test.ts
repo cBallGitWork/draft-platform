@@ -65,7 +65,7 @@ test("S08.11 a run skipped while gameweek 4 was truly under way stays skipped wh
   await wrongMoveOverTheRun();
   // Its match was over only after the run's time.
   await w.t.run(async (ctx) => {
-    const score = (await ctx.db.query("matchScores").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", PLAYED)).unique())!;
+    const score = (await ctx.db.query("matchScores").withIndex("by_fixtureId", (q) => q.eq("fixtureId", PLAYED)).unique())!;
     await ctx.db.patch("matchScores", score._id, { state: "fullTime", fullTimeAt: runTime + 10 * MINUTE_MS });
   });
 

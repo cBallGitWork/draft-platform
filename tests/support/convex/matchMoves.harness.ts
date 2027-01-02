@@ -19,17 +19,17 @@ export const roundStart = (round: number) => ROUND_12 + (round - 12) * WEEK_MS;
 
 /** Two matches a round, one at its start and one two hours on: `round * 10 + 1` and `+ 2`. */
 export const MOVE_ROUNDS: Fixture[] = ROUNDS.flatMap((round) => [
-  { code: round * 10 + 1, gameweek: round, homeClubCode: 1, awayClubCode: 2, kickoff: roundStart(round) },
-  { code: round * 10 + 2, gameweek: round, homeClubCode: 3, awayClubCode: 4, kickoff: roundStart(round) + 2 * HOUR_MS },
+  { fixtureId: round * 10 + 1, gameweek: round, homeClubId: 1, awayClubId: 2, kickoff: roundStart(round) },
+  { fixtureId: round * 10 + 2, gameweek: round, homeClubId: 3, awayClubId: 4, kickoff: roundStart(round) + 2 * HOUR_MS },
 ]);
 /** Round 14's later match. */
 export const LATER_14 = 142;
 /** The clubs MOVE_ROUNDS's matches are between, by code 1 to 4. */
 const CLUBS = [
-  { code: 1, name: "Arsenal", shortName: "ARS" },
-  { code: 2, name: "Spurs", shortName: "TOT" },
-  { code: 3, name: "Chelsea", shortName: "CHE" },
-  { code: 4, name: "Fulham", shortName: "FUL" },
+  { clubId: 1, name: "Arsenal", shortName: "ARS" },
+  { clubId: 2, name: "Spurs", shortName: "TOT" },
+  { clubId: 3, name: "Chelsea", shortName: "CHE" },
+  { clubId: 4, name: "Fulham", shortName: "FUL" },
 ];
 
 export const sendMoveRounds = (t: TestConvex, rows: Fixture[] = MOVE_ROUNDS) =>
@@ -48,8 +48,8 @@ export async function matchMovesDeployment(): Promise<TestConvex> {
 }
 
 /** The admin moves the match to `gameweek`, or with null clears his move. */
-export const moveMatch = async (t: TestConvex, fixtureCode: number, gameweek: number | null) =>
-  (await asAdmin(t)).mutation(api.gameweeks.matchMoves.move, { fixtureCode, gameweek });
+export const moveMatch = async (t: TestConvex, fixtureId: number, gameweek: number | null) =>
+  (await asAdmin(t)).mutation(api.gameweeks.matchMoves.move, { fixtureId, gameweek });
 
 /** What says gameweeks have begun: the passed deadlines, the first kickoffs recorded, and the
  *  gameweeks of the deadline letters kept as locked; and the gameweek a save now goes to. */

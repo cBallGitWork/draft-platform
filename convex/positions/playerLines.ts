@@ -22,7 +22,7 @@ export async function lineNow(ctx: QueryCtx, code: number, how: HowPositionsCoun
   return lineFrom((await findRow(ctx, code)) ?? { starts: [] }, how);
 }
 
-/** Whether a player has a position now, by his code, in the league's own terms (lines.ts
+/** Whether a player has a position now, by his id, in the league's own terms (lines.ts
  *  `hasPosition`): one with none is hidden from the draft room and can't be picked, by hand or by
  *  auto-pick (`S04.34`). */
 export type PositionedNow = (code: number) => Promise<boolean>;
@@ -48,7 +48,7 @@ export async function positionedFromRows(ctx: QueryCtx, leagueId: Id<"leagues">,
     (positions.length > 0 && lineFrom(row, how).line !== null) || (await positioned(code));
 }
 
-/** Each player's line now as the league prices his card (spec/22 `S22.19`), by his code: null while
+/** Each player's line now as the league prices his card (spec/22 `S22.19`), by his id: null while
  *  he has none, and undefined for everyone in a league that isn't classic. Read through `lookup`
  *  when the caller has one. */
 export async function cardLinesIn(
@@ -60,7 +60,7 @@ export async function cardLinesIn(
   return (lookup ?? (await playerPositionsNow(ctx, leagueId))).lineOf;
 }
 
-/** Each player's positions now as the league shows them, by his code (lines.ts `leaguePositions`): what
+/** Each player's positions now as the league shows them, by his id (lines.ts `leaguePositions`): what
  *  every screen of a league draws, never what prices or places him. Read through `lookup` when the
  *  caller has one. */
 export type LeaguePositionsNow = (code: number) => Promise<LeaguePosition[]>;
@@ -77,11 +77,11 @@ export async function leaguePositionsNow(
 /** Sets the line a player plays in every classic league, whatever his starts say, or with null
  *  hands it back to his starts (`S22.7`). The admin's alone. */
 export const setLine = mutation({
-  args: { code: v.number(), line: v.union(line, v.null()) },
+  args: { playerId: v.number(), line: v.union(line, v.null()) },
   returns: v.null(),
-  handler: async (ctx, { code, line: given }) => {
+  handler: async (ctx, { playerId, line: given }) => {
     await adminOf(ctx);
-    await patchRow(ctx, await heldRow(ctx, code), { line: given ?? undefined });
+    await patchRow(ctx, await heldRow(ctx, playerId), { line: given ?? undefined });
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
     return null;
   },

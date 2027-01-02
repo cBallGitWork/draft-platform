@@ -77,10 +77,10 @@ describe("the Schedule view", () => {
 
 describe("the Rules view", () => {
   const limits: SquadLimit[] = [
-    { kind: "size", players: [SAKA.code, PALMER.code, RAYA.code], count: 3, minimum: 2, maximum: 2 },
-    { kind: "area", area: "goalkeeper", players: [RAYA.code], minimum: 2 },
-    { kind: "area", area: "attackingMidfield", players: [SAKA.code, PALMER.code], minimum: 1 },
-    { kind: "club", club: ARSENAL, players: [SAKA.code, RAYA.code], maximum: 3 },
+    { kind: "size", players: [SAKA.playerId, PALMER.playerId, RAYA.playerId], count: 3, minimum: 2, maximum: 2 },
+    { kind: "area", area: "goalkeeper", players: [RAYA.playerId], minimum: 2 },
+    { kind: "area", area: "attackingMidfield", players: [SAKA.playerId, PALMER.playerId], minimum: 1 },
+    { kind: "club", club: ARSENAL, players: [SAKA.playerId, RAYA.playerId], maximum: 3 },
   ];
 
   it("holds one row per limit, naming the players each counts, and flags a row the squad is outside with how far out", async () => {
@@ -95,8 +95,8 @@ describe("the Rules view", () => {
 
   it("flags a club over its maximum, and counts a player the football sync no longer holds without a name", async () => {
     const over: SquadLimit[] = [
-      { kind: "size", players: [SAKA.code], count: 2, minimum: 3, maximum: 5 },
-      { kind: "club", club: ARSENAL, players: [SAKA.code, RAYA.code], maximum: 1 },
+      { kind: "size", players: [SAKA.playerId], count: 2, minimum: 3, maximum: 5 },
+      { kind: "club", club: ARSENAL, players: [SAKA.playerId, RAYA.playerId], maximum: 1 },
     ];
     await showView({ ...squadOf([SAKA, RAYA], 9, [99]), limits: over }, "rules");
     expect(bodyRows(rulesTableLabel("Team 1")).map(cells)).toEqual([

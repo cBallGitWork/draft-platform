@@ -13,9 +13,9 @@ export type ReplacingSearch = { replacing?: number; position?: LeaguePosition; r
 export const reportLink = (writtenAt: number) => ({ to: SCOUTING_PATH, search: { report: writtenAt } satisfies ReplacingSearch });
 
 /** A link's `to` and `search` for Scouting open on `position`, with the player who goes named. */
-export const replaceLink = (playerCode: number, position: LeaguePosition | undefined) => ({
+export const replaceLink = (playerId: number, position: LeaguePosition | undefined) => ({
   to: SCOUTING_PATH,
-  search: { replacing: playerCode, ...(position === undefined ? {} : { position }) } satisfies ReplacingSearch,
+  search: { replacing: playerId, ...(position === undefined ? {} : { position }) } satisfies ReplacingSearch,
 });
 
 /** The search as the address holds it, anything else dropped: a whole number, and a position a league shows. */

@@ -34,7 +34,7 @@ async function tick(ranAt: number, ran: "ok" | "failed" | "matchFailed" = "faile
   const outcome =
     ran === "failed"
       ? { ok: false as const, error: ERROR }
-      : { ok: true as const, matches: ran === "ok" ? [] : [{ fixtureCode: 1, ok: false as const, error: MATCH_ERROR }] };
+      : { ok: true as const, matches: ran === "ok" ? [] : [{ fixtureId: 1, ok: false as const, error: MATCH_ERROR }] };
   await t.mutation(internal.football.feed.sportmonksLive.recordTick, { ranAt, outcome });
   await everyJobRuns(t);
 }
@@ -64,7 +64,7 @@ describe("a feed that fails", () => {
   });
 
   describe("a goal sent without its score yet (S15.23, Mason-Clark's while VAR checked it, Coventry v Chelsea, 27 Dec 2026)", () => {
-    const WAITING = { fixtureCode: 1, ok: false as const, error: "players' stats: Sportmonks sent goal 159063261 in match 1 with result null", waiting: true as const };
+    const WAITING = { fixtureId: 1, ok: false as const, error: "players' stats: Sportmonks sent goal 159063261 in match 1 with result null", waiting: true as const };
     const reads = async (ranAt: number, ...matches: Extract<SideRunOutcome, { ok: true }>["matches"]) => {
       await t.mutation(internal.football.feed.sportmonksLive.recordTick, { competition: PREMIER_LEAGUE, ranAt, outcome: { ok: true, matches } });
       await everyJobRuns(t);
@@ -72,7 +72,7 @@ describe("a feed that fails", () => {
 
     test("emails nobody when the next read brings it, and the wait starts again for the next one", async () => {
       await reads(now, WAITING);
-      await reads(now + MINUTE_MS, { fixtureCode: 1, ok: true });
+      await reads(now + MINUTE_MS, { fixtureId: 1, ok: true });
       await reads(now + GOAL_SCORE_WAIT_MS, WAITING);
       expect(sent).toEqual([]);
     });
@@ -86,7 +86,7 @@ describe("a feed that fails", () => {
     });
 
     test("never holds back another match's failure, which emails at once and names it", async () => {
-      await reads(now, WAITING, { fixtureCode: 2, ok: false, error: MATCH_ERROR });
+      await reads(now, WAITING, { fixtureId: 2, ok: false, error: MATCH_ERROR });
       expect(sent.map((email) => [email.text.includes(MATCH_ERROR), email.text.includes(WAITING.error)])).toEqual([[true, false]]);
     });
   });
@@ -100,7 +100,7 @@ describe("a feed that fails", () => {
       players: writes,
       fixtures: writes,
       rounds: writes,
-      scores: { received: 1, written: 0, problems: [{ fixtureCode: 7, problem }] },
+      scores: { received: 1, written: 0, problems: [{ fixtureId: 7, problem }] },
     };
     for (const ranAt of [now, now + HOUR_MS]) {
       await t.mutation(internal.football.feed.sportmonksSync.record, { competition: 8, trigger: "cron", ranAt, outcome });

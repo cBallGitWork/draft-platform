@@ -13,7 +13,7 @@ import standings from "./pl-standings.json";
 export type RecordedStanding = (typeof standings.tables)[number]["entries"][number];
 
 /** Each club's id by its Premier League team id. */
-export const clubCodeOfPlTeam = new Map(results.bootstrap.teams.map((team) => [team.pulse_id, team.code]));
+export const clubIdOfPlTeam = new Map(results.bootstrap.teams.map((team) => [team.pulse_id, team.code]));
 
 /** The Premier League's table at the same moment, top first. */
 export const recordedStandings: readonly RecordedStanding[] = standings.tables[0].entries;

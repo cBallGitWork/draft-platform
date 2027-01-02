@@ -34,13 +34,13 @@ import {
 } from "../../../src/squads/words";
 
 const PAGE = COMMISSIONER_SQUADS_PATH;
-const saka = { code: 1001, name: "Saka", clubShortName: "ARS", gone: false };
+const saka = { playerId: 1001, name: "Saka", clubShortName: "ARS", gone: false };
 const TWO_TEAMS: SquadsData = {
   squads: [squadWithWarnings("team-1", "Team 1", [saka]), squadWithWarnings("team-2", "Team 2", [], [{ kind: "underMinimum", players: 0, minimum: 11 }])],
   found: [
     // Found under the name he goes by, never his legal one (#5045).
-    { code: 1001, name: "Bukayo Saka", fullName: "Bukayo Ayoyinka Temidayo Saka", teamName: "Team 1", released: false },
-    { code: 2002, name: "Alexander Isak", fullName: "Alexander Isak", teamName: null, released: false },  ],
+    { playerId: 1001, name: "Bukayo Saka", fullName: "Bukayo Ayoyinka Temidayo Saka", teamName: "Team 1", released: false },
+    { playerId: 2002, name: "Alexander Isak", fullName: "Alexander Isak", teamName: null, released: false },  ],
 };
 const openSquads = (data: SquadsData = TWO_TEAMS) => openApp(PAGE, commissioner, { squads: data });
 const teams = async () => within(await screen.findByRole("table", { name: TEAMS_TITLE }));
@@ -91,7 +91,7 @@ describe("the league's teams", () => {
 
 describe("each team's squad", () => {
   it("lists each player's positions, club, next match and season points, under how many of the most it holds", async () => {
-    const palmer = { code: 1002, name: "Palmer", clubShortName: "CHE", gone: false };
+    const palmer = { playerId: 1002, name: "Palmer", clubShortName: "CHE", gone: false };
     openSquads({
       squads: [squadWithWarnings("team-1", "Team 1", [saka, palmer])],
       players: [teamPlayer(palmer, { positions: ["CAM", "W"], next: { opponent: ARSENAL, home: false }, seasonPoints: 63 }), teamPlayer(saka, { positions: ["W"], next: { opponent: CHELSEA, home: true } })],
@@ -102,7 +102,7 @@ describe("each team's squad", () => {
   });
 
   it("lists its players, says one who has left is not available, and warns of a limit it breaks", async () => {
-    openSquads({ squads: [squadWithWarnings("team-1", "Team 1", [saka, { code: 5, name: "Gone", clubShortName: "BRE", gone: true }]), ...TWO_TEAMS.squads!.slice(1)] });
+    openSquads({ squads: [squadWithWarnings("team-1", "Team 1", [saka, { playerId: 5, name: "Gone", clubShortName: "BRE", gone: true }]), ...TWO_TEAMS.squads!.slice(1)] });
 
     expect(within(await screen.findByRole("table", { name: squadTableLabel("Team 1") })).getByText(goneWords)).toBeTruthy();
     await pickTeam("Team 2");
@@ -144,7 +144,7 @@ describe("the player picked", () => {
     expect(app.squads.release).not.toHaveBeenCalled();
 
     await userEvent.click(inPanel("Saka").getByRole("button", { name: releaseWords.yes }));
-    expect(app.squads.release).toHaveBeenCalledExactlyOnceWith(league.leagueId, saka.code);
+    expect(app.squads.release).toHaveBeenCalledExactlyOnceWith(league.leagueId, saka.playerId);
     expect(screen.queryByRole("region", { name: "Saka" })).toBeNull();
   });
 
@@ -175,7 +175,7 @@ describe("the player picked", () => {
     expect(choices).toEqual(["Team 2"]);
     await userEvent.click(inPanel("Saka").getByRole("button", { name: moveWords }));
 
-    expect(app.squads.move).toHaveBeenCalledExactlyOnceWith(league.leagueId, saka.code, "team-2");
+    expect(app.squads.move).toHaveBeenCalledExactlyOnceWith(league.leagueId, saka.playerId, "team-2");
   });
 
   it("on the league's only team has no other to move to", async () => {
@@ -196,7 +196,7 @@ describe("the player picked", () => {
   it("opens his card from his name", async () => {
     openSquads();
     await pickPlayer("Saka ARS");
-    expect(inPanel("Saka").getByRole("link", { name: "Saka" }).getAttribute("href")).toBe(playerCardPath(league.leagueId, saka.code));
+    expect(inPanel("Saka").getByRole("link", { name: "Saka" }).getAttribute("href")).toBe(playerCardPath(league.leagueId, saka.playerId));
   });
 });
 
@@ -257,7 +257,7 @@ describe("finding a player", () => {
   it("a second, impatient press on Add adds nobody else and moves nobody", async () => {
     const app = openSquads();
     app.squads.assign.mockImplementation(async () => {
-      app.squads.nowFinds([{ code: 2002, name: "Alexander Isak", fullName: "Alexander Isak", teamName: "Team 1", released: false }]);
+      app.squads.nowFinds([{ playerId: 2002, name: "Alexander Isak", fullName: "Alexander Isak", teamName: "Team 1", released: false }]);
       return null;
     });
     await search("Isak");

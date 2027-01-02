@@ -56,7 +56,7 @@ test("S16.4 S16.9: with nobody in his eleven, the letter says so and needs him (
 test("S16.9: a starter gone from the football data counts as an empty slot, and the letter needs him (#3380)", async () => {
   await w.deadlineLettersDue();
   await w.t.run(async (ctx) => {
-    const gone = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", STARTERS[0])).unique())!;
+    const gone = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", STARTERS[0])).unique())!;
     await ctx.db.delete("players", gone._id);
   });
 
@@ -103,7 +103,7 @@ test("S16.8 S16.15: once the deadline passes it reads locked, leaves Needs you, 
 
 test("S16.15: the locked letter tells the lineup Away mode locked, kept only once it has set it (#2041)", async () => {
   // The bench's first man is a CM, so he comes on for a midfielder.
-  const out = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerCode;
+  const out = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerId;
   await (await actingAs(w.t, ANN)).mutation(api.lineup.autoTeam.set, { leagueId: w.leagueId, teamId: w.annsTeam, on: true });
   await w.playerIs(out, "out");
   await w.deadlineLettersDue();
@@ -182,7 +182,7 @@ test("a fault in Mail's deadline letter that isn't a broken squad history is nev
   await w.deadlineLettersDue();
   await passNextDeadline(w.t);
   await w.t.run(async (ctx) => {
-    const { _id, _creationTime, ...starter } = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", STARTERS[0])).unique())!;
+    const { _id, _creationTime, ...starter } = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", STARTERS[0])).unique())!;
     await ctx.db.insert("players", starter);
   });
 

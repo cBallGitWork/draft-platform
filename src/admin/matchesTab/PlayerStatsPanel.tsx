@@ -27,16 +27,16 @@ const textOf = (figure: number | null) => (figure === null ? "" : String(figure)
 
 const classOf = (column: "stat" | "figure" | "take" | "yours") => cellClassOf(column === "stat");
 
-export function PlayerStatsPanel({ seam, fixtureCode, playerCode, name, club }: { seam: AdminSeam; fixtureCode: number; playerCode: number; name: string; club: string }) {
-  const figures = seam.usePlayerMatchStats(fixtureCode, playerCode);
+export function PlayerStatsPanel({ seam, fixtureId, playerId, name, club }: { seam: AdminSeam; fixtureId: number; playerId: number; name: string; club: string }) {
+  const figures = seam.usePlayerMatchStats(fixtureId, playerId);
   return (
     <Panel title={name} aside={<span className="text-soft">{club}</span>}>
-      {figures === undefined ? <Loading className="p-3">{loadingWords}</Loading> : <Stats seam={seam} fixtureCode={fixtureCode} playerCode={playerCode} name={name} figures={figures} />}
+      {figures === undefined ? <Loading className="p-3">{loadingWords}</Loading> : <Stats seam={seam} fixtureId={fixtureId} playerId={playerId} name={name} figures={figures} />}
     </Panel>
   );
 }
 
-function Stats({ seam, fixtureCode, playerCode, name, figures }: { seam: AdminSeam; fixtureCode: number; playerCode: number; name: string; figures: PlayerMatchStats }) {
+function Stats({ seam, fixtureId, playerId, name, figures }: { seam: AdminSeam; fixtureId: number; playerId: number; name: string; figures: PlayerMatchStats }) {
   const change = useChange();
   /** What he has typed, by stat, and the stats he added a row for. */
   const [typed, setTyped] = useState<Record<string, string>>({});
@@ -50,14 +50,14 @@ function Stats({ seam, fixtureCode, playerCode, name, figures }: { seam: AdminSe
   /** Every changed figure saved together, one whose box he emptied cleared; one refused, none is. */
   async function saveAll() {
     const figures = changed.map(({ stat }) => ({ stat, value: typed[stat].trim() === "" ? null : Number(typed[stat]) }));
-    if (await change.run(() => seam.saveMatchStats(fixtureCode, playerCode, figures))) {
+    if (await change.run(() => seam.saveMatchStats(fixtureId, playerId, figures))) {
       setTyped({});
       setAdded([]);
     }
   }
   /** Sportmonks' figure taken in one press: his is cleared (S07.17). */
   function take(stat: string) {
-    void change.run(() => seam.saveMatchStats(fixtureCode, playerCode, [{ stat, value: null }])).then((made) => {
+    void change.run(() => seam.saveMatchStats(fixtureId, playerId, [{ stat, value: null }])).then((made) => {
       if (made) setTyped(({ [stat]: _taken, ...rest }) => rest);
     });
   }

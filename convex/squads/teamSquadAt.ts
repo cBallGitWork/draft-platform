@@ -21,7 +21,7 @@ export function teamSquadAt({ scheduleFrom, ...squad }: HeldTeamSquad, now: numb
     scheduleGameweeks,
     players: squad.players.map((row) => ({
       ...row,
-      noGame: noGame.has(row.code),
+      noGame: noGame.has(row.playerId),
       nextFixtures: row.nextFixtures.filter(({ kickoff }) => kickoff > now).slice(0, NEXT_MATCHES_SHOWN),
       schedule: row.schedule.filter(({ gameweek }) => shown.has(gameweek)),
     })),

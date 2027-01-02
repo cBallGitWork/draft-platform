@@ -18,18 +18,18 @@ describe("the Draft button", () => {
 
     await userEvent.click(button);
     // With the pick on the clock, so a pick arriving after its turn is refused (S04.20).
-    expect(app.draft.changes.makePick).toHaveBeenCalledWith(expect.anything(), draftAt(true).onTheClock.pick, SAKA.code);
+    expect(app.draft.changes.makePick).toHaveBeenCalledWith(expect.anything(), draftAt(true).onTheClock.pick, SAKA.playerId);
   });
 
   it("can't be pressed for a greyed-out player", async () => {
-    openPickingRoom({ draft: draftAt(true), greyed: [{ code: RICE.code, reason: "clubFull" }] });
+    openPickingRoom({ draft: draftAt(true), greyed: [{ playerId: RICE.playerId, reason: "clubFull" }] });
     await selectPlayer(RICE.name);
     expect(draftButton(RICE.name)).toHaveProperty("disabled", true);
     expect(screen.getAllByText(notLegalWords.clubFull).length).toBeGreaterThan(0);
   });
 
   it("S04.86: names what he must still draft on the button and the row of a player who'd leave him short", async () => {
-    openPickingRoom({ draft: draftAt(true), board: { ...emptyBoard, stillNeed: [{ area: "goalkeeper", count: 1 }, { area: "attack", count: 2 }] }, greyed: [{ code: RICE.code, reason: "areasShort" }] });
+    openPickingRoom({ draft: draftAt(true), board: { ...emptyBoard, stillNeed: [{ area: "goalkeeper", count: 1 }, { area: "attack", count: 2 }] }, greyed: [{ playerId: RICE.playerId, reason: "areasShort" }] });
     await selectPlayer(RICE.name);
     const words = "You still need 1 goalkeeper, 2 forwards"; // one-home-ok: pins the words the spec gives
     expect(draftButton(RICE.name)).toHaveProperty("disabled", true);
@@ -57,7 +57,7 @@ describe("the Draft button", () => {
   });
 
   it("off the clock, says which team has since drafted the selected player", async () => {
-    const board = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: SAKA.code, name: SAKA.name, clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } }] };
+    const board = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { playerId: SAKA.playerId, name: SAKA.name, clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } }] };
     openPickingRoom({ draft: liveDraft({ picksMade: 2 }), board });
     await selectPlayer(SAKA.name);
     expect(screen.getByText(takenWords(draftOrder[0].name))).toBeTruthy();
@@ -72,7 +72,7 @@ describe("the Draft button", () => {
 
   it("S04.81: is gone on his clock for a selected player another team has since drafted, the panel saying whose he is (#1560)", async () => {
     // The list still holds the row Saka was selected from; the board has Team 1 taking him since.
-    const board = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: SAKA.code, name: SAKA.name, clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } }] };
+    const board = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { playerId: SAKA.playerId, name: SAKA.name, clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } }] };
     openPickingRoom({ draft: draftAt(true), board });
     await selectPlayer(SAKA.name);
     expect(screen.queryByRole("button", { name: draftPlayerWords(SAKA.name) })).toBeNull();

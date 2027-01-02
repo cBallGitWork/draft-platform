@@ -22,7 +22,7 @@ import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
 
 test("a starter with a role, scored in a recorded gameweek, gets breakdown lines adding up to his matchup points, role line included", async () => {
   const league = await scoresLeague();
-  const scorersSlot = HULL_STARTERS.find((starter) => starter.playerCode === HULL_SCORER)!;
+  const scorersSlot = HULL_STARTERS.find((starter) => starter.playerId === HULL_SCORER)!;
   const [role] = everyRoleOf(scorersSlot);
   // His role earns a point a goal, so its line is in his points.
   await league.t.run((ctx) =>
@@ -48,10 +48,10 @@ test("S05.6 S03.14 both matches: his only match abandoned is not counted and mar
   const league = await matchLeague();
   await fullTimeRecords(league);
   fakeClaude();
-  await (await actingAs(league.t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+  await (await actingAs(league.t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
 
   const [match] = slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_SCORER).breakdown;
-  expect(match).toMatchObject({ fixtureCode: HULL_EVERTON, counted: false, neverPlayed: true });
+  expect(match).toMatchObject({ fixtureId: HULL_EVERTON, counted: false, neverPlayed: true });
 });
 
 test("S10.14: the Stats view is sent his minutes in each match and a column for each stat the league scores but minutes, by short code and full name", async () => {
@@ -70,7 +70,7 @@ test("S14.31 a man the league overrode is marked overridden on the matchup, his 
   const league = await scoresLeague();
   await fullTimeRecords(league);
   await league.t.run((ctx) =>
-    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, points: 20, reason: "A goal the feed gave someone else", by: CAT, at: 0 }),
+    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureId: HULL_EVERTON, playerId: HULL_SCORER, points: 20, reason: "A goal the feed gave someone else", by: CAT, at: 0 }),
   );
 
   const { team } = await annsScoredGame(league, GAMEWEEK);
@@ -82,15 +82,15 @@ test("S10.35 a man's goals, assists and cards are sent with each match as the ma
   const league = await scoresLeague();
   await fullTimeRecords(league);
   await league.t.run((ctx) =>
-    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, points: 20, reason: "A goal the feed gave someone else", by: CAT, at: 0 }),
+    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureId: HULL_EVERTON, playerId: HULL_SCORER, points: 20, reason: "A goal the feed gave someone else", by: CAT, at: 0 }),
   );
 
   const { team } = await annsScoredGame(league, GAMEWEEK);
-  const expected = Object.fromEntries(mergedHullEverton().map(({ playerCode, stats }) => [playerCode, marksOf(stats)]));
+  const expected = Object.fromEntries(mergedHullEverton().map(({ playerId, stats }) => [playerId, marksOf(stats)]));
   expect(slotOf(team, HULL_SCORER).breakdown[0]).toMatchObject({ override: { points: 20 }, marks: expected[HULL_SCORER] });
   expect(expected[HULL_SCORER].goals).toBeGreaterThan(0);
-  const unmarked = HULL_STARTERS.find(({ playerCode }) => Object.values(expected[playerCode] ?? { none: 0 }).every((count) => count === 0))!;
-  expect(slotOf(team, unmarked.playerCode).breakdown[0]).not.toHaveProperty("marks");
+  const unmarked = HULL_STARTERS.find(({ playerId }) => Object.values(expected[playerId] ?? { none: 0 }).every((count) => count === 0))!;
+  expect(slotOf(team, unmarked.playerId).breakdown[0]).not.toHaveProperty("marks");
 });
 
 // spec/05, Team instructions (#990): "It shows as its own line under his role's line on the matchup
@@ -186,7 +186,7 @@ const standsAnnInTwoThreeFive = ({ t, annsTeam }: Awaited<ReturnType<typeof scor
       { area: "attack", lane: "right" },
     ];
     const order = [PHILLIPS, HULL_CENTRE_BACK, 232351, 243413, HULL_SCORER, 243951, 606930, 108416, HULL_STRIKER, 146426, 101282];
-    await ctx.db.patch("lineups", lineup._id, { starters: order.map((playerCode, index) => ({ playerCode, ...shape[index] })) });
+    await ctx.db.patch("lineups", lineup._id, { starters: order.map((playerId, index) => ({ playerId, ...shape[index] })) });
   });
 
 // spec/05, Auto-subs: a starter who didn't play and whom no sub could replace leaves "the slot scores
@@ -198,8 +198,8 @@ test("S07.17 S14.2: a starter set to 0 minutes and booked, with no keeper to com
   await losePlayer(league, HULL_KEEPER);
   await fullTimeRecords(league);
   await (await actingAs(league.t, ADMIN)).mutation(api.admin.matchStatEdits.saveStats, {
-    fixtureCode: HULL_EVERTON,
-    playerCode: PHILLIPS,
+    fixtureId: HULL_EVERTON,
+    playerId: PHILLIPS,
     figures: [{ stat: MINUTES_STAT, value: 0 }, { stat: "yellow_cards", value: 1 }],
   });
 
@@ -210,7 +210,7 @@ test("S07.17 S14.2: a starter set to 0 minutes and booked, with no keeper to com
   expect(match.categories.filter((each) => (each.points ?? 0) !== 0)).toEqual([]);
 
   await league.t.run((ctx) =>
-    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: PHILLIPS, points: 3, reason: "A save the feed missed", by: CAT, at: 0 }),
+    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureId: HULL_EVERTON, playerId: PHILLIPS, points: 3, reason: "A save the feed missed", by: CAT, at: 0 }),
   );
   const overridden = slotOf((await annsScoredGame(league, GAMEWEEK)).team, PHILLIPS);
   expect(overridden).toMatchObject({ overridden: true, points: 3 });
@@ -219,7 +219,7 @@ test("S07.17 S14.2: a starter set to 0 minutes and booked, with no keeper to com
 
 test("S10.32 a man who never got on is marked so once his match is over, not before, and never one who played", async () => {
   const league = await scoresLeague();
-  const marked = async (playerCode: number) => slotOf((await annsScoredGame(league, GAMEWEEK)).team, playerCode).breakdown[0].didNotPlay;
+  const marked = async (playerId: number) => slotOf((await annsScoredGame(league, GAMEWEEK)).team, playerId).breakdown[0].didNotPlay;
   expect(await marked(PHILLIPS)).toBeUndefined();
 
   await fullTimeRecords(league);

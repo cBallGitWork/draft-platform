@@ -35,32 +35,32 @@ test("names this gameweek's match with his players and his opponent's", async ()
   expect(home.deadline).toBe(DEADLINE);
   const [match] = home.yours!.premierLeague;
   expect(home.yours!.premierLeague).toHaveLength(1);
-  expect({ fixtureCode: match.fixtureCode, home: match.home, away: match.away }).toEqual({ fixtureCode: HULL_EVERTON, home: HULL_CITY, away: EVERTON_CLUB });
-  expect(match.you).toContainEqual({ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) });
+  expect({ fixtureId: match.fixtureId, home: match.home, away: match.away }).toEqual({ fixtureId: HULL_EVERTON, home: HULL_CITY, away: EVERTON_CLUB });
+  expect(match.you).toContainEqual({ playerId: HULL_SCORER, name: await nameOf(league, HULL_SCORER) });
   expect(match.them).toHaveLength(20);
 });
 
 test("S12.12: after the deadline, a man traded or released stays under his old team's side for both managers, and a man signed since isn't listed", async () => {
   const league = await homeLeague();
   const [[, released], signed] = [HULL_STARTERS, MADE_UP_CODES + 1];
-  await league.t.run((ctx) => insertPlayers(ctx, [{ code: signed, name: "Signed Since", fullName: "Signed Since", clubCode: HULL_CITY.code, positions: ["CM"] }]));
+  await league.t.run((ctx) => insertPlayers(ctx, [{ playerId: signed, name: "Signed Since", fullName: "Signed Since", clubId: HULL_CITY.clubId, positions: ["CM"] }]));
   vi.setSystemTime(BEFORE_KICKOFF);
   const moves = await squadMoves(league.t, league.leagueId, COMMISSIONER);
   await moves.move(HULL_SCORER, league.bobsTeam);
-  await moves.release(released.playerCode);
+  await moves.release(released.playerId);
   await moves.assign(signed, league.bobsTeam);
   await holdHullAndEverton(league);
   const sidesAs = async (email: string) => {
     const [match] = (await leagueHomeOf(await actingAs(league.t, email), league.leagueId, BEFORE_KICKOFF))!.yours!.premierLeague;
-    return { you: match.you.map(({ playerCode }) => playerCode), them: match.them.map(({ playerCode }) => playerCode) };
+    return { you: match.you.map(({ playerId }) => playerId), them: match.them.map(({ playerId }) => playerId) };
   };
 
   const anns = await sidesAs(ANN);
-  expect(anns.you).toEqual(expect.arrayContaining([HULL_SCORER, released.playerCode]));
+  expect(anns.you).toEqual(expect.arrayContaining([HULL_SCORER, released.playerId]));
   expect(anns.them).not.toContain(HULL_SCORER);
   expect([...anns.you, ...anns.them]).not.toContain(signed);
   const bobs = await sidesAs(BOB);
-  expect(bobs.them).toEqual(expect.arrayContaining([HULL_SCORER, released.playerCode]));
+  expect(bobs.them).toEqual(expect.arrayContaining([HULL_SCORER, released.playerId]));
   expect(bobs.you).not.toContain(HULL_SCORER);
   expect([...bobs.you, ...bobs.them]).not.toContain(signed);
 });
@@ -68,15 +68,15 @@ test("S12.12: after the deadline, a man traded or released stays under his old t
 test("S12.39: in total points, with no opponent, Your lineup still names his flagged starter and the panel lists his players' matches", async () => {
   const league = await homeLeague();
   await changeEveryRules(league.t, league.leagueId, (rules) => ({ ...rules, format: "totalPoints" }));
-  await (await actingAs(league.t, ADMIN)).mutation(api.availability.availability.set, { code: HULL_SCORER, availability: "doubtful" });
-  const scorer = { playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) };
+  await (await actingAs(league.t, ADMIN)).mutation(api.availability.availability.set, { playerId: HULL_SCORER, availability: "doubtful" });
+  const scorer = { playerId: HULL_SCORER, name: await nameOf(league, HULL_SCORER) };
   const home = (await homeAt(league, BEFORE_KICKOFF))!;
 
   expect(home.thisGameweek).toBeNull();
   expect(home.yours!.lineup).toEqual({ gameweek: GAMEWEEK, set: true, starting: 11, flagged: [{ ...scorer, availability: "doubtful", kickoff: LEAGUE_KICKOFF }], lastKickoff: LEAGUE_KICKOFF });
   const [match, ...others] = home.yours!.premierLeague;
   expect(others).toEqual([]);
-  expect(match.fixtureCode).toBe(HULL_EVERTON);
+  expect(match.fixtureId).toBe(HULL_EVERTON);
   expect(match.you).toContainEqual(scorer);
   expect(match.them).toEqual([]);
 });

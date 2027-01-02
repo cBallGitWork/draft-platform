@@ -26,7 +26,7 @@ describe("a pending claim for him", () => {
 
     await playerSoldAbroad(w.t, SAKA);
 
-    expect((await w.pending(BOB)).map(({ claim }) => claim.playerCode)).toEqual([PALMER]);
+    expect((await w.pending(BOB)).map(({ claim }) => claim.playerId)).toEqual([PALMER]);
     expect(await w.pending(CAT)).toEqual([]);
     for (const email of [BOB, CAT]) expect(await w.lettersTo(email)).toContainEqual(claimWithdrawnLetter(nameOf(SAKA)));
     expect(claimWithdrawnLetter(nameOf(SAKA)).body).toContain(`${nameOf(SAKA)} left the Premier League`);
@@ -42,7 +42,7 @@ describe("a pending claim for him", () => {
 
     await undoes(w.t, COMMISSIONER, w.leagueId);
 
-    expect((await w.pending(BOB)).map(({ claim }) => claim.playerCode)).toEqual([PALMER]);
+    expect((await w.pending(BOB)).map(({ claim }) => claim.playerId)).toEqual([PALMER]);
     expect(await w.lettersTo(BOB)).toContainEqual(claimWithdrawnLetter(nameOf(SAKA)));
   });
 });
@@ -74,7 +74,7 @@ describe("a pending trade holding him", () => {
     expect(await w.offers()).toEqual([]);
     expect(await pendingJobs(w.t, internal.trades.tradeReview.finish)).toEqual([]);
     for (const email of [ANN, BOB]) expect(await w.lettersTo(email)).toContainEqual(cancelled);
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
   });
 });
 
@@ -99,7 +99,7 @@ describe("a man one read leaves out", () => {
     await w.claim(BOB, SAKA);
 
     await outThenBack(w.t);
-    expect((await w.pending(BOB)).map(({ claim }) => claim.playerCode)).toEqual([SAKA]);
+    expect((await w.pending(BOB)).map(({ claim }) => claim.playerId)).toEqual([SAKA]);
     expect(await w.lettersTo(BOB)).not.toContainEqual(claimWithdrawnLetter(nameOf(SAKA)));
 
     await twoReadsWithout(w.t);

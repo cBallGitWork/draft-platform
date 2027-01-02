@@ -54,7 +54,7 @@ export function goalsOf(match: ReplayMatch, men: readonly Man[], goalsBy: (man: 
   const [homeMinutes, awayMinutes] = goalMinutes(match);
   const clubGoals = (minutes: number[], club: GameweekMatch["home"]) => {
     const scorers = men
-      .filter((man) => man.clubCode === club.code)
+      .filter((man) => man.clubId === club.clubId)
       .toSorted((one, other) => forwardsFirst(one) - forwardsFirst(other))
       .flatMap((man) => Array.from({ length: goalsBy(man) }, () => man));
     return minutes.map((minute, goal) => ({ minute, club, scorer: scorers[goal] ?? null }));
@@ -66,7 +66,7 @@ export function goalsOf(match: ReplayMatch, men: readonly Man[], goalsBy: (man: 
  *  minutes so far, his goals at their lines' minutes, no clean sheet before full time, and the rest
  *  of his figures coming in step with the clock. */
 export function recordAt(fullTime: MatchStats, played: number, goals: readonly Goal[], code: number): MatchStats {
-  const scoredSoFar = goals.filter(({ minute, scorer }) => scorer?.code === code && minute <= played).length;
+  const scoredSoFar = goals.filter(({ minute, scorer }) => scorer?.playerId === code && minute <= played).length;
   const soFar = (stat: string, count: number) =>
     stat === MINUTES_STAT ? Math.min(count, played) : stat === GOALS ? scoredSoFar : stat === CLEAN_SHEETS ? 0 : Math.round((count * played) / MATCH_MINUTES);
   return Object.fromEntries(Object.entries(fullTime).map(([stat, count]) => [stat, soFar(stat, count)]));
@@ -78,21 +78,21 @@ export const SAT_OUT: MatchStats = { [MINUTES_STAT]: 0 };
 /** A match's lines, by its minute, each with the men it is about and its scorer: kickoff with the `men` in it, each goal, named for its scorer or
  *  else his club, half-time, and full time with the points of those who played, most first, as the
  *  server's are (convex/matchup/vidiprinter.ts). */
-export function linesOf(match: ReplayMatch, goals: readonly Goal[], men: readonly { code: number; name: string; points: number | null }[]): { minute: number; text: string; about: number[]; scorer: number | null }[] {
+export function linesOf(match: ReplayMatch, goals: readonly Goal[], men: readonly { playerId: number; name: string; points: number | null }[]): { minute: number; text: string; about: number[]; scorer: number | null }[] {
   const { home, away } = match;
   const played = men.flatMap((man) => (man.points === null ? [] : [{ ...man, points: man.points }])).toSorted((one, other) => other.points - one.points);
   const [homeAtFullTime, awayAtFullTime] = match.fullTime;
   const firstHalf = goals.filter(({ minute }) => minute <= HALF_MINUTES);
-  const homeAtHalfTime = firstHalf.filter(({ club }) => club.code === home.code).length;
+  const homeAtHalfTime = firstHalf.filter(({ club }) => club.clubId === home.clubId).length;
   const atHalfTime = { home: home.shortName, away: away.shortName, homeGoals: homeAtHalfTime, awayGoals: firstHalf.length - homeAtHalfTime };
   return [
-    { minute: 0, text: withKickOffMen(kickOffWords({ home: home.shortName, away: away.shortName }), men.map(({ name }) => name)), about: men.map(({ code }) => code), scorer: null },
-    ...goals.map(({ minute, club, scorer }) => ({ minute, text: `${minute}' GOAL ${scorer?.name ?? club.shortName}`, about: scorer === null ? [] : [scorer.code], scorer: scorer?.code ?? null })),
+    { minute: 0, text: withKickOffMen(kickOffWords({ home: home.shortName, away: away.shortName }), men.map(({ name }) => name)), about: men.map(({ playerId }) => playerId), scorer: null },
+    ...goals.map(({ minute, club, scorer }) => ({ minute, text: `${minute}' GOAL ${scorer?.name ?? club.shortName}`, about: scorer === null ? [] : [scorer.playerId], scorer: scorer?.playerId ?? null })),
     { minute: HALF_MINUTES, text: halfTimeWords({ minute: HALF_MINUTES, addedMinute: null, type: FEED_TYPE.end1 }, atHalfTime), about: [], scorer: null },
     {
       minute: MATCH_MINUTES,
       text: withFullTimePoints(fullTimeWords({ home: home.shortName, away: away.shortName, homeGoals: homeAtFullTime, awayGoals: awayAtFullTime }), played),
-      about: played.map(({ code }) => code),
+      about: played.map(({ playerId }) => playerId),
       scorer: null,
     },
   ];

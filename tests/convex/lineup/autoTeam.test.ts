@@ -35,7 +35,7 @@ vi.mock("../../../convex/mail/letters", async (actual) => {
 // handed on. Switching it files a letter (spec/16).
 
 /** The 4-4-2's midfielders, each of whom the first bench player, a CM, can stand in for. */
-const [OUT_MIDFIELDER, DOUBTFUL_MIDFIELDER] = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "midfield").map(({ playerCode }) => playerCode);
+const [OUT_MIDFIELDER, DOUBTFUL_MIDFIELDER] = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "midfield").map(({ playerId }) => playerId);
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -69,18 +69,18 @@ const passWeekOn = async () => {
   await runDue();
 };
 
-const startersIn = async (gameweek: number) => (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek))).starters.map(({ playerCode }) => playerCode);
+const startersIn = async (gameweek: number) => (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek))).starters.map(({ playerId }) => playerId);
 const benchIn = async (gameweek: number) => (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek))).bench;
 const switchOf = () => t.run(async (ctx) => (await ctx.db.get("teams", annsTeam))!.autoTeam ?? null);
 const subjectsTo = async (email: string) => (await lettersTo(t, email)).map((letter) => letter.subject);
 /** The commissioner releases Ann's starter and her saved lineup is put back as it stood, still naming
  *  him: a slot left empty that a sub can fill. A release hands the slot on itself (`S05.92`), so
  *  only a lineup a squad change never mended is a man short like this. */
-const releasedUnmended = async (playerCode: number) => {
+const releasedUnmended = async (playerId: number) => {
   const rowsOf = (ctx: Parameters<Parameters<typeof t.run>[0]>[0]) =>
     ctx.db.query("lineups").withIndex("by_leagueId_and_teamId_and_fromGameweek", (q) => q.eq("leagueId", leagueId).eq("teamId", annsTeam)).collect();
   const before = await t.run(rowsOf);
-  await (await squadMoves(t, leagueId, COMMISSIONER)).release(playerCode);
+  await (await squadMoves(t, leagueId, COMMISSIONER)).release(playerId);
   await t.run(async (ctx) => {
     for (const { _id } of await rowsOf(ctx)) await ctx.db.delete("lineups", _id);
     for (const { _id, _creationTime, ...row } of before) await ctx.db.insert("lineups", row);
@@ -108,8 +108,8 @@ describe("switched on by a person", () => {
     await setAvailability(OUT_MIDFIELDER, "out");
     await passDeadline();
     const row = await t.run((ctx) => rowInForce(ctx, leagueId, annsTeam, NEXT));
-    expect(row!.starters.map(({ playerCode }) => playerCode)).not.toContain(OUT_MIDFIELDER);
-    expect(managersElevenOf(row!)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => playerCode));
+    expect(row!.starters.map(({ playerId }) => playerId)).not.toContain(OUT_MIDFIELDER);
+    expect(managersElevenOf(row!)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerId }) => playerId));
   });
 
   test("it stays on: a starter out at the next deadline is swapped too", async () => {
@@ -132,7 +132,7 @@ describe("switched on by a person", () => {
     await setAvailability(OUT_MIDFIELDER, "available");
     await passWeekOn();
     const lineup = await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT + 2));
-    expect(lineup.starters.map(({ playerCode, area, lane }) => ({ playerCode, area, lane }))).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode, area, lane }) => ({ playerCode, area, lane })));
+    expect(lineup.starters.map(({ playerId, area, lane }) => ({ playerId, area, lane }))).toEqual(FOUR_FOUR_TWO.starters.map(({ playerId, area, lane }) => ({ playerId, area, lane })));
     expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench);
     expect(await switchOf()).toEqual({ by: ANN });
   });
@@ -145,7 +145,7 @@ describe("switched on by a person", () => {
     await setAvailability(DOUBTFUL_MIDFIELDER, "out");
     await passWeekOn();
 
-    expect(await startersIn(NEXT + 1)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => (playerCode === DOUBTFUL_MIDFIELDER ? FIRST_SUB : playerCode)));
+    expect(await startersIn(NEXT + 1)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerId }) => (playerId === DOUBTFUL_MIDFIELDER ? FIRST_SUB : playerId)));
     expect(await benchIn(NEXT + 1)).toEqual(FOUR_FOUR_TWO.bench.map((code) => (code === FIRST_SUB ? DOUBTFUL_MIDFIELDER : code)));
   });
 
@@ -154,7 +154,7 @@ describe("switched on by a person", () => {
     await setAvailability(OUT_MIDFIELDER, "out");
     await passDeadline();
     // Ann saves with him on the bench by choice: fit again, he stays there.
-    const chosen = { starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerCode === OUT_MIDFIELDER ? { ...starter, playerCode: FIRST_SUB } : starter)), bench: FOUR_FOUR_TWO.bench.map((code) => (code === FIRST_SUB ? OUT_MIDFIELDER : code)) };
+    const chosen = { starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerId === OUT_MIDFIELDER ? { ...starter, playerId: FIRST_SUB } : starter)), bench: FOUR_FOUR_TWO.bench.map((code) => (code === FIRST_SUB ? OUT_MIDFIELDER : code)) };
     await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: chosen });
     await setAvailability(OUT_MIDFIELDER, "available");
     await passWeekOn();
@@ -184,21 +184,21 @@ describe("switched on by a person", () => {
     await holdPlayers(t, [FREE_AGENT]);
     await playOnlyIn(t, [FREE_AGENT], STARTER_POSITIONS.get(OUT_MIDFIELDER)!);
     await t.run(async (ctx) => {
-      const his = (await ctx.db.query("squadPlayers").collect()).find(({ playerCode }) => playerCode === OUT_MIDFIELDER)!;
+      const his = (await ctx.db.query("squadPlayers").collect()).find(({ playerId }) => playerId === OUT_MIDFIELDER)!;
       await ctx.db.delete("squadPlayers", his._id);
-      await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: FREE_AGENT });
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: FREE_AGENT });
       await moves(ctx);
     });
     await passWeekOn();
 
-    expect(await startersIn(NEXT + 1)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => (playerCode === OUT_MIDFIELDER ? FREE_AGENT : playerCode)));
+    expect(await startersIn(NEXT + 1)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerId }) => (playerId === OUT_MIDFIELDER ? FREE_AGENT : playerId)));
     expect(await benchIn(NEXT + 1)).toEqual(FOUR_FOUR_TWO.bench);
   });
 
   test("off, an out starter stays in the lineup", async () => {
     await setAvailability(OUT_MIDFIELDER, "out");
     await passDeadline();
-    expect(await startersIn(NEXT)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => playerCode));
+    expect(await startersIn(NEXT)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerId }) => playerId));
   });
 
   test("S09.17 a holiday ends once its gameweek is over: on through it, off from the next, with a letter then", async () => {
@@ -382,7 +382,7 @@ describe("an illegal lineup", () => {
   test("a slot no bench player fits is left empty, and the rest of the lineup stays (#1437, S09.2)", async () => {
     // The bench holds no keeper, so no one can come on for the keeper released.
     const error = silenceConsoleError();
-    const keeper = FOUR_FOUR_TWO.starters.find(({ area }) => area === "goalkeeper")!.playerCode;
+    const keeper = FOUR_FOUR_TWO.starters.find(({ area }) => area === "goalkeeper")!.playerId;
     await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: sent(REVERSED_BENCH) });
     await (await squadMoves(t, leagueId, COMMISSIONER)).release(keeper);
     await setAvailability(OUT_MIDFIELDER, "out");

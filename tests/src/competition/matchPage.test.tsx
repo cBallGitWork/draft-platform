@@ -61,7 +61,7 @@ describe("reaching it", () => {
 
   /** His match on the matchup, as his breakdown names it: "ARS 1–0 CHE 67'". */
   const HIS_MATCH = {
-    fixtureCode: FIXTURE,
+    fixtureId: FIXTURE,
     kickoff: null,
     minutes: null,
     home: "ARS",
@@ -158,7 +158,7 @@ describe("the score and clock", () => {
     const board = await screen.findByRole("region", { name: "Score" });
     for (const club of [ARSENAL, CHELSEA]) {
       const side = board.querySelector<HTMLElement>(`[data-club-side="${club.shortName}"]`)!;
-      const { primary } = CLUB_COLOURS[club.code];
+      const { primary } = CLUB_COLOURS[club.clubId];
       expect(side.style.backgroundColor).toBe(styledColour(primary));
       expect(side.firstElementChild!.getAttribute("data-club-mark")).toBe("drawn");
       const ink = side.className.includes("text-fact") ? INKS.light : INKS.dark;

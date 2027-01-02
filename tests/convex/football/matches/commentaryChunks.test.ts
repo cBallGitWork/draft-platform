@@ -21,13 +21,13 @@ const heldRows = (lines: ReturnType<typeof linesUpTo>): Doc<"commentaryChunks">[
   chunksOf(lines).map((chunkLines, chunk) => ({
     _id: `chunk${chunk}` as Id<"commentaryChunks">,
     _creationTime: 0,
-    fixtureCode: CHUNKED_MATCH,
+    fixtureId: CHUNKED_MATCH,
     chunk,
     lines: chunkLines,
   }));
 
 const store = (t: ReturnType<typeof freshConvex>, lines: ReturnType<typeof linesUpTo> | null, delayed: string | null = null) =>
-  t.mutation(internal.football.matches.matchCommentary.store, { fixtureCode: CHUNKED_MATCH, readAt: 0, lines, delayed });
+  t.mutation(internal.football.matches.matchCommentary.store, { fixtureId: CHUNKED_MATCH, readAt: 0, lines, delayed });
 
 test("chunks count from the oldest line, so reading them back gives the lines newest first", () => {
   const lines = linesUpTo(2 * COMMENTARY_LINES_A_CHUNK + 5);

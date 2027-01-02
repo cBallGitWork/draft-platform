@@ -29,7 +29,7 @@ describe("a starter who didn't play is replaced", () => {
 
     expect(result.substitutions).toEqual([strikerReplacedBy(FIRST)]);
     expect(result.unfilled).toEqual([]);
-    expect(result.lineup.starters).toContainEqual({ playerCode: FIRST, ...STRIKERS_CELL });
+    expect(result.lineup.starters).toContainEqual({ playerId: FIRST, ...STRIKERS_CELL });
     expect(result.lineup.bench).toEqual([STRIKER]);
   });
 
@@ -182,7 +182,7 @@ describe("when no one on the bench can play the slot", () => {
     const strikerInTheHole = {
       ...lineup,
       starters: lineup.starters.map((starter) =>
-        starter.playerCode === OTHER_STRIKER ? { ...starter, area: "attackingMidfield", lane: "leftCentre" } : starter,
+        starter.playerId === OTHER_STRIKER ? { ...starter, area: "attackingMidfield", lane: "leftCentre" } : starter,
       ),
     };
     const result = subbed(strikerInTheHole, supportStriker, plays(strikerInTheHole, [STRIKER]));
@@ -198,7 +198,7 @@ describe("when no one on the bench can play the slot", () => {
     const oneHolding: Lineup = {
       ...lineup,
       starters: lineup.starters.map((starter) =>
-        starter.playerCode === LEFT_CENTRE_MIDFIELDER ? { ...starter, area: "defensiveMidfield", lane: "centre" } : starter,
+        starter.playerId === LEFT_CENTRE_MIDFIELDER ? { ...starter, area: "defensiveMidfield", lane: "centre" } : starter,
       ),
     };
     const result = subbed(oneHolding, positions, plays(oneHolding, [LEFT_CENTRE_MIDFIELDER]));
@@ -259,7 +259,7 @@ describe("S05.103 out of position, only for a slot that would otherwise stand em
     const { lineup, positions } = withBench(["CM"], ["W"], ["CDM"]);
     const result = subbed(lineup, positions, plays(lineup, [STRIKER]), noRoomElsewhere);
     expect(result.substitutions).toEqual([strikerReplacedBy(SECOND)]);
-    expect(result.lineup.starters.find(({ playerCode }) => playerCode === SECOND)).toEqual({ playerCode: SECOND, ...STRIKERS_CELL });
+    expect(result.lineup.starters.find(({ playerId }) => playerId === SECOND)).toEqual({ playerId: SECOND, ...STRIKERS_CELL });
   });
 
   test("S05.103 one who plays the slot comes before him, however low on the bench", () => {
@@ -287,7 +287,7 @@ describe("S05.103 out of position, only for a slot that would otherwise stand em
     const fourThreeThree = { ...filled, bench: [FIRST] };
     const ratings = [{ area: "midfield", role: "crosser", stars: 5 }] as const;
     const { lineup } = autoSubs(fourThreeThree, withPositions(starters, FIRST, ["CM"]), plays(fourThreeThree, [loneStriker]), openLimits(), [], () => ratings, false);
-    expect(lineup.starters.find(({ playerCode }) => playerCode === FIRST)).toEqual({ playerCode: FIRST, area: "midfield", lane: "left", role: "crosser" });
+    expect(lineup.starters.find(({ playerId }) => playerId === FIRST)).toEqual({ playerId: FIRST, area: "midfield", lane: "left", role: "crosser" });
   });
 
   test("S06.20 nobody fills in at the back: a missing centre-back's slot with no defender on the bench scores nothing", () => {

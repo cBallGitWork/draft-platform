@@ -30,10 +30,10 @@ export function TradedPlayer({
       {leagueId === undefined ? (
         <span className="font-semibold">{player.name}</span>
       ) : (
-        <PlayerCardLink leagueId={leagueId} playerCode={player.code}>{player.name}</PlayerCardLink>
+        <PlayerCardLink leagueId={leagueId} playerId={player.playerId}>{player.name}</PlayerCardLink>
       )}
       <span className="inline-flex items-center text-soft">
-        {withMark && <ClubMark code={player.club.code} />}
+        {withMark && <ClubMark clubId={player.club.clubId} />}
         <ClubShort club={player.club} />
       </span>
       <StatusChip flag={player.flag} className="size-3 shrink-0" />
@@ -59,7 +59,7 @@ export function TradedSide({
   return (
     <span className="inline-flex flex-wrap gap-x-3">
       {players.map((player) => (
-        <TradedPlayer key={player.code} player={player} leagueId={leagueId} />
+        <TradedPlayer key={player.playerId} player={player} leagueId={leagueId} />
       ))}
     </span>
   );

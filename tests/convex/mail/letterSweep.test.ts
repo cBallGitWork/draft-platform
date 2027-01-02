@@ -96,7 +96,7 @@ const scoredLeague = storedLeague;
 type Scored = Awaited<ReturnType<typeof scoredLeague>>;
 
 const overridesScorer = ({ leagueId }: Scored, by: Caller) =>
-  by.mutation(api.table.pointsOverrides.override, { leagueId, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, points: 12, reason: "A goal the feed gave someone else" });
+  by.mutation(api.table.pointsOverrides.override, { leagueId, fixtureId: HULL_EVERTON, playerId: HULL_SCORER, points: 12, reason: "A goal the feed gave someone else" });
 const overridesAnnsTeam = ({ leagueId, annsTeam }: Scored, by: Caller) =>
   by.mutation(api.table.teamOverrides.overrideTeam, { leagueId, gameweek: GAMEWEEK, teamId: annsTeam, points: 40, reason: "Two subs the auto-subs missed" });
 
@@ -143,11 +143,11 @@ const SWEPT: Record<string, Sweep<World>> = {
   }),
   "squads/squads:assign": sweep({
     world: seasonLeague,
-    first: ({ t }) => t.run((ctx) => insertPlayers(ctx, [midfielder(DRAFTABLE[0].code)])),
-    change: ({ leagueId, annsTeam }, by) => by.mutation(api.squads.squads.assign, { leagueId, playerCode: DRAFTABLE[0].code, teamId: annsTeam }),
+    first: ({ t }) => t.run((ctx) => insertPlayers(ctx, [midfielder(DRAFTABLE[0].playerId)])),
+    change: ({ leagueId, annsTeam }, by) => by.mutation(api.squads.squads.assign, { leagueId, playerId: DRAFTABLE[0].playerId, teamId: annsTeam }),
   }),
-  "squads/squads:move": sweep({ world: seasonLeague, change: ({ leagueId, annsTeam }, by) => by.mutation(api.squads.squads.move, { leagueId, playerCode: SAKA, teamId: annsTeam }) }),
-  "squads/squads:release": sweep({ world: seasonLeague, change: ({ leagueId }, by) => by.mutation(api.squads.squads.release, { leagueId, playerCode: PALMER }) }),
+  "squads/squads:move": sweep({ world: seasonLeague, change: ({ leagueId, annsTeam }, by) => by.mutation(api.squads.squads.move, { leagueId, playerId: SAKA, teamId: annsTeam }) }),
+  "squads/squads:release": sweep({ world: seasonLeague, change: ({ leagueId }, by) => by.mutation(api.squads.squads.release, { leagueId, playerId: PALMER }) }),
   "lineup/autoTeam:set": sweep({ world: seasonLeague, change: ({ leagueId, catsTeam }, by) => by.mutation(api.lineup.autoTeam.set, { leagueId, teamId: catsTeam, on: true }) }),
   "trades/tradeReview:block": sweep({
     world: seasonLeague,
@@ -175,13 +175,13 @@ const SWEPT: Record<string, Sweep<World>> = {
   "draft/draftPicks:pickFor": sweep({
     world: draftLeague,
     first: ({ steps }) => steps.start(),
-    change: ({ leagueId, teams }, by) => by.mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: teams[0], pick: 1, playerCode: DRAFTABLE[0].code }),
+    change: ({ leagueId, teams }, by) => by.mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: teams[0], pick: 1, playerId: DRAFTABLE[0].playerId }),
   }),
   "draft/draftCommissioner:undoPick": sweep({
     world: draftLeague,
     first: async ({ steps }) => {
       await steps.start();
-      await steps.pick(ANN, DRAFTABLE[0].code);
+      await steps.pick(ANN, DRAFTABLE[0].playerId);
     },
     change: ({ leagueId }, by) => by.mutation(api.draft.draftCommissioner.undoPick, { leagueId, pick: 1 }),
   }),
@@ -215,7 +215,7 @@ const SWEPT: Record<string, Sweep<World>> = {
   "table/pointsOverrides:removeOverride": sweep({
     world: scoredLeague,
     first: overridesScorer,
-    change: ({ leagueId }, by) => by.mutation(api.table.pointsOverrides.removeOverride, { leagueId, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER }),
+    change: ({ leagueId }, by) => by.mutation(api.table.pointsOverrides.removeOverride, { leagueId, fixtureId: HULL_EVERTON, playerId: HULL_SCORER }),
   }),
   "table/teamOverrides:overrideTeam": sweep({ world: scoredLeague, change: overridesAnnsTeam }),
   "table/teamOverrides:removeTeamOverride": sweep({

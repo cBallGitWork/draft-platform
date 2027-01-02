@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { fixtureByCode, seasonOfMatches } from "../football/matches/fixtures";
+import { fixtureById, seasonOfMatches } from "../football/matches/fixtures";
 import { draftOf, isOver, lastPickIn } from "../draft/draftRow";
 import { dropUnwrittenRecap } from "../home/recaps";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
@@ -48,17 +48,17 @@ async function movesInto(ctx: MutationCtx, gameweek: number, made: Id<"matchMove
   );
   const log = logged.filter(({ _id }) => _id !== made);
   const scheduled = new Map<number, ScheduledMatch>();
-  for (const { fixtureCode, to } of log) {
-    if (to !== gameweek || scheduled.has(fixtureCode)) continue;
+  for (const { fixtureId, to } of log) {
+    if (to !== gameweek || scheduled.has(fixtureId)) continue;
     // A logged match was held when he moved it, and a match is never deleted (football/matches/fixtures.ts).
-    scheduled.set(fixtureCode, { gameweek, kickoff: (await fixtureByCode(ctx, fixtureCode))?.kickoff ?? null });
+    scheduled.set(fixtureId, { gameweek, kickoff: (await fixtureById(ctx, fixtureId))?.kickoff ?? null });
   }
   const movesIn = (time: number) => {
     const latest = new Map<number, Doc<"matchMoveLog">>();
-    for (const row of log) if (row.at <= time) latest.set(row.fixtureCode, row);
+    for (const row of log) if (row.at <= time) latest.set(row.fixtureId, row);
     return [...latest.values()].filter(({ from, to }) => to === gameweek && from !== gameweek);
   };
-  const at = (time: number) => new Set(movesIn(time).map(({ fixtureCode }) => fixtureCode));
+  const at = (time: number) => new Set(movesIn(time).map(({ fixtureId }) => fixtureId));
   return { at, since: earliestOf(movesIn(now).map((row) => row.at)), scheduled };
 }
 

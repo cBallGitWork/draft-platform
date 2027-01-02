@@ -63,7 +63,7 @@ export function squadForm(matches: readonly GameweekMatch[], begun: readonly num
 export async function pricer(ctx: QueryCtx, league: Doc<"leagues">, teamId: Id<"teams">) {
   const scored = await scoredMatches(ctx, league, teamId);
   return async (code: number, positions: readonly Position[]): Promise<(GameweekMatch & ElevenMatch)[]> =>
-    (await scored.of({ code, positions })).map(({ gameweek, inGameweek, points, counted, inEleven }) => ({
+    (await scored.of({ playerId: code, positions })).map(({ gameweek, inGameweek, points, counted, inEleven }) => ({
       gameweek,
       inGameweek,
       points: points.total,

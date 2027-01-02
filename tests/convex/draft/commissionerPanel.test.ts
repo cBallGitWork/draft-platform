@@ -63,10 +63,10 @@ describe("the commissioner panel's read", () => {
     // Ann is on the clock; once she has her keeper, Bob is, twice, then Ann.
     const nowNeeded = async () => (await readPanel()).onTheClockNeeds.stillNeed;
     expect(await nowNeeded()).toEqual([{ area: "goalkeeper", count: 1 }]);
-    await pick(ANN, ONLY_KEEPER.code);
+    await pick(ANN, ONLY_KEEPER.playerId);
     expect(await nowNeeded()).toEqual([{ area: "goalkeeper", count: 1 }]);
-    await pick(BOB, SPARE.code);
-    await pick(BOB, OTHER_SPARE.code);
+    await pick(BOB, SPARE.playerId);
+    await pick(BOB, OTHER_SPARE.playerId);
     expect(await nowNeeded()).toEqual([]);
   });
 

@@ -149,9 +149,9 @@ export const leagueEvent = v.union(
    *  each team whose gameweek total it moved. */
   v.object({
     kind: v.literal("pointsOverridden"),
-    playerCode: v.number(),
+    playerId: v.number(),
     playerName: v.string(),
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     matchName: v.string(),
     gameweek: v.number(),
     from: v.union(v.number(), v.null()),
@@ -165,9 +165,9 @@ export const leagueEvent = v.union(
    *  `teams` each team whose gameweek total it moved. */
   v.object({
     kind: v.literal("pointsOverrideRemoved"),
-    playerCode: v.number(),
+    playerId: v.number(),
     playerName: v.string(),
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     matchName: v.string(),
     gameweek: v.number(),
     from: v.number(),

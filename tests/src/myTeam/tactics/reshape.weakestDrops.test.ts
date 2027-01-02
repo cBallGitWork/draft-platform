@@ -19,11 +19,11 @@ const POSITIONS: Record<number, Position[]> = {
 const POINTS: Record<number, number> = { [DOKU]: 120, [SAKA]: 90, [PALMER]: 130, [HAALAND]: 180 };
 const PLENTY = 200;
 
-const standing = (playerCode: number, area: Cell["area"], lane: Cell["lane"]) => ({ playerCode, area, lane });
+const standing = (playerId: number, area: Cell["area"], lane: Cell["lane"]) => ({ playerId, area, lane });
 /** Three at the back and four forwards; the 4-3-3 wants a fourth defender, so one of the eleven goes. */
 const DRAFT = {
   starters: [
-    { playerCode: RAYA, ...KEEPER_CELL },
+    { playerId: RAYA, ...KEEPER_CELL },
     standing(LEFT, "defence", "leftCentre"), standing(MIDDLE, "defence", "centre"), standing(RIGHT, "defence", "rightCentre"),
     standing(RICE, "midfield", "leftCentre"), standing(ODEGAARD, "midfield", "centre"), standing(MERINO, "midfield", "rightCentre"),
     standing(DOKU, "midfield", "left"), standing(SAKA, "midfield", "right"), standing(PALMER, "attack", "leftCentre"), standing(HAALAND, "attack", "rightCentre"),
@@ -31,8 +31,8 @@ const DRAFT = {
   bench: [COVER],
 };
 const rules = (changes: Partial<ReshapeRules> = {}): ReshapeRules => ({
-  positionsOf: (playerCode) => POSITIONS[playerCode],
-  seasonPointsOf: (playerCode) => POINTS[playerCode] ?? PLENTY,
+  positionsOf: (playerId) => POSITIONS[playerId],
+  seasonPointsOf: (playerId) => POINTS[playerId] ?? PLENTY,
   ...changes,
 });
 const onto433 = (given: ReshapeRules) => reshaped(DRAFT, presetCells("4-3-3"), given, () => []);
@@ -45,11 +45,11 @@ describe("S05.102 who a change of formation drops", () => {
   });
 
   it("S05.102 a man who is out goes before a fit one, whatever his points", () => {
-    expect(onto433(rules({ isOut: (playerCode) => playerCode === HAALAND })).bench).toEqual([HAALAND]);
+    expect(onto433(rules({ isOut: (playerId) => playerId === HAALAND })).bench).toEqual([HAALAND]);
   });
 
   it("S05.102 a midfielder with the fewest points goes, and the forwards all stay", () => {
-    const after = onto433(rules({ seasonPointsOf: (playerCode) => (playerCode === MERINO ? 1 : (POINTS[playerCode] ?? PLENTY)) }));
+    const after = onto433(rules({ seasonPointsOf: (playerId) => (playerId === MERINO ? 1 : (POINTS[playerId] ?? PLENTY)) }));
     expect(after.bench).toEqual([MERINO]);
   });
 
@@ -63,9 +63,9 @@ describe("S05.102 who a change of formation drops", () => {
 
 describe("S05.102 out of position before the bench", () => {
   /** Eleven in a 4-4-2, its second man up front an AM and ST: a 4-3-3 has room for one of them there. */
-  const TWO_UP = presetCells("4-4-2").map((cell, index) => ({ playerCode: index + 1, ...cell }));
-  const positionsOf = (playerCode: number): Position[] => {
-    const { area, lane } = TWO_UP[playerCode - 1] ?? { area: "attackingMidfield", lane: "left" };
+  const TWO_UP = presetCells("4-4-2").map((cell, index) => ({ playerId: index + 1, ...cell }));
+  const positionsOf = (playerId: number): Position[] => {
+    const { area, lane } = TWO_UP[playerId - 1] ?? { area: "attackingMidfield", lane: "left" };
     if (area === "goalkeeper") return ["GK"];
     if (area === "defence") return ["CB", "FB"];
     if (area === "attack") return lane === "leftCentre" ? ["ST"] : ["CAM", "ST"];
@@ -77,20 +77,20 @@ describe("S05.102 out of position before the bench", () => {
     const after = reshaped({ starters: TWO_UP, bench: [BENCH_WINGER] }, presetCells("4-3-3"), { positionsOf }, () => []);
     expect(after.bench).toEqual([BENCH_WINGER]);
     // As few as can be are out of position: João Pedro, an AM and ST, in midfield.
-    expect(after.starters.filter((starter) => isOutOfPosition(positionsOf(starter.playerCode), starter)).map(({ playerCode }) => playerCode)).toEqual([11]);
+    expect(after.starters.filter((starter) => isOutOfPosition(positionsOf(starter.playerId), starter)).map(({ playerId }) => playerId)).toEqual([11]);
   });
 
   it("S06.20 a second man up front who is only a striker goes to the bench, and the winger there comes on", () => {
     const PLAIN_STRIKER = 11;
-    const after = reshaped({ starters: TWO_UP, bench: [BENCH_WINGER] }, presetCells("4-3-3"), { positionsOf: (playerCode) => (playerCode === PLAIN_STRIKER ? ["ST"] : positionsOf(playerCode)) }, () => []);
+    const after = reshaped({ starters: TWO_UP, bench: [BENCH_WINGER] }, presetCells("4-3-3"), { positionsOf: (playerId) => (playerId === PLAIN_STRIKER ? ["ST"] : positionsOf(playerId)) }, () => []);
     expect(after.bench).toEqual([PLAIN_STRIKER]);
-    expect(after.starters.map(({ playerCode }) => playerCode)).toContain(BENCH_WINGER);
+    expect(after.starters.map(({ playerId }) => playerId)).toContain(BENCH_WINGER);
   });
 
   it("S06.26 to a 5-4-1, Evanilson goes to the bench with a slot left empty, never out to wide midfield", () => {
     const EVANILSON = 11;
-    const upFront = (playerCode: number): Position[] => (playerCode === EVANILSON ? ["ST"] : positionsOf(playerCode));
-    const after = reshaped({ starters: TWO_UP, bench: [] }, presetCells("5-4-1"), { positionsOf: upFront, seasonPointsOf: (playerCode) => (playerCode === EVANILSON ? 0 : PLENTY) }, () => []);
+    const upFront = (playerId: number): Position[] => (playerId === EVANILSON ? ["ST"] : positionsOf(playerId));
+    const after = reshaped({ starters: TWO_UP, bench: [] }, presetCells("5-4-1"), { positionsOf: upFront, seasonPointsOf: (playerId) => (playerId === EVANILSON ? 0 : PLENTY) }, () => []);
     expect(after.bench).toEqual([EVANILSON]);
     expect(after.starters).toHaveLength(10);
     expect(after.vacated).toHaveLength(1);
@@ -98,7 +98,7 @@ describe("S05.102 out of position before the bench", () => {
 
   it("S05.103 fills an empty slot with a bench man who plays it before one who doesn't, though he is lower", () => {
     const holed = { starters: TWO_UP.slice(0, -1), bench: [20, 21] };
-    const withBench = (playerCode: number): Position[] => (playerCode === 20 ? ["CB"] : playerCode === 21 ? ["ST"] : positionsOf(playerCode));
+    const withBench = (playerId: number): Position[] => (playerId === 20 ? ["CB"] : playerId === 21 ? ["ST"] : positionsOf(playerId));
     expect(reshaped(holed, presetCells("4-4-2"), { positionsOf: withBench }, () => []).bench).toEqual([20]);
   });
 });

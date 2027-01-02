@@ -57,10 +57,10 @@ export function TacticsPlayerPanel({
   gameweek: number;
   lastGameweek: LastGameweek | undefined;
   onClose(): void;
-  onBenchAt(playerCode: number, index: number, pressed: "up" | "down"): void;
+  onBenchAt(playerId: number, index: number, pressed: "up" | "down"): void;
   /** The starter given a role his slot offers. */
   onRole(role: string): void;
-  onRoleCard(playerCode: number): void;
+  onRoleCard(playerId: number): void;
 }) {
   const titleId = useId();
   const starter = "starter" in place ? place.starter : null;
@@ -72,7 +72,7 @@ export function TacticsPlayerPanel({
   const roles =
     slot === null ? [] : "starter" in place ? rolesFor(slot, place.formation, player.positions) : everyRoleOf(slot).filter(({ key }) => takesRole(player.positions, key));
   const playing = starter === null ? null : roleIn(starter, starter.role).key;
-  const row = seasonRowIn(season, player.playerCode);
+  const row = seasonRowIn(season, player.playerId);
   return (
     <section aria-labelledby={titleId} className="bg-panel">
       <PanelPlate titleId={titleId} name={player.name} where={<WhereHeIs player={player} benchIndex={"starter" in place ? null : place.benchIndex} />} onClose={onClose} />
@@ -111,7 +111,7 @@ export function TacticsPlayerPanel({
         </>
       )}
       {starter !== null && !outOfPosition && (
-        <button type="button" aria-haspopup="dialog" onClick={() => onRoleCard(player.playerCode)} className="flex min-h-tap w-full items-center border-b border-panel-rule px-3 text-left font-semibold lg:min-h-row">
+        <button type="button" aria-haspopup="dialog" onClick={() => onRoleCard(player.playerId)} className="flex min-h-tap w-full items-center border-b border-panel-rule px-3 text-left font-semibold lg:min-h-row">
           {moreAboutRolesWords}
         </button>
       )}

@@ -4,7 +4,7 @@ import type { Doc } from "../../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../../_generated/server";
 import { clubRow, fixtureRecord, playerRecord, roundRecord, sportmonksLineupMan } from "../../schema";
 import { inPremierLeague, PREMIER_LEAGUE } from "../../shared/competitions";
-import { heldByCode, upserted, upsertEach, type Upserted } from "./heldRows";
+import { heldById, upserted, upsertEach, type Upserted } from "./heldRows";
 import { heldFixturesSeason } from "./fixtures";
 import { leavingTestGameweeks } from "../../shared/testGameweeks";
 import { isLikelierToMiss } from "../../shared/playerAvailability";
@@ -28,7 +28,7 @@ import {
 // The one writer of the site's clubs, players, fixtures and rounds (#21, #3467, #3468): what the feed
 // sent for a competition upserted in batches, then every row of that competition it did not send
 // marked `droppedAt` (droppedRows.ts), never deleted, and only by a sync that read the whole list (#64). Rows are
-// matched on their stable key, a player on his `code`, so one sent again is unmarked in his own
+// matched on their stable key, a player on his `playerId`, so one sent again is unmarked in his own
 // row. Sportmonks' sync (feed/sportmonksSync.ts) sends all four, a competition at a time
 // (S20.39); a past season's are added by hand (`addPast`). A sync only ever marks its own
 // competition's rows. What follows the Premier League's, in the deadlines, stats, scoring, waivers
@@ -42,7 +42,7 @@ export const upsertClubs = internalMutation({
   args: { competition, rows: v.array(clubRow) },
   returns: upserted,
   handler: async (ctx, { competition, rows }): Promise<Upserted> => {
-    const upserted = await upsertEach(ctx, "clubs", rows.map(withDetailsSent), competition, (row) => heldByCode(ctx, "clubs", row.code));
+    const upserted = await upsertEach(ctx, "clubs", rows.map(withDetailsSent), competition, (row) => heldById(ctx, "clubs", row.clubId));
     // A club with no colours held gets its first from the file (clubKits.ts, #838).
     if (competition === PREMIER_LEAGUE) await seedColours(ctx, rows);
     return upserted;
@@ -64,7 +64,7 @@ export const upsertPlayers = internalMutation({
     // A photo or club number set to undefined where none came, so one taken back, or left behind at
     // his old club, is cleared, as a club's details are; so is the mark of a man only a line-up had named,
     // and a whole name the feed no longer marks (S04.64). The admin's `nameByHand` is never sent, so it stays.
-    const heldRows = new Map(await Promise.all(sent.map(async ({ code }) => [code, await heldByCode(ctx, "players", code)] as const)));
+    const heldRows = new Map(await Promise.all(sent.map(async ({ playerId }) => [playerId, await heldById(ctx, "players", playerId)] as const)));
     const since = await clubSinceOf(ctx, competition, Date.now());
     const rows = sent.map((row) => ({
       photo: undefined,
@@ -72,19 +72,19 @@ export const upsertPlayers = internalMutation({
       lineupSeason: undefined,
       wholeName: undefined,
       ...row,
-      ...since(heldRows.get(row.code) ?? null, row.clubCode),
+      ...since(heldRows.get(row.playerId) ?? null, row.clubId),
     }));
     const newcomers: number[] = [];
     const written: number[] = [];
     const sidelined: number[] = [];
     const upserted = await upsertEach(ctx, "players", rows, competition, async (row) => {
-      const held = heldRows.get(row.code) ?? null;
-      if (arrivedOf(held)) newcomers.push(row.code);
-      if (held === null) written.push(row.code);
+      const held = heldRows.get(row.playerId) ?? null;
+      if (arrivedOf(held)) newcomers.push(row.playerId);
+      if (held === null) written.push(row.playerId);
       return held;
     }, (held, row) => {
-      written.push(held.code);
-      if (isLikelierToMiss(held.availability, row.availability)) sidelined.push(held.code);
+      written.push(held.playerId);
+      if (isLikelierToMiss(held.availability, row.availability)) sidelined.push(held.playerId);
     });
     // New, or sent again after a gap (#1489); only the rows written move Scouting's (#2010).
     if (competition === PREMIER_LEAGUE) await afterPlayersSent(ctx, newcomers, written, sidelined);
@@ -97,10 +97,10 @@ export const upsertPlayers = internalMutation({
  *  who is given `arrivedAt` too, so only an arrival hides his weeks before he came (#4806). */
 async function clubSinceOf(ctx: MutationCtx, competition: number, now: number) {
   const begun = competition === PREMIER_LEAGUE && (await latestKickedOff(ctx)) !== null;
-  return (held: Doc<"players"> | null, clubCode: number): { clubSince?: number; arrivedAt?: number } => {
+  return (held: Doc<"players"> | null, clubId: number): { clubSince?: number; arrivedAt?: number } => {
     if (competition !== PREMIER_LEAGUE) return {};
     if (begun && arrivedOf(held)) return { clubSince: now, arrivedAt: now };
-    return held !== null && held.clubCode !== clubCode ? { clubSince: now } : {};
+    return held !== null && held.clubId !== clubId ? { clubSince: now } : {};
   };
 }
 
@@ -112,7 +112,7 @@ export const upsertFixtures = internalMutation({
   returns: upserted,
   handler: async (ctx, { competition, rows: sent }): Promise<Upserted> => {
     // Another competition's matches keep their feed's round: the windows are the Premier League's.
-    if (competition !== PREMIER_LEAGUE) return await upsertEach(ctx, "fixtures", sent, competition, (row) => heldByCode(ctx, "fixtures", row.code));
+    if (competition !== PREMIER_LEAGUE) return await upsertEach(ctx, "fixtures", sent, competition, (row) => heldById(ctx, "fixtures", row.fixtureId));
     // In the same transaction as the kickoffs it may move (#150).
     await beforeMatchesWritten(ctx);
     const season = await heldFixturesSeason(ctx);
@@ -120,13 +120,13 @@ export const upsertFixtures = internalMutation({
     // One in a gameweek test mode has finished stays as it is (S20.47).
     // Each keeps the feed's round, the held one while the feed gives none, as for a postponed
     // match waiting for a new date (#4164).
-    const rounded = await Promise.all(sent.map(async (row) => ({ ...row, round: row.gameweek ?? (await heldByCode(ctx, "fixtures", row.code))?.round })));
+    const rounded = await Promise.all(sent.map(async (row) => ({ ...row, round: row.gameweek ?? (await heldById(ctx, "fixtures", row.fixtureId))?.round })));
     const rows = await leavingTestGameweeks(ctx, await placeInWindows(ctx, rounded, Date.now()));
     const moved: WithoutSystemFields<Doc<"fixtures">>[] = [];
     let kickoffsChanged = false;
     const touched: (number | null)[] = [];
     const held = async (row: WithoutSystemFields<Doc<"fixtures">>) => {
-      const fixture = await heldByCode(ctx, "fixtures", row.code);
+      const fixture = await heldById(ctx, "fixtures", row.fixtureId);
       kickoffsChanged ||= fixture === null || fixture.kickoff !== row.kickoff;
       // Where each match new, moved, re-timed or sent again was and now is.
       if (fixture?.kickoff !== row.kickoff || fixture.gameweek !== row.gameweek || fixture.droppedAt !== undefined) touched.push(fixture?.gameweek ?? null, row.gameweek);
@@ -167,35 +167,35 @@ type LineupMan = Pick<Infer<typeof sportmonksLineupMan>, "playerId" | "teamId" |
  *  the club they are named for (S20.52), and what follows a new player run for each. One the league has now
  *  is left at his club, kept for the season if the last read left him out; one who had left it, or was in another competition, is back in his own row. One sent
  *  with no name is logged and left out. Each is dated at his club as a squad's man is (`clubSinceOf`, #4806). */
-export async function holdLineupMen(ctx: MutationCtx, fixtureCode: number, men: readonly LineupMan[]): Promise<void> {
+export async function holdLineupMen(ctx: MutationCtx, fixtureId: number, men: readonly LineupMan[]): Promise<void> {
   const now = Date.now();
   const since = await clubSinceOf(ctx, PREMIER_LEAGUE, now);
   const added: number[] = [];
-  for (const { playerId: code, teamId: clubCode, name, number: clubNumber } of men) {
-    const held = await heldByCode(ctx, "players", code);
+  for (const { playerId, teamId: clubId, name, number: clubNumber } of men) {
+    const held = await heldById(ctx, "players", playerId);
     if (held !== null && isCurrent(held)) {
       // One the last read left out is kept for the season, as one who had gone (#4758).
       if (held.unsentAt !== undefined) await ctx.db.patch("players", held._id, { lineupSeason: seasonStartYear(now), unsentAt: undefined });
       continue;
     }
-    const here = { clubCode, clubNumber, competition: PREMIER_LEAGUE, lineupSeason: seasonStartYear(now), availability: "available" as const, availabilityReason: "", sidelineKind: undefined, ...since(held, clubCode) };
+    const here = { clubId, clubNumber, competition: PREMIER_LEAGUE, lineupSeason: seasonStartYear(now), availability: "available" as const, availabilityReason: "", sidelineKind: undefined, ...since(held, clubId) };
     if (held !== null) await ctx.db.patch("players", held._id, { ...here, droppedAt: undefined });
-    else if (name) await ctx.db.insert("players", { code, name, fullName: name, ...here });
+    else if (name) await ctx.db.insert("players", { playerId, name, fullName: name, ...here });
     else {
-      logFailure(`match ${fixtureCode}'s line-ups`, `player ${code} was sent with no name, and isn't held`);
+      logFailure(`match ${fixtureId}'s line-ups`, `player ${playerId} was sent with no name, and isn't held`);
       continue;
     }
-    added.push(code);
+    added.push(playerId);
   }
   if (added.length > 0) await afterPlayersSent(ctx, added, added, []);
 }
 
 /** `holdLineupMen`, for the read of a match's team sheets. */
 export const holdTeamSheetMen = internalMutation({
-  args: { fixtureCode: v.number(), men: v.array(sportmonksLineupMan.pick("playerId", "teamId", "name", "number")) },
+  args: { fixtureId: v.number(), men: v.array(sportmonksLineupMan.pick("playerId", "teamId", "name", "number")) },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, men }) => {
-    await holdLineupMen(ctx, fixtureCode, men);
+  handler: async (ctx, { fixtureId, men }) => {
+    await holdLineupMen(ctx, fixtureId, men);
     return null;
   },
 });
@@ -208,9 +208,9 @@ export const addPast = internalMutation({
   returns: v.null(),
   handler: async (ctx, { competition, addedAt, clubs = [], players = [], fixtures = [] }) => {
     const past = { competition, droppedAt: addedAt };
-    for (const row of clubs) if ((await heldByCode(ctx, "clubs", row.code)) === null) await ctx.db.insert("clubs", { ...row, ...past });
-    for (const row of players) if ((await heldByCode(ctx, "players", row.code)) === null) await ctx.db.insert("players", { ...row, ...past });
-    for (const row of fixtures) if ((await heldByCode(ctx, "fixtures", row.code)) === null) await ctx.db.insert("fixtures", { ...row, ...past });
+    for (const row of clubs) if ((await heldById(ctx, "clubs", row.clubId)) === null) await ctx.db.insert("clubs", { ...row, ...past });
+    for (const row of players) if ((await heldById(ctx, "players", row.playerId)) === null) await ctx.db.insert("players", { ...row, ...past });
+    for (const row of fixtures) if ((await heldById(ctx, "fixtures", row.fixtureId)) === null) await ctx.db.insert("fixtures", { ...row, ...past });
     return null;
   },
 });

@@ -47,8 +47,8 @@ describe("the vidiprinter", () => {
         kind: "read",
         lines: [
           commentaryLine("4", "~65' Hall: 2 conceded", { points: "-1", columns: [null, "-1"] }),
-          commentaryLine("3", "~61' Coyle: 60 minutes", { points: "+1", about: [COYLE.playerCode], columns: ["+1", null] }),
-          commentaryLine("2", "52' GOAL Coyle, assist Phillips", { points: "Coyle +5, Phillips +3", about: [COYLE.playerCode], columns: ["+8", null] }),
+          commentaryLine("3", "~61' Coyle: 60 minutes", { points: "+1", about: [COYLE.playerId], columns: ["+1", null] }),
+          commentaryLine("2", "52' GOAL Coyle, assist Phillips", { points: "Coyle +5, Phillips +3", about: [COYLE.playerId], columns: ["+8", null] }),
           kickoffLine,
         ],
         delayed: false,
@@ -93,7 +93,7 @@ describe("the vidiprinter", () => {
   it("S12.113: a club's letters in a line give its name, on hover and on a tap, at kick-off, half-time and full time", async () => {
     const [HULL, EVERTON] = [{ name: "Hull City", shortName: "HUL" }, { name: "Everton", shortName: "EVE" }];
     const hisMatch: MatchBreakdown = {
-      fixtureCode: 1,
+      fixtureId: 1,
       kickoff: null,
       home: HULL.shortName,
       away: EVERTON.shortName,
@@ -121,7 +121,7 @@ describe("the vidiprinter", () => {
 
   it("marks the tapped man's lines with the cyan edge until his breakdown closes", async () => {
     const lines = [
-      commentaryLine("2", "~61' Coyle: 60 minutes", { about: [COYLE.playerCode], columns: ["+1", null] }),
+      commentaryLine("2", "~61' Coyle: 60 minutes", { about: [COYLE.playerId], columns: ["+1", null] }),
       commentaryLine("1", "~52' Hall: 3 key passes", { columns: [null, "+1"] }),
     ];
     openMatchup({ matchup: scored({ kind: "read", lines, delayed: false }) });

@@ -21,7 +21,7 @@ import { blockOf, openedPitch, rowOf, SALIBA, SALIBAS_CELL, SAVED, SQUAD, STARTE
 const match = (gameweek: number, day: number | null, opponent: typeof ARSENAL, home: boolean) => ({ gameweek, kickoff: day === null ? null : day * 86_400_000, opponent, home });
 const DOUBLE = [match(TACTICS_GAMEWEEK, 1, CHELSEA, true), match(TACTICS_GAMEWEEK, 4, ARSENAL, false), match(TACTICS_GAMEWEEK + 1, 8, CHELSEA, false)];
 /** The pitch opened with Saliba's club playing `schedule`. */
-const openedWith = (schedule: ReturnType<typeof match>[]) => openedPitch({ tactics: SAVED, squad: squadOf([{ ...SAKA, code: SALIBA.playerCode, nextFixtures: [], schedule }]) });
+const openedWith = (schedule: ReturnType<typeof match>[]) => openedPitch({ tactics: SAVED, squad: squadOf([{ ...SAKA, playerId: SALIBA.playerId, nextFixtures: [], schedule }]) });
 const HOME_TO_CHELSEA = nextFixtureShort(CHELSEA.shortName, true);
 const AWAY_AT_ARSENAL = nextFixtureShort(ARSENAL.shortName, false);
 
@@ -44,7 +44,7 @@ describe("the chip on the pitch", () => {
   it("S05.63 draws both his matches in a double gameweek in his role's place, with no stars until a man is picked up", async () => {
     const role = roleIn(STARTERS[1], undefined);
     const squad = SQUAD.map((player) => (player === SALIBA ? { ...player, stars: [{ area: "defence" as const, role: role.key, stars: 4 }] } : player));
-    await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: squadOf([{ ...SAKA, code: SALIBA.playerCode, schedule: DOUBLE }]) });
+    await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: squadOf([{ ...SAKA, playerId: SALIBA.playerId, schedule: DOUBLE }]) });
     const block = within(blockOf(SALIBA, SALIBAS_CELL));
 
     expect(block.getByText(readingInAll(`${HOME_TO_CHELSEA}, ${AWAY_AT_ARSENAL}`))).toBeTruthy();

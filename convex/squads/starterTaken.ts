@@ -14,7 +14,7 @@ import { lineupAfterDrop } from "../shared/signedIn";
  *  Mail letter, no email, tells the team's manager, and only him, who came in or that nobody could.
  *  A team with no manager tells nobody. */
 export async function starterTaken(ctx: MutationCtx, league: Doc<"leagues">, team: Doc<"teams">, by: string, player: Doc<"players">): Promise<void> {
-  const outcome = await lineupAfterDrop(ctx, league._id, team._id, player.code);
+  const outcome = await lineupAfterDrop(ctx, league._id, team._id, player.playerId);
   if (outcome === null || team.managerEmail === undefined) return;
   const taken = { by: bylineOf(by), taken: player.name, teamName: team.name, fromGameweek: outcome.fromGameweek };
   const letter = outcome.cameIn === null ? nobodyCameInLetter(taken) : subCameInLetter(taken, await playerNameOf(ctx, outcome.cameIn));

@@ -55,7 +55,7 @@ describe.each(kinds)("a squad pushed past its %s", (kind) => {
     await w.runWaivers();
 
     expect(await w.stateOf(SAKA)).toEqual({ kind: "freeAgent" });
-    expect((await w.squadCodes(w.annsTeam)).sort()).toEqual([...SQUAD].sort());
+    expect((await w.squadIds(w.annsTeam)).sort()).toEqual([...SQUAD].sort());
     const dropName = goes[0] === undefined ? null : nameOf(goes[0]);
     expect(await w.lettersTo(ANN)).toContainEqual(claimFailedLetter({ playerName: nameOf(SAKA), dropName, why: "limits" }));
   });
@@ -68,7 +68,7 @@ describe.each(kinds)("a squad pushed past its %s", (kind) => {
     await w.accept(BOB, offerId);
     await w.reviewEnds(offerId);
 
-    expect((await w.squadCodes(w.annsTeam)).sort()).toEqual(withSaka(goes));
+    expect((await w.squadIds(w.annsTeam)).sort()).toEqual(withSaka(goes));
     expect(await annsWarnings(w)).toContainEqual(expect.objectContaining({ kind }));
   });
 
@@ -76,10 +76,10 @@ describe.each(kinds)("a squad pushed past its %s", (kind) => {
     const w = await waiverLeague();
     await limitsAre(w, squad);
     const commissioner = await actingAs(w.t, COMMISSIONER);
-    for (const playerCode of goes) await commissioner.mutation(api.squads.squads.release, { leagueId: w.leagueId, playerCode });
-    await commissioner.mutation(api.squads.squads.assign, { leagueId: w.leagueId, playerCode: SAKA, teamId: w.annsTeam });
+    for (const playerId of goes) await commissioner.mutation(api.squads.squads.release, { leagueId: w.leagueId, playerId });
+    await commissioner.mutation(api.squads.squads.assign, { leagueId: w.leagueId, playerId: SAKA, teamId: w.annsTeam });
 
-    expect((await w.squadCodes(w.annsTeam)).sort()).toEqual(withSaka(goes));
+    expect((await w.squadIds(w.annsTeam)).sort()).toEqual(withSaka(goes));
     expect(await annsWarnings(w)).toContainEqual(expect.objectContaining({ kind }));
   });
 });

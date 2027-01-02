@@ -11,7 +11,7 @@ import { freshConvex, MADE_UP_CODES, ROWS_TO_THE_CAP, type TestConvex } from "..
 
 const FIXTURE = 700_002;
 /** One man's record as a feed sends it, a man the match doesn't hold yet. */
-const SENT = { playerCode: MADE_UP_CODES + MATCH_RECORDS_MOST + 1, fixtureCode: FIXTURE, started: true, played: true, arrived: true, stats: { minutes: 90 } };
+const SENT = { playerId: MADE_UP_CODES + MATCH_RECORDS_MOST + 1, fixtureId: FIXTURE, started: true, played: true, arrived: true, stats: { minutes: 90 } };
 const tooMany = (why: string) => `Match ${FIXTURE} holds more than ${MATCH_RECORDS_MOST} records, so ${why} would be cut short`;
 /** What the match holds before each test, and after it, as nothing is written. */
 const UNTOUCHED = { states: ["provisional"], count: MATCH_RECORDS_MOST + 1 };
@@ -36,20 +36,20 @@ async function held() {
 }
 
 test("the full-time write throws on a match holding one record past the cap, and writes nothing", async () => {
-  await expect(t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: FIXTURE, competition: PREMIER_LEAGUE, readAt: 0, records: [SENT] })).rejects.toThrow(tooMany("its records' write"));
+  await expect(t.mutation(internal.stats.matchStats.upsertMatch, { fixtureId: FIXTURE, competition: PREMIER_LEAGUE, readAt: 0, records: [SENT] })).rejects.toThrow(tooMany("its records' write"));
   expect(await held()).toEqual({ records: UNTOUCHED, status: null });
 });
 
 test("the live write throws on a match holding one record past the cap, and writes nothing", async () => {
   // Only its first write reads the match's every record (#2006, liveStats.ts's startPrints).
-  await expect(t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: FIXTURE, competition: PREMIER_LEAGUE, readAt: Date.now(), minute: 10, records: [SENT] })).rejects.toThrow(
+  await expect(t.mutation(internal.stats.liveStats.upsertLive, { fixtureId: FIXTURE, competition: PREMIER_LEAGUE, readAt: Date.now(), minute: 10, records: [SENT] })).rejects.toThrow(
     tooMany("taking its live records out of the season totals"),
   );
   expect(await held()).toEqual({ records: UNTOUCHED, status: null });
 });
 
 test("the lock throws on a match holding one record past the cap, and locks nothing", async () => {
-  await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode: FIXTURE, state: "complete", fullTimeAt: 0, completeAt: 0, lastReadAt: 0 }));
-  await expect(t.mutation(internal.stats.matchStats.lock, { fixtureCode: FIXTURE })).rejects.toThrow(tooMany("its lock"));
+  await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureId: FIXTURE, state: "complete", fullTimeAt: 0, completeAt: 0, lastReadAt: 0 }));
+  await expect(t.mutation(internal.stats.matchStats.lock, { fixtureId: FIXTURE })).rejects.toThrow(tooMany("its lock"));
   expect(await held()).toEqual({ records: UNTOUCHED, status: "complete" });
 });

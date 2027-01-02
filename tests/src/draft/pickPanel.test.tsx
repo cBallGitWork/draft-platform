@@ -34,7 +34,7 @@ const squadCount = (position: string, atPosition: number, club: { shortName: str
 
 describe("the selected player's panel", () => {
   it("gives his place on the ranking, last season's points in his games, and what the reader's squad holds", async () => {
-    const board = { ...emptyBoard, maxPerClub: 2, picks: [{ pick: 1, teamId: YOUR_TEAM, auto: false, player: { code: 99, name: "Raya", clubShortName: "ARS", clubName: "Arsenal", position: "GK" as const } }] };
+    const board = { ...emptyBoard, maxPerClub: 2, picks: [{ pick: 1, teamId: YOUR_TEAM, auto: false, player: { playerId: 99, name: "Raya", clubShortName: "ARS", clubName: "Arsenal", position: "GK" as const } }] };
     openPickingRoom({ draft: draftAt(true), board, figures: FIGURES });
     await selectPlayer(SAKA.name);
     const fact = factOf(SAKA.name, ARSENAL);
@@ -44,8 +44,8 @@ describe("the selected player's panel", () => {
   });
 
   it("names an SS and ST player's main position as Scouting does, ST, on his chip and in the squad count (#1790)", async () => {
-    const board = { ...emptyBoard, maxPerClub: 2, picks: [{ pick: 1, teamId: YOUR_TEAM, auto: false, player: { code: 99, name: "Watkins", clubShortName: "AVL", clubName: "Aston Villa", position: "ST" as const } }] };
-    openPickingRoom({ draft: draftAt(true), board, figures: { ...FIGURES, players: [...FIGURES.players, figure(SS_JACKSON.code, 5, null)] }, players: [...PICKING_PLAYERS, SS_JACKSON] });
+    const board = { ...emptyBoard, maxPerClub: 2, picks: [{ pick: 1, teamId: YOUR_TEAM, auto: false, player: { playerId: 99, name: "Watkins", clubShortName: "AVL", clubName: "Aston Villa", position: "ST" as const } }] };
+    openPickingRoom({ draft: draftAt(true), board, figures: { ...FIGURES, players: [...FIGURES.players, figure(SS_JACKSON.playerId, 5, null)] }, players: [...PICKING_PLAYERS, SS_JACKSON] });
     expect(cardOpensAt(SS_JACKSON.positions)).toBe("ST");
     const row = within(await list()).getByRole("button", { name: selectLabel(SS_JACKSON.name) }).closest("tr")!;
     expect(within(row).getByTitle(POSITION_NAMES.ST)).toBeTruthy();
@@ -70,7 +70,7 @@ describe("the selected player's panel", () => {
 describe("the selected player's panel on a man who may miss out (S04.85)", () => {
   const panel = () => within(screen.getByRole("region", { name: `${SAKA.name}${codeRead(ARSENAL)}` }));
   const openOn = async (flag: HisFlag) => {
-    openPickingRoom({ draft: draftAt(true), figures: FIGURES, flags: new Map([[SAKA.code, flag]]) });
+    openPickingRoom({ draft: draftAt(true), figures: FIGURES, flags: new Map([[SAKA.playerId, flag]]) });
     await selectPlayer(SAKA.name);
   };
 
@@ -99,7 +99,7 @@ describe("the selected player's panel mid-season (S04.58)", () => {
     openPickingRoom({
       draft: draftAt(true),
       players,
-      figures: { ...FIGURES, players: [figure(SAKA.code, 2, 164, 11, 36), figure(RICE.code, 3, null, 4, 0), figure(PALMER.code, 1, 220, 11, 37)], thisSeason: 2026, statsSeason: 2026 },
+      figures: { ...FIGURES, players: [figure(SAKA.playerId, 2, 164, 11, 36), figure(RICE.playerId, 3, null, 4, 0), figure(PALMER.playerId, 1, 220, 11, 37)], thisSeason: 2026, statsSeason: 2026 },
     });
 
   it("S04.58: gives both seasons' points, last season's first, each in its games", async () => {

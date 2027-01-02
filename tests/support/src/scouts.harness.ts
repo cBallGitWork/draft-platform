@@ -19,17 +19,17 @@ export function fakeScouts({ mine = NO_SCOUTS_OUT, trips = [], loading = false, 
   const sendScout = vi.fn<ReturnType<ScoutsSeam["useSendScout"]>>(async () => refusal ?? null);
   return {
     useMyScouts: vi.fn<ScoutsSeam["useMyScouts"]>(() => (loading ? undefined : mine)),
-    useScoutsOn: vi.fn<ScoutsSeam["useScoutsOn"]>((_leagueId, playerCode) => (loading ? undefined : (trips?.filter((trip) => trip.playerCode === playerCode) ?? null))),
-    useStarsOf: vi.fn<ScoutsSeam["useStarsOf"]>((_leagueId, playerCode) => (loading ? undefined : (stars.get(playerCode) ?? null))),
+    useScoutsOn: vi.fn<ScoutsSeam["useScoutsOn"]>((_leagueId, playerId) => (loading ? undefined : (trips?.filter((trip) => trip.playerId === playerId) ?? null))),
+    useStarsOf: vi.fn<ScoutsSeam["useStarsOf"]>((_leagueId, playerId) => (loading ? undefined : (stars.get(playerId) ?? null))),
     useSendScout: () => sendScout,
     sendScout,
   };
 }
 
 /** A trip of the team's scouts to a player: out until `dueAt`, or back with `text` written then. */
-export const scoutOut = (playerCode: number, dueAt: number): ScoutTrip => ({ playerCode, sentAt: dueAt - DAY_MS, dueAt, state: "out", report: null });
-export const scoutReported = (playerCode: number, writtenAt: number, text: string): ScoutTrip => ({
-  playerCode,
+export const scoutOut = (playerId: number, dueAt: number): ScoutTrip => ({ playerId, sentAt: dueAt - DAY_MS, dueAt, state: "out", report: null });
+export const scoutReported = (playerId: number, writtenAt: number, text: string): ScoutTrip => ({
+  playerId,
   sentAt: writtenAt - DAY_MS,
   dueAt: writtenAt,
   state: "reported",

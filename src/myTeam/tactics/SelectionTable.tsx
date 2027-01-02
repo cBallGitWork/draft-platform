@@ -71,23 +71,23 @@ export function SelectionTable({
   /** Null before any has begun; undefined while it loads. */
   lastGameweek: number | null | undefined;
   moving: RoleMoving;
-  onBenchAt(playerCode: number, index: number): void;
+  onBenchAt(playerId: number, index: number): void;
   ratingsOf: RatingsOf;
 }) {
   const { picked } = moving;
-  const pickedStarts = picked !== null && starts(draft, picked.playerCode);
+  const pickedStarts = picked !== null && starts(draft, picked.playerId);
   /** A bench player's swap for the starter picked up, where he is lit; null otherwise. */
-  const landingOn = (playerCode: number) =>
-    pickedStarts && moving.reach?.players.includes(playerCode) ? landingOf(draft, picked.playerCode, playerCode, ratingsOf, positionsIn(squad)) : null;
-  const row = (playerCode: number, place: StarterPlace | { benchIndex: number }) => {
-    const player = squad.get(playerCode)!;
+  const landingOn = (playerId: number) =>
+    pickedStarts && moving.reach?.players.includes(playerId) ? landingOf(draft, picked.playerId, playerId, ratingsOf, positionsIn(squad)) : null;
+  const row = (playerId: number, place: StarterPlace | { benchIndex: number }) => {
+    const player = squad.get(playerId)!;
     const starter = "starter" in place ? place.starter : null;
-    const landing = starter === null ? landingOn(playerCode) : null;
+    const landing = starter === null ? landingOn(playerId) : null;
     return (
       <SelectionRow
-        key={playerCode}
+        key={playerId}
         player={player}
-        season={seasonRowIn(season, playerCode)}
+        season={seasonRowIn(season, playerId)}
         gameweek={gameweek}
         benchIndex={"benchIndex" in place ? place.benchIndex : null}
         columns={COLUMNS}
@@ -122,7 +122,7 @@ export function SelectionTable({
   return (
     <table aria-label={selectionTableLabel} className="w-full border-collapse">
       <ColumnHeads columns={{ ...selectionColumns, gameweek: lastGameweek == null ? selectionColumns.gameweek : gameweekPointsColumn(lastGameweek) }} shown={COLUMNS.shown} classOf={cellClasses} />
-      <tbody>{startersInOrder(draft).map((starter) => row(starter.playerCode, { starter, formation: slotsSetIn(draft) }))}</tbody>
+      <tbody>{startersInOrder(draft).map((starter) => row(starter.playerId, { starter, formation: slotsSetIn(draft) }))}</tbody>
       <tbody {...dropTarget(pickedStarts, () => moving.onDrop("bench"))}>
         <tr className="bg-plate shadow-bevel-plate">
           <th scope="rowgroup" colSpan={ON_A_PHONE - 1} className="px-3 text-left font-bold">
@@ -144,7 +144,7 @@ export function SelectionTable({
             </td>
           </tr>
         ) : (
-          draft.bench.map((playerCode, benchIndex) => row(playerCode, { benchIndex }))
+          draft.bench.map((playerId, benchIndex) => row(playerId, { benchIndex }))
         )}
       </tbody>
     </table>
@@ -178,9 +178,9 @@ function RoleButton({ player, starter, moving }: { player: SquadMember; starter:
       type="button"
       aria-label={roleLabel(player.name, role)}
       title={hover}
-      {...markOf("role", player.playerCode)}
-      aria-expanded={moving.roleMenu === player.playerCode}
-      onClick={(event) => moving.onRoleMenu(player.playerCode, event.currentTarget)}
+      {...markOf("role", player.playerId)}
+      aria-expanded={moving.roleMenu === player.playerId}
+      onClick={(event) => moving.onRoleMenu(player.playerId, event.currentTarget)}
       className="flex min-h-tap max-w-full items-center gap-1.5 text-left text-lead lg:min-h-0 xl:whitespace-nowrap"
     >
       {role}

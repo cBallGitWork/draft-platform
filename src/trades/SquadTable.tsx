@@ -41,7 +41,7 @@ export function SquadTable({
   ticked: readonly number[];
   tick: (codes: readonly number[]) => void;
 }) {
-  const figuresOf = new Map(figures?.map((his) => [his.code, his]));
+  const figuresOf = new Map(figures?.map((his) => [his.playerId, his]));
   return (
     <table
       aria-label={squadTableLabel(team.teamName)}
@@ -55,11 +55,11 @@ export function SquadTable({
       />
       <tbody>
         {team.players.map((player) => {
-          const on = ticked.includes(player.code);
-          const his = figuresOf.get(player.code);
+          const on = ticked.includes(player.playerId);
+          const his = figuresOf.get(player.playerId);
           return (
             <tr
-              key={player.code}
+              key={player.playerId}
               className={`h-row border-t border-panel-rule${on ? " bg-row-picked shadow-current-edge" : ""}`}
             >
               <td className={`px-2${player.held ? ` ${HELD_TICK}` : ""}`}>
@@ -71,8 +71,8 @@ export function SquadTable({
                   onChange={(checked) =>
                     tick(
                       checked
-                        ? [...ticked, player.code]
-                        : ticked.filter((code) => code !== player.code),
+                        ? [...ticked, player.playerId]
+                        : ticked.filter((code) => code !== player.playerId),
                     )
                   }
                 >
@@ -88,7 +88,7 @@ export function SquadTable({
                 <span
                   className={`inline-flex items-center gap-2${player.held ? " text-muted" : ""}`}
                 >
-                  <PlayerCardLink leagueId={leagueId} playerCode={player.code} className={player.held === null ? undefined : "text-muted"}>{player.name}</PlayerCardLink>
+                  <PlayerCardLink leagueId={leagueId} playerId={player.playerId} className={player.held === null ? undefined : "text-muted"}>{player.name}</PlayerCardLink>
                   <ClubTag club={player.club} className="inline-flex items-center text-soft" />
                   <StatusChip flag={player.flag} className="size-3 shrink-0" />
                   {player.gone && <span className="text-event">{goneWords}</span>}

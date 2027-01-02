@@ -19,16 +19,22 @@ export type Upserted = Infer<typeof upserted>;
 
 export const footballTable = v.union(v.literal("clubs"), v.literal("players"), v.literal("fixtures"), v.literal("rounds"));
 export type FootballTable = Infer<typeof footballTable>;
-type CodedTable = Exclude<FootballTable, "rounds">;
+type KeyedTable = Exclude<FootballTable, "rounds">;
 /** A record or a held row, by the key it is matched on within its competition. */
-export type Keyed = { code: number } | { season: number; number: number };
+export type Keyed = { playerId: number } | { fixtureId: number } | { clubId: number } | { season: number; number: number };
 /** A round's key's step a season: past any round number. */
 const SEASON_KEY_STEP = 100;
 
 /** A row's stable key within its competition: a club's, player's or match's season-stable code, or
  *  a round's season and number, 202605 for 2026/27's round 5, so last season's is never taken for
  *  this one's (#66). */
-export const keyOf = (row: Keyed): number => ("code" in row ? row.code : row.season * SEASON_KEY_STEP + row.number);
+export function keyOf(row: Keyed): number {
+  // A player's row names his club too, so his own id is looked for first.
+  if ("playerId" in row) return row.playerId;
+  if ("fixtureId" in row) return row.fixtureId;
+  if ("clubId" in row) return row.clubId;
+  return row.season * SEASON_KEY_STEP + row.number;
+}
 
 /** One page of the competition's rows in `table` not yet marked dropped, so a row marked by an
  *  earlier sync is never read again; a row naming none is the Premier League's, from before rows
@@ -74,14 +80,20 @@ export function waitsForSecondRead(table: FootballTable, held: Doc<FootballTable
   return unsentAt === undefined && kickoff !== null && (sentSeason === undefined || seasonStartYear(kickoff) >= sentSeason);
 }
 
-/** The club, player or match held under `code`, dropped or not and in any competition: Sportmonks'
+/** The club, player or match held under `id`, dropped or not and in any competition: Sportmonks'
  *  ids are one across its leagues. */
-export async function heldByCode<Table extends CodedTable>(ctx: MutationCtx, table: Table, code: number): Promise<Doc<Table> | null> {
-  const held = await ctx.db
-    .query(table as CodedTable)
-    .withIndex("by_code", (q) => q.eq("code", code))
-    .unique();
-  return held as Doc<Table> | null;
+export async function heldById<Table extends KeyedTable>(ctx: MutationCtx, table: Table, id: number): Promise<Doc<Table> | null> {
+  const held = async (): Promise<Doc<KeyedTable> | null> => {
+    switch (table as KeyedTable) {
+      case "clubs":
+        return ctx.db.query("clubs").withIndex("by_clubId", (q) => q.eq("clubId", id)).unique();
+      case "players":
+        return ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", id)).unique();
+      case "fixtures":
+        return ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", id)).unique();
+    }
+  };
+  return (await held()) as Doc<Table> | null;
 }
 
 /** Inserts each row new to its table and patches each that changed or was marked dropped, found

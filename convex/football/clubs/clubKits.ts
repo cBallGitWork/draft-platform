@@ -4,10 +4,10 @@ import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } fr
 import { clubColoursRecord } from "../../schema";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { adminOf, refuse, signedInEmail } from "../../shared/leagueAccess";
-import { currentClubs, findClubByCode } from "./players";
+import { currentClubs, findClubById } from "./players";
 import { CLUB_COLOURS, isColour, type HeldColours } from "./clubColours";
 
-// Each club's colours and shirt pattern, held by club code (#838; spec/15, The admin: "Owns each
+// Each club's colours and shirt pattern, held by club id (#838; spec/15, The admin: "Owns each
 // club's colours and shirt pattern on the admin dashboard, for any club at any time, any colour; a
 // file gives every club its first"). The football sync seeds a club's row from clubColours.ts the
 // first time it holds the club with none; the admin changes it after. A club with no row, such as
@@ -27,20 +27,20 @@ export const clubColourRefusals = {
   noSuchClub: "No such club is held.",
 };
 
-/** Every club's colours held, by code. */
+/** Every club's colours held, by id. */
 export async function heldColours(ctx: QueryCtx): Promise<HeldColours[]> {
   const rows = await takeAllOrThrow(
     ctx.db.query("clubColours"),
     HELD_COLOURS_MOST,
     `More than ${HELD_COLOURS_MOST} clubs' colours are held, so the list would be cut short`,
   );
-  return rows.map(({ code, primary, secondary, pattern }) => ({ code, primary, secondary, pattern }));
+  return rows.map(({ clubId, primary, secondary, pattern }) => ({ clubId, primary, secondary, pattern }));
 }
 
 function rowOf(ctx: QueryCtx, code: number): Promise<Doc<"clubColours"> | null> {
   return ctx.db
     .query("clubColours")
-    .withIndex("by_code", (q) => q.eq("code", code))
+    .withIndex("by_clubId", (q) => q.eq("clubId", code))
     .unique();
 }
 
@@ -50,12 +50,12 @@ const FIRST_COLOURS = new Map(Object.values(CLUB_COLOURS).map((colours) => [colo
 
 /** Gives each club with no colours held its first from clubColours.ts, where the file has a row;
  *  a club already held, as the admin set it, is left alone. Says how many were seeded. */
-export async function seedColours(ctx: MutationCtx, clubs: readonly { code: number; shortName: string }[]): Promise<number> {
+export async function seedColours(ctx: MutationCtx, clubs: readonly { clubId: number; shortName: string }[]): Promise<number> {
   let seeded = 0;
-  for (const { code, shortName } of clubs) {
+  for (const { clubId, shortName } of clubs) {
     const seed = FIRST_COLOURS.get(shortName);
-    if (seed === undefined || (await rowOf(ctx, code)) !== null) continue;
-    await ctx.db.insert("clubColours", { code, primary: seed.primary, secondary: seed.secondary, pattern: seed.pattern });
+    if (seed === undefined || (await rowOf(ctx, clubId)) !== null) continue;
+    await ctx.db.insert("clubColours", { clubId, primary: seed.primary, secondary: seed.secondary, pattern: seed.pattern });
     seeded++;
   }
   return seeded;
@@ -65,20 +65,20 @@ export async function seedColours(ctx: MutationCtx, clubs: readonly { code: numb
  *  signed out, as the sign-in page draws no club. */
 export const all = query({
   args: {},
-  returns: v.array(clubColoursRecord.extend({ code: v.number() })),
+  returns: v.array(clubColoursRecord.extend({ clubId: v.number() })),
   handler: async (ctx) => ((await signedInEmail(ctx)) === null ? [] : heldColours(ctx)),
 });
 
 /** The admin sets a club's two colours, any colour, and its shirt's pattern, at any time (spec/15). */
 export const set = mutation({
-  args: { code: v.number(), ...clubColoursRecord.fields },
+  args: { clubId: v.number(), ...clubColoursRecord.fields },
   returns: v.null(),
-  handler: async (ctx, { code, primary, secondary, pattern }) => {
+  handler: async (ctx, { clubId, primary, secondary, pattern }) => {
     await adminOf(ctx);
     if (!isColour(primary) || !isColour(secondary)) refuse(clubColourRefusals.notAColour);
-    if ((await findClubByCode(ctx, code)) === null) refuse(clubColourRefusals.noSuchClub);
-    const held = await rowOf(ctx, code);
-    if (held === null) await ctx.db.insert("clubColours", { code, primary, secondary, pattern });
+    if ((await findClubById(ctx, clubId)) === null) refuse(clubColourRefusals.noSuchClub);
+    const held = await rowOf(ctx, clubId);
+    if (held === null) await ctx.db.insert("clubColours", { clubId, primary, secondary, pattern });
     else await ctx.db.patch("clubColours", held._id, { primary, secondary, pattern });
     return null;
   },

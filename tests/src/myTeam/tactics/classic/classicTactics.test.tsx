@@ -40,8 +40,8 @@ const CELLS: readonly Cell[] = [
 ];
 const classicLineupOf = (starters: readonly Member[], bench: readonly Member[]): OpenTactics["lineup"] => ({
   fromGameweek: TACTICS_GAMEWEEK,
-  starters: starters.map(({ playerCode }, index) => ({ playerCode, ...CELLS[index]! })),
-  bench: bench.map(({ playerCode }) => playerCode),
+  starters: starters.map(({ playerId }, index) => ({ playerId, ...CELLS[index]! })),
+  bench: bench.map(({ playerId }) => playerId),
   leftSquad: [],
   joinedBench: [],
   vacated: [],
@@ -88,8 +88,8 @@ describe("a classic league's Tactics tab", () => {
     await userEvent.click(onPitch(RICE_CM));
     expect(benchOrder()).toEqual([MADUEKE.name, RICE_CM.name, NEWBOY.name]);
     expect(myTeam.lineupChanges.save).toHaveBeenLastCalledWith(A_LEAGUE_ID, {
-      starters: classicLineupOf(CLASSIC_ELEVEN, BENCH).starters.map((starter) => (starter.playerCode === RICE_CM.playerCode ? { ...starter, playerCode: WHITE_DEF.playerCode } : starter)),
-      bench: [MADUEKE.playerCode, RICE_CM.playerCode, NEWBOY.playerCode],
+      starters: classicLineupOf(CLASSIC_ELEVEN, BENCH).starters.map((starter) => (starter.playerId === RICE_CM.playerId ? { ...starter, playerId: WHITE_DEF.playerId } : starter)),
+      bench: [MADUEKE.playerId, RICE_CM.playerId, NEWBOY.playerId],
     });
     expect(screen.getByText(inOutWords({ cameIn: [WHITE_DEF.name], droppedOut: [RICE_CM.name] })!)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: undoWords }));
@@ -132,7 +132,7 @@ describe("a classic league's Tactics tab", () => {
     expect(lit(NEWBOY)).toEqual([]);
     expect(within(screen.getByRole("region", { name: NEWBOY.name })).queryByRole("table")).toBeNull();
     drag(rowOf(NEWBOY), onPitch(HAVERTZ_FWD));
-    expect(screen.getByRole("alert").textContent).toBe(classicRefusalWords({ kind: "noLine", playerCode: NEWBOY.playerCode }, NEWBOY.name, HAVERTZ_FWD.name));
+    expect(screen.getByRole("alert").textContent).toBe(classicRefusalWords({ kind: "noLine", playerId: NEWBOY.playerId }, NEWBOY.name, HAVERTZ_FWD.name));
   });
 
   it("S22.19: his panel scores him by his position's row", async () => {

@@ -4,9 +4,9 @@ import { mutation, type MutationCtx } from "../_generated/server";
 import { recordEvent } from "../mail/letters";
 import { seasonRules } from "../rules/rulesHistory";
 import { inTenths } from "../scoring/values";
-import { fixtureByCode, matchName, playsIn } from "../football/matches/fixtures";
+import { fixtureById, matchName, playsIn } from "../football/matches/fixtures";
 import { refuse, refusals, runnerOf, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode, lostPlayerName, playerByCode } from "../football/clubs/players";
+import { clubsById, lostPlayerName, playerById } from "../football/clubs/players";
 import { figureWords } from "../shared/numberWords";
 import { typedText } from "../shared/typedText";
 import { matchRecordOf } from "../stats/matchRecordReads";
@@ -62,15 +62,15 @@ export function checkPoints(points: number, most: number, outOfRange: string, wh
 
 /** The league's commissioner, co-commissioner or the admin sets the player's points in the match. */
 export const override = mutation({
-  args: { leagueId: v.id("leagues"), fixtureCode: v.number(), playerCode: v.number(), points: v.number(), reason: v.string() },
+  args: { leagueId: v.id("leagues"), fixtureId: v.number(), playerId: v.number(), points: v.number(), reason: v.string() },
   returns: v.null(),
-  handler: async (ctx, { leagueId, fixtureCode, playerCode, points, reason: typed }) => {
-    const { by, match } = await overridable(ctx, leagueId, fixtureCode, playerCode);
+  handler: async (ctx, { leagueId, fixtureId, playerId, points, reason: typed }) => {
+    const { by, match } = await overridable(ctx, leagueId, fixtureId, playerId);
     const reason = overrideReason(typed);
     checkPoints(points, OVERRIDE_POINTS_MOST, overrideRefusals.outOfRange, match.reads.setIn(match.gameweek).wholePointsOnly);
 
-    const held = await overrideOf(ctx,leagueId, fixtureCode, playerCode);
-    const row = { leagueId, gameweek: match.gameweek, fixtureCode, playerCode, points, reason, by, at: Date.now() };
+    const held = await overrideOf(ctx,leagueId, fixtureId, playerId);
+    const row = { leagueId, gameweek: match.gameweek, fixtureId, playerId, points, reason, by, at: Date.now() };
     const { before, after } = await rescored(ctx, match, async () => {
       if (held === null) await ctx.db.insert("pointsOverrides", row);
       else await ctx.db.replace("pointsOverrides", held._id, row);
@@ -89,11 +89,11 @@ export const override = mutation({
 
 /** The same three take a player's override away, and he scores what his record does there again. */
 export const removeOverride = mutation({
-  args: { leagueId: v.id("leagues"), fixtureCode: v.number(), playerCode: v.number() },
+  args: { leagueId: v.id("leagues"), fixtureId: v.number(), playerId: v.number() },
   returns: v.null(),
-  handler: async (ctx, { leagueId, fixtureCode, playerCode }) => {
-    const { by, match } = await overridable(ctx, leagueId, fixtureCode, playerCode);
-    const held = (await overrideOf(ctx,leagueId, fixtureCode, playerCode)) ?? refuse(overrideRefusals.noOverride(match.named.playerName));
+  handler: async (ctx, { leagueId, fixtureId, playerId }) => {
+    const { by, match } = await overridable(ctx, leagueId, fixtureId, playerId);
+    const held = (await overrideOf(ctx,leagueId, fixtureId, playerId)) ?? refuse(overrideRefusals.noOverride(match.named.playerName));
     const { after, before } = await rescored(ctx, match, () => ctx.db.delete("pointsOverrides", held._id));
     await recordEvent(ctx, leagueId, by, {
       kind: "pointsOverrideRemoved",
@@ -112,30 +112,30 @@ interface OverriddenMatch {
   gameweek: number;
   teams: Doc<"teams">[];
   reads: LeagueReads;
-  playerCode: number;
-  fixtureCode: number;
+  playerId: number;
+  fixtureId: number;
   /** The man and the match as the letter names them. */
-  named: { playerCode: number; playerName: string; fixtureCode: number; matchName: string; gameweek: number };
+  named: { playerId: number; playerName: string; fixtureId: number; matchName: string; gameweek: number };
 }
 
 /** The caller, if they run the league, and the man in the match, refused with the reason where
  *  he can't be overridden there. */
-async function overridable(ctx: MutationCtx, leagueId: Id<"leagues">, fixtureCode: number, playerCode: number) {
+async function overridable(ctx: MutationCtx, leagueId: Id<"leagues">, fixtureId: number, playerId: number) {
   const { email: by, league } = await runnerOf(ctx, leagueId);
   const season = await seasonRules(ctx, leagueId);
-  const fixture = await fixtureByCode(ctx, fixtureCode);
+  const fixture = await fixtureById(ctx, fixtureId);
   if (fixture === null || fixture.gameweek === null || !(await isLeaguesMatch(ctx, leagueId, fixture))) refuse(overrideRefusals.noMatch);
   const { gameweek } = fixture;
   if (!(await hasBegun(ctx, league, gameweek))) refuse(overrideRefusals.notBegun(gameweek));
-  const playerName = await nameInMatch(ctx, fixture, playerCode);
-  const named = { playerCode, playerName, fixtureCode, matchName: await matchName(clubsByCode(ctx), fixture), gameweek };
+  const playerName = await nameInMatch(ctx, fixture, playerId);
+  const named = { playerId, playerName, fixtureId, matchName: await matchName(clubsById(ctx), fixture), gameweek };
   const match: OverriddenMatch = {
     league,
     gameweek,
     teams: await teamsOf(ctx, leagueId),
     reads: await leagueReads(ctx, league, season),
-    playerCode,
-    fixtureCode,
+    playerId,
+    fixtureId,
     named,
   };
   return { by, match };
@@ -152,11 +152,11 @@ async function isLeaguesMatch(ctx: MutationCtx, leagueId: Id<"leagues">, fixture
 
 /** His name, if a team sheet named him for the match or his club plays in it; for a man the
  *  football data has lost, `lostPlayerName`, if he has a saved record in it. Refused otherwise. */
-async function nameInMatch(ctx: MutationCtx, fixture: Doc<"fixtures">, playerCode: number): Promise<string> {
-  const record = await matchRecordOf(ctx, fixture.code, playerCode);
-  const player = await playerByCode(ctx, playerCode);
-  if (player === null) return record === null ? refuse(refusals.noPlayer) : lostPlayerName(playerCode);
-  if (record === null && !playsIn(fixture, player.clubCode)) refuse(overrideRefusals.notInMatch(player.name));
+async function nameInMatch(ctx: MutationCtx, fixture: Doc<"fixtures">, playerId: number): Promise<string> {
+  const record = await matchRecordOf(ctx, fixture.fixtureId, playerId);
+  const player = await playerById(ctx, playerId);
+  if (player === null) return record === null ? refuse(refusals.noPlayer) : lostPlayerName(playerId);
+  if (record === null && !playsIn(fixture, player.clubId)) refuse(overrideRefusals.notInMatch(player.name));
   return player.name;
 }
 
@@ -192,7 +192,7 @@ function totalsOf(teams: readonly Doc<"teams">[], before: WorkedOut, after: Work
 /** The gameweek as the scorer works it out now, any saved total set aside: each team's total, the
  *  player's points in the match, null while no lineup fields him, the teams whose line-up counts
  *  him and those whose total is overridden. */
-async function workedOut(ctx: MutationCtx, { reads, gameweek, teams, playerCode, fixtureCode }: OverriddenMatch): Promise<WorkedOut> {
+async function workedOut(ctx: MutationCtx, { reads, gameweek, teams, playerId, fixtureId }: OverriddenMatch): Promise<WorkedOut> {
   const teamIds = teams.map((team) => team._id);
   const { slotsOf, pointsOf, overridden } = await workedOutGameweek(ctx, reads, gameweek, teamIds);
   const totals = new Map<TeamId, number>();
@@ -201,7 +201,7 @@ async function workedOut(ctx: MutationCtx, { reads, gameweek, teams, playerCode,
   for (const teamId of teamIds) {
     const scored = await slotsOf(teamId);
     totals.set(teamId, (await pointsOf(teamId)).points);
-    const inMatch = pointsInMatch(scored, playerCode, fixtureCode);
+    const inMatch = pointsInMatch(scored, playerId, fixtureId);
     if (inMatch) playerPoints = inMatch.points;
     if (inMatch?.slot.counts) countedBy.add(teamId);
   }

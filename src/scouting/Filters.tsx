@@ -27,7 +27,7 @@ const POSITION_ID = "players-position";
 const CLUB_ID = "players-club";
 const STAT_ID = "players-stat";
 const PERIOD_ID = "players-period";
-/** A select's value for "every one": no position or club code is empty. */
+/** A select's value for "every one": no position or club id is empty. */
 const EVERY = "";
 
 const HELD_BY_FILTERS: readonly HeldByFilter[] = ["all", "freeAgents", "onWaivers", "owned"];
@@ -95,13 +95,13 @@ export function Filters({
         <BesideLabel id={CLUB_ID} label={clubLabel} labelShown={false}>
           <select
             id={CLUB_ID}
-            value={filters.clubCode ?? EVERY}
-            onChange={(event) => filterBy({ clubCode: event.target.value === EVERY ? null : Number(event.target.value) })}
+            value={filters.clubId ?? EVERY}
+            onChange={(event) => filterBy({ clubId: event.target.value === EVERY ? null : Number(event.target.value) })}
             className="text-box"
           >
             <option value={EVERY}>{everyClubWords}</option>
             {(clubs ?? []).map((club) => (
-              <option key={club.code} value={club.code}>
+              <option key={club.clubId} value={club.clubId}>
                 {club.name}
               </option>
             ))}

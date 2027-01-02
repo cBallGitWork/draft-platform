@@ -94,7 +94,7 @@ describe("the queue", () => {
     within(panel).getByRole("button", { name: moveLabel("Kudus", 2) }).focus();
     await userEvent.keyboard("{ArrowUp}");
     // Right before Mitoma, Fernandes keeping his saved place above them both.
-    expect(app.draft.listChanges.move).toHaveBeenLastCalledWith(league.leagueId, KUDUS.code, 2);
+    expect(app.draft.listChanges.move).toHaveBeenLastCalledWith(league.leagueId, KUDUS.playerId, 2);
 
     const rows = await queueRows();
     const fernandes = rows[2];
@@ -102,12 +102,12 @@ describe("the queue", () => {
     fireEvent.dragOver(fernandes);
     fireEvent.drop(fernandes);
     // Dropped on the drafted man: last of the men still free.
-    expect(app.draft.listChanges.move).toHaveBeenLastCalledWith(league.leagueId, MITOMA.code, 3);
+    expect(app.draft.listChanges.move).toHaveBeenLastCalledWith(league.leagueId, MITOMA.playerId, 3);
   });
 
   it("S05.59: a man in the queue or on the do-not-draft list has the players list's mark when he is out (#5030)", async () => {
     const flag = { availability: "out", availabilityReason: "Knee Injury", sidelineKind: "injury" } as const;
-    openDraft({ flags: new Map([[MITOMA.code, flag], [RODON.code, flag]]) });
+    openDraft({ flags: new Map([[MITOMA.playerId, flag], [RODON.playerId, flag]]) });
     const panel = await queuePanel();
     const marks = within(panel).getAllByTitle(chipWords(flag)!);
     expect(marks.map((mark) => mark.closest("li")!.textContent)).toEqual(["⠿2WMitomaARS✕", "WRodonARS✕"]);
@@ -136,7 +136,7 @@ describe("the queue", () => {
     fireEvent.dragStart(rows[0], { dataTransfer: { setData: () => undefined, effectAllowed: "" } });
     fireEvent.dragOver(rows[2]);
     fireEvent.drop(rows[2]);
-    expect(app.draft.listChanges.move).toHaveBeenCalledWith(league.leagueId, FERNANDES.code, 3);
+    expect(app.draft.listChanges.move).toHaveBeenCalledWith(league.leagueId, FERNANDES.playerId, 3);
   });
 
   it("the keyboard stays on a moved man's handle, so two presses move him two places (#5030)", async () => {
@@ -144,8 +144,8 @@ describe("the queue", () => {
     // The server saves each move, as convex/draft/draftLists.ts's move does with no one hidden.
     let queue = LISTS.queue;
     app.draft.listChanges.move.mockImplementation(async (_leagueId, code, place) => {
-      const rest = queue.filter((player) => player.code !== code);
-      queue = [...rest.slice(0, place - 1), queue.find((player) => player.code === code)!, ...rest.slice(place - 1)];
+      const rest = queue.filter((player) => player.playerId !== code);
+      queue = [...rest.slice(0, place - 1), queue.find((player) => player.playerId === code)!, ...rest.slice(place - 1)];
       app.draft.listsHold({ ...LISTS, queue });
       return null;
     });
@@ -153,7 +153,7 @@ describe("the queue", () => {
     await userEvent.keyboard("{ArrowDown}");
     expect(document.activeElement).toBe(within(await queuePanel()).getByRole("button", { name: moveLabel("B. Fernandes", 2) }));
     await userEvent.keyboard("{ArrowDown}");
-    expect(app.draft.listChanges.move).toHaveBeenLastCalledWith(league.leagueId, FERNANDES.code, 3);
+    expect(app.draft.listChanges.move).toHaveBeenLastCalledWith(league.leagueId, FERNANDES.playerId, 3);
     expect((await queueRows()).map((row) => row.textContent)).toEqual(["⠿1WMitomaARS✕", "⠿2WKudusARS✕", "⠿3WB. FernandesARS✕"]);
   });
 
@@ -161,8 +161,8 @@ describe("the queue", () => {
     const app = openDraft();
     let queue = LISTS.queue;
     app.draft.listChanges.move.mockImplementation(async (_leagueId, code, place) => {
-      const rest = queue.filter((player) => player.code !== code);
-      queue = [...rest.slice(0, place - 1), queue.find((player) => player.code === code)!, ...rest.slice(place - 1)];
+      const rest = queue.filter((player) => player.playerId !== code);
+      queue = [...rest.slice(0, place - 1), queue.find((player) => player.playerId === code)!, ...rest.slice(place - 1)];
       app.draft.listsHold({ ...LISTS, queue });
       return null;
     });
@@ -183,7 +183,7 @@ describe("the queue", () => {
     const panel = await queuePanel();
     within(panel).getByRole("button", { name: moveLabel("Mitoma", 2) }).focus();
     await userEvent.keyboard("{ArrowUp}");
-    expect(app.draft.listChanges.move).toHaveBeenLastCalledWith(league.leagueId, MITOMA.code, 1);
+    expect(app.draft.listChanges.move).toHaveBeenLastCalledWith(league.leagueId, MITOMA.playerId, 1);
 
     within(panel).getByRole("button", { name: moveLabel("Kudus", 3) }).focus();
     await userEvent.keyboard("{ArrowDown}");
@@ -193,7 +193,7 @@ describe("the queue", () => {
   it("the cross takes him off the queue", async () => {
     const app = openDraft();
     await userEvent.click(within(await queuePanel()).getByRole("button", { name: takeOffLabel("Mitoma", "queue") }));
-    expect(app.draft.listChanges.remove).toHaveBeenCalledWith(league.leagueId, MITOMA.code, "queue");
+    expect(app.draft.listChanges.remove).toHaveBeenCalledWith(league.leagueId, MITOMA.playerId, "queue");
   });
 
   it("links to Scouting's shortlist", async () => {
@@ -230,7 +230,7 @@ describe("the do-not-draft list", () => {
   it("the cross takes him off it", async () => {
     const app = openDraft();
     await userEvent.click(within(await queuePanel()).getByRole("button", { name: takeOffLabel("Rodon", "doNotDraft") }));
-    expect(app.draft.listChanges.remove).toHaveBeenCalledWith(league.leagueId, RODON.code, "doNotDraft");
+    expect(app.draft.listChanges.remove).toHaveBeenCalledWith(league.leagueId, RODON.playerId, "doNotDraft");
   });
 });
 

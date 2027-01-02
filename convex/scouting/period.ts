@@ -9,7 +9,7 @@ import { inTenths } from "../scoring/values";
 import { startedGameweeks } from "../gameweeks/seasonGameweeks";
 import { gameweekFixtures, heldFixturesSeason, playsIn, seasonFixtures } from "../football/matches/fixtures";
 import { groupedBy } from "../shared/groupedBy";
-import { playerByCode } from "../football/clubs/players";
+import { playerById } from "../football/clubs/players";
 import { seasonStartYear } from "../shared/time";
 import { matchPointsAt, pricedAtOf, type SeasonPointsOf } from "../stats/seasonPoints";
 import { playerRecords } from "../stats/seasonRecords";
@@ -30,7 +30,7 @@ import { PERIOD_GAMEWEEKS, type Period } from "./periods";
 /** One of the period's matches: its gameweek and every record held for it. */
 type PeriodMatch = { fixture: Doc<"fixtures">; gameweek: number; records: Doc<"playerMatchStats">[] };
 
-/** Every player's totals over the period, by his code, and the gameweeks it counts (none for the
+/** Every player's totals over the period, by his id, and the gameweeks it counts (none for the
  *  season, in order otherwise); `matches` are the period's matches, for its points, empty for the
  *  season. `season` is the season the totals are from, null with none held. */
 interface PeriodTotals {
@@ -56,29 +56,29 @@ export async function lastGameweeksTotals(ctx: QueryCtx, count: number, only?: r
   if (season === null) return { season, gameweeks: [], totals: new Map(), matches: [] };
   const byGameweek = await lastFinishedGameweeks(ctx, season, count);
   const theirs = only && (await recordsOf(ctx, season, byGameweek.flatMap(([, fixtures]) => fixtures), only));
-  const recordsIn = async (fixtureCode: number) => (theirs ? (theirs.get(fixtureCode) ?? []) : matchRecordsOf(ctx, fixtureCode, "the period's totals"));
+  const recordsIn = async (fixtureId: number) => (theirs ? (theirs.get(fixtureId) ?? []) : matchRecordsOf(ctx, fixtureId, "the period's totals"));
   const matches = await Promise.all(
-    byGameweek.flatMap(([gameweek, fixtures]) => fixtures.map(async (fixture) => ({ fixture, gameweek, records: await recordsIn(fixture.code) }))),
+    byGameweek.flatMap(([gameweek, fixtures]) => fixtures.map(async (fixture) => ({ fixture, gameweek, records: await recordsIn(fixture.fixtureId) }))),
   );
   const totals = new Map<number, Stats>();
   for (const { records } of matches) {
-    for (const record of records) totals.set(record.playerCode, addStats(totals.get(record.playerCode) ?? {}, countedStats(record)));
+    for (const record of records) totals.set(record.playerId, addStats(totals.get(record.playerId) ?? {}, countedStats(record)));
   }
   return { season, gameweeks: byGameweek.map(([gameweek]) => gameweek).toSorted((one, other) => one - other), totals, matches };
 }
 
 /** These players' records in the matches, by match. A man's own club's are looked up one by one;
  *  one missing from any of them may have played it for another club, so his season's are read. */
-export async function recordsOf(ctx: QueryCtx, season: number, fixtures: readonly Doc<"fixtures">[], playerCodes: readonly number[]): Promise<Map<number, Doc<"playerMatchStats">[]>> {
+export async function recordsOf(ctx: QueryCtx, season: number, fixtures: readonly Doc<"fixtures">[], playerIds: readonly number[]): Promise<Map<number, Doc<"playerMatchStats">[]>> {
   const theirs = await Promise.all(
-    playerCodes.map(async (playerCode) => {
-      const clubCode = (await playerByCode(ctx, playerCode))?.clubCode ?? null;
-      const clubs = clubCode === null ? [] : fixtures.filter((fixture) => playsIn(fixture, clubCode));
-      const held = (await Promise.all(clubs.map(({ code }) => matchRecordOf(ctx, code, playerCode)))).filter((record) => record !== null);
-      return held.length === clubs.length && held.length > 0 ? held : playerRecords(ctx, playerCode, season, "points over the period");
+    playerIds.map(async (playerId) => {
+      const clubId = (await playerById(ctx, playerId))?.clubId ?? null;
+      const clubs = clubId === null ? [] : fixtures.filter((fixture) => playsIn(fixture, clubId));
+      const held = (await Promise.all(clubs.map(({ fixtureId }) => matchRecordOf(ctx, fixtureId, playerId)))).filter((record) => record !== null);
+      return held.length === clubs.length && held.length > 0 ? held : playerRecords(ctx, playerId, season, "points over the period");
     }),
   );
-  return groupedBy(theirs.flat(), (record) => record.fixtureCode);
+  return groupedBy(theirs.flat(), (record) => record.fixtureId);
 }
 
 /** The last `count` finished gameweeks of `season`, newest first, each with its matches. */
@@ -105,7 +105,7 @@ export async function finishedGameweeks(ctx: QueryCtx, season: number, enough: (
  *  read, not one a match (#1552). */
 async function everyMatchRead(ctx: QueryCtx, fixtures: readonly Doc<"fixtures">[]): Promise<boolean> {
   for (const fixture of fixtures.toSorted((one, other) => other.kickoff! - one.kickoff!)) {
-    if ((await statusOf(ctx, fixture.code)) === null) return false;
+    if ((await statusOf(ctx, fixture.fixtureId)) === null) return false;
   }
   return true;
 }
@@ -140,7 +140,7 @@ async function periodPricingOf(ctx: QueryCtx, season: number | null): Promise<Pe
   return { overridden: false, setIn: () => inForce };
 }
 
-/** Each player's points over the period's matches, by his code and his positions now: each match
+/** Each player's points over the period's matches, by his id and his positions now: each match
  *  he played at his main position, as his card prices it, or in a classic league at his line under
  *  classic's own set (seasonPoints.ts `pricedAtOf`), null ("—") with none priced. A caller asking
  *  for several periods of one season hands in its `pricing`, so it is read once. */
@@ -153,17 +153,17 @@ export async function periodPointsIn(
   const { overridden, setIn } = pricing ?? (await periodPricingOf(ctx, season));
   const played = await Promise.all(
     matches.map(async ({ fixture, gameweek, records }) => {
-      const overrides = overridden ? await overridesIn(ctx, leagueId, fixture.code) : new Map<number, number>();
+      const overrides = overridden ? await overridesIn(ctx, leagueId, fixture.fixtureId) : new Map<number, number>();
       return records
         .filter((record) => record.played !== false)
-        .map((record) => ({ record, set: setIn(gameweek), override: overrides.get(record.playerCode) ?? null }));
+        .map((record) => ({ record, set: setIn(gameweek), override: overrides.get(record.playerId) ?? null }));
     }),
   );
-  const byPlayer = groupedBy(played.flat(), ({ record }) => record.playerCode);
-  return (playerCode, positions, line) => {
+  const byPlayer = groupedBy(played.flat(), ({ record }) => record.playerId);
+  return (playerId, positions, line) => {
     const at = pricedAtOf(positions, line);
     if (at === null) return null;
-    const priced = (byPlayer.get(playerCode) ?? []).flatMap(({ record, set, override }) => {
+    const priced = (byPlayer.get(playerId) ?? []).flatMap(({ record, set, override }) => {
       const points = override ?? matchPointsAt(record, set, at);
       return points === null ? [] : [points];
     });

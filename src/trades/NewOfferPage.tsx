@@ -176,7 +176,7 @@ function NewOffer({
   };
 
   const picked = (team: ScreenTeam | null, codes: readonly number[]) =>
-    (team?.players ?? []).filter((player) => codes.includes(player.code));
+    (team?.players ?? []).filter((player) => codes.includes(player.playerId));
   // Nothing ticked: a line says the box picks a man, not his name (Craig on #4163); before the
   // draft, with picks to trade, it asks for a pick each side instead, the only trade open (S08.7).
   const nothingTicked = gives.length === 0 && gets.length === 0 && givePick === null && getPick === null;

@@ -34,8 +34,8 @@ test("S05.46 S10.24: a mark taken off mid-match gives each of the keeper's point
   await tickReads(t, LEAGUE_LIVE_READ - 10 * MINUTE_MS, liveRead(keeperOn(61, 3)));
   vi.setSystemTime(LEAGUE_LIVE_READ - 5 * MINUTE_MS);
   const admin = await actingAs(t, ADMIN);
-  await admin.mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
-  await admin.mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+  await admin.mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
+  await admin.mutation(api.match.abandonedMatches.unmark, { fixtureId: HULL_EVERTON });
   await tickReads(t, LEAGUE_LIVE_READ, liveRead(keeperOn(75, 4)));
 
   const { commentary } = await annsScoredGame(league);

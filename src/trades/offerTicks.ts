@@ -13,7 +13,7 @@ export function pickNamed(team: ScreenTeam | null, pick: TradePick | null) {
 /** The codes of `ticked` still in `team`'s squad and not held in a trade under review, in the
  *  order ticked. */
 function playersStillIn(team: ScreenTeam | null, ticked: readonly number[]): readonly number[] {
-  const free = new Set((team?.players ?? []).filter(({ held }) => held === null).map(({ code }) => code));
+  const free = new Set((team?.players ?? []).filter(({ held }) => held === null).map(({ playerId }) => playerId));
   return ticked.filter((code) => free.has(code));
 }
 

@@ -87,7 +87,7 @@ function celticAboveRangers(): RawStanding[] {
 }
 
 const oldFirmGameweek = (t: TestConvex) =>
-  t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique())!.gameweek!);
+  t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique())!.gameweek!);
 
 test("S18.4: during a match the tick rewrites its competition's table from Sportmonks' live one, provisional until the match is at full time", async () => {
   const t = freshConvex();
@@ -132,7 +132,7 @@ test("S18.4: each club keeps its place as the gameweek began through every live 
 
   // The match moved to the next gameweek: its first read keeps the table as the last one left it.
   await t.run(async (ctx) => {
-    const fixture = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique())!;
+    const fixture = (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique())!;
     await ctx.db.patch(fixture._id, { gameweek: gameweek + 1 });
   });
   await tickWith(t, sportmonksLiveStandings());
@@ -150,7 +150,7 @@ test("S18.2, S18.4: the Scottish table held gives the competition's table in the
   const shown = (liveGameweek: number | null) => t.run((ctx) => standingsOf(ctx, SCOTTISH, { gameweek: liveGameweek, playing: liveGameweek !== null }));
 
   const before = await shown(null);
-  expect(before.rows.map(({ club, position, played, points, moved }) => [club.code, position, played, points, moved])).toEqual([
+  expect(before.rows.map(({ club, position, played, points, moved }) => [club.clubId, position, played, points, moved])).toEqual([
     [SM.rangers, 1, 18, 45, null],
     [SM.celtic, 2, 18, 43, null],
     [SM.hearts, 11, 19, 18, null],
@@ -159,7 +159,7 @@ test("S18.2, S18.4: the Scottish table held gives the competition's table in the
 
   await tickWith(t, celticAboveRangers());
   const live = await shown(gameweek);
-  expect(live.rows.map(({ club, position, moved }) => [club.code, position, moved])).toEqual([
+  expect(live.rows.map(({ club, position, moved }) => [club.clubId, position, moved])).toEqual([
     [SM.celtic, 1, 1],
     [SM.rangers, 2, -1],
     [SM.hearts, 9, 2],
@@ -204,7 +204,7 @@ const shownNow = (t: TestConvex) => t.run(async (ctx) => standingsOf(ctx, SCOTTI
 /** The Old Firm's held score set to `state`, as a read other than the live tick stores it. */
 const oldFirmNow = (t: TestConvex, state: "upcoming" | "fullTime") =>
   t.run(async (ctx) => {
-    const score = (await ctx.db.query("matchScores").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", SM.oldFirm)).unique())!;
+    const score = (await ctx.db.query("matchScores").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique())!;
     await ctx.db.patch(score._id, { state });
   });
 
@@ -241,15 +241,15 @@ test("S18.4, S05.6: an abandoned match with no new date doesn't hold the table's
   await tickWith(t, sportmonksLiveStandings());
   // The gameweek's other matches at full time, and the Old Firm abandoned, which the feeds read as not started.
   const kickoff = await t.run(async (ctx) => {
-    const fixture = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique())!;
-    const { _id, _creationTime, ...read } = (await ctx.db.query("matchScores").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", SM.oldFirm)).unique())!;
-    const others = (await ctx.db.query("fixtures").collect()).filter((match) => match.gameweek === gameweek && match.code !== SM.oldFirm);
-    for (const { code } of others) {
-      const held = await ctx.db.query("matchScores").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", code)).unique();
-      if (held === null) await ctx.db.insert("matchScores", { ...read, fixtureCode: code, state: "fullTime" });
+    const fixture = (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique())!;
+    const { _id, _creationTime, ...read } = (await ctx.db.query("matchScores").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique())!;
+    const others = (await ctx.db.query("fixtures").collect()).filter((match) => match.gameweek === gameweek && match.fixtureId !== SM.oldFirm);
+    for (const { fixtureId } of others) {
+      const held = await ctx.db.query("matchScores").withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId)).unique();
+      if (held === null) await ctx.db.insert("matchScores", { ...read, fixtureId, state: "fullTime" });
       else await ctx.db.patch(held._id, { state: "fullTime" });
     }
-    await ctx.db.insert("abandonedMatches", { fixtureCode: SM.oldFirm, at: fixture.kickoff! + HOUR_MS });
+    await ctx.db.insert("abandonedMatches", { fixtureId: SM.oldFirm, at: fixture.kickoff! + HOUR_MS });
     return fixture.kickoff!;
   });
   await oldFirmNow(t, "upcoming");
@@ -257,7 +257,7 @@ test("S18.4, S05.6: an abandoned match with no new date doesn't hold the table's
 
   // Its replay, dated later in the same gameweek.
   await t.run(async (ctx) => {
-    const fixture = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique())!;
+    const fixture = (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique())!;
     await ctx.db.patch(fixture._id, { kickoff: kickoff + 3 * DAY_MS });
   });
   expect((await shownNow(t)).liveGameweek).toBe(gameweek);

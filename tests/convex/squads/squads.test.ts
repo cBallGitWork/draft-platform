@@ -8,7 +8,7 @@ import { NO_AREA_MINIMUMS, rulesWith } from "../../support/convex/leagueRules.ha
 import { ADMIN, COMMISSIONER, CO_COMMISSIONER, actingAs, addManagers, adminCreatesLeague, eventsIn, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, DAN, TEAM_2, freshLeague } from "../../support/convex/leagues.harness";
 import { ARSENAL, CHELSEA, GONE, UNHELD, insertClubs, insertDroppedPlayer, insertSetPositions } from "../../support/convex/footballRows.harness";
 import { squadRefusals } from "../../../convex/squads/squads";
-import { squadCodes as joinOrder } from "../../../convex/squads/squadPlace";
+import { squadIds as joinOrder } from "../../../convex/squads/squadPlace";
 import { CURRENT_CLUBS_MOST } from "../../../convex/football/clubs/players";
 import { expectRefused } from "../../support/convex/test.harness";
 import { SAKA, squadMoves } from "../../support/convex/lineupSquad.harness";
@@ -22,10 +22,10 @@ import { teamNumbered } from "../../../convex/shared/teamNumbered";
 const CLUBS = [
   ARSENAL,
   CHELSEA,
-  { code: 14, name: "Liverpool", shortName: "LIV" },
+  { clubId: 14, name: "Liverpool", shortName: "LIV" },
 ];
 /** Sixty players, numbered from 1001, spread over the three clubs. */
-const PLAYER_CODES = Array.from({ length: 60 }, (_, i) => 1001 + i);
+const PLAYER_IDS = Array.from({ length: 60 }, (_, i) => 1001 + i);
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -34,9 +34,9 @@ beforeEach(async () => {
   ({ t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB, CAT, DAN] }));
   await t.run(async (ctx) => {
     await insertClubs(ctx, CLUBS);
-    for (const [i, code] of PLAYER_CODES.entries()) {
+    for (const [i, code] of PLAYER_IDS.entries()) {
       const name = code === SAKA ? "Saka" : `Player ${code}`;
-      await ctx.db.insert("players", { code, name, fullName: code === SAKA ? "Bukayo Saka" : name, clubCode: CLUBS[i % 3].code });
+      await ctx.db.insert("players", { playerId: code, name, fullName: code === SAKA ? "Bukayo Saka" : name, clubId: CLUBS[i % 3].clubId });
     }
     await insertDroppedPlayer(ctx, GONE, Date.now());
   });
@@ -51,7 +51,7 @@ const as = async (email: string) => {
   };
 };
 type Commissioner = Awaited<ReturnType<typeof as>>;
-const squadCodes = async () => (await (await as(COMMISSIONER)).squads()).map((team) => team.players.map((player) => player.code));
+const squadIds = async () => (await (await as(COMMISSIONER)).squads()).map((team) => team.players.map((player) => player.playerId));
 const lastEvent = async () => (await eventsIn(t, leagueId)).at(-1);
 
 /** Gives the league these squad limits, written straight into its rules. */
@@ -68,7 +68,7 @@ const setSquadRules = async (squad: typeof FIRST_RULES.squad) => {
 test("#31 Done: four teams of 15 can be filled, and each squad says it's over the league's 14", async () => {
   await setSquadRules({ size: { minimum: 11, maximum: 14 }, minimumByArea: null, maxPerClub: null });
   const commissioner = await as(COMMISSIONER);
-  for (const [i, code] of PLAYER_CODES.entries()) await commissioner.assign(code, teams[i % 4]);
+  for (const [i, code] of PLAYER_IDS.entries()) await commissioner.assign(code, teams[i % 4]);
 
   const squads = await commissioner.squads();
   expect(squads.map((team) => team.players.length)).toEqual([15, 15, 15, 15]);
@@ -111,14 +111,14 @@ describe("a player is on one team in a league at most", () => {
     const commissioner = await as(COMMISSIONER);
     await commissioner.assign(SAKA, teams[0]);
     await expectRefused(commissioner.assign(SAKA, teams[1]), squadRefusals.alreadyOwned("Saka", teamNumbered(1)));
-    expect(await squadCodes()).toEqual([[SAKA], [], [], []]);
+    expect(await squadIds()).toEqual([[SAKA], [], [], []]);
   });
 
   test("moving him takes him off his old team", async () => {
     const commissioner = await as(COMMISSIONER);
     await commissioner.assign(SAKA, teams[0]);
     await commissioner.move(SAKA, teams[2]);
-    expect(await squadCodes()).toEqual([[], [], [SAKA], []]);
+    expect(await squadIds()).toEqual([[], [], [SAKA], []]);
   });
 
   test("moved, he joins his new team last, never in his old row's place (#2037)", async () => {
@@ -132,17 +132,17 @@ describe("a player is on one team in a league at most", () => {
     const commissioner = await as(COMMISSIONER);
     await commissioner.assign(SAKA, teams[0]);
     await commissioner.release(SAKA);
-    expect(await squadCodes()).toEqual([[], [], [], []]);
+    expect(await squadIds()).toEqual([[], [], [], []]);
     await commissioner.assign(SAKA, teams[3]);
-    expect(await squadCodes()).toEqual([[], [], [], [SAKA]]);
+    expect(await squadIds()).toEqual([[], [], [], [SAKA]]);
   });
 
   test("another league can have him too", async () => {
     const other = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Another league");
     const [othersTeam] = await addManagers(t, other, [ANN]);
     await (await as(COMMISSIONER)).assign(SAKA, teams[0]);
-    await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId: other, playerCode: SAKA, teamId: othersTeam });
-    expect(await squadCodes()).toEqual([[SAKA], [], [], []]);
+    await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId: other, playerId: SAKA, teamId: othersTeam });
+    expect(await squadIds()).toEqual([[SAKA], [], [], []]);
   });
 });
 
@@ -157,7 +157,7 @@ describe("each change files one letter to the league", () => {
     const before = (await eventsIn(t, leagueId)).length;
     await change(commissioner);
     expect((await eventsIn(t, leagueId)).length - before).toBe(1);
-    expect(await lastEvent()).toMatchObject({ by: COMMISSIONER, playerCode: SAKA, playerName: "Saka", ...event });
+    expect(await lastEvent()).toMatchObject({ by: COMMISSIONER, playerId: SAKA, playerName: "Saka", ...event });
   });
 
   test("Ann, managing a team, gets the letter", async () => {
@@ -171,7 +171,7 @@ describe("who may", () => {
   test.each([CO_COMMISSIONER, ADMIN])("%s may", async (email) => {
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: CO_COMMISSIONER });
     await (await as(email)).assign(SAKA, teams[0]);
-    expect(await squadCodes()).toEqual([[SAKA], [], [], []]);
+    expect(await squadIds()).toEqual([[SAKA], [], [], []]);
   });
 
   test("a manager may not, nor search", async () => {
@@ -189,12 +189,12 @@ describe("who may", () => {
 describe("refused, saying why, and nothing changes", () => {
   test.each([
     ["a player who doesn't exist", (c: Commissioner) => c.assign(UNHELD, teams[0]), squadRefusals.noPlayer],
-    ["a player who has left the Premier League", (c: Commissioner) => c.assign(GONE.code, teams[0]), squadRefusals.playerGone("Gone")],
+    ["a player who has left the Premier League", (c: Commissioner) => c.assign(GONE.playerId, teams[0]), squadRefusals.playerGone("Gone")],
     ["moving a free agent", (c: Commissioner) => c.move(SAKA, teams[0]), squadRefusals.freeAgent("Saka")],
     ["releasing a free agent", (c: Commissioner) => c.release(SAKA), squadRefusals.freeAgent("Saka")],
   ])("%s", async (_what, change, reason) => {
     await expectRefused(change(await as(COMMISSIONER)), reason);
-    expect(await squadCodes()).toEqual([[], [], [], []]);
+    expect(await squadIds()).toEqual([[], [], [], []]);
   });
 
   test("moving him to the team he's on", async () => {
@@ -211,7 +211,7 @@ describe("refused, saying why, and nothing changes", () => {
 
   test(`a team already holding ${MOST_IN_SQUAD}, the most any can`, async () => {
     await t.run(async (ctx) => {
-      for (let i = 0; i < MOST_IN_SQUAD; i += 1) await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerCode: 5000 + i });
+      for (let i = 0; i < MOST_IN_SQUAD; i += 1) await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: 5000 + i });
     });
     await expectRefused((await as(COMMISSIONER)).assign(SAKA, teams[0]), squadRefusals.squadFull);
   });
@@ -245,7 +245,7 @@ describe("squad limits warn, never block", () => {
     const short = [{ kind: "underAreaMinimum", area: "defence", players: 0, minimum: 1 }];
     expect((await (await as(COMMISSIONER)).squads())[0].warnings).toEqual(short);
 
-    await (await actingAs(t, ADMIN)).mutation(api.positions.unplacedAreas.setUnplacedArea, { code: SAKA, area: "defence" });
+    await (await actingAs(t, ADMIN)).mutation(api.positions.unplacedAreas.setUnplacedArea, { playerId: SAKA, area: "defence" });
     expect((await (await as(COMMISSIONER)).squads())[0].warnings).toEqual([]);
   });
 
@@ -259,26 +259,26 @@ describe("squad limits warn, never block", () => {
 // Clubs are never deleted, only marked dropped, so seasons pile up (#142).
 describe("a player's club", () => {
   test(`is named however many clubs were held before his, past ${CURRENT_CLUBS_MOST}`, async () => {
-    const PROMOTED = { code: 90, name: "Promoted", shortName: "PRO" };
+    const PROMOTED = { clubId: 90, name: "Promoted", shortName: "PRO" };
     const NEWCOMER = 5000;
     await t.run(async (ctx) => {
       for (let index = 0; index < CURRENT_CLUBS_MOST; index += 1) {
-        await ctx.db.insert("clubs", { code: 100 + index, name: `Old ${index}`, shortName: "OLD", droppedAt: Date.now() });
+        await ctx.db.insert("clubs", { clubId: 100 + index, name: `Old ${index}`, shortName: "OLD", droppedAt: Date.now() });
       }
       await ctx.db.insert("clubs", PROMOTED);
-      await ctx.db.insert("players", { code: NEWCOMER, name: "Newcomer", fullName: "New Comer", clubCode: PROMOTED.code });
+      await ctx.db.insert("players", { playerId: NEWCOMER, name: "Newcomer", fullName: "New Comer", clubId: PROMOTED.clubId });
     });
     const commissioner = await as(COMMISSIONER);
     await commissioner.assign(NEWCOMER, teams[0]);
-    expect((await commissioner.squads())[0].players).toEqual([{ code: NEWCOMER, name: "Newcomer", clubShortName: PROMOTED.shortName, gone: false }]);
+    expect((await commissioner.squads())[0].players).toEqual([{ playerId: NEWCOMER, name: "Newcomer", clubShortName: PROMOTED.shortName, gone: false }]);
   });
 
   test("that isn't held fails the squads loudly, never a blank name", async () => {
     const UNKNOWN_CLUB = 999;
     const ORPHAN = 5001;
-    await t.run((ctx) => ctx.db.insert("players", { code: ORPHAN, name: "Orphan", fullName: "Or Phan", clubCode: UNKNOWN_CLUB }));
+    await t.run((ctx) => ctx.db.insert("players", { playerId: ORPHAN, name: "Orphan", fullName: "Or Phan", clubId: UNKNOWN_CLUB }));
     const commissioner = await as(COMMISSIONER);
     await commissioner.assign(ORPHAN, teams[0]);
-    await expect(commissioner.squads()).rejects.toThrow(`No club with code ${UNKNOWN_CLUB} is held`);
+    await expect(commissioner.squads()).rejects.toThrow(`No club with id ${UNKNOWN_CLUB} is held`);
   });
 });

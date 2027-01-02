@@ -17,10 +17,10 @@ let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
 const player = (code: number, positions: HeldPlayer["positions"], club = ARSENAL): HeldPlayer => ({
-  code,
+  playerId: code,
   name: `Player ${code}`,
   fullName: `Player ${code}`,
-  clubCode: club.code,
+  clubId: club.clubId,
   positions,
 });
 const [RAYA, SALIBA, SAKA, HAALAND, RICE, PICKFORD] = [1, 2, 3, 4, 5, 6];
@@ -42,21 +42,21 @@ beforeEach(async () => {
   await start();
   // The snake with two teams: Ann, Bob, Bob, Ann, Ann, Bob, Bob, Ann, Ann…
   await pick(ANN, RAYA);
-  await pick(BOB, BOB_PICKS[0].code);
-  await pick(BOB, BOB_PICKS[1].code);
+  await pick(BOB, BOB_PICKS[0].playerId);
+  await pick(BOB, BOB_PICKS[1].playerId);
   await pick(ANN, SALIBA);
   await pick(ANN, SAKA);
-  await pick(BOB, BOB_PICKS[2].code);
-  await pick(BOB, BOB_PICKS[3].code);
+  await pick(BOB, BOB_PICKS[2].playerId);
+  await pick(BOB, BOB_PICKS[3].playerId);
 });
 
 /** Ann gives Saka another role on Tactics, which saves by itself: her lineup is her own now. */
 async function annGivesSakaAnotherRole(): Promise<string> {
   const lineup = await annsLineup();
   const cells = lineup.starters.map(({ area, lane }) => ({ area, lane }));
-  const saka = lineup.starters.find(({ playerCode }) => playerCode === SAKA)!;
+  const saka = lineup.starters.find(({ playerId }) => playerId === SAKA)!;
   const role = rolesFor(saka, cells, ["W"]).find(({ key }) => key !== saka.role)!.key;
-  const starters = lineup.starters.map((starter) => (starter.playerCode === SAKA ? { ...starter, role } : starter));
+  const starters = lineup.starters.map((starter) => (starter.playerId === SAKA ? { ...starter, role } : starter));
   await savedOutsideTheDraft(t, leagueId, async () => (await as(ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: { starters, bench: lineup.bench } }));
   return role;
 }
@@ -69,11 +69,11 @@ describe("a pick after the manager has saved mid-draft (S05.49, #4401)", () => {
     await pick(ANN, RICE);
 
     const lineup = await annsLineup();
-    expect(lineup.starters.map(({ playerCode }) => playerCode).sort()).toEqual([RAYA, SALIBA, SAKA, HAALAND, RICE].sort());
+    expect(lineup.starters.map(({ playerId }) => playerId).sort()).toEqual([RAYA, SALIBA, SAKA, HAALAND, RICE].sort());
     expect(lineup.bench).toEqual([]);
     expect(lineup.starters).toEqual(expect.arrayContaining(before));
-    expect(lineup.starters.find(({ playerCode }) => playerCode === SAKA)?.role).toBe(role);
-    expect(lineup.starters.find(({ playerCode }) => playerCode === HAALAND)).toMatchObject({ area: "attack" });
+    expect(lineup.starters.find(({ playerId }) => playerId === SAKA)?.role).toBe(role);
+    expect(lineup.starters.find(({ playerId }) => playerId === HAALAND)).toMatchObject({ area: "attack" });
   });
 
   test("S05.49 is benched when no open slot is one he plays", async () => {

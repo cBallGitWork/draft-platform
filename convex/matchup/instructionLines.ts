@@ -9,7 +9,7 @@ import type { ScoringSet } from "../scoring/scoringSet";
 import { instructionPoints } from "../scoring/teamScoring";
 import { inTenths, statIn, type MatchStats } from "../scoring/values";
 import { signedWords } from "../shared/numberWords";
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 import { MINUTES_STAT } from "../stats/matchRecords";
 import type { TeamInGameweek } from "../gameweekScorer/teamGameweek";
 import type { PricedLine, VidiprinterPlayer, VidiprinterTeam } from "./vidiprinter";
@@ -25,8 +25,8 @@ export function vidiprinterTeam({ scoring, instructions }: Pick<TeamInGameweek, 
 interface MovedBy {
   key: string;
   when: string;
-  fixtureCode: number;
-  playerCode: PlayerCode;
+  fixtureId: number;
+  playerId: PlayerId;
 }
 
 /** His record before and after a line's move. */
@@ -46,7 +46,7 @@ export function instructionLines({ before, after }: Moved, line: MovedBy, player
  *  running record before and after it, whose own stats move by their own steps (vidiprinter.ts). */
 export function instructionStep(
   { before, after }: Moved,
-  { key, when, fixtureCode, playerCode }: MovedBy,
+  { key, when, fixtureId, playerId }: MovedBy,
   player: Pick<VidiprinterPlayer, "name" | "cell" | "team">,
   set: ScoringSet,
 ): PricedLine[] {
@@ -64,7 +64,7 @@ export function instructionStep(
         key: `${key}:${instruction}`,
         text: `${when}${player.name}: ${named.name}`,
         points: signedWords(points),
-        priced: { fixtureCode, about: [playerCode], moves: [{ playerCode, points }] },
+        priced: { fixtureId, about: [playerId], moves: [{ playerId, points }] },
       },
     ];
   });

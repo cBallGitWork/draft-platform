@@ -6,7 +6,7 @@
 
 import { NEXT_MATCHES_SHOWN } from "../../convex/squads/squadLimits";
 import { sumStats, type Stats } from "../../convex/stats/statTotals";
-import { previewFlagOf, previewStarterCodes } from "../myTeam/tactics/preview";
+import { previewFlagOf, previewStarterIds } from "../myTeam/tactics/preview";
 import { previewSeasonOf } from "../playerCard/preview";
 import { previewClubSquadOf, previewClubUpcoming } from "../competition/preview";
 import { previewClubs, previewGameweek, proLeague } from "../shared/preview";
@@ -27,13 +27,13 @@ const pointsOf = (code: number, period: Period) => {
 
 /** His totals over the period: his card's matches in it added up, so the list, the comparison and
  *  the per-90 panel count what he did (#4244). */
-const totalsOf: PreviewTotalsOf = (period, { code }) => sumStats(previewSeasonOf(code).matches.flatMap(({ gameweek, stats }) => (inPeriod(period)(gameweek) && stats !== null ? [stats] : [])));
+const totalsOf: PreviewTotalsOf = (period, { playerId }) => sumStats(previewSeasonOf(playerId).matches.flatMap(({ gameweek, stats }) => (inPeriod(period)(gameweek) && stats !== null ? [stats] : [])));
 
 /** The stat race's totals: the manager's and his opponent's starters' finished matches on their
  *  cards, as the race counts a team's starters once a gameweek is final (convex/scouting/statRace.ts);
  *  the teams whose starters the preview doesn't hold have a made-up season of nine gameweeks. */
-const OPPONENT_STARTERS = previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === previewOpponent).slice(0, 11).map(({ code }) => code);
-const startersOf = new Map([[proLeague.teamName, previewStarterCodes], [previewOpponent, OPPONENT_STARTERS]]);
+const OPPONENT_STARTERS = previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === previewOpponent).slice(0, 11).map(({ playerId }) => playerId);
+const startersOf = new Map([[proLeague.teamName, previewStarterIds], [previewOpponent, OPPONENT_STARTERS]]);
 /** A made-up team's least and its spread in each category, over nine gameweeks of starters. */
 const MADE_UP_RANGES: Stats = { goals_scored: 9, assists: 7, clean_sheets: 3, goals_conceded: 14, saves: 18, penalties_saved: 0, penalties_missed: 0, yellow_cards: 10, red_cards: 0, own_goals: 0 };
 const teamTotalsOf = (teamName: string, teamIndex: number): Stats => {
@@ -46,14 +46,14 @@ const teamTotalsOf = (teamName: string, teamIndex: number): Stats => {
 const PREVIEW_SEASON = 2026;
 const BESIDE: BesideList = {
   nextFixtures: new Map(
-    previewClubs.map(({ code }) => [
-      code,
-      previewClubUpcoming(code)
+    previewClubs.map(({ clubId }) => [
+      clubId,
+      previewClubUpcoming(clubId)
         .slice(0, NEXT_MATCHES_SHOWN)
-        .map(({ gameweek, kickoff, home, away }) => ({ gameweek, kickoff, home: home.code === code, opponent: home.code === code ? away : home })),
+        .map(({ gameweek, kickoff, home, away }) => ({ gameweek, kickoff, home: home.clubId === clubId, opponent: home.clubId === clubId ? away : home })),
     ]),
   ),
-  flags: new Map(previewPlayers.map(({ code }) => [code, previewFlagOf(code)])),
+  flags: new Map(previewPlayers.map(({ playerId }) => [playerId, previewFlagOf(playerId)])),
   season: { startYear: PREVIEW_SEASON, latest: { gameweek: previewGameweek, live: true } },
 };
 
@@ -62,7 +62,7 @@ export const previewClubSquad = previewClubSquadOf(previewSeasonOf);
 
 const figures = previewFiguresOf(totalsOf);
 export const previewBeside: Pick<ScoutingSeam, "useBesideList" | "usePlayersList" | "useComparison" | "usePer90" | "useStatRace"> = {
-  useComparison: (leagueId, codes, stat, period) => figures.useComparison(leagueId, codes, stat, period)?.map((player) => ({ ...player, seasonPoints: pointsOf(player.code, "season") })),
+  useComparison: (leagueId, codes, stat, period) => figures.useComparison(leagueId, codes, stat, period)?.map((player) => ({ ...player, seasonPoints: pointsOf(player.playerId, "season") })),
   usePer90: figures.usePer90,
   useBesideList: () => BESIDE,
   usePlayersList: previewPlayersListOf(previewPlayers, pointsOf, totalsOf),

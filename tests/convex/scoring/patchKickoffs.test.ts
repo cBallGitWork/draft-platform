@@ -16,7 +16,7 @@ useSiteScoringDeployment();
 
 const GAMEWEEK = 10;
 /** holdGameweeks codes each gameweek's one match with its number. */
-const opener = (gameweek: number, kickoff: number | null) => ({ code: gameweek, gameweek, homeClubCode: 1, awayClubCode: 2, kickoff });
+const opener = (gameweek: number, kickoff: number | null) => ({ fixtureId: gameweek, gameweek, homeClubId: 1, awayClubId: 2, kickoff });
 const moveOpener = (gameweek: number, kickoff: number | null) =>
   t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [opener(gameweek, kickoff)] });
 const takesEffectAt = async () => (await viewAs(ADMIN)).versions.map((version) => version.takesEffectAt);
@@ -93,9 +93,9 @@ describe("a waiting patch whose gameweek's first kickoff moves", () => {
   });
 
   test("dropped from the feed, the gameweek's next match is its first kickoff, and the patch follows its deadline", async () => {
-    await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...opener(GAMEWEEK, kickoffOf(GAMEWEEK) + DAY_MS), code: 100 }] });
+    await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...opener(GAMEWEEK, kickoffOf(GAMEWEEK) + DAY_MS), fixtureId: 100 }] });
     await patch(EDITED, siteDeadlineOf(GAMEWEEK));
-    const heldCodes = await t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).map(({ code }) => code));
+    const heldCodes = await t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).map(({ fixtureId }) => fixtureId));
 
     await t.mutation(internal.football.matches.droppedRows.markDropped, {
       competition: PREMIER_LEAGUE,
@@ -110,7 +110,7 @@ describe("a waiting patch whose gameweek's first kickoff moves", () => {
 });
 
 describe("a played match the admin moves into a waiting patch's gameweek by mistake", () => {
-  const moveMatch = async (fixtureCode: number, gameweek: number | null) => (await as(ADMIN)).mutation(api.gameweeks.matchMoves.move, { fixtureCode, gameweek });
+  const moveMatch = async (fixtureId: number, gameweek: number | null) => (await as(ADMIN)).mutation(api.gameweeks.matchMoves.move, { fixtureId, gameweek });
 
   test("#4583 Done S14.1 S14.26: the gameweek being played keeps the old set, and undone, the patch waits again at its own deadline", async () => {
     await patch(EDITED, siteDeadlineOf(GAMEWEEK));

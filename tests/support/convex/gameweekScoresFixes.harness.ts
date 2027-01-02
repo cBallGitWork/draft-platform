@@ -27,7 +27,7 @@ export const MIDFIELD_GOAL = 5;
 /** The site's set from now on adjusts a goal by `points` in the role HULL_SCORER plays: his slot's
  *  first, since his saved lineup gives him none. */
 export async function adjustScorersRole(league: ScoresLeague, points: number) {
-  const scorer = HULL_STARTERS.find((starter) => starter.playerCode === HULL_SCORER)!;
+  const scorer = HULL_STARTERS.find((starter) => starter.playerId === HULL_SCORER)!;
   const role = roleIn(scorer, undefined).key;
   await holdFix(league, { ...FIRST_SCORING, roles: [pricedRole(role, "goals_scored", points)] });
 }

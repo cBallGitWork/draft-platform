@@ -51,7 +51,7 @@ test("S10.12: the live tick and late stats read a match at full time, and whiche
       await elapse(t, 0);
 
       const { goals, lastReadAt } = await t.run(async (ctx) => ({
-        goals: (await ctx.db.query("playerMatchStats").collect()).find(({ playerCode }) => playerCode === HULL_SCORER)?.stats.goals_scored,
+        goals: (await ctx.db.query("playerMatchStats").collect()).find(({ playerId }) => playerId === HULL_SCORER)?.stats.goals_scored,
         lastReadAt: (await ctx.db.query("matchStatsStatus").unique())?.lastReadAt,
       }));
       expect({ goals, lastReadAt }).toEqual({ goals: lateGoals, lastReadAt: LATE_RUN });

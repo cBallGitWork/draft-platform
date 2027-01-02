@@ -58,7 +58,7 @@ describe('a whole record not arrived is "—"; a stat left out of an arrived rec
     wholePointsOnly: false,
   };
   const coyleOnly: Lineup = {
-    starters: [{ playerCode: COYLE, ...RIGHT_BACK }],
+    starters: [{ playerId: COYLE, ...RIGHT_BACK }],
     bench: [],
   };
   const coyleTeam = (match: PlayerMatch) =>

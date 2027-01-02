@@ -29,14 +29,14 @@ export type DrawFinishedBoard = (draft: DraftState, board: DraftBoard, finished:
 export type DraftChanges = {
   /** His team takes the player with this code with `pick`, the pick he saw on the clock: refused
    *  once that pick has passed (spec/04, The picks, S04.20). */
-  makePick(leagueId: Id<"leagues">, pick: number, playerCode: number): Change;
+  makePick(leagueId: Id<"leagues">, pick: number, playerId: number): Change;
   /** His team's last pick, which he made himself, taken back in its 10 seconds (#1458). */
   undoMyPick(leagueId: Id<"leagues">): Change;
 };
 
 /** The players list is Scouting's (spec/04, The draft room), read the same way. */
 export type DraftSeam = Pick<ScoutingSeam, "usePlayersList"> & {
-  /** The flag of every man out or doubtful, by his code, live (a hook): none while they load. */
+  /** The flag of every man out or doubtful, by his id, live (a hook): none while they load. */
   useFlags(leagueId: Id<"leagues">): BesideList["flags"];
   /** The league's draft, live (a hook): undefined while it loads. */
   useDraft(leagueId: Id<"leagues">): DraftState | undefined;
@@ -78,10 +78,10 @@ type ShortlistAdded = FunctionReturnType<typeof api.draft.draftLists.addShortlis
 export type DraftListChanges = {
   /** Puts a player at the bottom of the queue, or on the do-not-draft list, taking him off the
    *  other; one already on it keeps his place. */
-  add(leagueId: Id<"leagues">, playerCode: number, list: DraftList): Change;
-  remove(leagueId: Id<"leagues">, playerCode: number, list: DraftList): Change;
+  add(leagueId: Id<"leagues">, playerId: number, list: DraftList): Change;
+  remove(leagueId: Id<"leagues">, playerId: number, list: DraftList): Change;
   /** Moves a queued player to `place`, 1 the top. */
-  move(leagueId: Id<"leagues">, playerCode: number, place: number): Change;
+  move(leagueId: Id<"leagues">, playerId: number, place: number): Change;
   /** "Add my whole shortlist": what it added, or the words saying why not. */
   addShortlist(leagueId: Id<"leagues">): Promise<ShortlistAdded | string>;
   turnOnAutoPick(leagueId: Id<"leagues">): Change;
@@ -103,5 +103,5 @@ export type CommissionerChanges = {
   putOnAutoPick(leagueId: Id<"leagues">, teamId: Id<"teams">): Change;
   /** The team on the clock, managed or not, takes the player with this code, filed as his; refused
    *  once `teamId` or `pick` is no longer on the clock, so it never lands on another turn (#1477). */
-  pickFor(leagueId: Id<"leagues">, teamId: Id<"teams">, pick: number, playerCode: number): Change;
+  pickFor(leagueId: Id<"leagues">, teamId: Id<"teams">, pick: number, playerId: number): Change;
 };

@@ -14,7 +14,7 @@ import { firstRunsOf } from "./screenReads.harness";
 // take the players on waivers added from the hour's waiver clock (#1467, #2008), as liveScouting.ts does.
 
 /** All players, by name. */
-export const ALL: PlayersFilters = { availability: "all", position: null, clubCode: null };
+export const ALL: PlayersFilters = { availability: "all", position: null, clubId: null };
 export const BY_NAME: PlayersSort = { by: "name", descending: false };
 
 type Reader = Awaited<ReturnType<typeof actingAs>>;
@@ -25,7 +25,7 @@ export async function playersListed(
   leagueId: Id<"leagues">,
   { filters = ALL, sort = BY_NAME, stat = null, period }: { filters?: PlayersFilters; sort?: PlayersSort; stat?: string | null; period?: Period },
 ): Promise<PlayersList> {
-  const list = await serverList(as, { leagueId, clubCode: filters.clubCode, stat, period });
+  const list = await serverList(as, { leagueId, clubId: filters.clubId, stat, period });
   const runs = await firstRunsOf(as, leagueId);
   return { ...list, players: withFirstRuns(listOf(list.players, filters, sort), runs), kept: undefined };
 }
@@ -35,7 +35,7 @@ export async function playersListed(
  *  (scoutingPlayers.ts, #1559; scoutingPlayers.test.ts checks the writers). A page of PLAYERS_PAGE
  *  a transaction, as `rebuild` copies them, so a full-size pool stays inside Convex's own limits. */
 export async function keepEveryScoutingPlayer(as: Pick<Reader, "run">): Promise<void> {
-  const codes = await as.run(async (ctx) => (await ctx.db.query("players").collect()).map(({ code }) => code));
+  const codes = await as.run(async (ctx) => (await ctx.db.query("players").collect()).map(({ playerId }) => playerId));
   for (let from = 0; from < codes.length; from += PLAYERS_PAGE) {
     await as.run((ctx) => keepScoutingPlayers(ctx, codes.slice(from, from + PLAYERS_PAGE)));
   }

@@ -21,8 +21,8 @@ export const liveShortlist: ShortlistSeam = {
     const remove = useMutation(api.scouting.shortlist.remove);
     return useMemo(
       () => ({
-        add: (leagueId, playerCode) => refusalOf(() => add({ leagueId, playerCode }), "Shortlisting a player", shortlistChangeFailedWords),
-        remove: (leagueId, playerCode) => refusalOf(() => remove({ leagueId, playerCode }), "Taking a player off the shortlist", shortlistChangeFailedWords),
+        add: (leagueId, playerId) => refusalOf(() => add({ leagueId, playerId }), "Shortlisting a player", shortlistChangeFailedWords),
+        remove: (leagueId, playerId) => refusalOf(() => remove({ leagueId, playerId }), "Taking a player off the shortlist", shortlistChangeFailedWords),
       }),
       [add, remove],
     );

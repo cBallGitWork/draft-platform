@@ -23,10 +23,10 @@ let t: TestConvex;
 let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
-const SAKA: HeldPlayer = { code: 101, name: "Saka", fullName: "Bukayo Saka", clubCode: ARSENAL.code, positions: ["W"] };
-const PALMER: HeldPlayer = { code: 201, name: "Palmer", fullName: "Cole Palmer", clubCode: CHELSEA.code, positions: ["CAM"] };
+const SAKA: HeldPlayer = { playerId: 101, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.clubId, positions: ["W"] };
+const PALMER: HeldPlayer = { playerId: 201, name: "Palmer", fullName: "Cole Palmer", clubId: CHELSEA.clubId, positions: ["CAM"] };
 /** A striker the admin has also given support striker, SS first (#1790). */
-const JACKSON: HeldPlayer = { code: 202, name: "Jackson", fullName: "Nicolas Jackson", clubCode: CHELSEA.code, positions: ["SS", "ST"] };
+const JACKSON: HeldPlayer = { playerId: 202, name: "Jackson", fullName: "Nicolas Jackson", clubId: CHELSEA.clubId, positions: ["SS", "ST"] };
 
 const { as, pickAndWait: pick, pick: pickNoWait, pass } = draftSteps(() => ({ t, leagueId }));
 const board = async (email: string) => (await as(email)).query(api.draft.draftBoard.ofLeague, { leagueId });
@@ -51,12 +51,12 @@ describe("the board", () => {
 
   test("holds each pick made, first first, with its player's club and first position", async () => {
     await (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
-    await pick(ANN, SAKA.code);
-    await pick(BOB, PALMER.code);
+    await pick(ANN, SAKA.playerId);
+    await pick(BOB, PALMER.playerId);
 
     expect((await board(BOB)).picks).toEqual([
-      { pick: 1, teamId: teams[0], auto: false, player: { code: SAKA.code, name: "Saka", clubShortName: "ARS", clubName: "Arsenal", position: "W" } },
-      { pick: 2, teamId: teams[1], auto: false, player: { code: PALMER.code, name: "Palmer", clubShortName: "CHE", clubName: "Chelsea", position: "CAM" } },
+      { pick: 1, teamId: teams[0], auto: false, player: { playerId: SAKA.playerId, name: "Saka", clubShortName: "ARS", clubName: "Arsenal", position: "W" } },
+      { pick: 2, teamId: teams[1], auto: false, player: { playerId: PALMER.playerId, name: "Palmer", clubShortName: "CHE", clubName: "Chelsea", position: "CAM" } },
     ]);
   });
 
@@ -74,28 +74,28 @@ describe("the board", () => {
 
   test("says when the last pick was made", async () => {
     await (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
-    await pick(ANN, SAKA.code);
-    await pick(BOB, PALMER.code);
+    await pick(ANN, SAKA.playerId);
+    await pick(BOB, PALMER.playerId);
     const rows = await t.run((ctx) => ctx.db.query("draftPicks").withIndex("by_leagueId_and_pick", (q) => q.eq("leagueId", leagueId)).collect());
     expect((await board(BOB)).lastPickAt).toBe(rows[1].at);
   });
 
   test("names a pick's main position as his card and Scouting do, skipping an unpriced SS for his ST (#1790)", async () => {
     await (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
-    await pick(ANN, JACKSON.code);
+    await pick(ANN, JACKSON.playerId);
 
     expect(cardOpensAt(JACKSON.positions)).toBe("ST");
-    expect((await board(ANN)).picks[0].player).toMatchObject({ code: JACKSON.code, position: cardOpensAt(JACKSON.positions) });
+    expect((await board(ANN)).picks[0].player).toMatchObject({ playerId: JACKSON.playerId, position: cardOpensAt(JACKSON.positions) });
   });
 
   test("S04.27 keeps a pick at the position he was drafted at when his positions change during the draft", async () => {
     await (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
-    await pick(ANN, SAKA.code);
+    await pick(ANN, SAKA.playerId);
     const admin = await as(ADMIN);
-    await admin.mutation(api.positions.playerPositions.setPosition, { code: SAKA.code, position: "CM" });
-    await admin.mutation(api.positions.playerPositions.removePosition, { code: SAKA.code, position: "W" });
+    await admin.mutation(api.positions.playerPositions.setPosition, { playerId: SAKA.playerId, position: "CM" });
+    await admin.mutation(api.positions.playerPositions.removePosition, { playerId: SAKA.playerId, position: "W" });
 
-    expect((await board(ANN)).picks[0].player).toMatchObject({ code: SAKA.code, position: "W" });
+    expect((await board(ANN)).picks[0].player).toMatchObject({ playerId: SAKA.playerId, position: "W" });
   });
 
   test("is refused to anyone outside the league", async () => {
@@ -107,9 +107,9 @@ describe("the draft room is in the menu", () => {
   test("from the start, through the draft, and leaves it once the last pick is made", async () => {
     expect(await inMenu(ANN)).toBe(true);
     await (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
-    await pick(ANN, SAKA.code);
+    await pick(ANN, SAKA.playerId);
     expect(await inMenu(ANN)).toBe(true);
-    await pick(BOB, PALMER.code);
+    await pick(BOB, PALMER.playerId);
     expect(await inMenu(ANN)).toBe(false);
   });
 });
@@ -123,11 +123,11 @@ describe("whose pick is on the clock, for the top bar", () => {
     await start();
     expect(await yourPickNow(ANN)).toBe(true);
     expect(await yourPickNow(BOB)).toBe(false);
-    await pickNoWait(ANN, SAKA.code);
+    await pickNoWait(ANN, SAKA.playerId);
     expect(await yourPickNow(ANN)).toBe(false);
     expect(await yourPickNow(BOB)).toBe(true);
     await pickGapPasses(t);
-    await pick(BOB, PALMER.code);
+    await pick(BOB, PALMER.playerId);
     expect(await yourPickNow(BOB)).toBe(false);
   });
 
@@ -140,7 +140,7 @@ describe("whose pick is on the clock, for the top bar", () => {
   test("S12.67 no for a team auto-pick picks for as its clock starts", async () => {
     await start();
     await (await as(BOB)).mutation(api.draft.autoPickSwitch.turnOn, { leagueId });
-    await pickNoWait(ANN, SAKA.code);
+    await pickNoWait(ANN, SAKA.playerId);
     expect(await yourPickNow(BOB)).toBe(false);
   });
 
@@ -153,9 +153,9 @@ describe("whose pick is on the clock, for the top bar", () => {
 });
 
 describe("what you still need (S04.48)", () => {
-  const KEEPER: HeldPlayer = { code: 301, name: "Raya", fullName: "David Raya", clubCode: ARSENAL.code, positions: ["GK"] };
-  const BACK: HeldPlayer = { code: 302, name: "Saliba", fullName: "William Saliba", clubCode: ARSENAL.code, positions: ["CB"] };
-  const OTHER_BACK: HeldPlayer = { code: 303, name: "Colwill", fullName: "Levi Colwill", clubCode: CHELSEA.code, positions: ["CB"] };
+  const KEEPER: HeldPlayer = { playerId: 301, name: "Raya", fullName: "David Raya", clubId: ARSENAL.clubId, positions: ["GK"] };
+  const BACK: HeldPlayer = { playerId: 302, name: "Saliba", fullName: "William Saliba", clubId: ARSENAL.clubId, positions: ["CB"] };
+  const OTHER_BACK: HeldPlayer = { playerId: 303, name: "Colwill", fullName: "Levi Colwill", clubId: CHELSEA.clubId, positions: ["CB"] };
   const SPARES = [401, 402, 403, 404].map((code) => midfielder(code));
   const { start } = draftSteps(() => ({ t, leagueId }));
   /** Squads of 4, with these minimums, at once in every rules row. */
@@ -185,31 +185,31 @@ describe("what you still need (S04.48)", () => {
     // Palmer plays attacking midfield and attack; Saka, picked after him, attacking midfield.
     await needing({ attackingMidfield: 1, attack: 1 });
     await start();
-    await pick(ANN, PALMER.code);
+    await pick(ANN, PALMER.playerId);
     expect(await stillNeed()).toHaveLength(1);
-    await pick(BOB, SPARES[0].code);
-    await pick(BOB, SPARES[1].code);
-    await pick(ANN, SAKA.code);
+    await pick(BOB, SPARES[0].playerId);
+    await pick(BOB, SPARES[1].playerId);
+    await pick(ANN, SAKA.playerId);
     expect(await stillNeed()).toEqual([]);
   });
 
   test("S04.48 a position he has lost since he was drafted still counts", async () => {
     await needing({ goalkeeper: 1, defence: 1 });
     await start();
-    await pick(ANN, KEEPER.code);
+    await pick(ANN, KEEPER.playerId);
     const admin = await as(ADMIN);
-    await admin.mutation(api.positions.playerPositions.setPosition, { code: KEEPER.code, position: "CB" });
-    await admin.mutation(api.positions.playerPositions.removePosition, { code: KEEPER.code, position: "GK" });
+    await admin.mutation(api.positions.playerPositions.setPosition, { playerId: KEEPER.playerId, position: "CB" });
+    await admin.mutation(api.positions.playerPositions.removePosition, { playerId: KEEPER.playerId, position: "GK" });
     expect(await stillNeed()).toEqual([{ area: "defence", count: 1 }]);
   });
 
   test("S04.48 none once every minimum is met, and only the caller's own team's", async () => {
     await needing({ defence: 2 });
     await start();
-    await pick(ANN, BACK.code);
-    await pick(BOB, SPARES[0].code);
-    await pick(BOB, SPARES[1].code);
-    await pick(ANN, OTHER_BACK.code);
+    await pick(ANN, BACK.playerId);
+    await pick(BOB, SPARES[0].playerId);
+    await pick(BOB, SPARES[1].playerId);
+    await pick(ANN, OTHER_BACK.playerId);
     expect(await stillNeed()).toEqual([]);
     expect(await stillNeed(BOB)).toEqual([{ area: "defence", count: 2 }]);
   });
@@ -237,7 +237,7 @@ describe("what you still need (S04.48)", () => {
   test("S04.83 what his eleven lacks is sent from his first pick, before the minimums are met, for an attacking midfielder's panel", async () => {
     await needing({ defence: 2 });
     await start();
-    await pick(ANN, BACK.code);
+    await pick(ANN, BACK.playerId);
     const { stillNeed: areas, stillNeedForEleven } = await board(ANN);
     expect(areas).toEqual([{ area: "defence", count: 1 }]);
     expect(stillNeedForEleven).toEqual(expect.arrayContaining([expect.objectContaining({ position: "CM" })]));
@@ -252,10 +252,10 @@ describe("what you still need (S04.48)", () => {
   test("S04.76 once every minimum is met, it names what his squad lacks for eleven in the league's formations", async () => {
     await needing({ defence: 2 });
     await start();
-    await pick(ANN, BACK.code);
-    await pick(BOB, SPARES[0].code);
-    await pick(BOB, SPARES[1].code);
-    await pick(ANN, OTHER_BACK.code);
+    await pick(ANN, BACK.playerId);
+    await pick(BOB, SPARES[0].playerId);
+    await pick(BOB, SPARES[1].playerId);
+    await pick(ANN, OTHER_BACK.playerId);
     const { presets } = (await t.run((ctx) => latestRules(ctx, leagueId)));
     const { stillNeed: areas, stillNeedForEleven } = await board(ANN);
     expect(areas).toEqual([]);

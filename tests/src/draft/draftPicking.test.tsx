@@ -50,7 +50,7 @@ describe("the players list", () => {
   });
 
   it("counts the players listed before the start, and those left once it runs, leaving out one with no position (S04.34)", async () => {
-    const figures = { ...FIGURES, players: FIGURES.players.filter(({ code }) => code !== RICE.code) };
+    const figures = { ...FIGURES, players: FIGURES.players.filter(({ playerId }) => playerId !== RICE.playerId) };
     openPickingRoom({ figures });
     expect(within(await list()).getByText("2 players")).toBeTruthy();
     cleanup();
@@ -62,14 +62,14 @@ describe("the players list", () => {
     const waiving = { onWaivers: { firstRun: null } };
     const unplaced = { ...roomListed(6, "Nobody"), ...waiving, positioned: false };
     const after = [SAKA, RICE, PALMER].map((player) => ({ ...player, ...waiving }));
-    const figures = { ...FIGURES, players: [...FIGURES.players, figure(unplaced.code, 5, null)] };
+    const figures = { ...FIGURES, players: [...FIGURES.players, figure(unplaced.playerId, 5, null)] };
     openApp(DRAFT_PATH, manager, { draft: { players: [...after, ODEGAARD, unplaced], draft: { status: "over", startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6 }, figures } });
     expect(await rowNames()).toEqual([PALMER.name, SAKA.name, RICE.name]);
     expect(within(await list()).getByText(listedCountWords(3, true))).toBeTruthy();
   });
 
   it("keeps a player the team can't take in his place, saying why, his position chip greyed too", async () => {
-    openPickingRoom({ draft: draftAt(true), greyed: [{ code: RICE.code, reason: "clubFull" }] });
+    openPickingRoom({ draft: draftAt(true), greyed: [{ playerId: RICE.playerId, reason: "clubFull" }] });
     const rows = within(await list()).getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining("Palmer"), expect.stringContaining("Rice"), expect.stringContaining("Saka")]);
     expect(rows[1].textContent).toContain(notLegalWords.clubFull);
@@ -170,7 +170,7 @@ describe("the players list", () => {
   });
 
   it("marks each player in the reader's queue with his place in it", async () => {
-    openPickingRoom({ draft: draftAt(true), figures: FIGURES, queue: [SAKA.code, PALMER.code] });
+    openPickingRoom({ draft: draftAt(true), figures: FIGURES, queue: [SAKA.playerId, PALMER.playerId] });
     const rows = within(await list()).getAllByRole("row").slice(1);
     expect(rows[0].textContent).toContain(queueMarkWords(2));
     expect(rows[1].textContent).toContain(queueMarkWords(1));
@@ -178,14 +178,14 @@ describe("the players list", () => {
   });
 
   it("S04.25: numbers a queued man over the men still free, as the queue panel does (#5030)", async () => {
-    openPickingRoom({ draft: draftAt(true), figures: FIGURES, queue: [ODEGAARD.code, SAKA.code] });
+    openPickingRoom({ draft: draftAt(true), figures: FIGURES, queue: [ODEGAARD.playerId, SAKA.playerId] });
     const saka = within(await list()).getByRole("button", { name: selectLabel(SAKA.name) }).closest("tr")!;
     expect(saka.textContent).toContain(queueMarkWords(1));
   });
 
   it("marks a man out or doubtful after his club, and nobody else", async () => {
     const flag = { availability: "doubtful", availabilityReason: "Ankle" } as const;
-    openPickingRoom({ draft: draftAt(true), flags: new Map([[RICE.code, flag]]) });
+    openPickingRoom({ draft: draftAt(true), flags: new Map([[RICE.playerId, flag]]) });
     const marks = within(await list()).getAllByTitle(flagWords(flag)!);
     expect(marks.map((mark) => within(mark.closest("tr")!).getByRole("button").textContent)).toEqual([RICE.name]);
   });
@@ -201,7 +201,7 @@ describe("the players list", () => {
   it("leads the stat box with the stats the site's set scores, in its order, and a site's own stat picked shows and sorts the list (S19.5, #910)", async () => {
     const OWN = { stat: "league:involvements", name: "Involvements", shortCode: "INV" };
     const [GOALS, ASSISTS] = ["goals_scored", "assists"].map((key) => STAT_CATALOGUE.find((each) => each.stat === key)!);
-    const totals = { [SAKA.code]: { [OWN.stat]: 1.5 }, [PALMER.code]: { [OWN.stat]: 3 } };
+    const totals = { [SAKA.playerId]: { [OWN.stat]: 1.5 }, [PALMER.playerId]: { [OWN.stat]: 3 } };
     openPickingRoom({ draft: draftAt(true), figures: FIGURES, scouting: { ownStats: [OWN], scored: [GOALS.stat, OWN.stat, ASSISTS.stat], totals } });
     const box = within(await list()).getByLabelText(statsLabel);
     const first = within(box).getAllByRole("group")[0];
@@ -221,13 +221,13 @@ describe("the panel's Add to queue and Do not draft (#1474)", () => {
     const app = openPickingRoom({ draft: draftAt(false) });
     await selectPlayer(SAKA.name);
     await userEvent.click(listButton(addToQueueWords)!);
-    expect(app.draft.listChanges.add).toHaveBeenCalledWith(expect.anything(), SAKA.code, "queue");
+    expect(app.draft.listChanges.add).toHaveBeenCalledWith(expect.anything(), SAKA.playerId, "queue");
     await userEvent.click(listButton(DO_NOT_DRAFT_TITLE)!);
-    expect(app.draft.listChanges.add).toHaveBeenCalledWith(expect.anything(), SAKA.code, "doNotDraft");
+    expect(app.draft.listChanges.add).toHaveBeenCalledWith(expect.anything(), SAKA.playerId, "doNotDraft");
   });
 
   it("can't be pressed for the list he is already on", async () => {
-    openPickingRoom({ draft: draftAt(true), queue: [SAKA.code] });
+    openPickingRoom({ draft: draftAt(true), queue: [SAKA.playerId] });
     await selectPlayer(SAKA.name);
     expect(listButton(addToQueueWords)).toHaveProperty("disabled", true);
     expect(listButton(DO_NOT_DRAFT_TITLE)).toHaveProperty("disabled", false);

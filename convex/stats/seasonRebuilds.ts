@@ -4,7 +4,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { logFailure } from "../shared/errors";
 import { PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
-import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
+import { fixtureById, heldFixturesSeason } from "../football/matches/fixtures";
 import { seasonStartYear } from "../shared/time";
 import { PLAYERS_PAGE } from "./matchRecords";
 
@@ -30,10 +30,10 @@ const NEWEST_AND_ONE_BEFORE = 2;
 type SeasonTable = "playerSeasonStats" | "playerSeasonPoints";
 
 /** His Premier League row in `table` for `season`, or null with none. One read. */
-export async function seasonRowOf<T extends SeasonTable>(ctx: QueryCtx, table: T, season: number, playerCode: number): Promise<Doc<T> | null> {
+export async function seasonRowOf<T extends SeasonTable>(ctx: QueryCtx, table: T, season: number, playerId: number): Promise<Doc<T> | null> {
   return (await ctx.db
     .query<SeasonTable>(table)
-    .withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).eq("season", season).eq("playerCode", playerCode))
+    .withIndex("by_competition_and_season_and_playerId", (q) => q.eq("competition", PREMIER_LEAGUE).eq("season", season).eq("playerId", playerId))
     .unique()) as Doc<T> | null;
 }
 
@@ -46,12 +46,12 @@ type NextPage = FunctionReference<"mutation", "internal", { cursor: string | nul
 export async function eachPlayerPage(
   ctx: MutationCtx,
   cursor: string | null,
-  work: (playerCodes: number[]) => Promise<void>,
+  work: (playerIds: number[]) => Promise<void>,
   next: NextPage,
   season?: number,
 ): Promise<boolean> {
   const page = await ctx.db.query("players").paginate({ numItems: PLAYERS_PAGE, cursor });
-  await work(page.page.map(({ code }) => code));
+  await work(page.page.map(({ playerId }) => playerId));
   if (!page.isDone) await ctx.scheduler.runAfter(0, next, { cursor: page.continueCursor, ...(season !== undefined && { season }) });
   return page.isDone;
 }
@@ -60,7 +60,7 @@ export async function eachPlayerPage(
 async function keptIn(ctx: QueryCtx, table: SeasonTable, season: number): Promise<boolean> {
   const row = await ctx.db
     .query(table)
-    .withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).eq("season", season))
+    .withIndex("by_competition_and_season_and_playerId", (q) => q.eq("competition", PREMIER_LEAGUE).eq("season", season))
     .first();
   return row !== null;
 }
@@ -80,9 +80,9 @@ async function wholeRecordsIn(ctx: QueryCtx, season: number, writing: number | n
         .order("desc")
         .filter(premierLeagueOnly)
         .take(NEWEST_AND_ONE_BEFORE)
-    ).find(({ fixtureCode }) => fixtureCode !== writing);
+    ).find(({ fixtureId }) => fixtureId !== writing);
     if (newest === undefined) continue;
-    const fixture = await fixtureByCode(ctx, newest.fixtureCode);
+    const fixture = await fixtureById(ctx, newest.fixtureId);
     if (fixture?.kickoff != null && seasonStartYear(fixture.kickoff) === season) return true;
   }
   return false;
@@ -94,7 +94,7 @@ export async function seasonsKeptBefore(ctx: QueryCtx, season: number): Promise<
   for (let before = season; ; before = kept[kept.length - 1]) {
     const row = await ctx.db
       .query("playerSeasonStats")
-      .withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).lt("season", before))
+      .withIndex("by_competition_and_season_and_playerId", (q) => q.eq("competition", PREMIER_LEAGUE).lt("season", before))
       .order("desc")
       .first();
     if (row === null) return kept;

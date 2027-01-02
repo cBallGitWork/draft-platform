@@ -34,7 +34,7 @@ beforeEach(async () => {
   // Each player's positions, as the positions sync or the admin would give them: one line each, in turn.
   await t.run(async (ctx) => {
     const players = await ctx.db.query("players").collect();
-    for (const [index, { code }] of players.entries()) await insertSetPositions(ctx, code, LINES[index % LINES.length]);
+    for (const [index, { playerId }] of players.entries()) await insertSetPositions(ctx, playerId, LINES[index % LINES.length]);
   });
   vi.stubEnv(TEST_ACCOUNT_EMAIL_SETTING, TEST_ACCOUNT);
   vi.stubEnv(TEST_ACCOUNT_SECRET_SETTING, "a-secret");

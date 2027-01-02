@@ -18,26 +18,26 @@ const [PLAYS_NOW, PLAYS_NEXT] = FOUR_FOUR_TWO.bench;
 
 async function squadAcrossABlank() {
   const { t, leagueId, teams: [annsTeam] } = await freshLeague({ managers: [ANN], before: (t) => holdGameweeks(t, { next: NEXT }) });
-  await t.run((ctx) => insertClubs(ctx, [{ ...SQUAD_CLUB, code: 1 }, { ...SQUAD_CLUB, code: 2 }, ARSENAL, CHELSEA]));
+  await t.run((ctx) => insertClubs(ctx, [{ ...SQUAD_CLUB, clubId: 1 }, { ...SQUAD_CLUB, clubId: 2 }, ARSENAL, CHELSEA]));
   await holdSquad(t, leagueId, annsTeam);
   await t.run(async (ctx) => {
-    for (const [playerCode, club, gameweek] of [[PLAYS_NOW, ARSENAL, NEXT], [PLAYS_NEXT, CHELSEA, NEXT + 1]] as const) {
-      const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", playerCode)).unique();
-      await ctx.db.patch("players", player!._id, { clubCode: club.code });
-      const { kickoff } = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", gameweek)).unique())!;
-      await ctx.db.insert("fixtures", { code: 100 + gameweek, gameweek, homeClubCode: club.code, awayClubCode: 2, kickoff });
+    for (const [playerId, club, gameweek] of [[PLAYS_NOW, ARSENAL, NEXT], [PLAYS_NEXT, CHELSEA, NEXT + 1]] as const) {
+      const player = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", playerId)).unique();
+      await ctx.db.patch("players", player!._id, { clubId: club.clubId });
+      const { kickoff } = (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", gameweek)).unique())!;
+      await ctx.db.insert("fixtures", { fixtureId: 100 + gameweek, gameweek, homeClubId: club.clubId, awayClubId: 2, kickoff });
     }
   });
   await keepEveryScoutingPlayer(t);
   const ann = await actingAs(t, ANN);
-  const marked = (rows: readonly { playerCode: number; noGame: boolean }[]) => rows.flatMap(({ playerCode, noGame }) => (noGame ? [playerCode] : []));
+  const marked = (rows: readonly { playerId: number; noGame: boolean }[]) => rows.flatMap(({ playerId, noGame }) => (noGame ? [playerId] : []));
   const picking = {
     tactics: async () => {
       const tactics = await tacticsOf(ann, leagueId);
       if (tactics.kind !== "open") throw new Error("expected an open gameweek");
       return marked(tactics.squad);
     },
-    squad: async () => marked((await teamSquadOf(ann, leagueId)).players.map(({ code, noGame }) => ({ playerCode: code, noGame }))),
+    squad: async () => marked((await teamSquadOf(ann, leagueId)).players.map(({ playerId, noGame }) => ({ playerId, noGame }))),
   };
   const playing = {
     home: async () => marked((await leagueHomeOf(ann, leagueId, Date.now()))!.yours!.squadNews),
@@ -45,7 +45,7 @@ async function squadAcrossABlank() {
     card: async () =>
       marked(
         await Promise.all(
-          [PLAYS_NOW, PLAYS_NEXT].map(async (playerCode) => ({ playerCode, noGame: (await ann.query(api.playerCard.playerCard.card, { leagueId, playerCode, now: Date.now() }))!.noGame })),
+          [PLAYS_NOW, PLAYS_NEXT].map(async (playerId) => ({ playerId, noGame: (await ann.query(api.playerCard.playerCard.card, { leagueId, playerId, now: Date.now() }))!.noGame })),
         ),
       ),
   };
@@ -76,7 +76,7 @@ test("S05.97: the Squad tab moves on at the deadline, within the hour it was rea
   const deadline = Date.now();
   vi.setSystemTime(before);
   const held = await ann.query(api.squads.teamSquad.ofMyTeam, { leagueId, hour: clockHourOf(deadline - 1) });
-  const markedAt = (now: number) => teamSquadAt(held, now)!.players.flatMap(({ code, noGame }) => (noGame ? [code] : []));
+  const markedAt = (now: number) => teamSquadAt(held, now)!.players.flatMap(({ playerId, noGame }) => (noGame ? [playerId] : []));
 
   expect(markedAt(deadline - 1)).toEqual([PLAYS_NEXT]);
   expect(markedAt(deadline)).toEqual([PLAYS_NOW]);

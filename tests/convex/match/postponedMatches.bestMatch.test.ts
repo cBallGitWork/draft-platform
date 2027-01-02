@@ -16,7 +16,7 @@ const SENT_OFF = { minutes: 20, [RED_CARDS]: 1 };
 /** Hull v Everton put off with no new date, as the football sync holds it. */
 const postponeHullEverton = ({ t }: ScoresLeague) =>
   t.run(async (ctx) => {
-    const held = (await ctx.db.query("fixtures").collect()).find((fixture) => fixture.code === HULL_EVERTON)!;
+    const held = (await ctx.db.query("fixtures").collect()).find((fixture) => fixture.fixtureId === HULL_EVERTON)!;
     await ctx.db.patch("fixtures", held._id, { kickoff: null });
   });
 
@@ -27,8 +27,8 @@ test("S05.4 S03.14 best match: a postponed match is never his best, so his red c
   const scorer = slotOf((await annsScoredGame(league)).team, HULL_SCORER);
   expect(scorer.points).toBe(-2);
   // The postponed one is greyed as never played, never as the lower of a best-match double (#4631).
-  expect(scorer.breakdown.find((match) => match.fixtureCode === HULL_EVERTON)).toMatchObject({ counted: false, neverPlayed: true });
-  expect(scorer.breakdown.find((match) => match.fixtureCode === SECOND_MATCH)).toMatchObject({ counted: true });
+  expect(scorer.breakdown.find((match) => match.fixtureId === HULL_EVERTON)).toMatchObject({ counted: false, neverPlayed: true });
+  expect(scorer.breakdown.find((match) => match.fixtureId === SECOND_MATCH)).toMatchObject({ counted: true });
 
   await lockMatch(league);
   await storeLeague(league);
@@ -39,7 +39,7 @@ test("S03.14 best match: the lower of two played matches is not counted, and not
   const league = await doubleGameweekLeague("bestMatch", SENT_OFF);
 
   const [first, second] = slotOf((await annsScoredGame(league)).team, HULL_SCORER).breakdown;
-  expect(first).toMatchObject({ fixtureCode: HULL_EVERTON, counted: true });
-  expect(second).toMatchObject({ fixtureCode: SECOND_MATCH, counted: false });
+  expect(first).toMatchObject({ fixtureId: HULL_EVERTON, counted: true });
+  expect(second).toMatchObject({ fixtureId: SECOND_MATCH, counted: false });
   expect(second.neverPlayed).toBeUndefined();
 });

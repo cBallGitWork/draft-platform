@@ -9,20 +9,20 @@ import { ADMIN_MATCHES_PATH } from "../../../src/admin/paths";
 import type { GameweekMatch, PlayedMatch } from "../../../src/admin/seam";
 import { admin, openApp } from "../../support/src/shell.harness";
 
-const ARSENAL_CHELSEA: GameweekMatch = { fixtureCode: 141, match: "Arsenal v Chelsea", kickoff: Date.parse("2026-12-06T12:30:00Z"), score: null, move: null };
+const ARSENAL_CHELSEA: GameweekMatch = { fixtureId: 141, match: "Arsenal v Chelsea", kickoff: Date.parse("2026-12-06T12:30:00Z"), score: null, move: null };
 const [SAKA, HAVERTZ, PALMER] = [
-  { playerCode: 11, name: "Bukayo Saka", position: "W" as const },
-  { playerCode: 12, name: "Kai Havertz", position: "ST" as const },
-  { playerCode: 21, name: "Cole Palmer", position: "CAM" as const },
+  { playerId: 11, name: "Bukayo Saka", position: "W" as const },
+  { playerId: 12, name: "Kai Havertz", position: "ST" as const },
+  { playerId: 21, name: "Cole Palmer", position: "CAM" as const },
 ];
 const FULL_MATCH = { started: true, minutes: 90, goals: 0, assists: 0, sources: { minutes: "sportmonks", goals: "sportmonks", assists: "sportmonks" } as const, noStats: false, newer: false };
-const scored = ({ playerCode, name }: { playerCode: number; name: string }) => ({ playerCode, name });
+const scored = ({ playerId, name }: { playerId: number; name: string }) => ({ playerId, name });
 type Goal = PlayedMatch["goals"][number];
 /** Saka's goal on 67', the winner of a 1–0 (1440-goal.png). */
 const SAKAS_GOAL: Goal = {
   eventId: 7,
   minute: "67'",
-  clubCode: 1,
+  clubId: 1,
   scorer: scored(SAKA),
   ownGoal: false,
   sportmonks: scored(SAKA),
@@ -39,11 +39,11 @@ function openGoal(goal: Goal, { locked = false, goals = [goal] }: { locked?: boo
     locksAt: null,
     goals,
     sides: [
-      { clubCode: 1, name: "Arsenal", marks: { noStats: 0, newer: 0 }, men: [SAKA, HAVERTZ].map((man) => ({ ...FULL_MATCH, ...man })) },
-      { clubCode: 2, name: "Chelsea", marks: { noStats: 0, newer: 0 }, men: [{ ...FULL_MATCH, ...PALMER }] },
+      { clubId: 1, name: "Arsenal", marks: { noStats: 0, newer: 0 }, men: [SAKA, HAVERTZ].map((man) => ({ ...FULL_MATCH, ...man })) },
+      { clubId: 2, name: "Chelsea", marks: { noStats: 0, newer: 0 }, men: [{ ...FULL_MATCH, ...PALMER }] },
     ],
   };
-  return openApp(ADMIN_MATCHES_PATH, admin, { admin: { gameweekMatches: [ARSENAL_CHELSEA], playedMatches: { [ARSENAL_CHELSEA.fixtureCode]: match } } }).admin;
+  return openApp(ADMIN_MATCHES_PATH, admin, { admin: { gameweekMatches: [ARSENAL_CHELSEA], playedMatches: { [ARSENAL_CHELSEA.fixtureId]: match } } }).admin;
 }
 
 /** Presses the goal's scorer in the match's goals and gives back the goal's panel. */
@@ -67,7 +67,7 @@ describe("a goal on the Matches tab", () => {
     const panel = await pickGoal(SAKAS_GOAL);
     await userEvent.click(panel.getByRole("radio", { name: new RegExp(HAVERTZ.name) }));
     await userEvent.click(panel.getByRole("button", { name: saveWords }));
-    expect(seam.moveGoal).toHaveBeenCalledWith(ARSENAL_CHELSEA.fixtureCode, SAKAS_GOAL.eventId, HAVERTZ.playerCode);
+    expect(seam.moveGoal).toHaveBeenCalledWith(ARSENAL_CHELSEA.fixtureId, SAKAS_GOAL.eventId, HAVERTZ.playerId);
   });
 
   it("S07.18: an own goal picks the man from the other side", async () => {
@@ -77,7 +77,7 @@ describe("a goal on the Matches tab", () => {
     expect((panel.getByRole("button", { name: saveWords }) as HTMLButtonElement).disabled).toBe(true);
     await userEvent.selectOptions(panel.getByRole("combobox", { name: ownGoalPickWords("Chelsea") }), PALMER.name);
     await userEvent.click(panel.getByRole("button", { name: saveWords }));
-    expect(seam.makeOwnGoal).toHaveBeenCalledWith(ARSENAL_CHELSEA.fixtureCode, SAKAS_GOAL.eventId, PALMER.playerCode);
+    expect(seam.makeOwnGoal).toHaveBeenCalledWith(ARSENAL_CHELSEA.fixtureId, SAKAS_GOAL.eventId, PALMER.playerId);
   });
 
   it("S07.20: an own goal offers no winning goal tick", async () => {
@@ -100,7 +100,7 @@ describe("a goal on the Matches tab", () => {
     const panel = await pickGoal(earlier);
     await userEvent.click(panel.getByRole("checkbox", { name: winningGoalWords }));
     await userEvent.click(panel.getByRole("button", { name: saveWords }));
-    expect(seam.tickWinningGoal).toHaveBeenCalledWith(ARSENAL_CHELSEA.fixtureCode, earlier.eventId);
+    expect(seam.tickWinningGoal).toHaveBeenCalledWith(ARSENAL_CHELSEA.fixtureId, earlier.eventId);
   });
 
   it("S07.18: a goal given away shows its new scorer in the admin's ink, and gives it back to Sportmonks' scorer", async () => {
@@ -109,7 +109,7 @@ describe("a goal on the Matches tab", () => {
     expect(scorerCell?.className).toContain("text-overridden");
     const panel = await pickGoal(GIVEN);
     await userEvent.click(panel.getByRole("button", { name: giveBackWords(SAKA.name) }));
-    expect(seam.giveGoalBack).toHaveBeenCalledWith(ARSENAL_CHELSEA.fixtureCode, GIVEN.eventId);
+    expect(seam.giveGoalBack).toHaveBeenCalledWith(ARSENAL_CHELSEA.fixtureId, GIVEN.eventId);
   });
 
   it("S07.19: once the match has locked the panel only shows the goal", async () => {

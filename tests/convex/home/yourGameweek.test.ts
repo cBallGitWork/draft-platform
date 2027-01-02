@@ -40,26 +40,26 @@ const BEFORE_KICKOFF = LEAGUE_KICKOFF - MINUTE_MS;
 
 /** The admin's availability for the player with `code`, set by hand over the feed's. */
 const setByHand = async ({ t }: ScoresLeague, code: number, availability: Availability) =>
-  (await actingAs(t, ADMIN)).mutation(api.availability.availability.set, { code, availability });
+  (await actingAs(t, ADMIN)).mutation(api.availability.availability.set, { playerId: code, availability });
 
 test("S12.8, S12.9: lists his squad's players out or doubtful, with the feed's reason, and his flagged starters in the pitch's order", async () => {
   const league = await homeLeague();
   const benchMan = HULL_BENCH.find((code) => code !== HULL_KEEPER)!;
   const [, firstStarter] = HULL_STARTERS;
   await availabilityIs(league.t, benchMan, "out", HAMSTRING);
-  await availabilityIs(league.t, firstStarter.playerCode, "out", SUSPENDED, "suspension");
+  await availabilityIs(league.t, firstStarter.playerId, "out", SUSPENDED, "suspension");
   // Only the admin says doubtful (#1420), of a man the feed has nothing on.
   await setByHand(league, HULL_SCORER, "doubtful");
   const yours = (await homeAt(league, BEFORE_KICKOFF))!.yours!;
 
-  const suspended = { playerCode: firstStarter.playerCode, name: await nameOf(league, firstStarter.playerCode), availability: "out" };
-  const doubtful = { playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER), availability: "doubtful" };
-  const byCode = <Man extends { playerCode: number }>(men: readonly Man[]) => men.toSorted((one, other) => one.playerCode - other.playerCode);
+  const suspended = { playerId: firstStarter.playerId, name: await nameOf(league, firstStarter.playerId), availability: "out" };
+  const doubtful = { playerId: HULL_SCORER, name: await nameOf(league, HULL_SCORER), availability: "doubtful" };
+  const byCode = <Man extends { playerId: number }>(men: readonly Man[]) => men.toSorted((one, other) => one.playerId - other.playerId);
   expect(byCode(yours.squadNews)).toEqual(
     byCode([
       { ...suspended, gone: false, availabilityReason: SUSPENDED, sidelineKind: "suspension", noGame: false, oneBookingAway: null },
       { ...doubtful, gone: false, availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null },
-      { playerCode: benchMan, name: await nameOf(league, benchMan), gone: false, availability: "out", availabilityReason: HAMSTRING, sidelineKind: "injury", noGame: false, oneBookingAway: null },
+      { playerId: benchMan, name: await nameOf(league, benchMan), gone: false, availability: "out", availabilityReason: HAMSTRING, sidelineKind: "injury", noGame: false, oneBookingAway: null },
     ]),
   );
   // The bench man is no starter; the back line stands before the midfield.
@@ -72,7 +72,7 @@ test("S12.76: counts the men his lineup starts, a slot saved empty no man", asyn
   // Two slots as a save holds them when nobody stood there (emptySlots.ts `emptySlotCode`).
   await league.t.run(async (ctx) => {
     const row = (await ctx.db.query("lineups").collect()).find(({ teamId }) => teamId === league.annsTeam)!;
-    const starters = row.starters.map((starter) => (emptied.includes(starter.playerCode) ? { ...starter, playerCode: -(emptied.indexOf(starter.playerCode) + 1) } : starter));
+    const starters = row.starters.map((starter) => (emptied.includes(starter.playerId) ? { ...starter, playerId: -(emptied.indexOf(starter.playerId) + 1) } : starter));
     await ctx.db.patch("lineups", row._id, { starters, savedGaps: [-1, -2] });
   });
   expect((await homeAt(league, BEFORE_KICKOFF))!.yours!.lineup!.starting).toBe(9);
@@ -82,14 +82,14 @@ test("S06.5: flags a starter the admin sets out by hand, though the feed says no
   const league = await homeLeague();
   await setByHand(league, HULL_SCORER, "out");
   const yours = (await homeAt(league, BEFORE_KICKOFF))!.yours!;
-  expect(yours.lineup!.flagged).toEqual([{ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER), availability: "out", kickoff: LEAGUE_KICKOFF }]);
+  expect(yours.lineup!.flagged).toEqual([{ playerId: HULL_SCORER, name: await nameOf(league, HULL_SCORER), availability: "out", kickoff: LEAGUE_KICKOFF }]);
 });
 
 test("S12.4 S12.9: flags a starter who has left the Premier League as out, though his last flag says he can play (#4402)", async () => {
   const league = await homeLeague();
   await leavesLeague(league.t, HULL_SCORER);
   const yours = (await homeAt(league, BEFORE_KICKOFF))!.yours!;
-  expect(yours.lineup!.flagged).toEqual([{ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER), availability: "out", kickoff: LEAGUE_KICKOFF }]);
+  expect(yours.lineup!.flagged).toEqual([{ playerId: HULL_SCORER, name: await nameOf(league, HULL_SCORER), availability: "out", kickoff: LEAGUE_KICKOFF }]);
 });
 
 test("S12.4 S12.8: lists each man who has left the Premier League as gone in his squad's news, fit or doubtful before, with no old reason (#4502), wearing the red cross (S12.69)", async () => {
@@ -99,9 +99,9 @@ test("S12.4 S12.8: lists each man who has left the Premier League as gone in his
   await leavesLeague(league.t, benchMan);
   await leavesLeague(league.t, HULL_SCORER);
   const yours = (await homeAt(league, BEFORE_KICKOFF))!.yours!;
-  const gone = async (playerCode: number) => ({
-    playerCode,
-    name: await nameOf(league, playerCode),
+  const gone = async (playerId: number) => ({
+    playerId,
+    name: await nameOf(league, playerId),
     gone: true,
     availability: "out",
     availabilityReason: null,
@@ -109,8 +109,8 @@ test("S12.4 S12.8: lists each man who has left the Premier League as gone in his
     noGame: false,
     oneBookingAway: null,
   });
-  expect(yours.squadNews.toSorted((one, other) => one.playerCode - other.playerCode)).toEqual(
-    (await Promise.all([benchMan, HULL_SCORER].map(gone))).toSorted((one, other) => one.playerCode - other.playerCode),
+  expect(yours.squadNews.toSorted((one, other) => one.playerId - other.playerId)).toEqual(
+    (await Promise.all([benchMan, HULL_SCORER].map(gone))).toSorted((one, other) => one.playerId - other.playerId),
   );
 });
 
@@ -126,13 +126,13 @@ test("S06.5: doesn't flag a starter the admin sets available by hand over the fe
 test("still flags a starter released since the deadline, who starts this gameweek all the same", async () => {
   const league = await homeLeague();
   const [, firstStarter] = HULL_STARTERS;
-  await availabilityIs(league.t, firstStarter.playerCode, "out", SUSPENDED);
+  await availabilityIs(league.t, firstStarter.playerId, "out", SUSPENDED);
   vi.setSystemTime(LEAGUE_FULL_TIME_READ);
-  await (await squadMoves(league.t, league.leagueId, COMMISSIONER)).release(firstStarter.playerCode);
+  await (await squadMoves(league.t, league.leagueId, COMMISSIONER)).release(firstStarter.playerId);
   const yours = (await homeAt(league, BEFORE_KICKOFF))!.yours!;
 
-  const suspended = { playerCode: firstStarter.playerCode, name: await nameOf(league, firstStarter.playerCode) };
-  expect(yours.squadNews.map(({ playerCode }) => playerCode)).not.toContain(suspended.playerCode);
+  const suspended = { playerId: firstStarter.playerId, name: await nameOf(league, firstStarter.playerId) };
+  expect(yours.squadNews.map(({ playerId }) => playerId)).not.toContain(suspended.playerId);
   expect(yours.lineup).toEqual({ gameweek: GAMEWEEK, set: true, starting: 11, flagged: [{ ...suspended, availability: "out", kickoff: LEAGUE_KICKOFF }], lastKickoff: LEAGUE_KICKOFF });
 });
 
@@ -140,8 +140,8 @@ test("S12.16: leaves a flagged starter out of Your lineup from his match's kicko
   const league = await homeLeague();
   await setByHand(league, HULL_SCORER, "doubtful");
   // Another starter plays a day later, so this gameweek's lineup is still the one shown.
-  await playsLater(league, HULL_STARTERS[0].playerCode, GAMEWEEK, LEAGUE_KICKOFF + DAY_MS);
-  const scorer = { playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) };
+  await playsLater(league, HULL_STARTERS[0].playerId, GAMEWEEK, LEAGUE_KICKOFF + DAY_MS);
+  const scorer = { playerId: HULL_SCORER, name: await nameOf(league, HULL_SCORER) };
   expect((await homeAt(league, BEFORE_KICKOFF))!.yours!.lineup).toEqual({ gameweek: GAMEWEEK, set: true, starting: 11, flagged: [{ ...scorer, availability: "doubtful", kickoff: LEAGUE_KICKOFF }], lastKickoff: LEAGUE_KICKOFF + DAY_MS });
 
   const yours = (await homeAt(league, LEAGUE_KICKOFF))!.yours!;
@@ -149,25 +149,25 @@ test("S12.16: leaves a flagged starter out of Your lineup from his match's kicko
   expect(yours.squadNews).toContainEqual({ ...scorer, gone: false, availability: "doubtful", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null });
 });
 
-/** Moves the starter with `playerCode` to Arsenal, playing Chelsea in `gameweek` at `kickoff`. */
-const playsLater = ({ t }: ScoresLeague, playerCode: number, gameweek: number, kickoff: number) =>
+/** Moves the starter with `playerId` to Arsenal, playing Chelsea in `gameweek` at `kickoff`. */
+const playsLater = ({ t }: ScoresLeague, playerId: number, gameweek: number, kickoff: number) =>
   t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
-    const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", playerCode)).unique();
-    await ctx.db.patch("players", player!._id, { clubCode: ARSENAL.code });
-    await ctx.db.insert("fixtures", { code: MADE_UP_CODES + 100 + gameweek, gameweek, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff });
+    const player = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", playerId)).unique();
+    await ctx.db.patch("players", player!._id, { clubId: ARSENAL.clubId });
+    await ctx.db.insert("fixtures", { fixtureId: MADE_UP_CODES + 100 + gameweek, gameweek, homeClubId: ARSENAL.clubId, awayClubId: CHELSEA.clubId, kickoff });
   });
 
 test("S12.16 S12.22 S16.7 S16.8: once none of this gameweek's starters is left to kick off, Your lineup and Needs you name a flagged starter in the next; from its deadline Needs you reads the one after (#4347)", async () => {
   const league = await homeLeague();
   await setByHand(league, HULL_SCORER, "doubtful");
-  await playsLater(league, HULL_STARTERS[0].playerCode, GAMEWEEK, LEAGUE_KICKOFF + DAY_MS);
+  await playsLater(league, HULL_STARTERS[0].playerId, GAMEWEEK, LEAGUE_KICKOFF + DAY_MS);
   // Hull play again a week on, in gameweek 7, his lineup carried into it.
   const nextKickoff = LEAGUE_KICKOFF + WEEK_MS;
   const nextDeadline = nextKickoff - FIRST_RULES.deadline.minutesBeforeFirstKickoff * MINUTE_MS;
-  await league.t.run((ctx) => ctx.db.insert("fixtures", { code: MADE_UP_CODES + 7, gameweek: GAMEWEEK + 1, homeClubCode: HULL_CITY.code, awayClubCode: EVERTON_CLUB.code, kickoff: nextKickoff }));
+  await league.t.run((ctx) => ctx.db.insert("fixtures", { fixtureId: MADE_UP_CODES + 7, gameweek: GAMEWEEK + 1, homeClubId: HULL_CITY.clubId, awayClubId: EVERTON_CLUB.clubId, kickoff: nextKickoff }));
   const ann = await actingAs(league.t, ANN);
-  const inNext = [{ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER), availability: "doubtful", kickoff: nextKickoff }];
+  const inNext = [{ playerId: HULL_SCORER, name: await nameOf(league, HULL_SCORER), availability: "doubtful", kickoff: nextKickoff }];
 
   // Gameweek 6 locked, its deadline passed: Needs you is about gameweek 7 already.
   expect(await flaggedStartersOf(ann, league.leagueId, BEFORE_KICKOFF)).toEqual(inNext);
@@ -187,42 +187,42 @@ test("S12.61: lists a fit man whose club has no match in the gameweek still to p
   // Both move to a club with no match in gameweek 6; the injured one's injury wins (S05.57).
   await league.t.run(async (ctx) => {
     for (const code of [noGameMan, injuredNoGame]) {
-      const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique();
-      await ctx.db.patch("players", player!._id, { clubCode: NO_MATCH_CLUB });
+      const player = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique();
+      await ctx.db.patch("players", player!._id, { clubId: NO_MATCH_CLUB });
     }
   });
   await availabilityIs(league.t, injuredNoGame, "out", HAMSTRING);
   await setByHand(league, HULL_SCORER, "doubtful");
   const { squadNews } = (await homeAt(league, BEFORE_KICKOFF))!.yours!;
 
-  const lines = squadNews.map(({ playerCode, availability, noGame }) => ({ playerCode, availability, noGame }));
-  expect(lines.slice(0, 2).toSorted((one, other) => one.playerCode - other.playerCode)).toEqual(
+  const lines = squadNews.map(({ playerId, availability, noGame }) => ({ playerId, availability, noGame }));
+  expect(lines.slice(0, 2).toSorted((one, other) => one.playerId - other.playerId)).toEqual(
     [
-      { playerCode: injuredNoGame, availability: "out", noGame: false },
-      { playerCode: HULL_SCORER, availability: "doubtful", noGame: false },
-    ].toSorted((one, other) => one.playerCode - other.playerCode),
+      { playerId: injuredNoGame, availability: "out", noGame: false },
+      { playerId: HULL_SCORER, availability: "doubtful", noGame: false },
+    ].toSorted((one, other) => one.playerId - other.playerId),
   );
-  expect(lines.slice(2)).toEqual([{ playerCode: noGameMan, availability: "available", noGame: true }]);
+  expect(lines.slice(2)).toEqual([{ playerId: noGameMan, availability: "available", noGame: true }]);
 });
 
 test("S12.63: lists a fit man one booking from a ban last, below a man with no game", async () => {
   const league = await homeLeague();
   const [noGameMan] = HULL_BENCH.filter((code) => code !== HULL_KEEPER);
   await league.t.run(async (ctx) => {
-    const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", noGameMan)).unique();
-    await ctx.db.patch("players", player!._id, { clubCode: NO_MATCH_CLUB });
+    const player = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", noGameMan)).unique();
+    await ctx.db.patch("players", player!._id, { clubId: NO_MATCH_CLUB });
     for (const gameweek of [1, 2, 3, 4]) {
       const code = MADE_UP_CODES + gameweek;
-      await ctx.db.insert("fixtures", { code, gameweek, homeClubCode: HULL_CITY.code, awayClubCode: EVERTON_CLUB.code, kickoff: LEAGUE_KICKOFF - (GAMEWEEK - gameweek) * WEEK_MS });
+      await ctx.db.insert("fixtures", { fixtureId: code, gameweek, homeClubId: HULL_CITY.clubId, awayClubId: EVERTON_CLUB.clubId, kickoff: LEAGUE_KICKOFF - (GAMEWEEK - gameweek) * WEEK_MS });
       await ctx.db.insert("playerMatchStats", completeRecord(HULL_SCORER, code, { yellow_cards: 1 }));
     }
     await holdSeasonTotals(ctx, HULL_SCORER, { yellow_cards: 4 }, TESTS_SEASON);
   });
   const { squadNews } = (await homeAt(league, BEFORE_KICKOFF))!.yours!;
 
-  expect(squadNews.map(({ playerCode, availability, noGame }) => ({ playerCode, availability, noGame }))).toEqual([
-    { playerCode: noGameMan, availability: "available", noGame: true },
-    { playerCode: HULL_SCORER, availability: "available", noGame: false },
+  expect(squadNews.map(({ playerId, availability, noGame }) => ({ playerId, availability, noGame }))).toEqual([
+    { playerId: noGameMan, availability: "available", noGame: true },
+    { playerId: HULL_SCORER, availability: "available", noGame: false },
   ]);
   expect(squadNews[1].oneBookingAway).toMatchObject({ bookings: 4, banAt: 5 });
 });
@@ -232,10 +232,10 @@ test("S12.16: keeps a flagged starter in Your lineup while his club has no match
   await setByHand(league, HULL_SCORER, "doubtful");
   // Hull v Everton is postponed: still in gameweek 6, with no kickoff.
   await league.t.run(async (ctx) => {
-    const match = await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", HULL_EVERTON)).unique();
+    const match = await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", HULL_EVERTON)).unique();
     await ctx.db.patch("fixtures", match!._id, { kickoff: null });
   });
-  const scorer = { playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) };
+  const scorer = { playerId: HULL_SCORER, name: await nameOf(league, HULL_SCORER) };
 
   expect((await homeAt(league, LEAGUE_FULL_TIME_READ))!.yours!.lineup).toEqual({ gameweek: GAMEWEEK + 1, set: true, starting: 11, flagged: [{ ...scorer, availability: "doubtful", kickoff: null }], lastKickoff: null });
 });
@@ -244,11 +244,11 @@ test("S16.7: Mail's own read lists, in the pitch's order, the flagged starters H
   const league = await homeLeague();
   const [, firstStarter] = HULL_STARTERS;
   await setByHand(league, HULL_SCORER, "doubtful");
-  await availabilityIs(league.t, firstStarter.playerCode, "out", SUSPENDED);
+  await availabilityIs(league.t, firstStarter.playerId, "out", SUSPENDED);
   const ann = await actingAs(league.t, ANN);
 
   const after = await flaggedStartersOf(ann, league.leagueId, LEAGUE_FULL_TIME_READ);
-  expect(after.map(({ playerCode }) => playerCode)).toEqual([firstStarter.playerCode, HULL_SCORER]);
+  expect(after.map(({ playerId }) => playerId)).toEqual([firstStarter.playerId, HULL_SCORER]);
   expect(after).toEqual((await homeAt(league, LEAGUE_FULL_TIME_READ))!.yours!.lineup!.flagged);
 });
 

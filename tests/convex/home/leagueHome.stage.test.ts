@@ -153,7 +153,7 @@ describe("S12.22 the stage league home reads", () => {
     await league.t.run(async (ctx) => {
       await ctx.db.patch("leagues", league.leagueId, { unusedGameweeks: [unticked] });
       for (const gameweek of [unticked, played]) {
-        await ctx.db.insert("fixtures", { code: MADE_UP_CODES + gameweek, gameweek, homeClubCode: HULL_CITY.code, awayClubCode: EVERTON_CLUB.code, kickoff: LEAGUE_KICKOFF + (gameweek - GAMEWEEK) * WEEK_MS });
+        await ctx.db.insert("fixtures", { fixtureId: MADE_UP_CODES + gameweek, gameweek, homeClubId: HULL_CITY.clubId, awayClubId: EVERTON_CLUB.clubId, kickoff: LEAGUE_KICKOFF + (gameweek - GAMEWEEK) * WEEK_MS });
       }
     });
     const caller = await actingAs(league.t, COMMISSIONER);
@@ -173,7 +173,7 @@ describe("S12.22 the stage league home reads", () => {
     await league.t.run(async (ctx) => {
       await ctx.db.patch("leagues", league.leagueId, { scoringStart: first, ...(untickSeven ? { unusedGameweeks: [skipped] } : {}) });
       for (const gameweek of [skipped, first]) {
-        await ctx.db.insert("fixtures", { code: MADE_UP_CODES + gameweek, gameweek, homeClubCode: HULL_CITY.code, awayClubCode: EVERTON_CLUB.code, kickoff: LEAGUE_KICKOFF + (gameweek - GAMEWEEK) * WEEK_MS });
+        await ctx.db.insert("fixtures", { fixtureId: MADE_UP_CODES + gameweek, gameweek, homeClubId: HULL_CITY.clubId, awayClubId: EVERTON_CLUB.clubId, kickoff: LEAGUE_KICKOFF + (gameweek - GAMEWEEK) * WEEK_MS });
       }
     });
     if (totalPoints) await changeEveryRules(league.t, league.leagueId, (rules) => ({ ...rules, format: "totalPoints" }));

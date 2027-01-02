@@ -29,7 +29,7 @@ test("S20.17: a league whose draft is over is not drafted while a team's lineup 
       .query("lineups")
       .withIndex("by_leagueId_and_teamId_and_fromGameweek", (q) => q.eq("leagueId", league.leagueId).eq("teamId", league.teams[0]))
       .collect();
-    for (const row of rows) await ctx.db.patch("lineups", row._id, { starters: [], bench: [...row.starters.map(({ playerCode }) => playerCode), ...row.bench] });
+    for (const row of rows) await ctx.db.patch("lineups", row._id, { starters: [], bench: [...row.starters.map(({ playerId }) => playerId), ...row.bench] });
   });
   expect(await isDrafted()).toBe(false);
 });

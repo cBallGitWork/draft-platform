@@ -75,10 +75,10 @@ export const pickRefusals = {
 
 /** The player the manager picks, or the refusal: there is no such player, he has left the Premier
  *  League, or a team in the league already holds him. */
-async function pickable(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number): Promise<Doc<"players">> {
-  const player = await playerOrRefuse(ctx, playerCode);
+async function pickable(ctx: QueryCtx, leagueId: Id<"leagues">, playerId: number): Promise<Doc<"players">> {
+  const player = await playerOrRefuse(ctx, playerId);
   if (hasLeft(player)) refuse(squadRefusals.playerGone(player.name));
-  const place = await placeOf(ctx, leagueId, playerCode);
+  const place = await placeOf(ctx, leagueId, playerId);
   if (place !== null) refuse(pickRefusals.taken(player.name, (await teamIn(ctx, leagueId, place.teamId)).name));
   return player;
 }
@@ -98,13 +98,13 @@ type Placed = { auto?: true; timeout?: Doc<"draftPicks">["timeout"]; pausedAt?: 
 async function placePick(ctx: MutationCtx, league: Doc<"leagues">, turn: Turn, team: Doc<"teams">, player: Doc<"players">, by: string, { auto, timeout, pausedAt, own }: Placed = {}): Promise<void> {
   const leagueId = league._id;
   const now = Date.now();
-  const positions = await (await positionsNow(ctx, leagueId))(player.code);
-  await ctx.db.insert("draftPicks", { leagueId, pick: turn.pick, teamId: team._id, playerCode: player.code, at: now, positions, ...(auto && { auto }), ...(timeout && { timeout }), ...(own && { own }) });
-  await ctx.db.insert("squadPlayers", { leagueId, teamId: team._id, playerCode: player.code });
-  await knownOnJoining(ctx, leagueId, team._id, player.code);
-  await offWaivers(ctx, leagueId, player.code);
-  await fileEvent(ctx, leagueId, by, { kind: "playerDrafted", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name });
-  await placeDraftPick(ctx, leagueId, team._id, player.code);
+  const positions = await (await positionsNow(ctx, leagueId))(player.playerId);
+  await ctx.db.insert("draftPicks", { leagueId, pick: turn.pick, teamId: team._id, playerId: player.playerId, at: now, positions, ...(auto && { auto }), ...(timeout && { timeout }), ...(own && { own }) });
+  await ctx.db.insert("squadPlayers", { leagueId, teamId: team._id, playerId: player.playerId });
+  await knownOnJoining(ctx, leagueId, team._id, player.playerId);
+  await offWaivers(ctx, leagueId, player.playerId);
+  await fileEvent(ctx, leagueId, by, { kind: "playerDrafted", playerId: player.playerId, playerName: player.name, teamId: team._id, teamName: team.name });
+  await placeDraftPick(ctx, leagueId, team._id, player.playerId);
   await dropUpNext(ctx, leagueId, turn.pick);
   const gap = auto && isTestManager(team.managerEmail) ? 0 : PICK_GAP_MS;
   const next = await startClock(ctx, leagueId, turn.pick, now + gap, await pickSecondsNow(ctx, leagueId), { pausedAt, ...(own && { upNext: true as const }) });
@@ -127,7 +127,7 @@ async function tooLate(ctx: QueryCtx, leagueId: Id<"leagues">, team: Doc<"teams"
     .withIndex("by_leagueId_and_pick", (q) => q.eq("leagueId", leagueId).eq("pick", pick))
     .unique();
   if (made === null || made.teamId !== team._id) return;
-  const { name } = await playerOrRefuse(ctx, made.playerCode);
+  const { name } = await playerOrRefuse(ctx, made.playerId);
   if (made.auto) refuse(pickRefusals.tooLateAuto(name));
   refuse(made.own === undefined ? pickRefusals.tooLateFor(name) : pickRefusals.tooLateOwn(name));
 }
@@ -140,9 +140,9 @@ async function tooLate(ctx: QueryCtx, leagueId: Id<"leagues">, team: Doc<"teams"
  *  still be undone, to anyone but the manager on the clock, and for a player who isn't there to take
  *  or would break the team's squad rules. */
 export const makePick = mutation({
-  args: { leagueId: v.id("leagues"), pick: v.number(), playerCode: v.number() },
+  args: { leagueId: v.id("leagues"), pick: v.number(), playerId: v.number() },
   returns: v.null(),
-  handler: async (ctx, { leagueId, pick, playerCode }) => {
+  handler: async (ctx, { leagueId, pick, playerId }) => {
     const { email, league, team } = await managerOf(ctx, leagueId);
     await tooLate(ctx, leagueId, team, pick);
     const { draft, started, turn } = await liveTurn(ctx, leagueId);
@@ -151,7 +151,7 @@ export const makePick = mutation({
     if (turn.pick !== pick) refuse(pickRefusals.notThisPick);
     const now = Date.now();
     if (undoWindowOpen(draft, await lastPickIn(ctx, leagueId), now)) refuse(pickRefusals.undoing);
-    const player = await legalPick(ctx, leagueId, draft, started, turn, playerCode);
+    const player = await legalPick(ctx, leagueId, draft, started, turn, playerId);
     const own = { leftMs: leftOnTheClock(draft, now), ...(draft.clock?.fullClock && { fullClock: true as const }) };
     await cancelClockJob(ctx, draft.clock);
     await placePick(ctx, league, turn, team, player, email, { own });
@@ -170,11 +170,11 @@ async function liveTurn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<{ draft
 
 /** The player the team on the clock picks, or the refusal: he isn't there to take, has no position
  *  yet (`S04.34`), would break the team's squad rules, or is needed by another team (`S04.35`). */
-async function legalPick(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"drafts">, started: StartedDraft, turn: Turn, playerCode: number): Promise<Doc<"players">> {
-  const player = await pickable(ctx, leagueId, playerCode);
+async function legalPick(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"drafts">, started: StartedDraft, turn: Turn, playerId: number): Promise<Doc<"players">> {
+  const player = await pickable(ctx, leagueId, playerId);
   const lookup = await playerPositionsNow(ctx, leagueId);
   const positioned = await positionedIn(ctx, leagueId, lookup);
-  if (!(await positioned(player.code))) refuse(pickRefusals.noPosition(player.name));
+  if (!(await positioned(player.playerId))) refuse(pickRefusals.noPosition(player.name));
   const whyNot = await whyNotForTurn(ctx, leagueId, draft, started, turn, await pickableIn(ctx, leagueId, positioned), lookup);
   const why = await whyNot(player);
   if (why !== null) refuse(why === "othersShort" ? pickRefusals.leavesOthersShort(player.name) : pickRefusals.breaksSquadRules(player.name));
@@ -191,16 +191,16 @@ async function legalPick(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"dra
  *  clock: the team picked, or was picked for, before his pick arrived, so his pick never lands on the
  *  next team (Craig, 11 Nov 2026, on #1477), nor on the same team's next turn (S04.20). */
 export const pickFor = mutation({
-  args: { leagueId: v.id("leagues"), teamId: v.id("teams"), pick: v.number(), playerCode: v.number() },
+  args: { leagueId: v.id("leagues"), teamId: v.id("teams"), pick: v.number(), playerId: v.number() },
   returns: v.null(),
-  handler: async (ctx, { leagueId, teamId, pick, playerCode }) => {
+  handler: async (ctx, { leagueId, teamId, pick, playerId }) => {
     const { email, league } = await runnerOf(ctx, leagueId);
     const { draft, started, turn } = await liveTurn(ctx, leagueId);
     const team = await teamIn(ctx, leagueId, teamId);
     if (turn.team !== team._id) refuse(pickRefusals.alreadyPicked(team.name));
     if (turn.pick !== pick) refuse(pickRefusals.notThisPick);
     if (undoWindowOpen(draft, await lastPickIn(ctx, leagueId), Date.now())) refuse(pickRefusals.undoing);
-    const player = await legalPick(ctx, leagueId, draft, started, turn, playerCode);
+    const player = await legalPick(ctx, leagueId, draft, started, turn, playerId);
     await cancelClockJob(ctx, draft.clock);
     await placePick(ctx, league, turn, team, player, email, { pausedAt: draft.clock?.paused === undefined ? undefined : Date.now() });
     await tellPickedFor(ctx, league, email, { pick: turn.pick, playerName: player.name, teamName: team.name });
@@ -218,10 +218,10 @@ async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"d
   const players = await pickableIn(ctx, leagueId, await positionedIn(ctx, leagueId, lookup));
   const { whyNot, needs: needsOf } = await checkForTurn(ctx, leagueId, draft, started, turn, players, lookup);
   const lists = await heldListsOf(ctx, turn.team);
-  const ranked = (await draftRanking(ctx))?.players.map(({ code }) => code) ?? [];
+  const ranked = (await draftRanking(ctx))?.players.map(({ playerId }) => playerId) ?? [];
   const injured = await injuredOf(ctx, players);
   const needs = needsOf();
-  const byCode = new Map(players.map((player) => [player.code, player]));
+  const byCode = new Map(players.map((player) => [player.playerId, player]));
   // Last season's points are read for every player, so only once the queue and the ranking, which
   // open the order whatever the points, hold no legal pick (#4991).
   const head = autoPickHead(players, lists, ranked, injured, needs);
@@ -238,8 +238,8 @@ async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"d
  *  them all: a pick walks the whole list, and Convex caps what one change may read. */
 async function injuredOf(ctx: QueryCtx, players: readonly Doc<"players">[]): Promise<number[]> {
   const tooMany = `More than ${LISTED_PLAYERS_MOST} availability settings are held, so auto-pick can't tell who is injured`;
-  const settings = new Map((await takeAllOrThrow(ctx.db.query("availabilitySettings"), LISTED_PLAYERS_MOST, tooMany)).map((row) => [row.code, row]));
-  return players.filter((player) => isInjured(flagFrom(player, availabilityFrom(player, settings.get(player.code) ?? null)))).map(({ code }) => code);
+  const settings = new Map((await takeAllOrThrow(ctx.db.query("availabilitySettings"), LISTED_PLAYERS_MOST, tooMany)).map((row) => [row.playerId, row]));
+  return players.filter((player) => isInjured(flagFrom(player, availabilityFrom(player, settings.get(player.playerId) ?? null)))).map(({ playerId }) => playerId);
 }
 
 /** The draft picks for the team on the clock: when its clock runs out, whether or not its manager is

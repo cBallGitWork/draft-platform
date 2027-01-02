@@ -29,7 +29,7 @@ function drafted(...squad: Position[][]) {
 
 /** The starters out of position in a first lineup. */
 function strays({ positions, first }: ReturnType<typeof drafted>) {
-  return first.starters.filter((starter) => isOutOfPosition(positions.get(starter.playerCode)!, starter));
+  return first.starters.filter((starter) => isOutOfPosition(positions.get(starter.playerId)!, starter));
 }
 
 // Ann's: 2 keepers, 3 centre-backs, 2 full-backs, 1 central midfielder, 4 wingers (two also a
@@ -41,7 +41,7 @@ const ann = {
   positions: annsSquad.positions,
   first: {
     starters: annsSquad.first.starters.filter((starter) => !strays(annsSquad).includes(starter)),
-    bench: [...strays(annsSquad).map(({ playerCode }) => playerCode), ...annsSquad.first.bench],
+    bench: [...strays(annsSquad).map(({ playerId }) => playerId), ...annsSquad.first.bench],
   },
 };
 
@@ -61,7 +61,7 @@ describe("a squad no formation fits", () => {
 
   test("S05.49 Ann's with him benched is ten, a winger among the subs", () => {
     expect(ann.first.starters).toHaveLength(STARTER_COUNT - 1);
-    expect(ann.first.bench.some((playerCode) => WINGERS.includes(playerCode))).toBe(true);
+    expect(ann.first.bench.some((playerId) => WINGERS.includes(playerId))).toBe(true);
   });
 
   test("S05.49 S05.94 Ann's ten saves", () => {
@@ -73,11 +73,11 @@ describe("a squad no formation fits", () => {
   });
 
   test("S05.94 Ann's saves with a winger swapped for the bench winger", () => {
-    const benched = ann.first.bench.find((playerCode) => WINGERS.includes(playerCode))!;
-    const started = ann.first.starters.find(({ playerCode }) => WINGERS.includes(playerCode))!;
+    const benched = ann.first.bench.find((playerId) => WINGERS.includes(playerId))!;
+    const started = ann.first.starters.find(({ playerId }) => WINGERS.includes(playerId))!;
     const swapped = {
-      starters: ann.first.starters.map((starter) => (starter === started ? { ...starter, playerCode: benched } : starter)),
-      bench: ann.first.bench.map((playerCode) => (playerCode === benched ? started.playerCode : playerCode)),
+      starters: ann.first.starters.map((starter) => (starter === started ? { ...starter, playerId: benched } : starter)),
+      bench: ann.first.bench.map((playerId) => (playerId === benched ? started.playerId : playerId)),
     };
     expect(judged(swapped, ann.positions)).toEqual([]);
   });
@@ -104,7 +104,7 @@ describe("a squad no formation fits", () => {
   });
 
   test("S05.94 is refused with a spare keeper for an empty goal", () => {
-    const keepers = ann.first.starters.filter(({ area }) => area === "goalkeeper").map(({ playerCode }) => playerCode);
+    const keepers = ann.first.starters.filter(({ area }) => area === "goalkeeper").map(({ playerId }) => playerId);
     const noKeeper = { starters: ann.first.starters.filter(({ area }) => area !== "goalkeeper"), bench: [...ann.first.bench, ...keepers] };
     expect(judged(noKeeper, ann.positions).map(({ kind }) => kind)).toEqual(["wrongStarterCount", "belowMinimum"]);
   });
@@ -119,11 +119,11 @@ describe("mixed squads, seeded", () => {
    *  standing but for slots still empty; null for none. */
   function nextFill(lineup: FirstLineup, positions: PlayerPositions): FirstLineup | null {
     const free = ALL_CELLS.filter((cell) => !lineup.starters.some((starter) => sameCell(starter, cell)));
-    for (const playerCode of lineup.bench) {
-      for (const cell of free.filter((each: Cell) => playsCell(positions.get(playerCode) ?? [], each))) {
-        const starters = [...lineup.starters, { playerCode, ...cell }];
+    for (const playerId of lineup.bench) {
+      for (const cell of free.filter((each: Cell) => playsCell(positions.get(playerId) ?? [], each))) {
+        const starters = [...lineup.starters, { playerId, ...cell }];
         if (!FIRST_PRESETS.some(({ cells }) => withinShape(starters, cells))) continue;
-        const next = { starters, bench: lineup.bench.filter((code) => code !== playerCode) };
+        const next = { starters, bench: lineup.bench.filter((code) => code !== playerId) };
         if (onlyEmptySlots(lineupProblems(next, positions, RULES).filter(({ kind }) => kind !== "roleNotHis"))) return next;
       }
     }
@@ -152,7 +152,7 @@ describe("mixed squads, seeded", () => {
       const open = FIRST_PRESETS.filter(({ cells }) => withinShape(first.starters, cells))
         .flatMap(({ cells }) => cells)
         .filter((cell) => !first.starters.some((starter) => sameCell(starter, cell)));
-      const fitsOpen = first.bench.some((playerCode) => open.some((cell) => playsCell(positions.get(playerCode) ?? [], cell)));
+      const fitsOpen = first.bench.some((playerId) => open.some((cell) => playsCell(positions.get(playerId) ?? [], cell)));
       if (!fitsOpen) expect(judged(first, positions), `squad ${squad}`).toEqual([]);
       let lineup = first;
       for (let next = nextFill(lineup, positions); next !== null; next = nextFill(lineup, positions)) lineup = next;

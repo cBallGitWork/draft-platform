@@ -42,10 +42,10 @@ describe("squad numbers (#13)", () => {
     await openPanel("Palmer");
     await retype("Palmer", "10");
     await userEvent.tab();
-    expect(app.myTeam.useSquadNumbers().set).toHaveBeenLastCalledWith(league.leagueId, PALMER.code, 10);
+    expect(app.myTeam.useSquadNumbers().set).toHaveBeenLastCalledWith(league.leagueId, PALMER.playerId, 10);
     await openPanel("Saka");
     await retype("Saka", "11{Enter}");
-    expect(app.myTeam.useSquadNumbers().set).toHaveBeenLastCalledWith(league.leagueId, SAKA.code, 11);
+    expect(app.myTeam.useSquadNumbers().set).toHaveBeenLastCalledWith(league.leagueId, SAKA.playerId, 11);
   });
 
   it("an emptied box takes his number away and shows the one his shirt wears then, and one left as it was sends nothing", async () => {
@@ -58,7 +58,7 @@ describe("squad numbers (#13)", () => {
     await openPanel("Saka");
     await retype("Saka", "");
     await userEvent.tab();
-    expect(app.myTeam.useSquadNumbers().set).toHaveBeenCalledWith(league.leagueId, SAKA.code, null);
+    expect(app.myTeam.useSquadNumbers().set).toHaveBeenCalledWith(league.leagueId, SAKA.playerId, null);
     // Made, it shows what the squad read holds: still 7, as his club's number was the 7 his
     // manager gave him (#13: an emptied number goes back to his club's).
     expect(box("Saka").value).toBe("7");
@@ -94,7 +94,7 @@ describe("squad numbers (#13)", () => {
     await openPanel("Saka");
     await retype("Saka", "100");
     await userEvent.tab();
-    expect(app.myTeam.useSquadNumbers().set).toHaveBeenCalledWith(league.leagueId, SAKA.code, 100);
+    expect(app.myTeam.useSquadNumbers().set).toHaveBeenCalledWith(league.leagueId, SAKA.playerId, 100);
     expect(await screen.findByText(numberRefusedWords("Saka", refusal))).toBeTruthy();
     expect(box("Saka").value).toBe("7");
   });

@@ -49,7 +49,7 @@ test("a read older than the last one written changes nothing, so a slow read nev
   await syncAt(t, FULL_TIME_READ + HOUR_MS / 2, withBelloumiGoalRemoved(recordedGw6()));
 
   const written = await t.mutation(internal.stats.matchStats.upsertMatch, {
-    fixtureCode: HULL_EVERTON,
+    fixtureId: HULL_EVERTON,
     competition: PREMIER_LEAGUE,
     readAt: FULL_TIME_READ + HOUR_MS / 4,
     records: mergedHullEverton(),

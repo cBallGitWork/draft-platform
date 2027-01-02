@@ -36,13 +36,13 @@ describe("classic picks after a mid-draft save, on random squads (S22.8, S22.9)"
         fc.pre(leavesRoomForMinimums(savedCounts, STARTER_COUNT - saved.length, lineLimits));
 
         const mode: ClassicLineup = { lines, lineLimits };
-        const starters = saved.map((_, index) => ({ playerCode: index + 1, ...ALL_CELLS[index] }));
+        const starters = saved.map((_, index) => ({ playerId: index + 1, ...ALL_CELLS[index] }));
         picks.forEach((_, index) => {
           const cell = classicPlaceFor(100 + index, starters, mode, () => null);
-          if (cell !== null) starters.push({ playerCode: 100 + index, ...cell });
+          if (cell !== null) starters.push({ playerId: 100 + index, ...cell });
         });
 
-        const counts = countsOf(starters.map(({ playerCode }) => playerCode), lines);
+        const counts = countsOf(starters.map(({ playerId }) => playerId), lines);
         expect(starters.length).toBeLessThanOrEqual(STARTER_COUNT);
         for (const line of LINE_NAMES) expect(counts.get(line) ?? 0).toBeLessThanOrEqual(lineLimits[line].maximum);
         expect(leavesRoomForMinimums(counts, STARTER_COUNT - starters.length, lineLimits)).toBe(true);

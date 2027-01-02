@@ -44,7 +44,7 @@ const button = async (name: string) => within(await commissionerPanel()).getByRo
 const pickTimeBox = async () => within(await commissionerPanel()).getByLabelText(pickTimeLabel) as HTMLInputElement;
 
 /** Team 1's Saka made pick 1 (`liveDraft`'s default); Team 2 is on the clock. */
-const oneTaken = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: 1, name: "Saka", clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } }] };
+const oneTaken = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { playerId: 1, name: "Saka", clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } }] };
 
 describe("who sees it", () => {
   it("is shown to the commissioner", async () => {
@@ -202,7 +202,7 @@ describe("while it runs", () => {
       const app = openAs(commissioner, { draft: liveDraft(), board: oneTaken, players: [RICE] });
       await select("Rice");
       await userEvent.click(await pickFor());
-      expect(app.draft.changes.pickFor).toHaveBeenCalledWith(league.leagueId, draftOrder[1].teamId, liveDraft().onTheClock.pick, RICE.code);
+      expect(app.draft.changes.pickFor).toHaveBeenCalledWith(league.leagueId, draftOrder[1].teamId, liveDraft().onTheClock.pick, RICE.playerId);
       expect(app.draft.changes.makePick).not.toHaveBeenCalled();
       expect(screen.queryByRole("button", { name: draftPlayerWords("Rice") })).toBeNull();
     });
@@ -211,11 +211,11 @@ describe("while it runs", () => {
       const app = openAs(commissioner, { draft: liveDraft({ paused: true }), board: oneTaken, players: [RICE] });
       await select("Rice");
       await userEvent.click(await pickFor());
-      expect(app.draft.changes.pickFor).toHaveBeenCalledWith(league.leagueId, draftOrder[1].teamId, liveDraft().onTheClock.pick, RICE.code);
+      expect(app.draft.changes.pickFor).toHaveBeenCalledWith(league.leagueId, draftOrder[1].teamId, liveDraft().onTheClock.pick, RICE.playerId);
     });
 
     it("S04.44: is greyed by the team on the clock's squad rules, not his own, saying why in a sentence (#4941)", async () => {
-      const app = openAs(commissioner, { draft: liveDraft(), board: oneTaken, players: [RICE], greyed: [], greyedOnTheClock: [{ code: RICE.code, reason: "clubFull" }] });
+      const app = openAs(commissioner, { draft: liveDraft(), board: oneTaken, players: [RICE], greyed: [], greyedOnTheClock: [{ playerId: RICE.playerId, reason: "clubFull" }] });
       await select("Rice");
       expect((await pickFor()).hasAttribute("disabled")).toBe(true);
       expect(within(await commissionerPanel()).getByText(pickForWhyNotWords("Rice", "Team 2", "clubFull", []))).toBeTruthy();
@@ -223,7 +223,7 @@ describe("while it runs", () => {
     });
 
     it("S04.44: is greyed for a selected player another team has since drafted, saying which in a sentence (#1560, #4941)", async () => {
-      const riceTaken = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: RICE.code, name: "Rice", clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } }] };
+      const riceTaken = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { playerId: RICE.playerId, name: "Rice", clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } }] };
       openAs(commissioner, { draft: liveDraft(), board: riceTaken, players: [RICE] });
       await select("Rice");
       expect((await pickFor()).hasAttribute("disabled")).toBe(true);
@@ -247,7 +247,7 @@ describe("while it runs", () => {
         board: { ...oneTaken, stillNeed: [{ area: "attack", count: 1 }] },
         players: [RICE],
         greyed: [],
-        greyedOnTheClock: [{ code: RICE.code, reason: "areasShort" }],
+        greyedOnTheClock: [{ playerId: RICE.playerId, reason: "areasShort" }],
         commissioner: { ...commissionerView, onTheClockNeeds: { stillNeed: [{ area: "goalkeeper", count: 2 }], stillNeedForEleven: [] } },
       });
       await select("Rice");

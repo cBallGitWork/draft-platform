@@ -94,8 +94,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
 - Players, clubs and matches are keyed on Sportmonks' ids, named `playerId`, `clubId` and
   `fixtureId`, with no FPL code kept: a fresh start empties every table holding one and reloads
   from Sportmonks, past seasons too (spec/20 S20.39 to S20.44; Craig, 12 Dec 2026). It must run on a
-  deployment before this code does, as the code reads no other feed. Until the fields are renamed,
-  each key keeps FPL's name for it (`code`, `playerCode`, `clubCode`, `fixtureCode`).
+  deployment before this code does, as the code reads no other feed. A row pointing at a player, club or match
+  names it `playerId`, `clubId` or `fixtureId`, as the football tables name their own key (S20.43).
 - Every football row (`clubs`, `players`, `fixtures`, `rounds`, `matchScores`), league, round
   table (`gameweekStarts`, `gameweekKickoffs`, `roundStarts`, `matchMoves`), match record
   (`playerMatchStats`) and match's place in the stats window (`matchStatsStatus`) carries its `competition`, Sportmonks' league id (`competition` in `convex/schema/footballData.ts`;
@@ -104,9 +104,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   alone (`premierLeagueOnly` there), as those tables can hold another competition's rows, and so is
   every read of a player's own match records: a match outside it is written by the same
   `upsertLive` and `upsertMatch` but moves no season totals, points, stars or final gameweek (#3470); a man or
-  club found by code can be in any, so a squad still names one who moved, and `hasLeft` says he left.
+  club found by id can be in any, so a squad still names one who moved, and `hasLeft` says he left.
   Three readers of `clubs`, `players` or `fixtures` read every competition's rows on purpose: the
-  balance lab names a past starter and his club by code, wherever they are held
+  balance lab names a past starter and his club by id, wherever they are held
   (`convex/balanceLab/balanceLabRun.ts`); a season rebuild pages through every player
   (`convex/stats/seasonRebuilds.ts`), and what it rebuilds reads only his Premier League match
   records, as above; and the Sportmonks readers in `convex/football/feed/` read the rows of
@@ -329,7 +329,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
 - The league each person used last is a row in `lastLeagues`, by email, not in the browser, so
   the app opens it on any device they sign in on (#76).
 - Squads (#122): a `squadPlayers` row (league, team, FPL `code`) for each player on a team, one
-  team per player per league (index `by_leagueId_and_playerCode`). Assigning, moving and
+  team per player per league (index `by_leagueId_and_playerId`). Assigning, moving and
   releasing a player are filed as `leagueEvents` for Mail, and so is a draft pick, as an
   assignment; each pick is also a `draftPicks` row (league, pick number, team, `code`), and the
   draft's row in `drafts` (#1089, one a league at most) keeps the squad rules its picks follow

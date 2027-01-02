@@ -134,7 +134,7 @@ function clubsPlaying(sides: readonly MatchupSide[]) {
 function pickedMan(sides: readonly MatchupSide[], picked: number | null) {
   for (const side of sides) {
     if (side.kind !== "team") continue;
-    const found = [...side.lineup.starters, ...side.lineup.bench].find((slot) => slot.playerCode === picked);
+    const found = [...side.lineup.starters, ...side.lineup.bench].find((slot) => slot.playerId === picked);
     if (found !== undefined) return { slot: found, teamName: sideName(side) };
   }
   return undefined;
@@ -175,9 +175,9 @@ function ScoredMatchup({
   // Tapping the man whose breakdown is open closes it.
   // On a phone his breakdown tops the column between the pitches, so opening it scrolls there.
   const [column, reveal] = useRevealOnPhone<HTMLDivElement>();
-  const pick = (playerCode: number) => {
-    if (playerCode !== picked) reveal();
-    setPicked(playerCode === picked ? null : playerCode);
+  const pick = (playerId: number) => {
+    if (playerId !== picked) reveal();
+    setPicked(playerId === picked ? null : playerId);
   };
   const picking = { picked, pick };
   const open = pickedMan([team, opponent], picked);
@@ -214,7 +214,7 @@ function ScoredMatchup({
                 // A column for each team, the league's average having none (readCommentary.ts).
                 teams={{
                   names: [team, opponent].flatMap((side) => (side.kind === "team" ? [side.teamName] : [])),
-                  marked: open === undefined ? null : { playerCode: open.slot.playerCode, name: open.slot.name },
+                  marked: open === undefined ? null : { playerId: open.slot.playerId, name: open.slot.name },
                 }}
               />
             )}

@@ -105,7 +105,7 @@ export function Season({
   card: PlayerCard;
   pricedAt: PricedAt;
   selected: number | null;
-  select: (fixtureCode: number) => void;
+  select: (fixtureId: number) => void;
 }) {
   const [view, setView] = useState<LogView>("scoring");
   const statColumns = statColumnsOf(card, view, shown);
@@ -163,11 +163,11 @@ function LogLine({
   shown: number;
   statColumns: readonly StatColumn[];
   selected: number | null;
-  select: (fixtureCode: number) => void;
+  select: (fixtureId: number) => void;
 }) {
   if (row.kind === "noMatch") return <NoMatchLine gameweek={row.gameweek} wide={FIXED_RIGHT.length + statColumns.length} />;
-  const opponent = <OpponentName match={row} clubCode={card.club.code} />;
-  const isSelected = row.kind === "played" && row.fixtureCode === selected;
+  const opponent = <OpponentName match={row} clubId={card.club.clubId} />;
+  const isSelected = row.kind === "played" && row.fixtureId === selected;
   return (
     <tr aria-current={isSelected || undefined} className={`border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge lg:h-row ${ROW_TINT.current}`}>
       <td className={cellClasses(false)}>{row.gameweek ?? noFigureWords}</td>
@@ -175,7 +175,7 @@ function LogLine({
         {row.kind === "postponed" ? (
           opponent
         ) : (
-          <button type="button" aria-pressed={isSelected} onClick={() => select(row.fixtureCode)} className="min-h-tap min-w-tap text-align-inherit lg:min-h-0 lg:min-w-0">
+          <button type="button" aria-pressed={isSelected} onClick={() => select(row.fixtureId)} className="min-h-tap min-w-tap text-align-inherit lg:min-h-0 lg:min-w-0">
             {opponent}
           </button>
         )}
@@ -183,7 +183,7 @@ function LogLine({
       {row.kind === "postponed" ? (
         <>
           <td colSpan={FIXED_RIGHT.length + statColumns.length} className={`${cellClasses(true)} text-event`}>
-            {postponedRowWords(opponentOf(row, card.club.code)?.name ?? null)}
+            {postponedRowWords(opponentOf(row, card.club.clubId)?.name ?? null)}
           </td>
           <NoPointsCell />
         </>

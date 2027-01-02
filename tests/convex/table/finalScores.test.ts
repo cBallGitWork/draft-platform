@@ -69,7 +69,7 @@ test("a team that held no lineup in a gameweek begun before #637 still scores 0 
 test("a starter released after the deadline is in the stored score: it freezes the squad at the deadline (#415)", async () => {
   const league = await scoresLeague();
   await fullTimeRecords(league);
-  await (await actingAs(league.t, COMMISSIONER)).mutation(api.squads.squads.release, { leagueId: league.leagueId, playerCode: HULL_SCORER });
+  await (await actingAs(league.t, COMMISSIONER)).mutation(api.squads.squads.release, { leagueId: league.leagueId, playerId: HULL_SCORER });
   await lockMatch(league);
 
   expect(await storeLeague(league)).toEqual([GAMEWEEK]);
@@ -150,7 +150,7 @@ test("a match moved out of a stored gameweek reopens it, and it is stored afresh
   await storeLeague(league);
   await writeOverAnns(league);
   await league.t.run(async (ctx) => {
-    const moved = (await ctx.db.query("fixtures").collect()).find((fixture) => fixture.code === MOVED_IN)!;
+    const moved = (await ctx.db.query("fixtures").collect()).find((fixture) => fixture.fixtureId === MOVED_IN)!;
     await ctx.db.patch("fixtures", moved._id, { gameweek: GAMEWEEK + 1 });
   });
 
@@ -167,7 +167,7 @@ test("rows of one gameweek that disagree on its matches count as none, and it is
   await writeOverAnns(league);
   await league.t.run(async (ctx) => {
     const bobs = (await ctx.db.query("finalScores").collect()).find((row) => row.teamId === league.bobsTeam)!;
-    await ctx.db.patch("finalScores", bobs._id, { fixtureCodes: [MOVED_IN] });
+    await ctx.db.patch("finalScores", bobs._id, { fixtureIds: [MOVED_IN] });
   });
 
   expect(await annsTableRow(league)).toMatchObject({ points: HULL_POINTS });

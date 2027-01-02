@@ -18,8 +18,8 @@ vi.mock("convex/react", async (original) => {
   const { getFunctionName } = await import("convex/server");
   const answers: Record<string, unknown> = {
     "scouting/per90:everyone": [
-      { code: 1, area: "attackingMidfield", totals: { minutes: 900, goals_scored: 5 } },
-      { code: 3, area: "attackingMidfield", totals: { minutes: 900, goals_scored: 10 } },
+      { playerId: 1, area: "attackingMidfield", totals: { minutes: 900, goals_scored: 5 } },
+      { playerId: 3, area: "attackingMidfield", totals: { minutes: 900, goals_scored: 10 } },
     ],
     "scouting/per90:areaOf": "midfield",
   };

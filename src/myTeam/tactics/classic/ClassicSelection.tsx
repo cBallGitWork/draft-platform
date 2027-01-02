@@ -30,20 +30,20 @@ export function ClassicSelection({
   /** The one the points column names: null before any has begun, undefined while it loads. */
   lastGameweek: number | null | undefined;
   moving: Moving;
-  onBenchAt(playerCode: number, index: number): void;
+  onBenchAt(playerId: number, index: number): void;
 }) {
   const { picked } = moving;
   // A swap's dashed boxes show on the pitch only (Craig, 2 Dec 2026), so no row here is lit.
   const inRows: Moving = { ...moving, reach: null };
-  const pickedStarts = picked !== null && starts(draft, picked.playerCode);
+  const pickedStarts = picked !== null && starts(draft, picked.playerId);
   const lineOf = linesIn(squad);
-  const row = (playerCode: number, benchIndex: number | null) => {
-    const line = lineOf(playerCode);
-    const held = seasonRowIn(season, playerCode);
+  const row = (playerId: number, benchIndex: number | null) => {
+    const line = lineOf(playerId);
+    const held = seasonRowIn(season, playerId);
     return (
       <SelectionRow
-        key={playerCode}
-        player={squad.get(playerCode)!}
+        key={playerId}
+        player={squad.get(playerId)!}
         // One with no position scores by no row yet, so his points are dashes (the approved picture).
         season={held && line === null ? { ...held, lastGameweekPoints: null, seasonPoints: null } : held}
         gameweek={gameweek}
@@ -63,7 +63,7 @@ export function ClassicSelection({
         shown={COLUMNS.shown}
         classOf={(column) => cellClassesIn(COLUMNS, column)}
       />
-      <tbody>{classicOrder(draft, lineOf).map(({ playerCode }) => row(playerCode, null))}</tbody>
+      <tbody>{classicOrder(draft, lineOf).map(({ playerId }) => row(playerId, null))}</tbody>
       <tbody {...dropTarget(pickedStarts, () => moving.onDrop("bench"))}>
         <tr className="bg-plate shadow-bevel-plate">
           <th scope="rowgroup" colSpan={spanOnAPhone(COLUMNS)} className="px-3 text-left font-bold">
@@ -79,7 +79,7 @@ export function ClassicSelection({
             </td>
           </tr>
         ) : (
-          draft.bench.map((playerCode, benchIndex) => row(playerCode, benchIndex))
+          draft.bench.map((playerId, benchIndex) => row(playerId, benchIndex))
         )}
       </tbody>
     </table>

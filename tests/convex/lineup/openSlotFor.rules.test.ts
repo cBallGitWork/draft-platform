@@ -42,14 +42,14 @@ describe("picks after a mid-draft save, over many squads (S05.49, #4495)", () =>
       const placed: Cell[] = saved.starters.map(heldCell);
       const shapes = [placed.slice(), ...FIRST_PRESETS.map(({ cells }) => cells)];
       const benched: number[] = [];
-      for (const playerCode of order.slice(savedAfter)) {
-        const cell = openSlotFor(positions.get(playerCode)!, placed, shapes);
-        if (cell === null) benched.push(playerCode);
+      for (const playerId of order.slice(savedAfter)) {
+        const cell = openSlotFor(positions.get(playerId)!, placed, shapes);
+        if (cell === null) benched.push(playerId);
         else placed.push(cell);
       }
       const drawn = `${order.map((code) => positions.get(code)![0]).join(",")} saved after ${savedAfter}`;
       if (placed.length > STARTER_COUNT) wrong.push(`${drawn}: ${placed.length} start`);
-      const couldStart = benched.filter((playerCode) => openSlotFor(positions.get(playerCode)!, placed, shapes) !== null);
+      const couldStart = benched.filter((playerId) => openSlotFor(positions.get(playerId)!, placed, shapes) !== null);
       if (couldStart.length > 0) wrong.push(`${drawn}: ${couldStart.length} benched with a slot open`);
     }
     expect(wrong).toEqual([]);

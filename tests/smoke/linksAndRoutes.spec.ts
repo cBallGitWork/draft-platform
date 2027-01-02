@@ -41,15 +41,15 @@ const h1 = (page: Page, name: string) => page.getByRole("heading", { level: 1, n
  *  team page's preview names its squad from Tactics' preview, which numbers its players apart from
  *  the card's, so the name on that link is another's. */
 async function opensSakasCard(page: Page) {
-  await page.getByRole("main").locator(`a[href="${playerCardPath(L1, SAKA.code)}"]`).click();
-  await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SAKA.code));
+  await page.getByRole("main").locator(`a[href="${playerCardPath(L1, SAKA.playerId)}"]`).click();
+  await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SAKA.playerId));
   await expect(h1(page, SAKA.name)).toBeVisible();
 }
 const sakasTeam = otherTeamPath(L1, previewIdOf(SAKA.ownerTeamName!));
 /** Whether the address is Saka's owner's team page's. */
 const onSakasTeam = (url: URL) => decodeURIComponent(url.pathname) === sakasTeam;
 /** Whether the address is a match page's. */
-const onMatchPage = (url: URL) => new RegExp(`^${MATCH_ROUTE.replace("$fixtureCode", "\\d+")}$`).test(url.pathname);
+const onMatchPage = (url: URL) => new RegExp(`^${MATCH_ROUTE.replace("$fixtureId", "\\d+")}$`).test(url.pathname);
 
 test.use({ viewport: DESK });
 
@@ -108,12 +108,12 @@ test.describe("links and routes, on the dev server's preview", { tag: "@dev" }, 
     await page.getByText(availabilityWords.all, { exact: true }).click();
     await page.getByLabel(nameLabel).fill(SAKA.name);
     await page.getByRole("link", { name: SAKA.name, exact: true }).click();
-    await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SAKA.code));
+    await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SAKA.playerId));
     await expect(h1(page, SAKA.name)).toBeVisible();
   });
 
   test("UI-099 (flow.md:129-130): a manager on Saka's card clicks his owner's name, then a player's name on that team", async ({ page }) => {
-    await page.goto(previewUrl(playerCardPath(L1, SAKA.code), "manager"));
+    await page.goto(previewUrl(playerCardPath(L1, SAKA.playerId), "manager"));
     await page.getByRole("link", { name: SAKA.ownerTeamName!, exact: true }).click();
     await expect(page).toHaveURL(onSakasTeam);
     await opensSakasCard(page);
@@ -139,7 +139,7 @@ test.describe("links and routes, on the dev server's preview", { tag: "@dev" }, 
     await page.getByRole("button", { name: backWords, exact: true }).click();
     await expect(page).toHaveURL(onSakasTeam);
 
-    await page.goto(previewUrl(playerCardPath(L1, SAKA.code), "manager"));
+    await page.goto(previewUrl(playerCardPath(L1, SAKA.playerId), "manager"));
     await page.getByRole("button", { name: backWords, exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === SCOUTING_PATH);
   });
@@ -161,7 +161,7 @@ test.describe("links and routes, on the dev server's preview", { tag: "@dev" }, 
   // selection the address names comes back after a refresh: the one Set his role opens (spec/12).
   test(`UI-105 (spec/12 My team, ${setRoleWords}): a refresh of Tactics opened with Saka selected reopens it with him selected and the lineup unchanged`, async ({ page }) => {
     const saka = previewSquad.find(({ name }) => name === SAKA.name)!;
-    await page.goto(previewUrl(`${MY_TEAM_PATH}?player=${saka.playerCode}`, "manager"));
+    await page.goto(previewUrl(`${MY_TEAM_PATH}?player=${saka.playerId}`, "manager"));
     const close = page.getByRole("button", { name: closeSelectedLabel(SAKA.name) });
     // The preview's 4-2-3-1 starts him on the right of the attacking midfield (src/myTeam/tactics/preview.ts);
     // his block's name is what it shows, then his positions and cell (playerOnPitchLabel).

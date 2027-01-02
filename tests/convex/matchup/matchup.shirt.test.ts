@@ -16,7 +16,7 @@ const numbersScorer = ({ t, leagueId }: Awaited<ReturnType<typeof scoresLeague>>
   t.run(async (ctx) => {
     const row = await ctx.db
       .query("squadPlayers")
-      .withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", HULL_SCORER))
+      .withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId).eq("playerId", HULL_SCORER))
       .unique();
     await ctx.db.patch("squadPlayers", row!._id, { number });
   });
@@ -28,7 +28,7 @@ test("a man wears his club and his manager's number, and a team with a manager i
 
   const game = await annsScoredGame(league, GAMEWEEK);
 
-  expect(slotOf(game.team, HULL_SCORER)).toMatchObject({ clubCode: HULL, number: 10 });
+  expect(slotOf(game.team, HULL_SCORER)).toMatchObject({ clubId: HULL, number: 10 });
   expect(game.team).toMatchObject({ autoTeam: false });
   expect(game.opponent).toMatchObject({ autoTeam: false });
 });
@@ -40,7 +40,7 @@ test("S05.68: a man his manager hasn't numbered wears his club's number, and non
   expect(await numberNow()).toBeNull();
 
   await league.t.run(async (ctx) => {
-    const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", HULL_SCORER)).unique();
+    const player = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", HULL_SCORER)).unique();
     await ctx.db.patch("players", player!._id, { clubNumber: 9 });
   });
   expect(await numberNow()).toBe(9);

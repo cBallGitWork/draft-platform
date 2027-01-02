@@ -98,9 +98,9 @@ test("reads every file it is there to check", () => {
 
 test("a third copy of an alias and a harness's export restated in a test both fail", () => {
   const convex = {
-    "../../convex/a/one.ts": 'type PlayerCode = number;\ntype Pick = Foo["k"][number];',
-    "../../convex/b/two.ts": 'type PlayerCode = number;\ntype Pick = Foo["k"][number];',
-    "../../convex/c/three.ts": 'export type PlayerCode = number;\ntype Pick = Foo["k"][number];',
+    "../../convex/a/one.ts": 'type PlayerId = number;\ntype Pick = Foo["k"][number];',
+    "../../convex/b/two.ts": 'type PlayerId = number;\ntype Pick = Foo["k"][number];',
+    "../../convex/c/three.ts": 'export type PlayerId = number;\ntype Pick = Foo["k"][number];',
   };
   const harnesses = {
     "../support/convex/clubs.harness.ts": 'export const ARSENAL = { code: 3, name: "Arsenal" };\nexport const GAMEWEEK = 6;',
@@ -112,7 +112,7 @@ test("a third copy of an alias and a harness's export restated in a test both fa
     "./expected.test.ts": 'const ARSENAL = { code: 3, name: "Arsenal" };\nexpect(read()).not.toEqual(ARSENAL);',
   };
   expect(problems(convex, tests, harnesses)).toEqual([
-    "type PlayerCode = number is written in 3 files: convex/a/one.ts:1, convex/b/two.ts:1, convex/c/three.ts:1; give it one home",
+    "type PlayerId = number is written in 3 files: convex/a/one.ts:1, convex/b/two.ts:1, convex/c/three.ts:1; give it one home",
     ...Object.keys(STILL_DUPLICATED).map((name) => `${name} has one home now: take it off STILL_DUPLICATED`),
     "tests/convex/clubs.test.ts:1 restates tests/support/convex/clubs.harness.ts's export ARSENAL: import it",
     ...STILL_RESTATED.map((name) => `${name} is no longer restated: take it off STILL_RESTATED`),

@@ -68,7 +68,7 @@ test("a gameweek stored final after a newer one gets no recap: only the newest i
   const claude = fakeClaude();
   // A later gameweek already stored final, as when a pass catches up on several.
   await league.t.run((ctx) =>
-    ctx.db.insert("finalScores", { leagueId: league.leagueId, gameweek: GAMEWEEK + 1, teamId: league.annsTeam, points: 0, fixtureCodes: [], storedAt: 0 }),
+    ctx.db.insert("finalScores", { leagueId: league.leagueId, gameweek: GAMEWEEK + 1, teamId: league.annsTeam, points: 0, fixtureIds: [], storedAt: 0 }),
   );
   await storeLeague(league);
   await elapse(league.t, 0);
@@ -80,7 +80,7 @@ test("a gameweek stored final after a newer one gets no recap: only the newest i
 test("League home shows it until the next gameweek's first matchday mode begins, 3 hours before its first kickoff", async () => {
   const { league } = await recappedLeague();
   const nextKickoff = LEAGUE_FULL_TIME_READ + WEEK_MS;
-  await league.t.run((ctx) => ctx.db.insert("fixtures", { code: 900_001, gameweek: GAMEWEEK + 1, homeClubCode: 1, awayClubCode: 2, kickoff: nextKickoff }));
+  await league.t.run((ctx) => ctx.db.insert("fixtures", { fixtureId: 900_001, gameweek: GAMEWEEK + 1, homeClubId: 1, awayClubId: 2, kickoff: nextKickoff }));
 
   expect((await homeAt(league, nextKickoff - 3 * HOUR_MS - MINUTE_MS))!.recap).not.toBeNull();
   expect((await homeAt(league, nextKickoff - 3 * HOUR_MS))!.recap).toBeNull();
@@ -94,7 +94,7 @@ const latestRecapOf = async ({ t, leagueId }: ScoresLeague) => (await actingAs(t
 test("with no gameweek named, the recap page opens the latest written, even once League home no longer shows it", async () => {
   const { league } = await recappedLeague();
   const nextKickoff = LEAGUE_FULL_TIME_READ + WEEK_MS;
-  await league.t.run((ctx) => ctx.db.insert("fixtures", { code: 900_001, gameweek: GAMEWEEK + 1, homeClubCode: 1, awayClubCode: 2, kickoff: nextKickoff }));
+  await league.t.run((ctx) => ctx.db.insert("fixtures", { fixtureId: 900_001, gameweek: GAMEWEEK + 1, homeClubId: 1, awayClubId: 2, kickoff: nextKickoff }));
 
   expect((await homeAt(league, nextKickoff))!.recap).toBeNull();
   expect(await latestRecapOf(league)).toEqual(await recapOf(league));

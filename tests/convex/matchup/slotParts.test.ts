@@ -8,7 +8,7 @@ import type { SlotPoints } from "../../../convex/scoring/teamPoints";
 
 const BEHIND_STRIKER: Cell = { area: "attackingMidfield", lane: "centre" };
 const pricedAt = (role?: string): SlotPoints => ({
-  playerCode: 1,
+  playerId: 1,
   cell: BEHIND_STRIKER,
   ...(role === undefined ? {} : { role }),
   counts: true,

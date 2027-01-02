@@ -20,7 +20,7 @@ export function useLineupEdits({
   opening,
   gameweek,
   lineupEdit,
-  squadCodes,
+  squadIds,
   nameOf,
   changes,
   onShown,
@@ -31,9 +31,9 @@ export function useLineupEdits({
   opening: EditedLineup;
   /** The live mark of the save the lineup was last left by (tactics.ts `lineupEdit`). */
   lineupEdit: string | undefined;
-  squadCodes: readonly number[];
+  squadIds: readonly number[];
   /** A squad player's name. */
-  nameOf(playerCode: number): string;
+  nameOf(playerId: number): string;
   changes: LineupChanges;
   onShown(): void;
 }) {
@@ -90,7 +90,7 @@ export function useLineupEdits({
     // A change the site made says so in the In/Out line over the pitch alone, never as a tab's (#4170).
     if (!isOwnEdit(lineupEdit, tab)) reload(isTabsEdit(lineupEdit) ? reloadedWords : null);
   }
-  const draft = useMemo(() => shownLineup(edited, opening, squadCodes), [edited, opening, squadCodes]);
+  const draft = useMemo(() => shownLineup(edited, opening, squadIds), [edited, opening, squadIds]);
 
   // A lineup that can't stand yet, ten starting say, is refused in the server's words and kept.
   const save = async (lineup: EditedLineup) => {
@@ -124,7 +124,7 @@ export function useLineupEdits({
    *  so an Undo back past a squad change never sends a player the squad no longer holds (#1562):
    *  the saved line or refusal of the one before no longer stands, so both go (#622). */
   const show = (next: EditedLineup) => {
-    const shown = shownLineup(next, opening, squadCodes);
+    const shown = shownLineup(next, opening, squadIds);
     setEdited(shown);
     onShown();
     setSaved(null);

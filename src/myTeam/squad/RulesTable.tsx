@@ -26,7 +26,7 @@ const classOf = (column: Column) => squadCellClass(WORDS.includes(column));
  *  (Craig, 6 Nov 2026). The rows are the server's (convex/squads/squadRulesView.ts). */
 export function RulesTable({ teamName, limits, players }: { teamName: string; limits: readonly SquadLimit[]; players: readonly Row[] }) {
   if (limits.length === 0) return <PanelNote>{noLimitsWords}</PanelNote>;
-  const nameOf = new Map(players.map(({ code, name }) => [code, name]));
+  const nameOf = new Map(players.map(({ playerId, name }) => [playerId, name]));
   return (
     <div className="overflow-x-auto">
       <table aria-label={rulesTableLabel(teamName)} className="w-full border-collapse">

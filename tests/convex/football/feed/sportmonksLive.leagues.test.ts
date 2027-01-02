@@ -49,7 +49,7 @@ async function secondLeague({ t }: ScoresLeague) {
   const leagueId = await adminCreatesLeague(t, 2, "Second league");
   const [bobsHull, catsTeam] = await addManagers(t, leagueId, [BOB, CAT]);
   await t.run(async (ctx) => {
-    for (const playerCode of [...HULL_STARTERS.map((starter) => starter.playerCode), ...HULL_BENCH]) await ctx.db.insert("squadPlayers", { leagueId, teamId: bobsHull, playerCode });
+    for (const playerId of [...HULL_STARTERS.map((starter) => starter.playerId), ...HULL_BENCH]) await ctx.db.insert("squadPlayers", { leagueId, teamId: bobsHull, playerId });
     await ctx.db.insert("lineups", { leagueId, teamId: bobsHull, fromGameweek: GAMEWEEK, starters: HULL_STARTERS, bench: HULL_BENCH });
     await ctx.db.insert("passedDeadlines", { leagueId, gameweek: GAMEWEEK, deadline: DEADLINE, recordedAt: DEADLINE });
     await ctx.db.insert("playedFixtures", { leagueId, gameweek: GAMEWEEK, fixtures: [{ team: bobsHull, opponent: catsTeam }], byes: [], storedAt: DEADLINE });
@@ -123,9 +123,9 @@ test("a live read stores the threshold steps it shows, on the threshold lines' o
   const { t } = await readLeague();
   await sportmonksTickAt(t, LEAGUE_LIVE_READ, live());
   const steps = await t.run((ctx) => ctx.db.query("thresholdStepReads").collect());
-  expect(steps).toMatchObject([{ fixtureCode: HULL_EVERTON, minute: 67 }]);
-  expect(steps[0].steps.map(({ playerCode, stat, to }) => ({ playerCode, stat, to }))).toContainEqual({ playerCode: HULL_SCORER, stat: "minutes", to: 67 });
-  const read = { ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] };
+  expect(steps).toMatchObject([{ fixtureId: HULL_EVERTON, minute: 67 }]);
+  expect(steps[0].steps.map(({ playerId, stat, to }) => ({ playerId, stat, to }))).toContainEqual({ playerId: HULL_SCORER, stat: "minutes", to: 67 });
+  const read = { ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: true }] };
   expect(await outcomesOf(t, "thresholdSteps")).toEqual([read]);
 
   await sportmonksTickAt(t, LEAGUE_LIVE_READ + MINUTE_MS, null);
@@ -152,7 +152,7 @@ test("S05.7: a match the admin marks abandoned mid-play is read until Sportmonks
   await sportmonksTickAt(t, LEAGUE_LIVE_READ, live());
   // The mark makes the gameweek final, which asks for its recap, and Claude isn't set up here.
   silenceConsoleError();
-  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
   await elapse(t, 0);
   const score = () => t.run(async (ctx) => (await ctx.db.query("matchScores").unique())!);
   const records = () => t.run((ctx) => ctx.db.query("playerMatchStats").collect());

@@ -29,8 +29,8 @@ export async function shownSeasonPoints(ctx: QueryCtx, leagueId: Id<"leagues">, 
       return {
         lastSeason: last,
         // 0 for one in the data whom no start places either, as auto-pick reads him (stats/lastSeason.ts).
-        pointsOf: (playerCode, positions, line) => {
-          const row = rows.get(playerCode);
+        pointsOf: (playerId, positions, line) => {
+          const row = rows.get(playerId);
           const at = pricedAtOf(positions, line);
           return row === undefined ? null : at === null ? 0 : sumAt(row, at);
         },

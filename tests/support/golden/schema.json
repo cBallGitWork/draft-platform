@@ -702,9 +702,9 @@
       "tableName": "clubs",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_clubId",
           "fields": [
-            "code"
+            "clubId"
           ]
         },
         {
@@ -728,7 +728,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "code": {
+          "clubId": {
             "fieldType": {
               "type": "number"
             },
@@ -783,15 +783,15 @@
       "tableName": "players",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_playerId",
           "fields": [
-            "code"
+            "playerId"
           ]
         },
         {
-          "indexDescriptor": "by_clubCode_and_droppedAt",
+          "indexDescriptor": "by_clubId_and_droppedAt",
           "fields": [
-            "clubCode",
+            "clubId",
             "droppedAt"
           ]
         },
@@ -823,7 +823,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "code": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -841,7 +841,7 @@
             },
             "optional": false
           },
-          "clubCode": {
+          "clubId": {
             "fieldType": {
               "type": "number"
             },
@@ -973,9 +973,9 @@
       "tableName": "fixtures",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "code"
+            "fixtureId"
           ]
         },
         {
@@ -1020,7 +1020,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "code": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -1040,13 +1040,13 @@
             },
             "optional": false
           },
-          "homeClubCode": {
+          "homeClubId": {
             "fieldType": {
               "type": "number"
             },
             "optional": false
           },
-          "awayClubCode": {
+          "awayClubId": {
             "fieldType": {
               "type": "number"
             },
@@ -1285,10 +1285,10 @@
       "tableName": "clubPointsOverrides",
       "indexes": [
         {
-          "indexDescriptor": "by_season_and_clubCode",
+          "indexDescriptor": "by_season_and_clubId",
           "fields": [
             "season",
-            "clubCode"
+            "clubId"
           ]
         }
       ],
@@ -1306,7 +1306,7 @@
             },
             "optional": false
           },
-          "clubCode": {
+          "clubId": {
             "fieldType": {
               "type": "number"
             },
@@ -1325,9 +1325,9 @@
       "tableName": "clubColours",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_clubId",
           "fields": [
-            "code"
+            "clubId"
           ]
         }
       ],
@@ -1367,7 +1367,7 @@
             },
             "optional": false
           },
-          "code": {
+          "clubId": {
             "fieldType": {
               "type": "number"
             },
@@ -1380,9 +1380,9 @@
       "tableName": "matchScores",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -1394,7 +1394,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -1513,9 +1513,9 @@
       "tableName": "playerPositions",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_playerId",
           "fields": [
-            "code"
+            "playerId"
           ]
         }
       ],
@@ -1527,7 +1527,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "code": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -1545,7 +1545,7 @@
               "value": {
                 "type": "object",
                 "value": {
-                  "fixtureCode": {
+                  "fixtureId": {
                     "fieldType": {
                       "type": "number"
                     },
@@ -2095,7 +2095,7 @@
             },
             "optional": false
           },
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -2218,10 +2218,10 @@
       "tableName": "squadPlayers",
       "indexes": [
         {
-          "indexDescriptor": "by_leagueId_and_playerCode",
+          "indexDescriptor": "by_leagueId_and_playerId",
           "fields": [
             "leagueId",
-            "playerCode"
+            "playerId"
           ]
         },
         {
@@ -2253,7 +2253,7 @@
             },
             "optional": false
           },
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -2278,17 +2278,17 @@
       "tableName": "shortlistPlayers",
       "indexes": [
         {
-          "indexDescriptor": "by_teamId_and_playerCode",
+          "indexDescriptor": "by_teamId_and_playerId",
           "fields": [
             "teamId",
-            "playerCode"
+            "playerId"
           ]
         },
         {
-          "indexDescriptor": "by_leagueId_and_playerCode",
+          "indexDescriptor": "by_leagueId_and_playerId",
           "fields": [
             "leagueId",
-            "playerCode"
+            "playerId"
           ]
         }
       ],
@@ -2314,7 +2314,7 @@
             },
             "optional": false
           },
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -2327,16 +2327,16 @@
       "tableName": "playerMatchStats",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode_and_playerCode",
+          "indexDescriptor": "by_fixtureId_and_playerId",
           "fields": [
-            "fixtureCode",
-            "playerCode"
+            "fixtureId",
+            "playerId"
           ]
         },
         {
-          "indexDescriptor": "by_playerCode_and_competition_and_season",
+          "indexDescriptor": "by_playerId_and_competition_and_season",
           "fields": [
-            "playerCode",
+            "playerId",
             "competition",
             "season"
           ]
@@ -2358,13 +2358,13 @@
       "documentType": {
         "type": "object",
         "value": {
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
             "optional": false
           },
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -2411,7 +2411,7 @@
             },
             "optional": false
           },
-          "clubCode": {
+          "clubId": {
             "fieldType": {
               "type": "number"
             },
@@ -2498,9 +2498,9 @@
       "tableName": "matchStatsStatus",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         },
         {
@@ -2526,7 +2526,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -2596,10 +2596,10 @@
       "tableName": "lateStatCorrections",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode_and_playerCode",
+          "indexDescriptor": "by_fixtureId_and_playerId",
           "fields": [
-            "fixtureCode",
-            "playerCode"
+            "fixtureId",
+            "playerId"
           ]
         }
       ],
@@ -2611,13 +2611,13 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
             "optional": false
           },
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -2665,10 +2665,10 @@
       "tableName": "matchStatEdits",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode_and_playerCode_and_stat",
+          "indexDescriptor": "by_fixtureId_and_playerId_and_stat",
           "fields": [
-            "fixtureCode",
-            "playerCode",
+            "fixtureId",
+            "playerId",
             "stat"
           ]
         }
@@ -2681,13 +2681,13 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
             "optional": false
           },
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -2736,9 +2736,9 @@
       "tableName": "movedGoals",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode_and_eventId",
+          "indexDescriptor": "by_fixtureId_and_eventId",
           "fields": [
-            "fixtureCode",
+            "fixtureId",
             "eventId"
           ]
         }
@@ -2751,7 +2751,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -2800,9 +2800,9 @@
       "tableName": "winningGoalTicks",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -2814,7 +2814,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -2910,7 +2910,7 @@
                             {
                               "type": "object",
                               "value": {
-                                "fixtureCode": {
+                                "fixtureId": {
                                   "fieldType": {
                                     "type": "number"
                                   },
@@ -2990,7 +2990,7 @@
                             {
                               "type": "object",
                               "value": {
-                                "fixtureCode": {
+                                "fixtureId": {
                                   "fieldType": {
                                     "type": "number"
                                   },
@@ -3047,7 +3047,7 @@
                               "value": {
                                 "type": "object",
                                 "value": {
-                                  "fixtureCode": {
+                                  "fixtureId": {
                                     "fieldType": {
                                       "type": "number"
                                     },
@@ -3099,17 +3099,17 @@
       "tableName": "playerSeasonStats",
       "indexes": [
         {
-          "indexDescriptor": "by_competition_and_season_and_playerCode",
+          "indexDescriptor": "by_competition_and_season_and_playerId",
           "fields": [
             "competition",
             "season",
-            "playerCode"
+            "playerId"
           ]
         },
         {
-          "indexDescriptor": "by_playerCode_and_competition_and_season",
+          "indexDescriptor": "by_playerId_and_competition_and_season",
           "fields": [
-            "playerCode",
+            "playerId",
             "competition",
             "season"
           ]
@@ -3135,7 +3135,7 @@
             },
             "optional": false
           },
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -3163,11 +3163,11 @@
       "tableName": "playerSeasonPoints",
       "indexes": [
         {
-          "indexDescriptor": "by_competition_and_season_and_playerCode",
+          "indexDescriptor": "by_competition_and_season_and_playerId",
           "fields": [
             "competition",
             "season",
-            "playerCode"
+            "playerId"
           ]
         }
       ],
@@ -3191,7 +3191,7 @@
             },
             "optional": false
           },
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -3270,7 +3270,7 @@
             },
             "optional": false
           },
-          "fixtureCodes": {
+          "fixtureIds": {
             "fieldType": {
               "type": "array",
               "value": {
@@ -3352,9 +3352,9 @@
       "tableName": "matchStatsTries",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -3366,7 +3366,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -3418,9 +3418,9 @@
       "tableName": "abandonedMatches",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -3432,7 +3432,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -3473,9 +3473,9 @@
       "tableName": "abandonedMarksTakenBack",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -3487,7 +3487,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -3749,9 +3749,9 @@
       "tableName": "liveMatchPrints",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -3763,7 +3763,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -3775,7 +3775,7 @@
               "value": {
                 "type": "object",
                 "value": {
-                  "playerCode": {
+                  "playerId": {
                     "fieldType": {
                       "type": "number"
                     },
@@ -3805,9 +3805,9 @@
       "tableName": "livePointsDelays",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -3819,7 +3819,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -3874,7 +3874,7 @@
                             {
                               "type": "object",
                               "value": {
-                                "fixtureCode": {
+                                "fixtureId": {
                                   "fieldType": {
                                     "type": "number"
                                   },
@@ -3892,7 +3892,7 @@
                             {
                               "type": "object",
                               "value": {
-                                "fixtureCode": {
+                                "fixtureId": {
                                   "fieldType": {
                                     "type": "number"
                                   },
@@ -3992,7 +3992,7 @@
                             {
                               "type": "object",
                               "value": {
-                                "fixtureCode": {
+                                "fixtureId": {
                                   "fieldType": {
                                     "type": "number"
                                   },
@@ -4010,7 +4010,7 @@
                             {
                               "type": "object",
                               "value": {
-                                "fixtureCode": {
+                                "fixtureId": {
                                   "fieldType": {
                                     "type": "number"
                                   },
@@ -4110,7 +4110,7 @@
                             {
                               "type": "object",
                               "value": {
-                                "fixtureCode": {
+                                "fixtureId": {
                                   "fieldType": {
                                     "type": "number"
                                   },
@@ -4128,7 +4128,7 @@
                             {
                               "type": "object",
                               "value": {
-                                "fixtureCode": {
+                                "fixtureId": {
                                   "fieldType": {
                                     "type": "number"
                                   },
@@ -4192,9 +4192,9 @@
       "tableName": "matchCommentary",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -4206,7 +4206,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -4247,9 +4247,9 @@
       "tableName": "commentaryChunks",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode_and_chunk",
+          "indexDescriptor": "by_fixtureId_and_chunk",
           "fields": [
-            "fixtureCode",
+            "fixtureId",
             "chunk"
           ]
         }
@@ -4262,7 +4262,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -4326,7 +4326,7 @@
                     },
                     "optional": true
                   },
-                  "playerCodes": {
+                  "playerIds": {
                     "fieldType": {
                       "type": "array",
                       "value": {
@@ -4383,9 +4383,9 @@
       "tableName": "thresholdStepReads",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -4397,7 +4397,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -4430,7 +4430,7 @@
               "value": {
                 "type": "object",
                 "value": {
-                  "playerCode": {
+                  "playerId": {
                     "fieldType": {
                       "type": "number"
                     },
@@ -4478,9 +4478,9 @@
       "tableName": "matchTeamStats",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -4492,7 +4492,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -4689,9 +4689,9 @@
       "tableName": "matchTeamSheets",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -4703,7 +4703,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -4715,7 +4715,7 @@
               "value": {
                 "type": "object",
                 "value": {
-                  "playerCode": {
+                  "playerId": {
                     "fieldType": {
                       "type": "number"
                     },
@@ -5062,7 +5062,7 @@
                       },
                       "optional": false
                     },
-                    "fixtureCodes": {
+                    "fixtureIds": {
                       "fieldType": {
                         "type": "array",
                         "value": {
@@ -7453,7 +7453,7 @@
                       },
                       "optional": false
                     },
-                    "playerCode": {
+                    "playerId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -7490,7 +7490,7 @@
                       },
                       "optional": false
                     },
-                    "playerCode": {
+                    "playerId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -7527,7 +7527,7 @@
                       },
                       "optional": false
                     },
-                    "playerCode": {
+                    "playerId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -7564,7 +7564,7 @@
                       },
                       "optional": false
                     },
-                    "playerCode": {
+                    "playerId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -7614,7 +7614,7 @@
                       },
                       "optional": false
                     },
-                    "playerCode": {
+                    "playerId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -7664,7 +7664,7 @@
                       },
                       "optional": false
                     },
-                    "playerCode": {
+                    "playerId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -7714,7 +7714,7 @@
                       },
                       "optional": false
                     },
-                    "playerCode": {
+                    "playerId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -7746,7 +7746,7 @@
                           {
                             "type": "object",
                             "value": {
-                              "playerCode": {
+                              "playerId": {
                                 "fieldType": {
                                   "type": "number"
                                 },
@@ -7792,7 +7792,7 @@
                       },
                       "optional": false
                     },
-                    "playerCode": {
+                    "playerId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -7824,7 +7824,7 @@
                           {
                             "type": "object",
                             "value": {
-                              "playerCode": {
+                              "playerId": {
                                 "fieldType": {
                                   "type": "number"
                                 },
@@ -7870,7 +7870,7 @@
                       },
                       "optional": false
                     },
-                    "playerCode": {
+                    "playerId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -7907,7 +7907,7 @@
                       },
                       "optional": false
                     },
-                    "playerCode": {
+                    "playerId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -7993,7 +7993,7 @@
                               "value": {
                                 "type": "object",
                                 "value": {
-                                  "playerCode": {
+                                  "playerId": {
                                     "fieldType": {
                                       "type": "number"
                                     },
@@ -8054,7 +8054,7 @@
                               "value": {
                                 "type": "object",
                                 "value": {
-                                  "playerCode": {
+                                  "playerId": {
                                     "fieldType": {
                                       "type": "number"
                                     },
@@ -8117,7 +8117,7 @@
                       },
                       "optional": false
                     },
-                    "playerCode": {
+                    "playerId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -8129,7 +8129,7 @@
                       },
                       "optional": false
                     },
-                    "fixtureCode": {
+                    "fixtureId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -8243,7 +8243,7 @@
                       },
                       "optional": false
                     },
-                    "playerCode": {
+                    "playerId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -8255,7 +8255,7 @@
                       },
                       "optional": false
                     },
-                    "fixtureCode": {
+                    "fixtureId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -8420,7 +8420,7 @@
                       },
                       "optional": false
                     },
-                    "fixtureCode": {
+                    "fixtureId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -8481,7 +8481,7 @@
                       },
                       "optional": false
                     },
-                    "fixtureCode": {
+                    "fixtureId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -8533,7 +8533,7 @@
                       },
                       "optional": false
                     },
-                    "fixtureCode": {
+                    "fixtureId": {
                       "fieldType": {
                         "type": "number"
                       },
@@ -28911,9 +28911,9 @@
       "tableName": "matchMoves",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -28931,7 +28931,7 @@
             },
             "optional": true
           },
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -28984,7 +28984,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -29121,7 +29121,7 @@
             },
             "optional": false
           },
-          "fixtureCodes": {
+          "fixtureIds": {
             "fieldType": {
               "type": "array",
               "value": {
@@ -29433,7 +29433,7 @@
             },
             "optional": false
           },
-          "fixtureCodes": {
+          "fixtureIds": {
             "fieldType": {
               "type": "array",
               "value": {
@@ -29537,7 +29537,7 @@
                 },
                 "optional": false
               },
-              "playerCode": {
+              "playerId": {
                 "fieldType": {
                   "type": "number"
                 },
@@ -29608,7 +29608,7 @@
             },
             "optional": false
           },
-          "fixtureCodes": {
+          "fixtureIds": {
             "fieldType": {
               "type": "array",
               "value": {
@@ -29705,7 +29705,7 @@
                         "value": {
                           "type": "object",
                           "value": {
-                            "fixtureCode": {
+                            "fixtureId": {
                               "fieldType": {
                                 "type": "number"
                               },
@@ -29743,7 +29743,7 @@
                                 "value": {
                                   "type": "object",
                                   "value": {
-                                    "playerCode": {
+                                    "playerId": {
                                       "fieldType": {
                                         "type": "number"
                                       },
@@ -29771,7 +29771,7 @@
                         "value": {
                           "type": "object",
                           "value": {
-                            "fixtureCode": {
+                            "fixtureId": {
                               "fieldType": {
                                 "type": "number"
                               },
@@ -29827,18 +29827,18 @@
       "tableName": "pointsOverrides",
       "indexes": [
         {
-          "indexDescriptor": "by_leagueId_and_fixtureCode_and_playerCode",
+          "indexDescriptor": "by_leagueId_and_fixtureId_and_playerId",
           "fields": [
             "leagueId",
-            "fixtureCode",
-            "playerCode"
+            "fixtureId",
+            "playerId"
           ]
         },
         {
-          "indexDescriptor": "by_leagueId_and_playerCode",
+          "indexDescriptor": "by_leagueId_and_playerId",
           "fields": [
             "leagueId",
-            "playerCode"
+            "playerId"
           ]
         }
       ],
@@ -29863,13 +29863,13 @@
             },
             "optional": false
           },
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
             "optional": false
           },
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -30075,7 +30075,7 @@
                     },
                     "optional": false
                   },
-                  "playerCode": {
+                  "playerId": {
                     "fieldType": {
                       "type": "number"
                     },
@@ -30330,7 +30330,7 @@
                           },
                           "optional": false
                         },
-                        "playerCode": {
+                        "playerId": {
                           "fieldType": {
                             "type": "number"
                           },
@@ -30599,9 +30599,9 @@
       "tableName": "playerRoleStars",
       "indexes": [
         {
-          "indexDescriptor": "by_playerCode",
+          "indexDescriptor": "by_playerId",
           "fields": [
-            "playerCode"
+            "playerId"
           ]
         }
       ],
@@ -30613,7 +30613,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -30755,7 +30755,7 @@
               "value": {
                 "type": "object",
                 "value": {
-                  "playerCode": {
+                  "playerId": {
                     "fieldType": {
                       "type": "number"
                     },
@@ -30840,13 +30840,13 @@
               "value": {
                 "type": "object",
                 "value": {
-                  "playerCode": {
+                  "playerId": {
                     "fieldType": {
                       "type": "number"
                     },
                     "optional": false
                   },
-                  "clubCode": {
+                  "clubId": {
                     "fieldType": {
                       "type": "union",
                       "value": [
@@ -30982,7 +30982,7 @@
               "value": {
                 "type": "object",
                 "value": {
-                  "code": {
+                  "playerId": {
                     "fieldType": {
                       "type": "number"
                     },
@@ -31553,7 +31553,7 @@
             },
             "optional": false
           },
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -31676,9 +31676,9 @@
       "tableName": "availabilitySettings",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_playerId",
           "fields": [
-            "code"
+            "playerId"
           ]
         }
       ],
@@ -31690,7 +31690,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "code": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -31739,10 +31739,10 @@
       "tableName": "waiverPlayers",
       "indexes": [
         {
-          "indexDescriptor": "by_leagueId_and_playerCode",
+          "indexDescriptor": "by_leagueId_and_playerId",
           "fields": [
             "leagueId",
-            "playerCode"
+            "playerId"
           ]
         }
       ],
@@ -31761,7 +31761,7 @@
             },
             "optional": false
           },
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -31810,13 +31810,13 @@
             },
             "optional": false
           },
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
             "optional": false
           },
-          "dropCode": {
+          "dropPlayerId": {
             "fieldType": {
               "type": "union",
               "value": [
@@ -31997,10 +31997,10 @@
           ]
         },
         {
-          "indexDescriptor": "by_teamId_and_playerCode_and_sentAt",
+          "indexDescriptor": "by_teamId_and_playerId_and_sentAt",
           "fields": [
             "teamId",
-            "playerCode",
+            "playerId",
             "sentAt"
           ]
         }
@@ -32027,7 +32027,7 @@
             },
             "optional": false
           },
-          "playerCode": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -32108,15 +32108,15 @@
       "tableName": "scoutingPlayers",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_playerId",
           "fields": [
-            "code"
+            "playerId"
           ]
         },
         {
-          "indexDescriptor": "by_clubCode_and_droppedAt",
+          "indexDescriptor": "by_clubId_and_droppedAt",
           "fields": [
-            "clubCode",
+            "clubId",
             "droppedAt"
           ]
         }
@@ -32129,7 +32129,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "code": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -32147,7 +32147,7 @@
             },
             "optional": false
           },
-          "clubCode": {
+          "clubId": {
             "fieldType": {
               "type": "number"
             },
@@ -32175,7 +32175,7 @@
                     "value": {
                       "type": "object",
                       "value": {
-                        "fixtureCode": {
+                        "fixtureId": {
                           "fieldType": {
                             "type": "number"
                           },
@@ -33186,9 +33186,9 @@
       "tableName": "sportmonksMatches",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -33200,7 +33200,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -33543,9 +33543,9 @@
       "tableName": "dubiousGoals",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         },
         {
@@ -33563,7 +33563,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -34026,7 +34026,7 @@
                               "value": {
                                 "type": "object",
                                 "value": {
-                                  "fixtureCode": {
+                                  "fixtureId": {
                                     "fieldType": {
                                       "type": "number"
                                     },
@@ -34116,9 +34116,9 @@
       "tableName": "sportmonksLineupsRead",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "fixtureCode"
+            "fixtureId"
           ]
         }
       ],
@@ -34130,7 +34130,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "fixtureCode": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -34336,7 +34336,7 @@
                             {
                               "type": "object",
                               "value": {
-                                "fixtureCode": {
+                                "fixtureId": {
                                   "fieldType": {
                                     "type": "number"
                                   },
@@ -34354,7 +34354,7 @@
                             {
                               "type": "object",
                               "value": {
-                                "fixtureCode": {
+                                "fixtureId": {
                                   "fieldType": {
                                     "type": "number"
                                   },

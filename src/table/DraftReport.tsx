@@ -146,7 +146,7 @@ function PicksPanel({
                 <tr key={row.pick} className={`${ROW}${mine ? ` ${LIT}` : ""}`}>
                   <td className={pickCell("position")}>{player?.position && <PositionChip label={player.position} />}</td>
                   <th scope="row" className={`${pickCell("player")} ${PINNED_NAME} font-semibold text-lead`}>
-                    <PlayerCardLink leagueId={leagueId} playerCode={row.playerCode}>
+                    <PlayerCardLink leagueId={leagueId} playerId={row.playerId}>
                       {player?.name}
                     </PlayerCardLink>{" "}
                     {player !== null && <ClubShort club={{ name: player.clubName, shortName: player.clubShortName }} className="font-normal text-muted" />}

@@ -28,17 +28,17 @@ test("files the trade as one event, both sides as named then, by whoever accepte
       fromTeamName: teamNumbered(1),
       toTeamId: w.bobsTeam,
       toTeamName: teamNumbered(2),
-      gives: { players: [{ playerCode: ANNS_FIRST_DROP, playerName: nameOf(ANNS_FIRST_DROP) }], picks: [] },
+      gives: { players: [{ playerId: ANNS_FIRST_DROP, playerName: nameOf(ANNS_FIRST_DROP) }], picks: [] },
       gets: {
         players: [
-          { playerCode: SAKA, playerName: nameOf(SAKA) },
-          { playerCode: PALMER, playerName: nameOf(PALMER) },
+          { playerId: SAKA, playerName: nameOf(SAKA) },
+          { playerId: PALMER, playerName: nameOf(PALMER) },
         ],
         picks: [],
       },
     }),
   ]);
-  expect(events.flatMap((event) => (event.kind === "playerTraded" ? [event.playerCode] : []))).toEqual([ANNS_FIRST_DROP, SAKA, PALMER]);
+  expect(events.flatMap((event) => (event.kind === "playerTraded" ? [event.playerId] : []))).toEqual([ANNS_FIRST_DROP, SAKA, PALMER]);
 });
 
 test("files nothing for a trade that is rejected", async () => {

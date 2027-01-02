@@ -29,7 +29,7 @@ export function OfferSide({
         <span className="text-muted">{nobodyWords}</span>
       ) : (
         players.map((player) => (
-          <TradedPlayer key={player.code} player={player} withMark leagueId={leagueId} />
+          <TradedPlayer key={player.playerId} player={player} withMark leagueId={leagueId} />
         ))
       )}
     </div>

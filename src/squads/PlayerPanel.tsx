@@ -42,7 +42,7 @@ export function PlayerPanel({
   return (
     <Panel
       title={
-        <Link to={playerCardPath(leagueId, player.code)} className="inline-flex min-h-tap min-w-tap items-center lg:min-h-0">
+        <Link to={playerCardPath(leagueId, player.playerId)} className="inline-flex min-h-tap min-w-tap items-center lg:min-h-0">
           {player.name}
         </Link>
       }
@@ -72,7 +72,7 @@ export function PlayerPanel({
                   </option>
                 ))}
               </select>
-              <button type="button" disabled={busy} onClick={() => void leave(() => seam.move(leagueId, player.code, moveTo.teamId), doneWords.moved(player.name, squad.teamName, moveTo.teamName))} className="secondary-action lg:min-h-row lg:px-3">
+              <button type="button" disabled={busy} onClick={() => void leave(() => seam.move(leagueId, player.playerId, moveTo.teamId), doneWords.moved(player.name, squad.teamName, moveTo.teamName))} className="secondary-action lg:min-h-row lg:px-3">
                 {moveWords}
               </button>
             </span>
@@ -82,7 +82,7 @@ export function PlayerPanel({
           label={releaseWords.button}
           asked={{ question: releaseWords.confirm(player.name, squad.teamName), yes: releaseWords.yes, no: releaseWords.no }}
           disabled={busy}
-          onYes={() => void leave(() => seam.release(leagueId, player.code), doneWords.released(player.name, squad.teamName))}
+          onYes={() => void leave(() => seam.release(leagueId, player.playerId), doneWords.released(player.name, squad.teamName))}
           className="danger-action lg:min-h-row lg:px-3"
           around={(button) => (
             <span className="mt-1 flex items-center gap-2">

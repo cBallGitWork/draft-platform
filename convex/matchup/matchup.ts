@@ -24,7 +24,7 @@ import { matchupTeam } from "./matchupGameweek";
 import { heldMatchup, type HeldGame, type HeldTeamsCommentary, type MatchBreakdown, type MatchupBenchSlot, type MatchupSide, type MatchupSlot, type MatchupStarter } from "./matchupShape";
 import { commentaryReads, readCommentary, type CommentaryReads } from "./readCommentary";
 import { breakdownOf, placeOf, pricedRole, shirtOf, statusOf } from "./slotParts";
-import { findClubByCode, wholeNameOf } from "../football/clubs/players";
+import { findClubById, wholeNameOf } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { numberNow } from "../shared/shirtNumber";
 import { wasAwayIn } from "../lineup/awayGameweeks";
@@ -193,7 +193,7 @@ class SideScorer {
     this.reads = commentaryReads(ctx);
     this.name = this.reads.name;
     this.score = this.reads.score;
-    this.club = readOnce((code: number) => findClubByCode(ctx, code));
+    this.club = readOnce((code: number) => findClubById(ctx, code));
   }
 
   async team(team: Doc<"teams">): Promise<MatchupSide> {
@@ -250,36 +250,36 @@ class SideScorer {
   /** A bench player has a role and a place only once he has come on: until then he plays none,
    *  though the scorer prices his greyed points at his bench cell's first. */
   private async benchSlot(slotPoints: SlotPoints, scored: TeamInGameweek, teamId: TeamId): Promise<MatchupBenchSlot> {
-    const cameOn = scored.autoSubs.substitutions.some((each) => each.on === slotPoints.playerCode);
-    const position = scored.positionsOf.get(slotPoints.playerCode)?.[0] ?? null;
+    const cameOn = scored.autoSubs.substitutions.some((each) => each.on === slotPoints.playerId);
+    const position = scored.positionsOf.get(slotPoints.playerId)?.[0] ?? null;
     return { ...(await this.slot(slotPoints, scored, teamId)), role: cameOn ? this.roleOf(slotPoints) : null, place: cameOn ? placeOf(slotPoints) : null, position };
   }
 
   private async slot(slotPoints: SlotPoints, { autoSubs, matchesOf, clubOf, numberOf, instructions }: TeamInGameweek, teamId: TeamId): Promise<MatchupSlot> {
-    const { playerCode, cell, line, points, counts, provisional } = slotPoints;
-    const wentOff = autoSubs.substitutions.find((each) => each.off === playerCode);
-    const cameOn = autoSubs.substitutions.find((each) => each.on === playerCode);
+    const { playerId, cell, line, points, counts, provisional } = slotPoints;
+    const wentOff = autoSubs.substitutions.find((each) => each.off === playerId);
+    const cameOn = autoSubs.substitutions.find((each) => each.on === playerId);
     const autoSub =
       wentOff !== undefined
-        ? { kind: "off" as const, playerCode: wentOff.on, playerName: await this.name(wentOff.on) }
+        ? { kind: "off" as const, playerId: wentOff.on, playerName: await this.name(wentOff.on) }
         : cameOn !== undefined
-          ? { kind: "on" as const, playerCode: cameOn.off, playerName: isEmptySlot({ playerCode: cameOn.off }) ? null : await this.name(cameOn.off) }
-          : autoSubs.unfilled.includes(playerCode)
+          ? { kind: "on" as const, playerId: cameOn.off, playerName: isEmptySlot({ playerId: cameOn.off }) ? null : await this.name(cameOn.off) }
+          : autoSubs.unfilled.includes(playerId)
             ? { kind: "unreplaced" as const }
             : null;
-    const breakdown = await this.breakdown(slotPoints, matchesOf.get(playerCode) ?? [], instructions);
+    const breakdown = await this.breakdown(slotPoints, matchesOf.get(playerId) ?? [], instructions);
     return {
-      playerCode,
-      name: await this.name(playerCode),
-      ...wholeNameOf(await this.reads.player(playerCode)),
+      playerId,
+      name: await this.name(playerId),
+      ...wholeNameOf(await this.reads.player(playerId)),
       area: line === undefined ? cell.area : LINE_CELL[line].area,
       ...(this.mode.classic && { line: line ?? null }),
-      ...(await shirtOf(clubOf.get(playerCode) ?? null, await this.number(playerCode, numberOf, teamId), this.club)),
+      ...(await shirtOf(clubOf.get(playerId) ?? null, await this.number(playerId, numberOf, teamId), this.club)),
       points,
       counts,
       provisional,
       overridden: breakdown.some((match) => match.counted && match.override !== null),
-      status: await statusOf(matchesOf.get(playerCode) ?? [], this.score),
+      status: await statusOf(matchesOf.get(playerId) ?? [], this.score),
       autoSub,
       breakdown,
     };
@@ -287,11 +287,11 @@ class SideScorer {
 
   /** The number on his shirt: the one he wore at the deadline, never today's in a gameweek already
    *  played (spec/10 `S10.27`). While it is being played, one not kept yet is the one he wears now. */
-  private async number(playerCode: number, numberOf: TeamInGameweek["numberOf"], teamId: TeamId): Promise<number | null> {
-    const worn = numberOf.get(playerCode);
+  private async number(playerId: number, numberOf: TeamInGameweek["numberOf"], teamId: TeamId): Promise<number | null> {
+    const worn = numberOf.get(playerId);
     if (worn !== undefined) return worn;
     const played = this.laterBegun || !(await this.inGameweek.pointsOf(teamId)).provisional;
-    return played ? null : numberNow(this.ctx, this.leagueId, teamId, playerCode, await this.reads.player(playerCode));
+    return played ? null : numberNow(this.ctx, this.leagueId, teamId, playerId, await this.reads.player(playerId));
   }
 
   private breakdown(slotPoints: SlotPoints, matches: readonly HeldMatch[], instructions: TeamInGameweek["instructions"]): Promise<MatchBreakdown[]> {

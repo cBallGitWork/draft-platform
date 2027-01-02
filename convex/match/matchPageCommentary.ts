@@ -8,7 +8,7 @@ import { shownLine, storedLineKey, vidiprinter, type VidiprinterPlayer } from ".
 import type { ScoringSet } from "../scoring/scoringSet";
 import { logFailure } from "../shared/errors";
 import { handSetOf } from "../stats/matchRecordReads";
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 
 // The match page's commentary (spec/10, The commentary), read for matchPage.ts.
 
@@ -21,22 +21,22 @@ export async function commentaryOf(
   ctx: QueryCtx,
   fixture: Doc<"fixtures">,
   set: ScoringSet | null,
-  players: ReadonlyMap<PlayerCode, VidiprinterPlayer>,
+  players: ReadonlyMap<PlayerId, VidiprinterPlayer>,
   score: Doc<"matchScores"> | null,
 ): Promise<{ commentary: HeldCommentary; lines: StoredCommentary["lines"] }> {
   try {
-    const row = await heldWithGoalAnswers(ctx, fixture.code);
+    const row = await heldWithGoalAnswers(ctx, fixture.fixtureId);
     if (row === null) return { commentary: { kind: "read", lines: [], delayedFrom: null }, lines: [] };
     const lines =
       set === null
-        ? row.lines.map((line) => ({ key: storedLineKey(fixture.code, line.sourceId), text: line.text, points: null }))
+        ? row.lines.map((line) => ({ key: storedLineKey(fixture.fixtureId, line.sourceId), text: line.text, points: null }))
         : vidiprinter(
-            [{ fixtureCode: fixture.code, kickoff: fixture.kickoff, lines: row.lines, steps: await thresholdStepsOf(ctx, fixture.code), handSet: await handSetOf(ctx, fixture.code) }],
+            [{ fixtureId: fixture.fixtureId, kickoff: fixture.kickoff, lines: row.lines, steps: await thresholdStepsOf(ctx, fixture.fixtureId), handSet: await handSetOf(ctx, fixture.fixtureId) }],
             players,
             set,
           ).map(shownLine);
     return { commentary: { kind: "read", lines, delayedFrom: delayedFrom(row, score) }, lines: row.lines };
   } catch (error) {
-    return { commentary: { kind: "unread", reason: logFailure(`Match ${fixture.code}'s commentary can't be read`, error) }, lines: [] };
+    return { commentary: { kind: "unread", reason: logFailure(`Match ${fixture.fixtureId}'s commentary can't be read`, error) }, lines: [] };
   }
 }

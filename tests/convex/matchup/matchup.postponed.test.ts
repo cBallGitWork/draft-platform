@@ -14,8 +14,8 @@ test("S05.54: Hull's moved match postponed with no date leaves Ann's Hull man fi
   await lockMatch(league);
   const status = async () => slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_SCORER).status;
 
-  expect(await status()).toEqual({ kind: "finished", fixtureCode: HULL_EVERTON });
+  expect(await status()).toEqual({ kind: "finished", fixtureId: HULL_EVERTON });
 
   await rearrangeMovedIn(league);
-  expect(await status()).toMatchObject({ kind: "yetToPlay", fixtureCode: MOVED_IN });
+  expect(await status()).toMatchObject({ kind: "yetToPlay", fixtureId: MOVED_IN });
 });

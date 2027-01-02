@@ -23,13 +23,13 @@ export async function lastSeasonPoints(
   const season = await lastPricedSeason(ctx);
   if (season === null) return new Map();
   const points = new Map<number, number>();
-  for (const [playerCode, row] of await sumsIn(ctx, season)) {
-    const line = await lineOf(playerCode);
-    const positions = await positionsOf(playerCode);
+  for (const [playerId, row] of await sumsIn(ctx, season)) {
+    const line = await lineOf(playerId);
+    const positions = await positionsOf(playerId);
     // His starts are read only where they price him: never in a classic league, which goes by his line.
-    const at = pricedAtOf(line === undefined ? await pointsPositionsOf(ctx, playerCode, positions) : positions, line);
+    const at = pricedAtOf(line === undefined ? await pointsPositionsOf(ctx, playerId, positions) : positions, line);
     const sum = at === null ? 0 : sumAt(row, at);
-    if (sum !== null) points.set(playerCode, sum);
+    if (sum !== null) points.set(playerId, sum);
   }
   return points;
 }

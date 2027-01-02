@@ -43,17 +43,17 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
     () => ({
       areaLimits: tactics.areaLimits,
       positionsOf: positionsIn(squad),
-      isOut: (playerCode) => {
-        const member = squad.get(playerCode);
+      isOut: (playerId) => {
+        const member = squad.get(playerId);
         return member !== undefined && isOut(member);
       },
-      seasonPointsOf: (playerCode) => season?.get(playerCode)?.seasonPoints,
+      seasonPointsOf: (playerId) => season?.get(playerId)?.seasonPoints,
     }),
     [tactics.areaLimits, squad, season],
   );
   /** Each squad player's stars, which pick the role he starts on when dropped into a slot, and show on a lit player (#11). */
-  const ratingsOf: RatingsOf = (playerCode) => squad.get(playerCode)?.stars ?? [];
-  const reach = useMemo(() => (picked === null ? null : reachOf(draft, picked.playerCode, rules)), [draft, picked, rules]);
+  const ratingsOf: RatingsOf = (playerId) => squad.get(playerId)?.stars ?? [];
+  const reach = useMemo(() => (picked === null ? null : reachOf(draft, picked.playerId, rules)), [draft, picked, rules]);
   const instructions = draft.instructions ?? tactics.picked;
   // The formation in use, by name: a classic formation's, or the preset's the eleven stand in (#991).
   const inUse = formationNameOf({ ...draft, instructions }, tactics.presets, tactics.classicFormations);
@@ -69,32 +69,32 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
   const moving: RoleMoving = {
     picked,
     reach,
-    selected: hand.selectedCode,
+    selected: hand.selectedPlayerId,
     onSelect: hand.tap,
     onGrab: hand.pickUp,
-    onSwap: (playerCode) => {
-      if (picked !== null) change(swapped(draft, picked.playerCode, playerCode, ratingsOf, rules.positionsOf), picked.playerCode);
+    onSwap: (playerId) => {
+      if (picked !== null) change(swapped(draft, picked.playerId, playerId, ratingsOf, rules.positionsOf), picked.playerId);
     },
     // A refused drop says why in the tab's notes (spec/05; Craig, 4 Nov 2026).
     onDrop: (target) => {
       if (picked === null) return;
-      const outcome = dropOutcome(draft, picked.playerCode, target, rules);
-      if ("swapWith" in outcome) change(swapped(draft, picked.playerCode, outcome.swapWith, ratingsOf, rules.positionsOf), picked.playerCode);
+      const outcome = dropOutcome(draft, picked.playerId, target, rules);
+      if ("swapWith" in outcome) change(swapped(draft, picked.playerId, outcome.swapWith, ratingsOf, rules.positionsOf), picked.playerId);
       else edits.refuse(refusalWords(outcome.refusal, nameOf));
     },
     onDragEnd: hand.putDown,
-    roleMenu: hand.roleMenu?.playerCode ?? null,
+    roleMenu: hand.roleMenu?.playerId ?? null,
     onRoleMenu: hand.toggleRoleMenu,
   };
   const formationsOpen = windowOpen === "formations" || windowOpen === "saving";
   /** The starter who plays a role: one out of position takes none to open (spec/06 `S06.20`). */
-  const inARole = (playerCode: number | undefined) =>
-    draft.starters.find((starter) => starter.playerCode === playerCode && !isOutOfPosition(rules.positionsOf(starter.playerCode), starter));
+  const inARole = (playerId: number | undefined) =>
+    draft.starters.find((starter) => starter.playerId === playerId && !isOutOfPosition(rules.positionsOf(starter.playerId), starter));
   const roleCardFor = typeof windowOpen === "object" ? inARole(windowOpen?.roleCard) : undefined;
   // Benched, out of position or gone from the squad, his card closes for good, so no later move opens it again.
   if (typeof windowOpen === "object" && windowOpen !== null && roleCardFor === undefined) hand.closeWindow();
   const { roleMenu } = hand;
-  const roleMenuFor = roleMenu === null ? undefined : inARole(roleMenu.playerCode);
+  const roleMenuFor = roleMenu === null ? undefined : inARole(roleMenu.playerId);
   if (roleMenu !== null && roleMenuFor === undefined) hand.closeRoleMenu();
   const { pickPreset, pickClassicFormation, pickInstruction, pickRole, lineupIn, plans } = useFormationPicks({
     leagueId: league.leagueId,
@@ -109,16 +109,16 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
   });
   /** His role card closed: picking a role on it gives him that role, as any move does. Either way
    *  his Role ▾ takes the focus. */
-  const closeRoleCard = (playerCode: number, role?: string) => {
+  const closeRoleCard = (playerId: number, role?: string) => {
     hand.closeWindow();
-    if (role === undefined) hand.focusOn([markedBy("role", playerCode)]);
-    else change(pickRole(playerCode, role), playerCode, [markedBy("role", playerCode)]);
+    if (role === undefined) hand.focusOn([markedBy("role", playerId)]);
+    else change(pickRole(playerId, role), playerId, [markedBy("role", playerId)]);
   };
 
   /** A role given with one press, from his role menu or his panel (`S05.45`). */
-  const giveRole = (playerCode: number, role: string) => {
+  const giveRole = (playerId: number, role: string) => {
     hand.putDown();
-    edits.edit(pickRole(playerCode, role));
+    edits.edit(pickRole(playerId, role));
   };
 
   /** Best XI, then who came in and who dropped out (`S05.77`), a line a press with nothing left to
@@ -129,21 +129,21 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
     edits.bestXi(best, bestXiWords({ cameIn: cameIn.map(nameOf), droppedOut: droppedOut.map(nameOf), moved }));
   };
 
-  const selectedPlace = selected === undefined ? null : placeOf(draft, selected.playerCode);
+  const selectedPlace = selected === undefined ? null : placeOf(draft, selected.playerId);
   return (
     <div ref={hand.root} className="relative mt-2 flex flex-col gap-2">
       {roleCardFor !== undefined && (
         <RoleCardWindow
-          key={roleCardFor.playerCode}
+          key={roleCardFor.playerId}
           seam={seam}
           leagueId={league.leagueId}
           now={now}
-          player={squad.get(roleCardFor.playerCode)!}
+          player={squad.get(roleCardFor.playerId)!}
           starter={roleCardFor}
           runs={tactics.runs}
           formation={slotsSetIn(draft)}
-          onPlay={(role) => closeRoleCard(roleCardFor.playerCode, role)}
-          onClose={() => closeRoleCard(roleCardFor.playerCode)}
+          onPlay={(role) => closeRoleCard(roleCardFor.playerId, role)}
+          onClose={() => closeRoleCard(roleCardFor.playerId)}
         />
       )}
       {formationsOpen && (
@@ -235,7 +235,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
             lastGameweek={lastGameweek}
             onClose={() => hand.showPanel(null)}
             onBenchAt={toBenchAt}
-            onRole={(role) => giveRole(selected.playerCode, role)}
+            onRole={(role) => giveRole(selected.playerId, role)}
             onRoleCard={hand.openRoleCard}
           />
         )}
@@ -243,20 +243,20 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
       </TacticsRoom>
       {roleMenu !== null && roleMenuFor !== undefined && (
         <RoleMenu
-          key={`role-menu-${roleMenuFor.playerCode}`}
-          player={squad.get(roleMenuFor.playerCode)!}
+          key={`role-menu-${roleMenuFor.playerId}`}
+          player={squad.get(roleMenuFor.playerId)!}
           starter={roleMenuFor}
           formation={slotsSetIn(draft)}
           anchor={roleMenu.anchor}
           within={hand.root}
           onRole={(role) => {
-            giveRole(roleMenuFor.playerCode, role);
+            giveRole(roleMenuFor.playerId, role);
             hand.closeRoleMenu();
             focusRole(roleMenu.anchor);
           }}
           onMore={() => {
             focusRole(roleMenu.anchor);
-            hand.openRoleCard(roleMenuFor.playerCode);
+            hand.openRoleCard(roleMenuFor.playerId);
           }}
           onClose={hand.closeRoleMenu}
         />

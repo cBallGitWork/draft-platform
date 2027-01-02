@@ -15,7 +15,7 @@ import { A_LEAGUE_ID } from "../../../support/src/convexReact.harness";
 
 const AWAY_DAYS: InstructionPair = { attacking: "getItWide", defensive: "pressHigh" };
 const CHANGED: InstructionPair = { attacking: "shootOnSight", defensive: "getStuckIn" };
-const positionsOf = (playerCode: number) => previewSquad.find((member) => member.playerCode === playerCode)?.positions ?? [];
+const positionsOf = (playerId: number) => previewSquad.find((member) => member.playerId === playerId)?.positions ?? [];
 
 describe("the preview's saved plans", () => {
   it("bring back both team instructions a plan was saved with", async () => {

@@ -13,7 +13,7 @@ import { namedFixture } from "../../convex/table/roundRobin";
 import { formOf, teamsInGameweek } from "../../convex/table/standings";
 import { formLiveOf, gameNumberAt, gameScore, isMoving } from "../../convex/table/teamGames";
 import { previewMail, usePreviewLatestMail } from "../mail/preview";
-import { previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
+import { previewSquad, previewStarterIds } from "../myTeam/tactics/preview";
 import { previewPendingClaims, previewWaiverRuns } from "../myTeam/claims/preview";
 import { previewTransactions } from "../myTeam/preview";
 import { previewBeforeDraft, previewGameweek, previewTeamNames } from "../shared/preview";
@@ -35,8 +35,8 @@ import type { HomeSeam, LeagueHome, LeagueNews, NewsAsked, NewsMove, NewsPlayer,
 
 /** A man in a move, the one man by his name on every preview screen (#4242). */
 function moved(name: string): NewsPlayer {
-  const { code, positions, club } = previewManOf(name);
-  return { playerCode: code, playerName: name, position: positions[0]!, club };
+  const { playerId, positions, club } = previewManOf(name);
+  return { playerId, playerName: name, position: positions[0]!, club };
 }
 
 const [MINE] = previewTeamNames;
@@ -86,33 +86,33 @@ const nextDeadline = following === undefined ? null : { gameweek: following.game
 /** The reader's own panels (#1976): Tactics' squad, who of it is flagged and its lineup, made-up claims, and
  *  Football's matches this gameweek with one of his players or his opponent's, Scouting's, by the
  *  server's rule (yourGameweek.ts; #2450, #2455). */
-const newsLines = previewSquad.map(({ playerCode, name, availability, availabilityReason, sidelineKind, noGame, oneBookingAway }) => ({ playerCode, name, gone: false, availability, availabilityReason, sidelineKind, noGame, oneBookingAway }));
+const newsLines = previewSquad.map(({ playerId, name, availability, availabilityReason, sidelineKind, noGame, oneBookingAway }) => ({ playerId, name, gone: false, availability, availabilityReason, sidelineKind, noGame, oneBookingAway }));
 const squadNews = inNewsOrder(newsLines);
-const startersOf = new Set(previewStarterCodes);
+const startersOf = new Set(previewStarterIds);
 /** Its flagged starters, each with his club's Football match this gameweek, which leaves him out of
  *  Your lineup once it has kicked off, as the server's (#2466). */
-const flaggedStarters = previewSquad.flatMap(({ playerCode, name, clubCode, availability }) =>
-  availability === "available" || !startersOf.has(playerCode) ? [] : [{ playerCode, name, availability, kickoff: previewClubMatch(current.gameweek, clubCode)?.kickoff ?? null }],
+const flaggedStarters = previewSquad.flatMap(({ playerId, name, clubId, availability }) =>
+  availability === "available" || !startersOf.has(playerId) ? [] : [{ playerId, name, availability, kickoff: previewClubMatch(current.gameweek, clubId)?.kickoff ?? null }],
 );
 const flaggedNow = flaggedStartersAt(flaggedStarters, Date.now());
 /** The first of them as the top bar names him; null with none. */
 export const previewStarterNeedingYou = flaggedNow.length > 0 ? starterOnContinueWords(flaggedNow[0]) : null;
 const theirs = previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === previewOpponent);
 const premierLeague = previewGameweekMatches(current.gameweek)
-  .map(({ fixtureCode, kickoff, home, away, score }) => ({
-    fixtureCode,
+  .map(({ fixtureId, kickoff, home, away, score }) => ({
+    fixtureId,
     kickoff,
     home,
     away,
-    you: previewSquad.filter(({ clubCode }) => playsIn(clubCode, { home, away })).map(({ playerCode, name }) => ({ playerCode, name })),
-    them: theirs.filter(({ club }) => playsIn(club.code, { home, away })).map(({ code, name }) => ({ playerCode: code, name })),
+    you: previewSquad.filter(({ clubId }) => playsIn(clubId, { home, away })).map(({ playerId, name }) => ({ playerId, name })),
+    them: theirs.filter(({ club }) => playsIn(club.clubId, { home, away })).map(({ playerId, name }) => ({ playerId, name })),
     score,
   }))
   .filter(({ you, them }) => you.length > 0 || them.length > 0)
   .toSorted((one, other) => (one.kickoff ?? 0) - (other.kickoff ?? 0));
 const yours: LeagueHome["yours"] = {
   squadNews,
-  lineup: { gameweek: current.gameweek, set: true, starting: previewStarterCodes.length, flagged: flaggedNow, lastKickoff: null },
+  lineup: { gameweek: current.gameweek, set: true, starting: previewStarterIds.length, flagged: flaggedNow, lastKickoff: null },
   waiverRuns: previewWaiverRuns,
   laterWaiverRuns: [],
   deadlines: [],
@@ -198,12 +198,12 @@ const beforeDraftHome: LeagueHome = {
  *  top starters, and his opponent's man who scored least. The bench line is made up. */
 function recapText(): string {
   const opponent = previewOpponentOf(SCORED) ?? previewOpponent;
-  const pointsOf = (codes: readonly { code: number; name: string }[]) =>
-    codes.flatMap(({ code, name }) => {
-      const points = previewSeasonOf(code).pointsIn(SCORED);
+  const pointsOf = (codes: readonly { playerId: number; name: string }[]) =>
+    codes.flatMap(({ playerId, name }) => {
+      const points = previewSeasonOf(playerId).pointsIn(SCORED);
       return points === null ? [] : [{ name, points }];
     });
-  const mine = pointsOf(previewSquad.filter(({ playerCode }) => startersOf.has(playerCode)).map(({ playerCode, name }) => ({ code: playerCode, name }))).toSorted((one, other) => other.points - one.points);
+  const mine = pointsOf(previewSquad.filter(({ playerId }) => startersOf.has(playerId)).map(({ playerId, name }) => ({ playerId, name }))).toSorted((one, other) => other.points - one.points);
   const [lowest] = pointsOf(previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === opponent)).toSorted((one, other) => one.points - other.points);
   const [top, ...next] = mine.slice(0, RECAP_PLAYERS);
   const ahead = next.map(({ name, points }) => `${name}'s ${points}`).join(" and ");

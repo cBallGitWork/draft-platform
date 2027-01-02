@@ -20,23 +20,23 @@ import { NO_DATA, roleStarsShape, type RoleStars } from "../shared/starsShape";
 // Scouting and the player card read ofPlayer (Suits).
 
 /** His stored row (starsRefresh.ts keeps it), if any. */
-export function starsRow(ctx: QueryCtx, playerCode: number) {
+export function starsRow(ctx: QueryCtx, playerId: number) {
   return ctx.db
     .query("playerRoleStars")
-    .withIndex("by_playerCode", (q) => q.eq("playerCode", playerCode))
+    .withIndex("by_playerId", (q) => q.eq("playerId", playerId))
     .unique();
 }
 
 /** Each player's stars, by his code, in the roles whose slot he can stand in (playableRatings): his stored ratings, or, with no row (no counted match yet, or
  *  a row not yet worked out), "—" for every role in every area his positions play now. */
-export async function starsOfPlayers(ctx: QueryCtx, playerCodes: readonly number[]): Promise<Map<number, RoleStars[]>> {
+export async function starsOfPlayers(ctx: QueryCtx, playerIds: readonly number[]): Promise<Map<number, RoleStars[]>> {
   const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
   const stars = new Map<number, RoleStars[]>();
-  for (const playerCode of new Set(playerCodes)) {
-    const row = await starsRow(ctx, playerCode);
-    const positions = await positionsOf(playerCode);
+  for (const playerId of new Set(playerIds)) {
+    const row = await starsRow(ctx, playerId);
+    const positions = await positionsOf(playerId);
     stars.set(
-      playerCode,
+      playerId,
       playableRatings(
         positions,
         row === null
@@ -49,16 +49,16 @@ export async function starsOfPlayers(ctx: QueryCtx, playerCodes: readonly number
 }
 
 export const starsLookupErrors = {
-  notAsked: (playerCode: number) => `Stars were not read for player ${playerCode}: ask starsLookup for him first.`,
+  notAsked: (playerId: number) => `Stars were not read for player ${playerId}: ask starsLookup for him first.`,
 };
 
-/** starsOfPlayers as a lookup: each asked player's stars by his code. Asking after a player it was
+/** starsOfPlayers as a lookup: each asked player's stars by his id. Asking after a player it was
  *  not given throws, never a silent "no stars" (#1732). */
-export async function starsLookup(ctx: QueryCtx, playerCodes: readonly number[]): Promise<(playerCode: number) => RoleStars[]> {
-  const stars = await starsOfPlayers(ctx, playerCodes);
-  return (playerCode) => {
-    const his = stars.get(playerCode);
-    if (his === undefined) throw new Error(starsLookupErrors.notAsked(playerCode));
+export async function starsLookup(ctx: QueryCtx, playerIds: readonly number[]): Promise<(playerId: number) => RoleStars[]> {
+  const stars = await starsOfPlayers(ctx, playerIds);
+  return (playerId) => {
+    const his = stars.get(playerId);
+    if (his === undefined) throw new Error(starsLookupErrors.notAsked(playerId));
     return his;
   };
 }
@@ -67,10 +67,10 @@ export async function starsLookup(ctx: QueryCtx, playerCodes: readonly number[])
  *  player has any and nothing is read, so a dropped man plays the slot's first role. */
 export async function starsLookupIn(
   ctx: QueryCtx,
-  playerCodes: readonly number[],
+  playerIds: readonly number[],
   mode: Pick<GameMode, "showsStars">,
-): Promise<(playerCode: number) => RoleStars[]> {
-  return mode.showsStars ? starsLookup(ctx, playerCodes) : () => [];
+): Promise<(playerId: number) => RoleStars[]> {
+  return mode.showsStars ? starsLookup(ctx, playerIds) : () => [];
 }
 
 /** The players whose stars the team is shown: its squad, and, in the season the server holds (the
@@ -80,25 +80,25 @@ export async function starsLookupIn(
  *  who has no squad or scouts. */
 async function starsShownTo(ctx: QueryCtx, leagueId: Id<"leagues">, team: Doc<"teams"> | undefined): Promise<Set<number>> {
   if (team === undefined) return new Set();
-  const shown = new Set((await squadOf(ctx, team._id)).map(({ playerCode }) => playerCode));
+  const shown = new Set((await squadOf(ctx, team._id)).map(({ playerId }) => playerId));
   const season = await heldGameweeksSeason(ctx);
   if (season === undefined) return shown;
   const seasonStart = seasonStartOf(season);
-  for (const playerCode of await scoutedThisSeason(ctx, team._id, seasonStart)) shown.add(playerCode);
+  for (const playerId of await scoutedThisSeason(ctx, team._id, seasonStart)) shown.add(playerId);
   for (const { event } of await squadMovesSince(ctx, leagueId, seasonStart)) {
     if (!isSquadMove(event)) continue;
-    if (event.teamId === team._id || movedOff(event, team._id)) shown.add(event.playerCode);
+    if (event.teamId === team._id || movedOff(event, team._id)) shown.add(event.playerId);
   }
   return shown;
 }
 
 /** One player's stars, for a member of the league; null while they are hidden from the caller. */
 export const ofPlayer = query({
-  args: { leagueId: v.id("leagues"), playerCode: v.number() },
+  args: { leagueId: v.id("leagues"), playerId: v.number() },
   returns: v.union(v.array(roleStarsShape), v.null()),
-  handler: async (ctx, { leagueId, playerCode }) => {
+  handler: async (ctx, { leagueId, playerId }) => {
     const { team } = await memberOf(ctx, leagueId);
-    if (!(await starsShownTo(ctx, leagueId, team)).has(playerCode)) return null;
-    return (await starsLookup(ctx, [playerCode]))(playerCode);
+    if (!(await starsShownTo(ctx, leagueId, team)).has(playerId)) return null;
+    return (await starsLookup(ctx, [playerId]))(playerId);
   },
 });

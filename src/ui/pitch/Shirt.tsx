@@ -21,8 +21,8 @@ const STRIPE_WIDTH = 4;
  *  second colour, plain), with his squad number on it once his manager gives him one (#13). The
  *  colour is only a look: his name says who he is, so screen readers skip the shirt. `size` is its
  *  size class: the pitch draws it a little bigger, the matchup's tile bigger still. */
-export function Shirt({ number, clubCode, goalkeeper, size = "size-shirt" }: { number: number | null; clubCode: number | null; goalkeeper: boolean; size?: string }) {
-  const kit = kitOf(useClubColours()(clubCode), goalkeeper);
+export function Shirt({ number, clubId, goalkeeper, size = "size-shirt" }: { number: number | null; clubId: number | null; goalkeeper: boolean; size?: string }) {
+  const kit = kitOf(useClubColours()(clubId), goalkeeper);
   const striped = kit.pattern === "stripes";
   const clipId = useId();
   return (

@@ -21,7 +21,7 @@ let t: TestConvex;
 let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
-const player = (code: number, name: string, club = ARSENAL): HeldPlayer => ({ code, name, fullName: name, clubCode: club.code, positions: ["CM"] });
+const player = (code: number, name: string, club = ARSENAL): HeldPlayer => ({ playerId: code, name, fullName: name, clubId: club.clubId, positions: ["CM"] });
 const TOP = 118748;
 const SECOND = 223340;
 const THIRD = 209244;
@@ -49,23 +49,23 @@ const setRules = (squad: Partial<LeagueRules["squad"]>, timeouts = 2) =>
 const { as, start, pick: pickNow, pickAndWait: pick, pass } = draftSteps(() => ({ t, leagueId }));
 /** `email` picks, and the pick's 10 seconds to undo it pass. */
 const takeBack = async (email: string) => (await as(email)).mutation(api.draft.autoPickSwitch.takeControlBack, { leagueId });
-const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerCode }) => playerCode));
+const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerId }) => playerId));
 const timeouts = () => t.run(async (ctx) => (await ctx.db.query("drafts").unique())?.timeouts);
 const lists = (team: Id<"teams">, queue: number[], doNotDraft: number[] = []) => t.run((ctx) => ctx.db.insert("draftLists", { leagueId, teamId: team, queue, doNotDraft }));
 const ranking = (codes: number[]) =>
-  t.run((ctx) => ctx.db.insert("draftRanking", { players: codes.map((code, index) => ({ code, rank: index + 1 })), uploadedAt: Date.now() }));
+  t.run((ctx) => ctx.db.insert("draftRanking", { players: codes.map((code, index) => ({ playerId: code, rank: index + 1 })), uploadedAt: Date.now() }));
 
 beforeEach(async () => {
   ({ t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5 }));
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
     await insertPlayers(ctx, PLAYERS);
-    for (const [playerCode, points] of [
+    for (const [playerId, points] of [
       [TOP, 231],
       [SECOND, 224],
       [THIRD, 210],
     ])
-      await insertSeasonPoints(ctx, 2025, playerCode, { CM: points });
+      await insertSeasonPoints(ctx, 2025, playerId, { CM: points });
   });
   await setRules({});
 });
@@ -137,7 +137,7 @@ describe("auto-pick takes", () => {
     await lists(
       teams[0],
       [],
-      PLAYERS.map(({ code }) => code),
+      PLAYERS.map(({ playerId }) => playerId),
     );
     await start();
     await pass(FIRST_PICK_MS);
@@ -150,12 +150,12 @@ describe("auto-pick and injured men (S04.46)", () => {
   /** The feed's flag on `code`. */
   const feedFlag = (code: number, availability: "out" | "doubtful", sidelineKind?: "injury" | "suspension") =>
     t.run(async (ctx) => {
-      const row = (await ctx.db.query("players").collect()).find((each) => each.code === code)!;
+      const row = (await ctx.db.query("players").collect()).find((each) => each.playerId === code)!;
       await ctx.db.patch("players", row._id, { availability, sidelineKind });
     });
   /** The admin's setting for `code`. */
   const adminSets = (code: number, availability: "available" | "out", sidelineKind?: "injury" | "suspension") =>
-    t.run((ctx) => ctx.db.insert("availabilitySettings", { code, availability, sidelineKind }));
+    t.run((ctx) => ctx.db.insert("availabilitySettings", { playerId: code, availability, sidelineKind }));
 
   test("S04.46: passes over a man the feed has injured", async () => {
     await feedFlag(TOP, "out", "injury");

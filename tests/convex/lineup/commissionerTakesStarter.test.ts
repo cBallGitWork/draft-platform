@@ -15,13 +15,13 @@ import { ANNS_FIRST_DROP, NEXT, waiverLeague, type WaiverLeague } from "../../su
 // `lineupAfterDrop`). Ann's bench all play centre midfield (lineupSquad.harness `holdPlayers`).
 
 const slotIn = (area: string, lane?: string) => FOUR_FOUR_TWO.starters.find((starter) => starter.area === area && (lane === undefined || starter.lane.endsWith(lane)))!;
-const IN_MIDFIELD = slotIn("midfield", "entre").playerCode;
-const IN_GOAL = slotIn("goalkeeper").playerCode;
-const UP_FRONT = slotIn("attack").playerCode;
+const IN_MIDFIELD = slotIn("midfield", "entre").playerId;
+const IN_GOAL = slotIn("goalkeeper").playerId;
+const UP_FRONT = slotIn("attack").playerId;
 const [FIRST_SUB] = FOUR_FOUR_TWO.bench;
-const cellsOf = (starters: Lineup["starters"]) => starters.map(({ playerCode, area, lane }) => ({ playerCode, area, lane }));
+const cellsOf = (starters: Lineup["starters"]) => starters.map(({ playerId, area, lane }) => ({ playerId, area, lane }));
 /** The 4-4-2's cells with the first sub where `gone` stood. */
-const firstSubFor = (gone: number) => cellsOf(FOUR_FOUR_TWO.starters).map((cell) => (cell.playerCode === gone ? { ...cell, playerCode: FIRST_SUB } : cell));
+const firstSubFor = (gone: number) => cellsOf(FOUR_FOUR_TWO.starters).map((cell) => (cell.playerId === gone ? { ...cell, playerId: FIRST_SUB } : cell));
 
 let w: WaiverLeague;
 const lineupOfAnn = (gameweek = NEXT) => w.t.run((ctx) => lineupInGameweek(ctx, w.leagueId, w.annsTeam, gameweek));
@@ -31,8 +31,8 @@ beforeEach(async () => {
 });
 
 const ways = [
-  ["released", async (playerCode: number, by = COMMISSIONER) => (await actingAs(w.t, by)).mutation(api.squads.squads.release, { leagueId: w.leagueId, playerCode })],
-  ["moved to Bob", async (playerCode: number, by = COMMISSIONER) => (await actingAs(w.t, by)).mutation(api.squads.squads.move, { leagueId: w.leagueId, playerCode, teamId: w.bobsTeam })],
+  ["released", async (playerId: number, by = COMMISSIONER) => (await actingAs(w.t, by)).mutation(api.squads.squads.release, { leagueId: w.leagueId, playerId })],
+  ["moved to Bob", async (playerId: number, by = COMMISSIONER) => (await actingAs(w.t, by)).mutation(api.squads.squads.move, { leagueId: w.leagueId, playerId, teamId: w.bobsTeam })],
 ] as const;
 
 /** The letter to Ann when `by` took `taken` off her team from `fromGameweek`: naming `sub`, or that
@@ -130,7 +130,7 @@ describe.each(ways)("S05.92 a man the commissioner %s", (_, takeAway) => {
     await takeAway(IN_MIDFIELD);
 
     const lineup = await lineupOfAnn();
-    expect(cellsOf(lineup.starters)).toEqual(cellsOf(FOUR_FOUR_TWO.starters).map((cell) => (cell.playerCode === IN_MIDFIELD ? { ...cell, playerCode: secondSub } : cell)));
+    expect(cellsOf(lineup.starters)).toEqual(cellsOf(FOUR_FOUR_TWO.starters).map((cell) => (cell.playerId === IN_MIDFIELD ? { ...cell, playerId: secondSub } : cell)));
     expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub));
   });
 
@@ -140,7 +140,7 @@ describe.each(ways)("S05.92 a man the commissioner %s", (_, takeAway) => {
 
     const lineup = await lineupOfAnn();
     expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench);
-    expect(lineup.vacated.map(({ playerCode }) => playerCode)).toEqual([IN_GOAL]);
+    expect(lineup.vacated.map(({ playerId }) => playerId)).toEqual([IN_GOAL]);
   });
 
   test("S05.92 from the bench changes nothing in the eleven", async () => {

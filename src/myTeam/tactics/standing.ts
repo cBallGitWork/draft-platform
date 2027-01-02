@@ -16,7 +16,7 @@ type Rules = { areaLimits: Limits; presets: readonly Preset[] };
  *  the save sets it aside (emptySlots.ts, spec/05 `S05.49`), judged by the slots the pitch shows
  *  empty, as the save is by the slots it sends (`S05.94`). */
 const problemsIn = (draft: EditedLineup, squad: ReadonlyMap<number, SquadMember>, { areaLimits, presets }: Rules): LineupProblem[] =>
-  saveProblems(draft, new Map([...squad].map(([playerCode, member]) => [playerCode, member.positions])), { areaLimits, mode: NOT_CLASSIC }, presets, draft.vacated);
+  saveProblems(draft, new Map([...squad].map(([playerId, member]) => [playerId, member.positions])), { areaLimits, mode: NOT_CLASSIC }, presets, draft.vacated);
 
 /** What stops the eleven on the pitch standing before the deadline, in words, from the check the
  *  save makes: short of men or a keeper, and each area a changed league limit leaves it outside
@@ -43,7 +43,7 @@ export function leaveItLine(leaveIt: string | null, draft: EditedLineup, squad: 
   const short = STARTER_COUNT - draft.starters.length;
   if (leaveIt === null || short <= 0) return leaveIt;
   const empty = slots.filter((slot) => !draft.starters.some((starter) => sameCell(starter, slot)));
-  const positions = new Map([...squad].map(([playerCode, member]) => [playerCode, member.positions]));
+  const positions = new Map([...squad].map(([playerId, member]) => [playerId, member.positions]));
   const nobody = gapsNobodyFills(draft, positions, { areaLimits: rules.areaLimits, mode: NOT_CLASSIC }, rules.presets, empty);
   return shortLineWords({ short, nobodyFor: nobody.map(positionOfSlot), countSaid: standing?.startsWith(menShortWords(short)) === true });
 }
@@ -61,7 +61,7 @@ export function refusalBesides(refusal: string | null, draft: EditedLineup, squa
 
 /** A refusal less the words for each of `problems`, which the screen says already; null with
  *  nothing else in it. */
-export function refusalWithout(refusal: string, problems: readonly LineupProblem[], nameOf: (playerCode: number) => string): string | null {
+export function refusalWithout(refusal: string, problems: readonly LineupProblem[], nameOf: (playerId: number) => string): string | null {
   const said = problems.map((problem) => problemWords(problem, nameOf));
   return said.reduce((left, words) => left.replace(words, ""), refusal).replace(/\s+/g, " ").trim() || null;
 }

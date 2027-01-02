@@ -154,22 +154,22 @@ export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads, n
   if (!league.currentseason) throw new Error(`${SPORTMONKS} sent no current season`);
   const season = seasonStart(league.currentseason);
   if (teams.length === 0) throw new Error(`${SPORTMONKS} sent no clubs`);
-  const clubCodes = teams.map((team) => team.id);
-  refuseTwice("club", clubCodes);
-  const clubs = teams.map((team) => ({ code: team.id, name: team.name, shortName: shortNameOf(team), ...detailsOf(team) }));
+  const clubIds = teams.map((team) => team.id);
+  refuseTwice("club", clubIds);
+  const clubs = teams.map((team) => ({ clubId: team.id, name: team.name, shortName: shortNameOf(team), ...detailsOf(team) }));
   const out = openSidelines(teams);
-  const players = [...squadMen(teams)].map(([id, { team, player, clubNumber }]) => ({ code: id, ...namesOf(player), ...photoOf(player), clubCode: team.id, clubNumber, ...availabilityOf(out.get(id)) }));
+  const players = [...squadMen(teams)].map(([id, { team, player, clubNumber }]) => ({ playerId: id, ...namesOf(player), ...photoOf(player), clubId: team.id, clubNumber, ...availabilityOf(out.get(id)) }));
   const fixtures: Football["fixtures"] = [];
   const matches: RawFixture[] = [];
   const rounds = new Set<number>();
   for (const round of schedule.flatMap((stage) => stage.rounds ?? [])) rounds.add(roundNumber(round));
   for (const { fixture, match } of scheduledMatches(schedule)) {
-    const stranger = [fixture.homeClubCode, fixture.awayClubCode].find((code) => !clubCodes.includes(code));
+    const stranger = [fixture.homeClubId, fixture.awayClubId].find((code) => !clubIds.includes(code));
     if (stranger !== undefined) throw new Error(`${SPORTMONKS} sent match ${match.id} with club ${stranger}, not one of the season's clubs`);
     fixtures.push(fixture);
     matches.push(match);
   }
-  refuseTwice("match", fixtures.map(({ code }) => code));
+  refuseTwice("match", fixtures.map(({ fixtureId }) => fixtureId));
   const betweenSeasons = fixtures.length === 0;
   if (betweenSeasons && (now === undefined || !isBetweenSeasons(season, now))) throw new Error(`${SPORTMONKS} sent no matches for ${league.currentseason.name}, a season under way`);
   // Sportmonks has no deadline: a round's is its first kickoff, as a league works its own out. By
@@ -194,7 +194,7 @@ export function scheduledMatches(schedule: RawStage[]): { fixture: Football["fix
     .flatMap((round) =>
       (round.fixtures ?? []).map((match) => {
         const { home, away } = sides(match);
-        return { fixture: { code: match.id, gameweek: roundNumber(round), homeClubCode: home, awayClubCode: away, kickoff: kickoffOf(match) }, match };
+        return { fixture: { fixtureId: match.id, gameweek: roundNumber(round), homeClubId: home, awayClubId: away, kickoff: kickoffOf(match) }, match };
       }),
     );
 }

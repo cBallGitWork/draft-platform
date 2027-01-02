@@ -46,7 +46,7 @@ test("S22.13 the matchup and the Last GW block say classic's own set scored the 
   await keepDeadline(league);
 
   expect((await annsScoredGame(league, GAMEWEEK)).version).toBe(CLASSIC_SET_NAME);
-  const last = await (await actingAs(league.t, ANN)).query(api.matchup.lastGameweek.ofPlayer, { leagueId: league.leagueId, playerCode: HULL_SCORER });
+  const last = await (await actingAs(league.t, ANN)).query(api.matchup.lastGameweek.ofPlayer, { leagueId: league.leagueId, playerId: HULL_SCORER });
   expect(last).toMatchObject({ kind: "scored", version: CLASSIC_SET_NAME });
 });
 
@@ -54,8 +54,8 @@ test("S22.13 the matchup and the Last GW block say classic's own set scored the 
  *  counts, and Hull's keeper with `saves`. */
 const live = (tackles: number, saves: number) =>
   mergedHullEverton().map((record) => {
-    if (record.playerCode === HULL_SCORER) return { ...record, stats: { ...record.stats, [TACKLES]: tackles, [INTERCEPTIONS]: 0, [BLOCKS]: 0, [RECOVERIES]: 0 } };
-    if (record.playerCode === HULL_KEEPER) return { ...record, stats: { ...record.stats, [SAVES]: saves } };
+    if (record.playerId === HULL_SCORER) return { ...record, stats: { ...record.stats, [TACKLES]: tackles, [INTERCEPTIONS]: 0, [BLOCKS]: 0, [RECOVERIES]: 0 } };
+    if (record.playerId === HULL_KEEPER) return { ...record, stats: { ...record.stats, [SAVES]: saves } };
     return record;
   });
 

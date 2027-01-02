@@ -98,7 +98,7 @@ describe("a preset (spec/05; Craig, 26 Oct 2026)", () => {
   it("S05.49 saves itself as it stands, its empty slots still marked, and Undo back to it marks them again", async () => {
     const app = await openedPitch();
     await pickFormation("4-4-2");
-    expect(app.myTeam.lineupChanges.save).toHaveBeenCalledWith(league.leagueId, expect.objectContaining({ bench: [ARRIZABALAGA.playerCode] }));
+    expect(app.myTeam.lineupChanges.save).toHaveBeenCalledWith(league.leagueId, expect.objectContaining({ bench: [ARRIZABALAGA.playerId] }));
     await screen.findByText(SAVED_LINE);
     // A slot saved empty stays in the shape, as the server keeps it (#4203), and through an Undo (#4299).
     const emptySlots = () => within(pitch()).queryAllByRole("img", { name: /^Empty position/ });
@@ -131,7 +131,7 @@ describe("roles (spec/05 Roles; #10; Craig, 26 Oct 2026)", () => {
     const app = await openedPitch();
     await pickRole(SALIBA.name, "Ball-playing centre-back");
     const [, sent] = app.myTeam.lineupChanges.save.mock.lastCall!;
-    expect(sent.starters.find((starter) => starter.playerCode === SALIBA.playerCode)).toEqual({ playerCode: SALIBA.playerCode, ...SALIBAS_CELL, role: "ballPlayingDefender" });
+    expect(sent.starters.find((starter) => starter.playerId === SALIBA.playerId)).toEqual({ playerId: SALIBA.playerId, ...SALIBAS_CELL, role: "ballPlayingDefender" });
   });
 
   it("a starter moved to another slot starts on its first role", async () => {

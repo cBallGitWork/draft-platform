@@ -59,18 +59,18 @@ export function chunkWrites(held: readonly Doc<"commentaryChunks">[], lines: rea
 }
 
 /** The match's chunks, oldest first. */
-export function heldChunks(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"commentaryChunks">[]> {
+export function heldChunks(ctx: QueryCtx, fixtureId: number): Promise<Doc<"commentaryChunks">[]> {
   return takeAllOrThrow(
-    ctx.db.query("commentaryChunks").withIndex("by_fixtureCode_and_chunk", (q) => q.eq("fixtureCode", fixtureCode)),
+    ctx.db.query("commentaryChunks").withIndex("by_fixtureId_and_chunk", (q) => q.eq("fixtureId", fixtureId)),
     COMMENTARY_CHUNKS_MOST,
-    `Match ${fixtureCode} holds more than ${COMMENTARY_CHUNKS_MOST} chunks of commentary`,
+    `Match ${fixtureId} holds more than ${COMMENTARY_CHUNKS_MOST} chunks of commentary`,
   );
 }
 
 /** Stores `lines` as the match's, over its `held` chunks, writing only what changes. */
-export async function writeChunks(ctx: MutationCtx, fixtureCode: number, held: readonly Doc<"commentaryChunks">[], lines: readonly StoredLine[]): Promise<void> {
+export async function writeChunks(ctx: MutationCtx, fixtureId: number, held: readonly Doc<"commentaryChunks">[], lines: readonly StoredLine[]): Promise<void> {
   const writes = chunkWrites(held, lines);
-  for (const { chunk, lines: chunkLines } of writes.insert) await ctx.db.insert("commentaryChunks", { fixtureCode, chunk, lines: chunkLines });
+  for (const { chunk, lines: chunkLines } of writes.insert) await ctx.db.insert("commentaryChunks", { fixtureId, chunk, lines: chunkLines });
   for (const { id, lines: chunkLines } of writes.patch) await ctx.db.patch("commentaryChunks", id, { lines: chunkLines });
   for (const id of writes.remove) await ctx.db.delete("commentaryChunks", id);
 }

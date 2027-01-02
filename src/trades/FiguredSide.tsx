@@ -33,7 +33,7 @@ export function FiguredSide({
   leagueId: string;
 }) {
   if (pick !== null || players.length === 0) return <OfferSide label={label} players={players} pick={pick} leagueId={leagueId} />;
-  const figuresOf = new Map(figures?.map((his) => [his.code, his]));
+  const figuresOf = new Map(figures?.map((his) => [his.playerId, his]));
   return (
     <table aria-label={label} className="w-full border-collapse border-b border-panel-rule">
       <ColumnHeads
@@ -43,9 +43,9 @@ export function FiguredSide({
       />
       <tbody>
         {players.map((player) => {
-          const his = figuresOf.get(player.code);
+          const his = figuresOf.get(player.playerId);
           return (
-            <tr key={player.code} className="h-row border-t border-panel-rule">
+            <tr key={player.playerId} className="h-row border-t border-panel-rule">
               <th scope="row" className={`${CELL_CLASSES.player} font-normal`}>
                 <TradedPlayer player={player} withMark leagueId={leagueId} />
               </th>

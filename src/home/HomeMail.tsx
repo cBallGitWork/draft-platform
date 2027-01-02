@@ -29,8 +29,8 @@ export function HomeMail({ mail, flagged }: { mail: LatestMail | null | undefine
       <>
         {waiting === 0 && <PanelNote>{nothingNeedsYouWords}</PanelNote>}
         <ol>
-          {starters.map(({ playerCode, words }) => (
-            <StarterLine key={playerCode} words={words} />
+          {starters.map(({ playerId, words }) => (
+            <StarterLine key={playerId} words={words} />
           ))}
           {[...letters, ...cameToNothing].map((letter) => (
             <HomeMailLine key={letter.letterId} letter={letter} />

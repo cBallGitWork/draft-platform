@@ -46,7 +46,7 @@ export async function selectMatch(opponent = PRICED_OPPONENT_READ, index = 0) {
   await userEvent.click((await screen.findAllByRole("button", { name: opponent }))[index]);
 }
 export const PRICED: PlayedMatch = {
-  fixtureCode: 1,
+  fixtureId: 1,
   gameweek: 2,
   kickoff: Date.parse("2026-08-29T14:00:00Z"),
   home: ARSENAL,
@@ -66,7 +66,7 @@ export const PRICED: PlayedMatch = {
 };
 export const NOT_ARRIVED: PlayedMatch = {
   ...PRICED,
-  fixtureCode: 2,
+  fixtureId: 2,
   gameweek: 3,
   minutes: null,
   score: null,
@@ -83,7 +83,7 @@ export const LOG_CATEGORIES: PlayerCard["categories"] = [
   { stat: "yellow_cards", shortCode: "YC", name: "Yellow cards", scoresAt: [true, true] },
 ];
 export const SAKA: PlayerCard = {
-  code: 1001,
+  playerId: 1001,
   // The name he goes by, and Sportmonks' legal name, which no manager reads (#5045).
   name: "Bukayo Saka",
   fullName: "Bukayo Ayoyinka Temidayo Saka",
@@ -107,7 +107,7 @@ export const SAKA: PlayerCard = {
   categories: LOG_CATEGORIES,
   // At CAM, then at W, as each match's points.
   lastSeason: { season: 2025, played: { appearances: 34, minutes: 2810, points: [212, 198] } },
-  nextFixtures: [{ fixtureCode: 9, gameweek: 10, kickoff: Date.parse("2026-11-07T15:00:00Z"), home: COVENTRY, away: ARSENAL }],
+  nextFixtures: [{ fixtureId: 9, gameweek: 10, kickoff: Date.parse("2026-11-07T15:00:00Z"), home: COVENTRY, away: ARSENAL }],
   mode: previewGameMode,
 };
 /** A man whose two names differ by more than a middle name: the one he goes by, and his legal one
@@ -115,21 +115,21 @@ export const SAKA: PlayerCard = {
 export const JOELINTON_NAMES = { name: "Joelinton", fullName: "Joelinton Cássio Apolinário de Lira" }; // one-home-ok: the tests' own fixture; the admin preview's copy isn't exported
 /** Saka priced at one position, so with no switch. */
 export const AT_ONE: PlayerCard = { ...SAKA, pricedAt: ["W"] };
-export const RICE: PlayerCard = { ...SAKA, code: 1002, name: "Declan Rice", fullName: "Declan Rice", ownerTeamName: null, ownerTeamId: null, availability: "available", availabilityReason: null, sidelineKind: null, matches: [], nextFixtures: [] };
+export const RICE: PlayerCard = { ...SAKA, playerId: 1002, name: "Declan Rice", fullName: "Declan Rice", ownerTeamName: null, ownerTeamId: null, availability: "available", availabilityReason: null, sidelineKind: null, matches: [], nextFixtures: [] };
 export const HELD: PlayerCardData = { cards: [SAKA, RICE] };
 
 /** The card's waiver action tests' (waiverAction.test.tsx, waiverActionShut.test.tsx): the run that
  *  can first take a man on waivers, the manager's squad, and the two cards with `action` on one. */
 export const FIRST_RUN = { at: Date.parse("2026-11-12T18:00:00Z"), skippedIf: null };
 export const SQUAD = [
-  { playerCode: 2001, playerName: "Mbeumo" },
-  { playerCode: 2002, playerName: "Wissa" },
+  { playerId: 2001, playerName: "Mbeumo" },
+  { playerId: 2002, playerName: "Wissa" },
 ];
 /** Reverse table order, the caller's team with no win holding it at the back. */
 export const REVERSE = { closed: false, order: "reverseStandings", wonBid: false, bids: [], promised: [] } satisfies Partial<CardAction>;
-export const withAction = (playerCode: number, action: CardAction, waiverRefusal: string | null = null): PlayerCardData => ({ ...HELD, actions: new Map([[playerCode, action]]), waiverRefusal });
+export const withAction = (playerId: number, action: CardAction, waiverRefusal: string | null = null): PlayerCardData => ({ ...HELD, actions: new Map([[playerId, action]]), waiverRefusal });
 
 /** His card, opened on the match `match` names, as a league home name opens it (S12.37); on his
  *  newest without. */
 export const openCard = (card: PlayerCard = SAKA, playerCard: PlayerCardData = HELD, match?: number) =>
-  openApp(`${playerCardPath(league.leagueId, card.code)}${match === undefined ? "" : `?match=${match}`}`, manager, { playerCard });
+  openApp(`${playerCardPath(league.leagueId, card.playerId)}${match === undefined ? "" : `?match=${match}`}`, manager, { playerCard });

@@ -52,7 +52,7 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
 
   // S08.32: the player card's bid, with the line saying when bids settle beside it.
   test("S08.32 S12.14: claims a player off waivers on the phone", async ({ page }) => {
-    const james = previewPlayers.find((player) => player.name === "James")!.code;
+    const james = previewPlayers.find((player) => player.name === "James")!.playerId;
     await page.goto(previewUrl(playerCardPath(proLeague.leagueId, james), "manager"));
     await expectFitsThePhone(page);
     await page.getByLabel(whoGoesLabel).selectOption({ label: "Saka" });
@@ -101,7 +101,7 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
   // S10.8: a match's Player stats tab, its stats then its points; each club's table scrolls sideways
   // in its own panel, never the page (#3006: the random clicker found the page 648 wide at 602).
   test("S10.8 S12.14: reads a match's Player stats on the phone", async ({ page }) => {
-    await page.goto(previewUrl(matchPath(previewMatch.fixtureCode), "manager"));
+    await page.goto(previewUrl(matchPath(previewMatch.fixtureId), "manager"));
     await expectFitsThePhone(page);
     await page.getByRole("button", { name: matchTabWords.playerStats }).click();
     await expect(page.getByRole("table", { name: playerStatsLabel(previewMatch.home.name) })).toBeVisible();
@@ -176,7 +176,7 @@ test.describe("on a phone, what a tap opens is scrolled to (#4519)", { tag: "@de
   });
 
   test("S10.9 S12.14: a man's panel on a match's Overview", async ({ page }) => {
-    await page.goto(previewUrl(matchPath(previewMatch.fixtureCode), "manager"));
+    await page.goto(previewUrl(matchPath(previewMatch.fixtureId), "manager"));
     await page.getByRole("button", { name: "McAtee", exact: true }).first().click();
     await expectTitleShown(page.getByRole("region", { name: /McAtee/ }).first());
   });
@@ -198,9 +198,9 @@ test.describe("on a phone, what a tap opens is scrolled to (#4519)", { tag: "@de
 
   test("S12.14: the picked match's breakdown on a player card", async ({ page }) => {
     const palmer = previewPlayers.find((player) => player.name === "Palmer")!;
-    await page.goto(previewUrl(playerCardPath(proLeague.leagueId, palmer.code), "manager"));
-    const { gameweek, home, away, score } = previewPlayerCard.usePlayerCard(proLeague.leagueId, palmer.code, Date.now())!.matches[1];
-    const atHome = home.code === palmer.club.code;
+    await page.goto(previewUrl(playerCardPath(proLeague.leagueId, palmer.playerId), "manager"));
+    const { gameweek, home, away, score } = previewPlayerCard.usePlayerCard(proLeague.leagueId, palmer.playerId, Date.now())!.matches[1];
+    const atHome = home.clubId === palmer.club.clubId;
     const against = meetingRead(atHome ? away : home, atHome);
     await page.getByRole("region", { name: SEASON_TITLE }).getByRole("button", { name: against }).first().click();
     await expectTitleShown(page.getByRole("region", { name: `GW${gameweek}, ${against} ${score!.home}–${score!.away}` }));

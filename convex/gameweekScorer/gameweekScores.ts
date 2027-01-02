@@ -8,7 +8,7 @@ import { isGameweekScored, type WithUnusedGameweeks } from "../gameweeks/usedGam
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import type { SeasonRules } from "../rules/rulesHistory";
 import { leagueLabel, logFailure } from "../shared/errors";
-import { datedCodes, sameCodes } from "../football/matches/fixtures";
+import { datedIds, sameIds } from "../football/matches/fixtures";
 import { heldLiveScores } from "../shared/liveScoreRows";
 import { readOnce } from "../shared/readOnce";
 import type { MovesSinceOf } from "../squads/squadPlace";
@@ -61,7 +61,7 @@ interface FinalUnstored {
   /** The teams worked out: every team, or only those added since the rest were stored. */
   teamIds: TeamId[];
   /** The gameweek's matches they were scored from, stored with them. */
-  fixtureCodes: number[];
+  fixtureIds: number[];
   /** Whether the gameweek's stored rows go first: its matches have changed since, or it had none. */
   replace: boolean;
 }
@@ -118,8 +118,8 @@ export async function liveScoresIn(ctx: QueryCtx, leagueId: Id<"leagues">, gamew
 /** Whether a live row still stands: scored for the same teams, from the same matches the gameweek
  *  holds. A team added or a match moved in or out since sets it aside until the next tick. */
 async function standsFor(ctx: QueryCtx, row: Doc<"liveScores">, teamIds: readonly TeamId[]): Promise<boolean> {
-  if (!sameCodes(row.teamIds, teamIds)) return false;
-  return sameCodes(row.fixtureCodes, (await heldFixtures(ctx, row.gameweek)).map((fixture) => fixture.code));
+  if (!sameIds(row.teamIds, teamIds)) return false;
+  return sameIds(row.fixtureIds, (await heldFixtures(ctx, row.gameweek)).map((fixture) => fixture.fixtureId));
 }
 
 /** A live row's teams' points, by team. */
@@ -186,14 +186,14 @@ export async function gameweekScorer(ctx: QueryCtx, league: Doc<"leagues">, seas
   const finished = (await finishedSeasonOf(ctx, league._id)) !== null;
   return async (gameweek, teamIds) => {
     const fixtures = await reads.fixturesIn(gameweek);
-    const fixtureCodes = datedCodes(fixtures);
+    const fixtureIds = datedIds(fixtures);
     const held = stored.get(gameweek);
-    const stands = held !== undefined && (finished || sameCodes(held.fixtureCodes, fixtureCodes));
+    const stands = held !== undefined && (finished || sameIds(held.fixtureIds, fixtureIds));
     const storedScores = stands ? held.scores : new Map<TeamId, TeamGameweekTotal>();
     const unstored = teamIds.filter((teamId) => !storedScores.has(teamId));
     const worked = unstored.length === 0 ? null : await gameweekScores(ctx, reads, gameweek, fixtures, unstored);
     const scores = new Map(teamIds.map((teamId) => [teamId, storedScores.get(teamId) ?? worked!.scores.get(teamId)!]));
-    const toStore = worked?.final ? { teamIds: unstored, fixtureCodes, replace: storedScores.size === 0 } : null;
+    const toStore = worked?.final ? { teamIds: unstored, fixtureIds, replace: storedScores.size === 0 } : null;
     return { scores, toStore };
   };
 }
@@ -246,7 +246,7 @@ export async function workedOutGameweek(
 }
 
 /** One team's gameweek worked out from reads the size of its squad (squadInputs.ts), for a
- *  player's card and the Squad tab (#577): his rows are `rowsOf` his code, and the league's squad
+ *  player's card and the Squad tab (#577): his rows are `rowsOf` his id, and the league's squad
  *  moves since a deadline `movesSinceOf` it, where many gameweeks share one read (#1542). */
 export async function squadGameweek(
   ctx: QueryCtx,

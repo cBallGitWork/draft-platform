@@ -173,7 +173,7 @@ function LiveActions({
   pause: () => void;
   undo: (pick: number) => void;
   putOnAutoPick: (teamId: Id<"teams">) => void;
-  pickFor: (playerCode: number) => void;
+  pickFor: (playerId: number) => void;
 }) {
   const greyed = seam.useGreyedOnTheClock(leagueId);
   // No team is on the clock in the 10 seconds after the last pick, so there is no one to pick for.
@@ -187,7 +187,7 @@ function LiveActions({
   const onAutoPick = managed.filter(({ teamId }) => view.onAutoPick.includes(teamId));
   const last = board.picks.at(-1);
   // Why the team on the clock can't take him (whyNotOf).
-  const whyNot = selected === null ? null : whyNotOf(selected, greyed?.find(({ code }) => code === selected.code)?.reason);
+  const whyNot = selected === null ? null : whyNotOf(selected, greyed?.find(({ playerId }) => playerId === selected.playerId)?.reason);
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -200,7 +200,7 @@ function LiveActions({
         {team !== null && (
           <Action
             disabled={busy || selected === null || greyed === undefined || whyNot !== null || waitLeft !== null}
-            onClick={() => selected !== null && pickFor(selected.code)}
+            onClick={() => selected !== null && pickFor(selected.playerId)}
           >
             {waitLeft === null ? pickForWords(team) : waitWords(pickForWords(team), waitLeft)}
           </Action>

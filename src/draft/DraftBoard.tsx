@@ -228,7 +228,7 @@ function BoardCell({
       <span className="flex items-center gap-1 font-semibold">
         {position !== null && <PositionChip label={position} />}
         {finished ? (
-          <PlayerCardLink leagueId={finished.leagueId} playerCode={made.player.code} className="min-w-0">
+          <PlayerCardLink leagueId={finished.leagueId} playerId={made.player.playerId} className="min-w-0">
             {nameText}
           </PlayerCardLink>
         ) : (

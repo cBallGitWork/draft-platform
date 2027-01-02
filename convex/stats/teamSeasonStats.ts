@@ -8,7 +8,7 @@ import { gameweekInputs, leagueReads, teamInGameweek, type LeagueReads } from ".
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { seasonRules } from "../rules/rulesHistory";
 import { scheduleEveryLeague, takeAllOrThrow } from "../shared/cappedRead";
-import { datedCodes, sameCodes } from "../football/matches/fixtures";
+import { datedIds, sameIds } from "../football/matches/fixtures";
 import { teamsOf } from "../shared/leagueAccess";
 import { allLocked } from "./gameweekFinals";
 import { addStats, type Stats } from "./statTotals";
@@ -71,7 +71,7 @@ export const rebuild = internalMutation({
 });
 
 /** The league's shares in the gameweek taken away, and stored afresh if it is still final: for a
- *  match marked abandoned, or the mark taken back, which leaves the gameweek's match codes as they
+ *  match marked abandoned, or the mark taken back, which leaves the gameweek's match ids as they
  *  were, so `storeNext` would keep the shares it holds. */
 export async function recountGameweek(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<void> {
   await takeAway(ctx, [...(await sharesIn(ctx, leagueId, gameweek)).values()]);
@@ -90,14 +90,14 @@ async function storeNext(ctx: MutationCtx, league: Doc<"leagues">): Promise<numb
   const fixturesIn = await leagueFixtures(ctx, league._id);
   for (const gameweek of await begunGameweeks(ctx, league)) {
     const fixtures = await fixturesIn(gameweek);
-    const fixtureCodes = datedCodes(fixtures);
+    const fixtureIds = datedIds(fixtures);
     const shares = await sharesIn(ctx, league._id, gameweek);
     const stale = teamIds.filter((teamId) => {
       const share = shares.get(teamId);
-      return share === undefined || !sameCodes(share.fixtureCodes, fixtureCodes);
+      return share === undefined || !sameIds(share.fixtureIds, fixtureIds);
     });
     if (stale.length === 0) continue;
-    if (!(await allLocked(ctx, fixtureCodes))) {
+    if (!(await allLocked(ctx, fixtureIds))) {
       if (await takeAway(ctx, stale.flatMap((teamId) => shares.get(teamId) ?? []))) moved.push(gameweek);
       continue;
     }
@@ -114,7 +114,7 @@ async function storeNext(ctx: MutationCtx, league: Doc<"leagues">): Promise<numb
       continue;
     }
     for (const [index, teamId] of stale.entries()) {
-      await storeShare(ctx, { leagueId: league._id, gameweek, teamId, fixtureCodes, stats: countedTeamStats(scored[index]) }, shares.get(teamId));
+      await storeShare(ctx, { leagueId: league._id, gameweek, teamId, fixtureIds, stats: countedTeamStats(scored[index]) }, shares.get(teamId));
     }
     moved.push(gameweek);
     await ctx.scheduler.runAfter(0, internal.stats.teamSeasonStats.storeLeague, { leagueId: league._id });

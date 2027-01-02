@@ -35,8 +35,8 @@ test("at the deadline, with no sync since, the gameweek has begun: the table cou
 
   // A minute on, the commissioner releases Hull's scorer: he still starts in the locked lineup.
   vi.setSystemTime(DEADLINE + MINUTE_MS);
-  await (await actingAs(league.t, COMMISSIONER)).mutation(api.squads.squads.release, { leagueId: league.leagueId, playerCode: HULL_SCORER });
+  await (await actingAs(league.t, COMMISSIONER)).mutation(api.squads.squads.release, { leagueId: league.leagueId, playerId: HULL_SCORER });
   const { team } = await annsScoredGame(league, GAMEWEEK);
   if (team.kind !== "team") throw new Error("Ann's side is the league's average");
-  expect(team.lineup?.starters.map((slot) => slot.playerCode)).toEqual(HULL_STARTERS.map((starter) => starter.playerCode));
+  expect(team.lineup?.starters.map((slot) => slot.playerId)).toEqual(HULL_STARTERS.map((starter) => starter.playerId));
 });

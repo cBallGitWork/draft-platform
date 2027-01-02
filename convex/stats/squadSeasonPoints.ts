@@ -1,6 +1,6 @@
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { fixtureByCode } from "../football/matches/fixtures";
+import { fixtureById } from "../football/matches/fixtures";
 import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { leagueScoringByGameweek } from "../scoring/siteVersions";
 import { readOnce } from "../shared/readOnce";
@@ -26,16 +26,16 @@ export async function squadSeasonPointsIn(ctx: QueryCtx, leagueId: Id<"leagues">
  *  read a season's records in one query. */
 async function finishedSeasonPoints(ctx: QueryCtx, leagueId: Id<"leagues">, season: number, only: readonly number[]): Promise<SeasonPointsOf> {
   const setIn = await leagueScoringByGameweek(ctx, leagueId);
-  const fixtureOf = readOnce((code: number) => fixtureByCode(ctx, code));
-  const overrides = new Map((await leagueOverrides(ctx, leagueId, only)).map((row) => [`${row.playerCode}:${row.fixtureCode}`, row.points]));
+  const fixtureOf = readOnce((code: number) => fixtureById(ctx, code));
+  const overrides = new Map((await leagueOverrides(ctx, leagueId, only)).map((row) => [`${row.playerId}:${row.fixtureId}`, row.points]));
   const matchesOf = new Map(
     await Promise.all(only.map(async (code) => [code, await seasonRecordsOf(ctx, code, await playerRecords(ctx, code, season), fixtureOf, isPlayedInFinishedSeason)] as const)),
   );
-  return (playerCode, positions, line) => {
+  return (playerId, positions, line) => {
     const at = pricedAtOf(positions, line);
     if (at === null) return null;
-    const priced = (matchesOf.get(playerCode) ?? [])
-      .map(({ record, fixture, gameweek }) => overrides.get(`${playerCode}:${fixture.code}`) ?? matchPointsAt(record, setIn(gameweek), at))
+    const priced = (matchesOf.get(playerId) ?? [])
+      .map(({ record, fixture, gameweek }) => overrides.get(`${playerId}:${fixture.fixtureId}`) ?? matchPointsAt(record, setIn(gameweek), at))
       .filter((points) => points !== null);
     return priced.length === 0 ? null : inTenths(priced.reduce((total, points) => total + points, 0));
   };

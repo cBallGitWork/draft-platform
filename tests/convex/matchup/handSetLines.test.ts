@@ -32,13 +32,13 @@ const playedMan = (name: string, cell: Cell, stats: Record<string, number>, poin
 /** McBurnie, a defender, booked at 21' by Sportmonks. */
 const mcBurnie = (stats: Record<string, number>, points: number) => new Map([[CODE.mcBurnie, playedMan("Oliver McBurnie", DEFENCE, stats, points)]]);
 
-const match = (handSet: HandSetFigure[], lines = STORED): VidiprinterMatch => ({ fixtureCode: HULL_EVERTON, kickoff: KICKOFF, lines, steps: [], handSet });
+const match = (handSet: HandSetFigure[], lines = STORED): VidiprinterMatch => ({ fixtureId: HULL_EVERTON, kickoff: KICKOFF, lines, steps: [], handSet });
 
 /** The lines that move his points, newest first, with what they move. */
-const pricedFor = (playerCode: number, lines: ReturnType<typeof vidiprinter>) =>
-  lines.filter((line) => line.priced.moves.some((move) => move.playerCode === playerCode)).map(({ text, points }) => `${text} | ${points}`);
+const pricedFor = (playerId: number, lines: ReturnType<typeof vidiprinter>) =>
+  lines.filter((line) => line.priced.moves.some((move) => move.playerId === playerId)).map(({ text, points }) => `${text} | ${points}`);
 
-const RED_AT_62: HandSetFigure = { playerCode: CODE.mcBurnie, stat: "red_cards", value: 1, minute: 62 };
+const RED_AT_62: HandSetFigure = { playerId: CODE.mcBurnie, stat: "red_cards", value: 1, minute: 62 };
 
 test("S07.17 a red card the admin sets by hand during play shows one −3 line at the clock he set it", () => {
   const lines = vidiprinter([match([RED_AT_62])], mcBurnie({ yellow_cards: 1, red_cards: 1 }, -3), SET);
@@ -58,13 +58,13 @@ test("S07.17 S10.24 a card set by hand after full time shows at the end of the m
 });
 
 test("S07.17 once Sportmonks sends the red card the admin set, it shows once, on its own line", () => {
-  const red = { sourceId: 902, text: "64' RED Oliver McBurnie", minute: 64, addedMinute: 0, type: FEED_TYPE.redCard, playerCodes: [CODE.mcBurnie] };
+  const red = { sourceId: 902, text: "64' RED Oliver McBurnie", minute: 64, addedMinute: 0, type: FEED_TYPE.redCard, playerIds: [CODE.mcBurnie] };
   const lines = vidiprinter([match([RED_AT_62], [red, ...STORED])], mcBurnie({ yellow_cards: 1, red_cards: 1 }, -3), SET);
   expect(pricedFor(CODE.mcBurnie, lines)).toEqual(["64' RED Oliver McBurnie | −3", "21' YELLOW Oliver McBurnie | −1"]);
 });
 
 test("S07.17 a yellow card Sportmonks sent that the admin sets to 0 shows no points, so his lines add up to his match points", () => {
-  const lines = vidiprinter([match([{ playerCode: CODE.mcBurnie, stat: "yellow_cards", value: 0, minute: 30 }])], mcBurnie({ yellow_cards: 0 }, 2), SET);
+  const lines = vidiprinter([match([{ playerId: CODE.mcBurnie, stat: "yellow_cards", value: 0, minute: 30 }])], mcBurnie({ yellow_cards: 0 }, 2), SET);
   expect(lines.find((line) => line.text === "21' YELLOW Oliver McBurnie")?.points).toBeNull();
   expect(pricedFor(CODE.mcBurnie, lines)).toEqual([]);
 });
@@ -74,8 +74,8 @@ test("S07.17 an assist the admin takes away shows no points on the goal's line, 
     const players = new Map([[CODE.thomas, playedMan("Sorba Thomas", MIDFIELD, { assists: figure.value }, 2 + 3 * figure.value)]]);
     return pricedFor(CODE.thomas, vidiprinter([match([figure])], players, SET));
   };
-  expect(thomasWith({ playerCode: CODE.thomas, stat: "assists", value: 0, minute: 50 })).toEqual([]);
-  expect(thomasWith({ playerCode: CODE.thomas, stat: "assists", value: 2, minute: 80 })).toEqual([
+  expect(thomasWith({ playerId: CODE.thomas, stat: "assists", value: 0, minute: 50 })).toEqual([]);
+  expect(thomasWith({ playerId: CODE.thomas, stat: "assists", value: 2, minute: 80 })).toEqual([
     "~80' Sorba Thomas: 2 assists | +3",
     "48' GOAL Joe Gelhardt, assist Sorba Thomas | Sorba Thomas +3",
   ]);
@@ -83,14 +83,14 @@ test("S07.17 an assist the admin takes away shows no points on the goal's line, 
 
 // A second yellow the admin sets or takes away by hand: his card lines add up to his card points,
 // a second yellow a red with the first yellow gone (spec/14 `S14.27`, #4805).
-const SECOND_YELLOW_AT_62: HandSetFigure = { playerCode: CODE.mcBurnie, stat: "second_yellow", value: 1, minute: 62 };
+const SECOND_YELLOW_AT_62: HandSetFigure = { playerId: CODE.mcBurnie, stat: "second_yellow", value: 1, minute: 62 };
 const sentOffAt = (minute: number) => ({
   sourceId: 903,
   text: `${minute}' RED Oliver McBurnie, second yellow`,
   minute,
   addedMinute: 0,
   type: FEED_TYPE.secondYellow,
-  playerCodes: [CODE.mcBurnie],
+  playerIds: [CODE.mcBurnie],
 });
 
 test("S07.17 S14.27 a second yellow set by hand after a yellow Sportmonks sent shows one −2 line, −3 in all", () => {
@@ -101,8 +101,8 @@ test("S07.17 S14.27 a second yellow set by hand after a yellow Sportmonks sent s
 test("S07.17 S14.27 a yellow and a second yellow both set by hand show −1 and −2, −3 in all", () => {
   const thomas = new Map([[CODE.thomas, playedMan("Sorba Thomas", DEFENCE, { assists: 1, yellow_cards: 1, second_yellow: 1 }, 0)]]);
   const figures: HandSetFigure[] = [
-    { playerCode: CODE.thomas, stat: "second_yellow", value: 1, minute: 70 },
-    { playerCode: CODE.thomas, stat: "yellow_cards", value: 1, minute: 40 },
+    { playerId: CODE.thomas, stat: "second_yellow", value: 1, minute: 70 },
+    { playerId: CODE.thomas, stat: "yellow_cards", value: 1, minute: 40 },
   ];
   expect(pricedFor(CODE.thomas, vidiprinter([match(figures)], thomas, SET))).toEqual([
     "~70' Sorba Thomas: 1 second yellow | −2",

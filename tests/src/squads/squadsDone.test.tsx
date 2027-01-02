@@ -10,12 +10,12 @@ import { addPlayerWords, doneWords, foundListLabel, freeAgentWords, moveWords, r
 import { commissioner, league, openApp } from "../../support/src/shell.harness";
 import { squadWithWarnings, type SquadsData } from "../../support/src/squads.harness";
 
-const saka = { code: 1001, name: "Saka", clubShortName: "ARS", gone: false };
+const saka = { playerId: 1001, name: "Saka", clubShortName: "ARS", gone: false };
 const DATA: SquadsData = {
   squads: [squadWithWarnings("team-1", "Team 1", [saka]), squadWithWarnings("team-2", "Team 2")],
   found: [
-    { code: 2002, name: "Alexander Isak", fullName: "Alexander Isak", teamName: null, released: false },
-    { code: 3003, name: "Tyrique George", fullName: "Tyrique George", teamName: null, released: true },
+    { playerId: 2002, name: "Alexander Isak", fullName: "Alexander Isak", teamName: null, released: false },
+    { playerId: 3003, name: "Tyrique George", fullName: "Tyrique George", teamName: null, released: true },
   ],
 };
 const DRAFT_LIVE = "Squads can't be changed while the draft is live.";

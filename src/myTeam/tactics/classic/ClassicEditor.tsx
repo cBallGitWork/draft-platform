@@ -43,38 +43,38 @@ export function ClassicEditor({
   const rules: ClassicRules = useMemo(() => ({ lineLimits, lineOf: linesIn(squad) }), [lineLimits, squad]);
 
   /** The player in hand swapped with `other`, or refused, saying which limit stops it. */
-  const swapWith = (hisCode: number, other: number) => {
-    const swap = swapOf(draft, hisCode, other);
+  const swapWith = (hisId: number, other: number) => {
+    const swap = swapOf(draft, hisId, other);
     if (swap === null) return;
     const refusal = swapRefusal(draft, swap, rules);
-    if (refusal === null) return change(classicSwapped(draft, swap), hisCode);
+    if (refusal === null) return change(classicSwapped(draft, swap), hisId);
     edits.refuse(classicRefusalWords(refusal, nameOf(swap.on), nameOf(swap.off)));
     // He stays in hand after a refusal, so the ones he can swap with stay lit (the approved picture).
-    hand.pickUp(hisCode);
+    hand.pickUp(hisId);
   };
   const moving: Moving = {
     picked,
-    reach: picked === null ? null : { players: classicReach(draft, picked.playerCode, rules) },
-    selected: hand.selectedCode,
+    reach: picked === null ? null : { players: classicReach(draft, picked.playerId, rules) },
+    selected: hand.selectedPlayerId,
     onSelect: hand.tap,
     onGrab: hand.pickUp,
     onSwap: (other) => {
-      if (picked !== null) swapWith(picked.playerCode, other);
+      if (picked !== null) swapWith(picked.playerId, other);
     },
     onDrop: (target) => {
       if (target === "bench") edits.refuse(refusalWords({ kind: "offThePitch" }, nameOf));
-      else if (picked !== null && "playerCode" in target) swapWith(picked.playerCode, target.playerCode);
+      else if (picked !== null && "playerId" in target) swapWith(picked.playerId, target.playerId);
     },
     onDragEnd: hand.putDown,
   };
   const bringOn = (player: SquadMember) => () => {
-    const next = broughtOn(draft, player.playerCode);
-    if (next !== null) change(next, player.playerCode);
+    const next = broughtOn(draft, player.playerId);
+    if (next !== null) change(next, player.playerId);
   };
 
   const counts = lineCounts(draft, rules);
   const { standing, problem } = classicAlerts(draft, squad, tactics, lineLimits, edits.problem);
-  const benchIndex = selected === undefined ? -1 : draft.bench.indexOf(selected.playerCode);
+  const benchIndex = selected === undefined ? -1 : draft.bench.indexOf(selected.playerId);
   return (
     <div ref={hand.root} className="mt-2 flex flex-col gap-2">
       <div className="bg-panel">
@@ -101,7 +101,7 @@ export function ClassicEditor({
       <TacticsRoom
         title={pitchTitle(null)}
         hint={picked === null ? pickHintWords : classicMovingHintWords(picked.name, picked.line ?? null)}
-        pitch={<ClassicPitch draft={draft} squad={squad} moving={moving} onBringOn={picked !== null && canComeOn(draft, picked.playerCode, rules) ? bringOn(picked) : null} />}
+        pitch={<ClassicPitch draft={draft} squad={squad} moving={moving} onBringOn={picked !== null && canComeOn(draft, picked.playerId, rules) ? bringOn(picked) : null} />}
         notes={{
           problem: null,
           standing: null,
@@ -121,7 +121,7 @@ export function ClassicEditor({
             leagueId={league.leagueId}
             player={selected}
             benchPlace={benchIndex === -1 ? null : { benchIndex, benchLast: draft.bench.length - 1 }}
-            row={desk.season?.get(selected.playerCode)}
+            row={desk.season?.get(selected.playerId)}
             gameweek={tactics.gameweek}
             lastGameweek={desk.lastGameweek}
             onClose={() => hand.showPanel(null)}

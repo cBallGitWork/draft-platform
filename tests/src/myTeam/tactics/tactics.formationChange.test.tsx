@@ -33,14 +33,14 @@ async function previewed(name: string) {
 /** A side in a 4-3-3 whose midfielders play centre or wide midfield: on 4-4-2, Player 7 goes from
  *  the middle of the three out wide, where no ball-winner plays, and Player 8 keeps his centre slot. */
 const IN_A_433 = (() => {
-  const starters = FIRST_RULES.presets.find(({ name }) => name === "4-3-3")!.cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));
+  const starters = FIRST_RULES.presets.find(({ name }) => name === "4-3-3")!.cells.map((cell, index) => ({ playerId: index + 1, ...cell }));
   const positionsIn = (area: string): Position[] =>
     area === "goalkeeper" ? ["GK"] : area === "defence" ? ["CB", "FB"] : area === "attack" ? ["ST"] : area === "attackingMidfield" ? ["W"] : ["CM", "WM"];
-  const squad = starters.map(({ playerCode, area }) => member(playerCode, `Player ${playerCode}`, positionsIn(area)));
+  const squad = starters.map(({ playerId, area }) => member(playerId, `Player ${playerId}`, positionsIn(area)));
   return { tactics: openTactics({ squad, lineup: { ...SAVED.lineup, starters, bench: [] } }) };
 })();
-const savedRoleOf = (app: Awaited<ReturnType<typeof openedPitch>>, playerCode: number) =>
-  savedOf(app).starters.find((starter: { playerCode: number }) => starter.playerCode === playerCode)?.role;
+const savedRoleOf = (app: Awaited<ReturnType<typeof openedPitch>>, playerId: number) =>
+  savedOf(app).starters.find((starter: { playerId: number }) => starter.playerId === playerId)?.role;
 
 describe("a change of formation and back", () => {
   it("S05.85 gives back the role picked once his slot offers it again", async () => {
@@ -80,10 +80,10 @@ describe("a change of formation and back", () => {
  *  going back by the rules alone has a defender over, so it leaves another side. */
 const LEAVES_ANOTHER_SIDE = (() => {
   const cells = FIRST_RULES.presets.find(({ name }) => name === "4-4-2")!.cells;
-  const starters = cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));
+  const starters = cells.map((cell, index) => ({ playerId: index + 1, ...cell }));
   const playing: Record<string, Position[]> = { goalkeeper: ["GK"], defence: ["CB", "FB"], midfield: ["CM", "WM"], attack: ["ST"] };
   const squad = [
-    ...starters.map(({ playerCode, area }) => member(playerCode, `Player ${playerCode}`, playing[area])),
+    ...starters.map(({ playerId, area }) => member(playerId, `Player ${playerId}`, playing[area])),
     member(12, "Player 12", ["W", "ST"]),
     member(13, "Player 13", ["W", "WM"]),
     member(14, "Player 14", ["CB"]),
@@ -93,7 +93,7 @@ const LEAVES_ANOTHER_SIDE = (() => {
 /** Who stands where in what was last saved, the bench order and the instructions. */
 const teamOf = (app: Awaited<ReturnType<typeof openedPitch>>) => {
   const { starters, bench, instructions } = savedOf(app);
-  return { eleven: starters.map(({ playerCode, area, lane, role }: { playerCode: number; area: string; lane: string; role?: string }) => `${playerCode} ${area} ${lane} ${role ?? ""}`).toSorted(), bench, instructions };
+  return { eleven: starters.map(({ playerId, area, lane, role }: { playerId: number; area: string; lane: string; role?: string }) => `${playerId} ${area} ${lane} ${role ?? ""}`).toSorted(), bench, instructions };
 };
 
 describe("going back to a formation", () => {

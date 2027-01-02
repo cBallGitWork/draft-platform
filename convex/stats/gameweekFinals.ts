@@ -1,7 +1,7 @@
 import { internal } from "../_generated/api";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { gameweeksWithNoFinal, recordFinal } from "../scoring/gameweekFinals";
-import { datedCodes, fixtureByCode, gameweekFixtures } from "../football/matches/fixtures";
+import { datedIds, fixtureById, gameweekFixtures } from "../football/matches/fixtures";
 import { rescoreEveryLive } from "../shared/liveRescore";
 import { isLocked, statusOf } from "./matchRecordReads";
 
@@ -12,13 +12,13 @@ import { isLocked, statusOf } from "./matchRecordReads";
  *  lock the leagues are asked to store only when it was its gameweek's last match to lock, since
  *  nothing is stored before every match in it is (#1547): a Saturday's other locks would only have
  *  every league walk its season for nothing, colliding with one another. A gap filling asks always. */
-export async function askToStoreFinal(ctx: MutationCtx, fixtureCode: number, { onlyIfGameweekFinal }: { onlyIfGameweekFinal: boolean }) {
-  const gameweek = (await fixtureByCode(ctx, fixtureCode))?.gameweek ?? null;
+export async function askToStoreFinal(ctx: MutationCtx, fixtureId: number, { onlyIfGameweekFinal }: { onlyIfGameweekFinal: boolean }) {
+  const gameweek = (await fixtureById(ctx, fixtureId))?.gameweek ?? null;
   // A match held with no gameweek reads as final.
   const asked = await askToStoreFinalGameweeks(ctx, [gameweek]);
   if (!asked && (gameweek === null || !onlyIfGameweekFinal)) await askEveryLeagueToStore(ctx);
   // Its players' stars, now it counts (stars/starsRefresh.ts, #11).
-  await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMatch, { fixtureCode });
+  await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMatch, { fixtureId });
   // A lock or a filled gap between live ticks moves the live scores (table/liveScores.ts).
   await rescoreEveryLive(ctx);
 }
@@ -50,14 +50,14 @@ async function askEveryLeagueToStore(ctx: MutationCtx): Promise<void> {
 /** Whether every dated match held in the gameweek is locked, so its points are final (#2040);
  *  `why` says what goes wrong if its fixtures can't all be read (gameweekFixtures). */
 export async function isGameweekFinal(ctx: QueryCtx, gameweek: number, why: string): Promise<boolean> {
-  return allLocked(ctx, datedCodes(await gameweekFixtures(ctx, gameweek, why)));
+  return allLocked(ctx, datedIds(await gameweekFixtures(ctx, gameweek, why)));
 }
 
 /** Whether the matches hold one and every one is locked: a gameweek with none dated (each postponed,
  *  say) is never final, as the table has it (gameweekScores.ts). */
-export async function allLocked(ctx: QueryCtx, fixtureCodes: readonly number[]): Promise<boolean> {
-  if (fixtureCodes.length === 0) return false;
-  for (const code of fixtureCodes) if (!(await isLocked(ctx, code))) return false;
+export async function allLocked(ctx: QueryCtx, fixtureIds: readonly number[]): Promise<boolean> {
+  if (fixtureIds.length === 0) return false;
+  for (const code of fixtureIds) if (!(await isLocked(ctx, code))) return false;
   return true;
 }
 
@@ -68,7 +68,7 @@ export async function allLocked(ctx: QueryCtx, fixtureCodes: readonly number[]):
 export async function recordHeldFinals(ctx: MutationCtx): Promise<number> {
   let recorded = 0;
   for (const { gameweek, firstKickoff } of await gameweeksWithNoFinal(ctx)) {
-    const codes = datedCodes(await gameweekFixtures(ctx, gameweek, "its final moment can't be told"));
+    const codes = datedIds(await gameweekFixtures(ctx, gameweek, "its final moment can't be told"));
     if (!(await allLocked(ctx, codes))) continue;
     const locks = await Promise.all(codes.map(async (code) => (await statusOf(ctx, code))?.lockedAt ?? firstKickoff));
     await recordFinal(ctx, gameweek, Math.max(firstKickoff, ...locks));

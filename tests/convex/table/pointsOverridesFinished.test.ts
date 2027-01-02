@@ -17,14 +17,14 @@ import { expectRefused } from "../../support/convex/test.harness";
 // (#4827). Hull v Everton, locked and stored, Ann fielding Hull and Bob Everton.
 
 /** Hull's scorer's own points in the match, at the cell he starts in. */
-const SCORERS_POINTS = sideTotal(mergedHullEverton(), HULL_STARTERS.filter((starter) => starter.playerCode === HULL_SCORER));
+const SCORERS_POINTS = sideTotal(mergedHullEverton(), HULL_STARTERS.filter((starter) => starter.playerId === HULL_SCORER));
 /** Next season's Hull v Everton, a year on, in the same gameweek number. */
 const NEXT_SEASON_MATCH = 999_002;
 
-const overrides = async ({ t, leagueId }: ScoresLeague, points: number, fixtureCode: number = HULL_EVERTON) =>
-  (await actingAs(t, COMMISSIONER)).mutation(api.table.pointsOverrides.override, { leagueId, fixtureCode, playerCode: HULL_SCORER, points, reason: "A goal he was owed" });
+const overrides = async ({ t, leagueId }: ScoresLeague, points: number, fixtureId: number = HULL_EVERTON) =>
+  (await actingAs(t, COMMISSIONER)).mutation(api.table.pointsOverrides.override, { leagueId, fixtureId, playerId: HULL_SCORER, points, reason: "A goal he was owed" });
 const removes = async ({ t, leagueId }: ScoresLeague) =>
-  (await actingAs(t, COMMISSIONER)).mutation(api.table.pointsOverrides.removeOverride, { leagueId, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER });
+  (await actingAs(t, COMMISSIONER)).mutation(api.table.pointsOverrides.removeOverride, { leagueId, fixtureId: HULL_EVERTON, playerId: HULL_SCORER });
 
 /** Each team's points in gameweek 6, as the table has them. */
 const tablePoints = async (league: ScoresLeague) =>
@@ -34,7 +34,7 @@ const withAnns = (league: ScoresLeague, annsPoints: number) => [
   { teamId: league.bobsTeam, points: EVERTON_POINTS },
 ];
 
-const hullEverton = ({ t }: ScoresLeague) => t.run((ctx) => ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", HULL_EVERTON)).unique());
+const hullEverton = ({ t }: ScoresLeague) => t.run((ctx) => ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", HULL_EVERTON)).unique());
 
 /** Next season's fixtures load through the six-hourly read: its match sent, this season's left out
  *  two reads in a row, so marked dropped (#4730). */
@@ -42,7 +42,7 @@ async function nextSeasonLoads(league: ScoresLeague) {
   const kickoff = LEAGUE_KICKOFF + 365 * DAY_MS;
   await league.t.mutation(internal.football.matches.footballRows.upsertFixtures, {
     competition: PREMIER_LEAGUE,
-    rows: [{ code: NEXT_SEASON_MATCH, gameweek: GAMEWEEK, homeClubCode: HULL, awayClubCode: EVERTON, kickoff }],
+    rows: [{ fixtureId: NEXT_SEASON_MATCH, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: EVERTON, kickoff }],
   });
   await readLeavingOut(league.t, "fixtures", [HULL_EVERTON]);
   await readLeavingOut(league.t, "fixtures", [HULL_EVERTON]);

@@ -109,13 +109,13 @@ export const BUILT_SCREENS: readonly BuiltScreen[] = [
   ["manager", TRADES_PATH, TRADES_TITLE],
   ["manager", TRADES_NEW_PATH, TRADES_TITLE],
   ["manager", PREMIER_LEAGUE_PATH, FOOTBALL_TITLE],
-  ["manager", matchPath(previewMatch.fixtureCode), MATCH_TITLE],
+  ["manager", matchPath(previewMatch.fixtureId), MATCH_TITLE],
   // A club's page is titled with its name: the preview's Arsenal (src/competition/preview.ts).
   ["manager", clubPath(3), "Arsenal"],
   ["manager", MAIL_PATH, MAIL_TITLE],
   ["manager", LEAGUES_PATH, LEAGUES_TITLE],
   // A card is titled with the name the player goes by (#5045).
-  ["manager", playerCardPath(proLeague.leagueId, cardPlayer.code), cardPlayer.name],
+  ["manager", playerCardPath(proLeague.leagueId, cardPlayer.playerId), cardPlayer.name],
   // Another team's squad, read-only, is titled with that team's name.
   ["manager", otherTeamPath(proLeague.leagueId, previewIdOf(otherTeam)), otherTeam],
   // Its settings, for the admin alone (spec/15), titled the same.

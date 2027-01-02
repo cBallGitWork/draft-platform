@@ -16,7 +16,7 @@ export function MatchName({ match }: { match: Pick<PlayedMatch, "home" | "away">
 
 /** The match from his club's side, "LIV (A)"; both its clubs when neither is his club now, as for a
  *  match from before he moved. */
-export function OpponentName({ match, clubCode }: { match: Pick<PlayedMatch, "home" | "away">; clubCode: number }) {
-  const opponent = opponentOf(match, clubCode);
+export function OpponentName({ match, clubId }: { match: Pick<PlayedMatch, "home" | "away">; clubId: number }) {
+  const opponent = opponentOf(match, clubId);
   return opponent === null ? <MatchName match={match} /> : <ClubShort club={opponent} atHome={opponent === match.away} />;
 }

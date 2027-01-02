@@ -27,7 +27,7 @@ beforeEach(async () => {
   await t.run(async (ctx) => {
     const match = await ctx.db
       .query("fixtures")
-      .withIndex("by_code", (q) => q.eq("code", POSTPONED))
+      .withIndex("by_fixtureId", (q) => q.eq("fixtureId", POSTPONED))
       .unique();
     await ctx.db.patch("fixtures", match!._id, { gameweek: null, kickoff: null });
   });

@@ -20,8 +20,8 @@ describe("spec/12 the player card, opened from any player's name", () => {
     const table = await screen.findByRole("table", { name: offersTableLabel });
     const selected = await panel(offerToYouTitle("Team 2"));
     for (const place of [table, selected]) {
-      expect(within(place).getByRole("link", { name: PALMER.name }).getAttribute("href")).toBe(cardOf(PALMER.code));
-      expect(within(place).getByRole("link", { name: SAKA.name }).getAttribute("href")).toBe(cardOf(SAKA.code));
+      expect(within(place).getByRole("link", { name: PALMER.name }).getAttribute("href")).toBe(cardOf(PALMER.playerId));
+      expect(within(place).getByRole("link", { name: SAKA.name }).getAttribute("href")).toBe(cardOf(SAKA.playerId));
     }
   });
 
@@ -31,10 +31,10 @@ describe("spec/12 the player card, opened from any player's name", () => {
     expect(summary.textContent).toContain(tickToOfferWords);
     for (const [team, man] of [["Team 1", SAKA], ["Team 2", PALMER]] as const) {
       const squad = await screen.findByRole("table", { name: squadTableLabel(team) });
-      expect(within(squad).getByRole("link", { name: man.name }).getAttribute("href")).toBe(cardOf(man.code));
+      expect(within(squad).getByRole("link", { name: man.name }).getAttribute("href")).toBe(cardOf(man.playerId));
       await userEvent.click(within(squad).getByRole("checkbox", { name: tickLabel(man.name) }));
     }
-    expect(within(summary).getByRole("link", { name: PALMER.name }).getAttribute("href")).toBe(cardOf(PALMER.code));
+    expect(within(summary).getByRole("link", { name: PALMER.name }).getAttribute("href")).toBe(cardOf(PALMER.playerId));
     expect(summary.textContent).not.toContain(tickToOfferWords);
   });
 
@@ -43,7 +43,7 @@ describe("spec/12 the player card, opened from any player's name", () => {
     const offer = { youGet: [PALMER], youGive: [SAKA], pickYouGet: null, pickYouGive: null, note: null, closes: null, reviewer: null, toYou: true, leagueId: league.leagueId };
     openApp(`${MAIL_PATH}?letter=${letter.letterId}`, manager, { letters: [letter], offer });
     const opened = await screen.findByRole("article");
-    expect(within(opened).getByRole("link", { name: PALMER.name }).getAttribute("href")).toBe(cardOf(PALMER.code));
-    expect(within(opened).getByRole("link", { name: SAKA.name }).getAttribute("href")).toBe(cardOf(SAKA.code));
+    expect(within(opened).getByRole("link", { name: PALMER.name }).getAttribute("href")).toBe(cardOf(PALMER.playerId));
+    expect(within(opened).getByRole("link", { name: SAKA.name }).getAttribute("href")).toBe(cardOf(SAKA.playerId));
   });
 });

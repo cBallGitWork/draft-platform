@@ -9,7 +9,7 @@ import type { Position } from "../positions/positionTables";
  *  whose minimums he fills (../squads/areaMinimums.ts's `minimumAreas`) and the positions he
  *  stands in the pitch's cells by (../lineup/pitch.ts's `playsCell`). */
 export interface DraftPlayer {
-  clubCode: number;
+  clubId: number;
   areas: readonly Area[];
   positions: readonly Position[];
 }
@@ -21,7 +21,7 @@ export interface Alike {
 }
 
 /** Players alike for the squad's rules: the same club and the same areas. */
-export const alikeKey = ({ clubCode, areas }: DraftPlayer): string => `${clubCode}:${areas.join(",")}`;
+export const alikeKey = ({ clubId, areas }: DraftPlayer): string => `${clubId}:${areas.join(",")}`;
 
 /** Players alike for the eleven: the same areas and the same positions, whatever their club. */
 export const playingKey = ({ areas, positions }: DraftPlayer): string => `${areas.join(",")}:${positions.join(",")}`;

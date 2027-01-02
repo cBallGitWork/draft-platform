@@ -5,7 +5,7 @@ import { internalMutation, type MutationCtx } from "../_generated/server";
 import { begin } from "../draft/draftStart";
 import { draftOf } from "../draft/draftRow";
 import { currentClubs, currentPlayersAt } from "../football/clubs/players";
-import { byKickoff, fixtureByCode, gameweekFixtures } from "../football/matches/fixtures";
+import { byKickoff, fixtureById, gameweekFixtures } from "../football/matches/fixtures";
 import { beginNow, openLeagues } from "../gameweeks/beginNow";
 import { nextToBegin, noDeadlineToComeRefusal } from "../gameweeks/setDeadline";
 import { STARTER_COUNT } from "../lineup/lineup";
@@ -39,9 +39,9 @@ export const fillSquads = internalMutation({
   handler: async (ctx) => {
     refuseUnlessE2E();
     let made = 0;
-    let code = (await ctx.db.query("players").withIndex("by_code").order("desc").first())?.code ?? 0;
+    let code = (await ctx.db.query("players").withIndex("by_playerId").order("desc").first())?.playerId ?? 0;
     const clubs = await currentClubs(ctx);
-    const squads = await Promise.all(clubs.map((club) => currentPlayersAt(ctx, club.code)));
+    const squads = await Promise.all(clubs.map((club) => currentPlayersAt(ctx, club.clubId)));
     const everyone = squads.flat();
     for (const [at, club] of clubs.entries()) {
       const held = squads[at].length;
@@ -49,11 +49,11 @@ export const fillSquads = internalMutation({
       for (let index = held; index < SQUAD_HELD && from.length > 0; index += 1) {
         const { _id, _creationTime, ...copied } = from[index % from.length];
         code += 1;
-        await ctx.db.insert("players", { ...copied, code, clubCode: club.code, name: `${copied.name} ${index}`, fullName: `${copied.fullName} ${index}` });
-        const position = await findRow(ctx, copied.code);
+        await ctx.db.insert("players", { ...copied, playerId: code, clubId: club.clubId, name: `${copied.name} ${index}`, fullName: `${copied.fullName} ${index}` });
+        const position = await findRow(ctx, copied.playerId);
         if (position !== null) {
           const { _id: positionId, _creationTime: positionMade, ...fields } = position;
-          await ctx.db.insert("playerPositions", { ...fields, code });
+          await ctx.db.insert("playerPositions", { ...fields, playerId: code });
         }
         await keepScoutingPlayer(ctx, code);
         made += 1;
@@ -84,7 +84,7 @@ export const seedLeague = internalMutation({
  *  mode keeps them (gameweekRun.ts `keepDeadline`); says which gameweek and its matches, in kickoff order. */
 export const beginGameweek = internalMutation({
   args: {},
-  returns: v.object({ gameweek: v.number(), fixtureCodes: v.array(v.number()) }),
+  returns: v.object({ gameweek: v.number(), fixtureIds: v.array(v.number()) }),
   handler: async (ctx) => {
     refuseUnlessE2E();
     const now = Date.now();
@@ -94,34 +94,34 @@ export const beginGameweek = internalMutation({
       await ctx.runMutation(internal.lineup.autoTeam.atDeadline, { leagueId, gameweek });
       await ctx.runMutation(internal.stars.deadlineStars.storeLeague, { leagueId, gameweek });
     }
-    const fixtureCodes = byKickoff(await gameweekFixtures(ctx, gameweek, "some wouldn't be played")).map(({ code }) => code);
-    return { gameweek, fixtureCodes };
+    const fixtureIds = byKickoff(await gameweekFixtures(ctx, gameweek, "some wouldn't be played")).map(({ fixtureId }) => fixtureId);
+    return { gameweek, fixtureIds };
   },
 });
 
-/** Each of the matches `fixtureCodes` being played at full stretch: every club's first `PLAYED_MEN`
+/** Each of the matches `fixtureIds` being played at full stretch: every club's first `PLAYED_MEN`
  *  men played the whole match, the rest on the bench unused, and the home side's first man scored. */
 export const playLive = internalMutation({
-  args: { fixtureCodes: v.array(v.number()) },
+  args: { fixtureIds: v.array(v.number()) },
   returns: v.null(),
-  handler: async (ctx, { fixtureCodes }) => {
+  handler: async (ctx, { fixtureIds }) => {
     refuseUnlessE2E();
-    for (const fixtureCode of fixtureCodes) {
-      const match = await fixtureByCode(ctx, fixtureCode);
-      if (match === null) throw new Error(`Match ${fixtureCode} isn't held`);
-      const records = [...(await squadRecords(ctx, match, match.homeClubCode, 1)), ...(await squadRecords(ctx, match, match.awayClubCode, 0))];
-      await ctx.runMutation(internal.e2e.matchSteps.goLive, { match: { fixtureCode, homeGoals: 1, awayGoals: 0, records } });
+    for (const fixtureId of fixtureIds) {
+      const match = await fixtureById(ctx, fixtureId);
+      if (match === null) throw new Error(`Match ${fixtureId} isn't held`);
+      const records = [...(await squadRecords(ctx, match, match.homeClubId, 1)), ...(await squadRecords(ctx, match, match.awayClubId, 0))];
+      await ctx.runMutation(internal.e2e.matchSteps.goLive, { match: { fixtureId, homeGoals: 1, awayGoals: 0, records } });
     }
     return null;
   },
 });
 
-async function squadRecords(ctx: MutationCtx, match: Doc<"fixtures">, clubCode: number, goals: number): Promise<PlayerMatchRecord[]> {
-  const squad = await currentPlayersAt(ctx, clubCode);
-  return squad.map(({ code }, index) => {
+async function squadRecords(ctx: MutationCtx, match: Doc<"fixtures">, clubId: number, goals: number): Promise<PlayerMatchRecord[]> {
+  const squad = await currentPlayersAt(ctx, clubId);
+  return squad.map(({ playerId }, index) => {
     const played = index < PLAYED_MEN;
     const stats: Record<string, number> = played ? { [MINUTES_STAT]: MATCH_MINUTES } : {};
     if (index === 0 && goals > 0) stats[GOALS] = goals;
-    return { playerCode: code, fixtureCode: match.code, clubCode, started: index < STARTER_COUNT, played, arrived: true, stats };
+    return { playerId, fixtureId: match.fixtureId, clubId, started: index < STARTER_COUNT, played, arrived: true, stats };
   });
 }

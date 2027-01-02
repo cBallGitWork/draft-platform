@@ -95,10 +95,10 @@ export function windowGameweek(kickoff: number | null, openings: ReadonlyMap<num
 
 /** The admin's move of the match to another gameweek (matchMoves.ts, #1417), or null while he
  *  hasn't moved it. */
-export function moveOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchMoves"> | null> {
+export function moveOf(ctx: QueryCtx, fixtureId: number): Promise<Doc<"matchMoves"> | null> {
   return ctx.db
     .query("matchMoves")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
 }
 
@@ -111,7 +111,7 @@ export const MATCH_MOVES_READ_MOST = 380;
  *  postponed match waits for a new date, whatever kickoff it still names. A match the admin has
  *  moved stays in the gameweek he moved it to: the window rule yields to him (#1417), and where the
  *  rule would put it is kept on his move, for when he clears it. His moves are read once a sync. */
-export async function placeInWindows<Match extends ScheduledMatch & { code: number }>(
+export async function placeInWindows<Match extends ScheduledMatch & { fixtureId: number }>(
   ctx: MutationCtx,
   matches: readonly Match[],
   now: number,
@@ -124,11 +124,11 @@ export async function placeInWindows<Match extends ScheduledMatch & { code: numb
     MATCH_MOVES_READ_MOST,
     `More than ${MATCH_MOVES_READ_MOST} matches are moved, so a sync would leave some of the admin's moves unread`,
   );
-  const moves = new Map(held.map((move) => [move.fixtureCode, move]));
+  const moves = new Map(held.map((move) => [move.fixtureId, move]));
   const placed: Match[] = [];
   for (const match of matches) {
     const unmoved = match.kickoff === null || match.gameweek === null ? null : windowGameweek(match.kickoff, openings.get(seasonStartYear(match.kickoff))!);
-    const move = moves.get(match.code);
+    const move = moves.get(match.fixtureId);
     if (move !== undefined && move.unmoved !== unmoved) await ctx.db.patch("matchMoves", move._id, { unmoved });
     placed.push({ ...match, gameweek: move?.gameweek ?? unmoved });
   }

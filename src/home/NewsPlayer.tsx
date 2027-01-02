@@ -11,7 +11,7 @@ const DESK_ONLY = "hidden sm:inline-flex";
 /** A player in a move, as the News tab names him: his position, his name and his club, the two it
  *  adds left out for a man the football data has lost. In the table a phone has room for his name
  *  alone; the detail, given the league, has all three there too, and his name opens his card. */
-export function NewsPlayer({ player: { playerCode, playerName, position, club }, cardIn }: { player: Player; cardIn?: Id<"leagues"> }) {
+export function NewsPlayer({ player: { playerId, playerName, position, club }, cardIn }: { player: Player; cardIn?: Id<"leagues"> }) {
   const inTable = cardIn === undefined;
   return (
     <span className="inline-flex items-center gap-1.5 sm:whitespace-nowrap">
@@ -25,7 +25,7 @@ export function NewsPlayer({ player: { playerCode, playerName, position, club },
       {inTable || club === null ? (
         playerName
       ) : (
-        <Link to={playerCardPath(cardIn, playerCode)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
+        <Link to={playerCardPath(cardIn, playerId)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
           {playerName}
         </Link>
       )}

@@ -29,7 +29,7 @@ export { ARSENAL, CHELSEA } from "../convex/footballRows.harness";
 export const NO_FLAG: TradedPlayer["flag"] = { availability: "available", availabilityReason: null, sidelineKind: null };
 
 export const SAKA: TradedPlayer = {
-  code: 1001,
+  playerId: 1001,
   name: "Saka",
   position: "W",
   club: ARSENAL,
@@ -37,7 +37,7 @@ export const SAKA: TradedPlayer = {
   flag: NO_FLAG,
 };
 export const RICE: TradedPlayer = {
-  code: 1002,
+  playerId: 1002,
   name: "Rice",
   position: "CDM",
   club: ARSENAL,
@@ -45,7 +45,7 @@ export const RICE: TradedPlayer = {
   flag: NO_FLAG,
 };
 export const PALMER: TradedPlayer = {
-  code: 1003,
+  playerId: 1003,
   name: "Palmer",
   position: "CAM",
   club: CHELSEA,
@@ -53,7 +53,7 @@ export const PALMER: TradedPlayer = {
   flag: NO_FLAG,
 };
 export const JAMES: TradedPlayer = {
-  code: 1004,
+  playerId: 1004,
   name: "James",
   position: "FB",
   club: CHELSEA,

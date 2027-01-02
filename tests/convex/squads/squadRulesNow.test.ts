@@ -27,7 +27,7 @@ beforeEach(async () => {
   });
   await w.t.run(async (ctx) => {
     // My team's next matches name holdGameweeks' away club.
-    await insertClubs(ctx, [{ code: 2, name: "Spurs", shortName: "TOT" }]);
+    await insertClubs(ctx, [{ clubId: 2, name: "Spurs", shortName: "TOT" }]);
     const draft = (await ctx.db.query("drafts").withIndex("by_leagueId", (q) => q.eq("leagueId", w.leagueId)).unique())!;
     // Its rounds stay none, so the draft reads as over.
     await ctx.db.patch("drafts", draft._id, { started: { ...draft.started!, squad: drafted! } });

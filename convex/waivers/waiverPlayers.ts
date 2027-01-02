@@ -26,7 +26,7 @@ export const WAIVER_PLAYERS_READ_MOST = 2000;
 /** Every player on the league's waivers, read at once. */
 export function waiverRowsIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Doc<"waiverPlayers">[]> {
   return takeAllOrThrow(
-    ctx.db.query("waiverPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId)),
+    ctx.db.query("waiverPlayers").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId)),
     WAIVER_PLAYERS_READ_MOST,
     `League ${leagueId} has more than ${WAIVER_PLAYERS_READ_MOST} players on waivers, so they can't all be read`,
   );
@@ -34,9 +34,9 @@ export function waiverRowsIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Do
 
 /** Puts the player on the league's waivers, a run taking him from `claimableFrom`, in place of
  *  any time he had there. */
-export async function putOnWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, playerCode: number, claimableFrom: number): Promise<void> {
-  const held = await waiverRowOf(ctx, leagueId, playerCode);
-  if (held === null) await ctx.db.insert("waiverPlayers", { leagueId, playerCode, claimableFrom });
+export async function putOnWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, playerId: number, claimableFrom: number): Promise<void> {
+  const held = await waiverRowOf(ctx, leagueId, playerId);
+  if (held === null) await ctx.db.insert("waiverPlayers", { leagueId, playerId, claimableFrom });
   else await ctx.db.patch("waiverPlayers", held._id, { claimableFrom });
 }
 
@@ -54,7 +54,7 @@ async function dropFromSquad(
 ): Promise<boolean> {
   const churned = churnedAt(deadlines, place.pickedUpAt, now);
   await ctx.db.delete("squadPlayers", place._id);
-  if (!churned) await putOnWaivers(ctx, place.leagueId, place.playerCode, waiversFrom + WAIVER_MS);
+  if (!churned) await putOnWaivers(ctx, place.leagueId, place.playerId, waiversFrom + WAIVER_MS);
   return !churned;
 }
 
@@ -72,24 +72,24 @@ export async function dropAndTell(
   league: Doc<"leagues">,
   team: Doc<"teams">,
   place: Doc<"squadPlayers">,
-  player: { code: number; name: string; gone: boolean },
+  player: { playerId: number; name: string; gone: boolean },
   by: string,
   { deadlines, now, waiversFrom = now, letter, unread = false, offers }: DropTold,
 ): Promise<DropWent> {
   const toWaivers = await dropFromSquad(ctx, place, deadlines, now, waiversFrom);
   const went: DropWent = player.gone ? { toWaivers, gone: true } : { toWaivers };
-  const event = { kind: "playerDropped", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name, ...went } as const;
+  const event = { kind: "playerDropped", playerId: player.playerId, playerName: player.name, teamId: team._id, teamName: team.name, ...went } as const;
   if (letter) await recordEvent(ctx, league._id, by, event);
   else await fileEvent(ctx, league._id, by, event);
-  await closeOffersHolding(ctx, league._id, team._id, [player.code], offers);
+  await closeOffersHolding(ctx, league._id, team._id, [player.playerId], offers);
   await tellShortlisters(ctx, league, player, team, by, { released: false, ...went }, { unread });
   return went;
 }
 
 /** Takes the player off the league's waivers as he joins a team, so a row is only ever for a
  *  player no team holds. */
-export async function offWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, playerCode: number): Promise<void> {
-  const held = await waiverRowOf(ctx, leagueId, playerCode);
+export async function offWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, playerId: number): Promise<void> {
+  const held = await waiverRowOf(ctx, leagueId, playerId);
   if (held !== null) await ctx.db.delete("waiverPlayers", held._id);
 }
 
@@ -109,13 +109,13 @@ async function leaguesDrafted(ctx: QueryCtx): Promise<Id<"leagues">[]> {
  *  next run"), one coming back after leaving included, whenever he left (Craig, 11 Nov 2026,
  *  #1489). A league still to draft, or drafting, takes them in its draft. One coming back stays
  *  with a team still holding him, and a later waiver time he already has is kept. */
-export async function putNewPlayersOnWaivers(ctx: MutationCtx, playerCodes: readonly number[], now: number): Promise<void> {
-  if (playerCodes.length === 0) return;
+export async function putNewPlayersOnWaivers(ctx: MutationCtx, playerIds: readonly number[], now: number): Promise<void> {
+  if (playerIds.length === 0) return;
   for (const leagueId of await leaguesDrafted(ctx)) {
-    for (const playerCode of playerCodes) {
-      if ((await placeOf(ctx, leagueId, playerCode)) !== null) continue;
-      const held = await waiverRowOf(ctx, leagueId, playerCode);
-      if (held === null || held.claimableFrom < now) await putOnWaivers(ctx, leagueId, playerCode, now);
+    for (const playerId of playerIds) {
+      if ((await placeOf(ctx, leagueId, playerId)) !== null) continue;
+      const held = await waiverRowOf(ctx, leagueId, playerId);
+      if (held === null || held.claimableFrom < now) await putOnWaivers(ctx, leagueId, playerId, now);
     }
   }
 }

@@ -44,7 +44,7 @@ test("recorded gameweek 6, every fielded player's points and every head-to-head 
     const result = team.points > opponent.points ? "won" : team.points === opponent.points ? "drawn" : "lost";
     results.push({ team: team.teamName, points: team.points, opponent: opponent.teamName, opponentPoints: opponent.points, result, provisional: team.provisional });
     for (const [place, slots] of [["starter", team.lineup.starters], ["bench", team.lineup.bench]] as const) {
-      for (const { playerCode, name, area, points, counts } of slots) players.push({ team: team.teamName, place, playerCode, name, area, points, counts });
+      for (const { playerId, name, area, points, counts } of slots) players.push({ team: team.teamName, place, playerId, name, area, points, counts });
     }
   }
 

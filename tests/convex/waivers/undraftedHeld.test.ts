@@ -52,13 +52,13 @@ async function toTheLastPick(goTo: UndraftedGoTo) {
 }
 
 const sign = () => pickUpPlayer(t, leagueId, ANN, LEFT);
-const bid = async () => (await as(ANN)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerCode: LEFT, dropCode: null });
-const cardAction = async () => (await as(ANN)).query(api.waivers.waivers.cardActionOn, { leagueId, playerCode: LEFT });
+const bid = async () => (await as(ANN)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: LEFT, dropPlayerId: null });
+const cardAction = async () => (await as(ANN)).query(api.waivers.waivers.cardActionOn, { leagueId, playerId: LEFT });
 const listed = async (availability: "freeAgents" | "onWaivers") =>
-  (await playersListed(await as(ANN), leagueId, { filters: { ...ALL, availability } })).players.map(({ code }) => code);
+  (await playersListed(await as(ANN), leagueId, { filters: { ...ALL, availability } })).players.map(({ playerId }) => playerId);
 const onClubPage = async () => {
   await keepEveryScoutingPlayer(t);
-  return (await (await as(ANN)).query(api.scouting.clubSquad.ofClub, { leagueId, clubCode: ARSENAL.code }))!.players.find(({ code }) => code === LEFT);
+  return (await (await as(ANN)).query(api.scouting.clubSquad.ofClub, { leagueId, clubId: ARSENAL.clubId }))!.players.find(({ playerId }) => playerId === LEFT);
 };
 
 /** Nobody signs or bids on LEFT, and every screen shows him released, with neither offered. */

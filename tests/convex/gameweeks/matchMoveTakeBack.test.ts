@@ -22,7 +22,7 @@ beforeEach(async () => {
 });
 
 const upsertSent = () => sendMoveRounds(t);
-const move = (fixtureCode: number, gameweek: number | null) => moveMatch(t, fixtureCode, gameweek);
+const move = (fixtureId: number, gameweek: number | null) => moveMatch(t, fixtureId, gameweek);
 const begun = (leagueId: Id<"leagues">) => begunGameweeks(t, leagueId);
 
 test("S07.9 a played match moved from 14 to 15 and the move undone opens 15 again: no deadline or start held for it, its letter unlocked, a save lands in 15", async () => {
@@ -53,8 +53,8 @@ test("S07.9 a deadline the move made pass before it really came is taken back on
   expect(await pendingJobs(t, internal.gameweeks.deadlineRecorder.recordDueDeadlines)).toEqual([expect.objectContaining({ scheduledTime: deadlineBefore(startOf(15)) })]);
 });
 
-const moveLocks = async (fixtureCode: number, gameweek: number | null) =>
-  (await asAdmin(t)).query(api.gameweeks.matchMoves.moveLocks, { fixtureCode, gameweek });
+const moveLocks = async (fixtureId: number, gameweek: number | null) =>
+  (await asAdmin(t)).query(api.gameweeks.matchMoves.moveLocks, { fixtureId, gameweek });
 
 test("S07.9 he is told first which leagues a move would lock at once, and none for a move whose deadline is still to come", async () => {
   await adminCreatesLeague(t);
@@ -111,7 +111,7 @@ async function movedFirstOf15CalledOff(leagueId: Id<"leagues">) {
   await move(LATER_14, 15);
   vi.setSystemTime(startOf(14) + 2 * HOUR_MS - 10 * MINUTE_MS);
   await upsertSent();
-  await sendMoveRounds(t, SENT.map((match) => (match.code === LATER_14 ? { ...match, gameweek: null, kickoff: null } : match)));
+  await sendMoveRounds(t, SENT.map((match) => (match.fixtureId === LATER_14 ? { ...match, gameweek: null, kickoff: null } : match)));
   expect(await begun(leagueId)).toMatchObject({ passed: [12, 13, 14, 15], savesTo: 16 });
 }
 
@@ -168,16 +168,16 @@ test("S07.9 a man signed for a starter while 14 was wrongly locked starts in 14 
   const team = await savesGoingToAfter();
   await team.save(FOUR_FOUR_TWO);
   // A central midfielder, as the man signed is.
-  const dropped = FOUR_FOUR_TWO.starters[6].playerCode;
+  const dropped = FOUR_FOUR_TWO.starters[6].playerId;
   await holdPlayers(t, [FREE_AGENT]);
   await t.run(async (ctx) => {
-    const held = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", team.leagueId).eq("playerCode", dropped)).unique();
+    const held = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", team.leagueId).eq("playerId", dropped)).unique();
     await ctx.db.delete("squadPlayers", held!._id);
-    await ctx.db.insert("squadPlayers", { leagueId: team.leagueId, teamId: team.teamId, playerCode: FREE_AGENT });
+    await ctx.db.insert("squadPlayers", { leagueId: team.leagueId, teamId: team.teamId, playerId: FREE_AGENT });
     await lineupAfterSigning(ctx, team.leagueId, team.teamId, [{ signed: FREE_AGENT, dropped }]);
   });
   const { starters, bench } = await team.inGameweek(AFTER);
-  expect(starters.map(({ playerCode }) => playerCode)).toContain(FREE_AGENT);
+  expect(starters.map(({ playerId }) => playerId)).toContain(FREE_AGENT);
 
   await move(131, null);
   expect(await team.inGameweek(REOPENED)).toMatchObject({ fromGameweek: REOPENED, starters });

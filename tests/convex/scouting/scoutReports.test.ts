@@ -24,7 +24,7 @@ import { MINUTES_STAT, STARTS_STAT } from "../../../convex/stats/matchRecords";
 /** The free agent the scout is sent to watch. */
 const SCOUTED = 999;
 /** The other club in holdGameweeks' matches. */
-const OPPONENT = { code: 2, name: "Chelsea", shortName: "CHE" };
+const OPPONENT = { clubId: 2, name: "Chelsea", shortName: "CHE" };
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -38,7 +38,7 @@ beforeEach(async () => {
   await holdPlayers(t, [SCOUTED]);
   scoutId = await t.run(async (ctx) => {
     for (const club of [SQUAD_CLUB, OPPONENT]) await ctx.db.insert("clubs", club);
-    return ctx.db.insert("scouts", { leagueId, teamId, playerCode: SCOUTED, sentAt: Date.now(), dueAt: Date.now(), state: "out" });
+    return ctx.db.insert("scouts", { leagueId, teamId, playerId: SCOUTED, sentAt: Date.now(), dueAt: Date.now(), state: "out" });
   });
 });
 
@@ -63,7 +63,7 @@ test("a starter who has left the squad still has his slot and role in the format
   const [dropped] = STARTERS;
   await t.run(async (ctx) => {
     const held = await ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", teamId)).collect();
-    await ctx.db.delete("squadPlayers", held.find(({ playerCode }) => playerCode === dropped)!._id);
+    await ctx.db.delete("squadPlayers", held.find(({ playerId }) => playerId === dropped)!._id);
   });
   // His slot is listed after those still filled, as lineups.ts gives it in `vacated`.
   expect(slotsOf(await formationLine())).toEqual(slotsOf(expected));
@@ -77,7 +77,7 @@ test("S19.6: a scout's brief on a free agent with no position carries his points
   const card = await pointsOnCard(league, HULL_SCORER);
   expect(card.total).toEqual(expect.any(Number));
   const scout = await league.t.run((ctx) =>
-    ctx.db.insert("scouts", { leagueId: league.leagueId, teamId: league.annsTeam, playerCode: HULL_SCORER, sentAt: Date.now(), dueAt: Date.now(), state: "out" }),
+    ctx.db.insert("scouts", { leagueId: league.leagueId, teamId: league.annsTeam, playerId: HULL_SCORER, sentAt: Date.now(), dueAt: Date.now(), state: "out" }),
   );
   const brief = await league.t.query(internal.scouting.scoutReports.brief, { scoutId: scout, now: Date.now() });
   if (brief?.kind !== "brief") throw new Error(`No brief: ${JSON.stringify(brief)}`);
@@ -96,12 +96,12 @@ test("once the season is over, the formation is still the newest lineup's", asyn
 // ever-present (spec/19 `S19.9`: Form; Job security, will he keep starting).
 test("S19.9: a scout's brief on a man unused since gameweek 2 says he had no minutes in his club's last three", async () => {
   vi.useRealTimers();
-  const sides = Object.fromEntries([1, 2, 3, 4, 5].map((gameweek) => [gameweek, [ARSENAL.code, CHELSEA.code]])) as Record<number, [number, number]>;
+  const sides = Object.fromEntries([1, 2, 3, 4, 5].map((gameweek) => [gameweek, [ARSENAL.clubId, CHELSEA.clubId]])) as Record<number, [number, number]>;
   const league = await scoutingLeague([SAKA]);
-  await playGameweeks(league.t, sides, 5, { [SAKA.code]: [1, 2] });
+  await playGameweeks(league.t, sides, 5, { [SAKA.playerId]: [1, 2] });
   const scout = await league.t.run(async (ctx) => {
-    for (const gameweek of [3, 4, 5]) await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, gameweek, {}, { started: false, played: false }));
-    return ctx.db.insert("scouts", { leagueId: league.leagueId, teamId: league.teams[0], playerCode: SAKA.code, sentAt: Date.now(), dueAt: Date.now(), state: "out" });
+    for (const gameweek of [3, 4, 5]) await ctx.db.insert("playerMatchStats", completeRecord(SAKA.playerId, gameweek, {}, { started: false, played: false }));
+    return ctx.db.insert("scouts", { leagueId: league.leagueId, teamId: league.teams[0], playerId: SAKA.playerId, sentAt: Date.now(), dueAt: Date.now(), state: "out" });
   });
   const brief = await league.t.query(internal.scouting.scoutReports.brief, { scoutId: scout, now: PLAYED_FROM + 5 * WEEK_MS });
   if (brief?.kind !== "brief") throw new Error(`No brief: ${JSON.stringify(brief)}`);
@@ -109,41 +109,41 @@ test("S19.9: a scout's brief on a man unused since gameweek 2 says he had no min
   expect(brief.prompt).toContain(missedWords(3));
 });
 
-/** Ann's scout on `playerCode` in the league, and the prompt of his brief at `now`. */
-const briefPrompt = async (league: Awaited<ReturnType<typeof scoutingLeague>>, playerCode: number, now: number) => {
-  const scout = await league.t.run((ctx) => ctx.db.insert("scouts", { leagueId: league.leagueId, teamId: league.teams[0], playerCode, sentAt: now, dueAt: now, state: "out" }));
+/** Ann's scout on `playerId` in the league, and the prompt of his brief at `now`. */
+const briefPrompt = async (league: Awaited<ReturnType<typeof scoutingLeague>>, playerId: number, now: number) => {
+  const scout = await league.t.run((ctx) => ctx.db.insert("scouts", { leagueId: league.leagueId, teamId: league.teams[0], playerId, sentAt: now, dueAt: now, state: "out" }));
   const brief = await league.t.query(internal.scouting.scoutReports.brief, { scoutId: scout, now });
   if (brief?.kind !== "brief") throw new Error(`No brief: ${JSON.stringify(brief)}`);
   return brief.prompt;
 };
 
 /** Arsenal v Chelsea in each of gameweeks 1 to 6. */
-const ARSENAL_CHELSEA = Object.fromEntries([1, 2, 3, 4, 5, 6].map((gameweek) => [gameweek, [ARSENAL.code, CHELSEA.code]])) as Record<number, [number, number]>;
+const ARSENAL_CHELSEA = Object.fromEntries([1, 2, 3, 4, 5, 6].map((gameweek) => [gameweek, [ARSENAL.clubId, CHELSEA.clubId]])) as Record<number, [number, number]>;
 
 // #4584: his club's match counts once it is read at full time, though its gameweek's last match,
 // a day later, isn't yet, and that gameweek's start isn't recorded yet either.
 test("S19.9: mid-gameweek, a scout's brief counts his club's match read at full time, played in or left out of", async () => {
   vi.useRealTimers();
   const league = await scoutingLeague([SAKA, RICE]);
-  await playGameweeks(league.t, ARSENAL_CHELSEA, 6, { [SAKA.code]: [1, 2, 3, 4, 5, 6], [RICE.code]: [1] });
+  await playGameweeks(league.t, ARSENAL_CHELSEA, 6, { [SAKA.playerId]: [1, 2, 3, 4, 5, 6], [RICE.playerId]: [1] });
   const gameweek7 = PLAYED_FROM + 6 * WEEK_MS;
   await league.t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: 7, gameweek: 7, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff: gameweek7 });
+    await ctx.db.insert("fixtures", { fixtureId: 7, gameweek: 7, homeClubId: ARSENAL.clubId, awayClubId: CHELSEA.clubId, kickoff: gameweek7 });
     await insertLockedStatus(ctx, 7, gameweek7);
-    await ctx.db.insert("fixtures", { code: 70, gameweek: 7, homeClubCode: COVENTRY.code, awayClubCode: 20, kickoff: gameweek7 + DAY_MS });
-    await ctx.db.insert("playerMatchStats", completeRecord(RICE.code, 7, { [MINUTES_STAT]: 90, [STARTS_STAT]: 1 }));
-    await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, 7, {}, { started: false, played: false }));
+    await ctx.db.insert("fixtures", { fixtureId: 70, gameweek: 7, homeClubId: COVENTRY.clubId, awayClubId: 20, kickoff: gameweek7 + DAY_MS });
+    await ctx.db.insert("playerMatchStats", completeRecord(RICE.playerId, 7, { [MINUTES_STAT]: 90, [STARTS_STAT]: 1 }));
+    await ctx.db.insert("playerMatchStats", completeRecord(SAKA.playerId, 7, {}, { started: false, played: false }));
   });
   const sunday = gameweek7 + DAY_MS / 2;
-  expect(await briefPrompt(league, RICE.code, sunday)).toContain(missedWords(0));
-  expect(await briefPrompt(league, SAKA.code, sunday)).toContain(missedWords(1));
+  expect(await briefPrompt(league, RICE.playerId, sunday)).toContain(missedWords(0));
+  expect(await briefPrompt(league, SAKA.playerId, sunday)).toContain(missedWords(1));
 });
 
 // #5045: the report names him as the lists do, never by the legal name Sportmonks sends beside it.
 test("S19.9: a scout's brief names the man by the name he goes by, never his legal name", async () => {
   vi.useRealTimers();
   const league = await scoutingLeague([SAKA]);
-  const prompt = await briefPrompt(league, SAKA.code, PLAYED_FROM);
+  const prompt = await briefPrompt(league, SAKA.playerId, PLAYED_FROM);
   expect(SAKA.fullName).not.toBe(SAKA.name);
   expect(prompt).toContain(`Player: ${SAKA.name}, ${ARSENAL.name}.`);
   expect(prompt).not.toContain(SAKA.fullName);
@@ -154,10 +154,10 @@ test("S19.9: a scout's brief names the man by the name he goes by, never his leg
 test("S19.9: a scout's brief on a man with no minutes this season says so, with no count of his club's matches", async () => {
   vi.useRealTimers();
   const league = await scoutingLeague([SAKA, RICE]);
-  await playGameweeks(league.t, ARSENAL_CHELSEA, 5, { [SAKA.code]: [1, 2] });
+  await playGameweeks(league.t, ARSENAL_CHELSEA, 5, { [SAKA.playerId]: [1, 2] });
   const after = PLAYED_FROM + 5 * WEEK_MS;
-  const signing = await briefPrompt(league, RICE.code, after);
+  const signing = await briefPrompt(league, RICE.playerId, after);
   expect(signing).toContain(NO_MINUTES_WORDS);
   expect(signing).not.toContain(missedWords(5));
-  expect(await briefPrompt(league, SAKA.code, after)).toContain(missedWords(3));
+  expect(await briefPrompt(league, SAKA.playerId, after)).toContain(missedWords(3));
 });

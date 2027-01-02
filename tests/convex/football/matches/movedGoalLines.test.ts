@@ -21,7 +21,7 @@ import { DEWSBURY_HALL } from "../../../support/convex/teamPoints.harness";
 import { silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 
 const FULL_TIME = LEAGUE_KICKOFF + 2 * HOUR_MS;
-const GOAL = { fixtureCode: HULL_EVERTON, eventId: 502 };
+const GOAL = { fixtureId: HULL_EVERTON, eventId: 502 };
 const { moveGoal, makeOwnGoal, giveGoalBack } = api.admin.matchStatEdits;
 
 let league: ScoresLeague;
@@ -35,12 +35,12 @@ beforeEach(async () => {
   await tickReads(t, FULL_TIME, fullTimeRead());
 });
 
-const answer = async (mutation: typeof moveGoal, playerCode: number) => (await asAdmin(t)).mutation(mutation, { ...GOAL, playerCode });
-const page = async () => (await (await actingAs(t, ANN)).query(api.match.matchPage.ofMatch, { leagueId: league.leagueId, fixtureCode: HULL_EVERTON }))!;
+const answer = async (mutation: typeof moveGoal, playerId: number) => (await asAdmin(t)).mutation(mutation, { ...GOAL, playerId });
+const page = async () => (await (await actingAs(t, ANN)).query(api.match.matchPage.ofMatch, { leagueId: league.leagueId, fixtureId: HULL_EVERTON }))!;
 /** His name on the team sheet, as the commentary names him, and as the site holds him, as the scorers do. */
-const namesOf = async (playerCode: number) => {
-  const sheet = (await t.run((ctx) => ctx.db.query("sportmonksMatches").unique()))!.men.find(({ playerId }) => playerId === playerCode)!.name!;
-  const site = (await t.run((ctx) => ctx.db.query("players").collect())).find(({ code }) => code === playerCode)!.name;
+const namesOf = async (playerId: number) => {
+  const sheet = (await t.run((ctx) => ctx.db.query("sportmonksMatches").unique()))!.men.find((man) => man.playerId === playerId)!.name!;
+  const site = (await t.run((ctx) => ctx.db.query("players").collect())).find(({ playerId: code }) => code === playerId)!.name;
   return { sheet, site };
 };
 /** The 12th minute's line on the match page. */
@@ -48,8 +48,8 @@ const twelfth = async () => {
   const { commentary } = await page();
   return commentary.kind === "read" ? commentary.lines.find(({ text }) => text.startsWith("12'"))?.text : null;
 };
-const cardGoals = async (playerCode: number) =>
-  (await (await actingAs(t, ANN)).query(api.stats.dubiousGoals.ruledGoalsOf, { leagueId: league.leagueId, playerCode, fixtureCode: HULL_EVERTON })).map(
+const cardGoals = async (playerId: number) =>
+  (await (await actingAs(t, ANN)).query(api.stats.dubiousGoals.ruledGoalsOf, { leagueId: league.leagueId, playerId, fixtureId: HULL_EVERTON })).map(
     ({ minute }) => minute,
   );
 
@@ -76,24 +76,24 @@ test("S07.18: a goal the admin made an own goal shows as the other side's man's 
 
 test("S07.18: the vidiprinter's goal lines name and price the man the admin gave each goal, a penalty still a penalty and the assister kept; a goal he didn't answer stays as sent", () => {
   const names = new Map([[9, "Nine"], [5, "Five"]]);
-  const line = (sourceId: number, type: string, text: string, playerCodes: number[]) => ({ sourceId, text, minute: 60, addedMinute: null, type, playerCodes });
+  const line = (sourceId: number, type: string, text: string, playerIds: number[]) => ({ sourceId, text, minute: 60, addedMinute: null, type, playerIds });
   const sent = [
     line(1, FEED_TYPE.penaltyGoal, "60' GOAL Seven, penalty", [7]),
     line(2, FEED_TYPE.goal, "60' GOAL Seven, assist Five", [7, 5]),
     line(3, FEED_TYPE.goal, "60' GOAL Seven", [7]),
   ];
   const answered = withGoalAnswers(sent, [{ eventId: 1, to: 9 }, { eventId: 2, to: 9 }], (code) => names.get(code)!);
-  expect(answered.map(({ text, type, playerCodes }) => ({ text, type, playerCodes }))).toEqual([
-    { text: "60' GOAL Nine, penalty", type: FEED_TYPE.penaltyGoal, playerCodes: [9] },
-    { text: "60' GOAL Nine, assist Five", type: FEED_TYPE.goal, playerCodes: [9, 5] },
-    { text: "60' GOAL Seven", type: FEED_TYPE.goal, playerCodes: [7] },
+  expect(answered.map(({ text, type, playerIds }) => ({ text, type, playerIds }))).toEqual([
+    { text: "60' GOAL Nine, penalty", type: FEED_TYPE.penaltyGoal, playerIds: [9] },
+    { text: "60' GOAL Nine, assist Five", type: FEED_TYPE.goal, playerIds: [9, 5] },
+    { text: "60' GOAL Seven", type: FEED_TYPE.goal, playerIds: [7] },
   ]);
 });
 
 test("S07.18: a goal line the admin gave to its own assister names nobody as the assister", () => {
-  const sent = [{ sourceId: 2, text: "60' GOAL Seven, assist Five", minute: 60, addedMinute: null, type: FEED_TYPE.goal, playerCodes: [7, 5] }];
+  const sent = [{ sourceId: 2, text: "60' GOAL Seven, assist Five", minute: 60, addedMinute: null, type: FEED_TYPE.goal, playerIds: [7, 5] }];
   const [line] = withGoalAnswers(sent, [{ eventId: 2, to: 5 }], (code) => (code === 5 ? "Five" : "Seven"));
-  expect([line!.text, line!.playerCodes]).toEqual(["60' GOAL Five", [5]]);
+  expect([line!.text, line!.playerIds]).toEqual(["60' GOAL Five", [5]]);
 });
 
 test("S07.18, S24.18: a goal Sportmonks sent with the keeper as its assister, given to him, reads as his with its assist under review, and the man the admin then picks as its assister", async () => {
@@ -101,12 +101,12 @@ test("S07.18, S24.18: a goal Sportmonks sent with the keeper as its assister, gi
     const { commentary } = await page();
     return commentary.kind === "read" ? commentary.lines.find(({ text }) => text.startsWith("45+1'"))?.text : null;
   };
-  const SECOND = { fixtureCode: HULL_EVERTON, eventId: 506 };
+  const SECOND = { fixtureId: HULL_EVERTON, eventId: 506 };
   const [scorer, keeper] = [await namesOf(HULL_SCORER), await namesOf(HULL_KEEPER)];
   await lateRunReads(t, FULL_TIME + 10 * MINUTE_MS, fullTimeRead(assistedBy(SECOND.eventId, SM.schmeichel)));
   expect(await fortyFifth()).toBe(`45+1' GOAL ${scorer.sheet}, assist ${keeper.sheet}`);
 
-  await (await asAdmin(t)).mutation(moveGoal, { ...SECOND, playerCode: HULL_KEEPER });
+  await (await asAdmin(t)).mutation(moveGoal, { ...SECOND, playerId: HULL_KEEPER });
   expect(await fortyFifth()).toBe(`45+1' GOAL ${keeper.sheet}, assist under review`);
   await lateRunReads(t, FULL_TIME + 20 * MINUTE_MS, fullTimeRead(assistedBy(SECOND.eventId, SM.schmeichel)));
   expect(await fortyFifth()).toBe(`45+1' GOAL ${keeper.sheet}, assist under review`);

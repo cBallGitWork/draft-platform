@@ -5,9 +5,9 @@ import { siteScoringRefusals } from "../scoring/siteScoring";
 import { formationPlace } from "../schema";
 import { scoringSetShape, type StoredScoringSet } from "../scoring/scoringSetShape";
 import { PREMIER_LEAGUE } from "../shared/competitions";
-import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
+import { fixtureById, heldFixturesSeason } from "../football/matches/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { clubsByCode, playerByCode } from "../football/clubs/players";
+import { clubsById, playerById } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { zoneOf } from "../signIn/timeZone";
 import { isWhole } from "../stats/matchRecords";
@@ -46,13 +46,13 @@ export const startsPage = internalQuery({
       .query("playerMatchStats")
       .withIndex("by_competition_and_started_and_season", (q) => q.eq("competition", PREMIER_LEAGUE).eq("started", true).lt("season", held ?? Infinity))
       .paginate({ numItems: PAST_STARTS_PAGE, cursor });
-    const fixtureOf = readOnce((code: number) => fixtureByCode(ctx, code));
+    const fixtureOf = readOnce((code: number) => fixtureById(ctx, code));
     const starts = await Promise.all(
-      page.page.filter(isWhole).map(async ({ season, playerCode, fixtureCode, clubCode, formationPlace: at, stats }) => {
-        const kickoff = (await fixtureOf(fixtureCode))?.kickoff;
-        if (kickoff == null || clubCode === undefined) throw new Error(`Player ${playerCode}'s past start in match ${fixtureCode} has no kickoff or no club`);
+      page.page.filter(isWhole).map(async ({ season, playerId, fixtureId, clubId, formationPlace: at, stats }) => {
+        const kickoff = (await fixtureOf(fixtureId))?.kickoff;
+        if (kickoff == null || clubId === undefined) throw new Error(`Player ${playerId}'s past start in match ${fixtureId} has no kickoff or no club`);
         const sent = Object.fromEntries(read.flatMap((stat) => (stat in stats ? [[stat, stats[stat]]] : [])));
-        return { season, player: playerCode, fixture: fixtureCode, kickoff, club: clubCode, ...(at && { at }), stats: sent };
+        return { season, player: playerId, fixture: fixtureId, kickoff, club: clubId, ...(at && { at }), stats: sent };
       }),
     );
     return { starts, cursor: page.continueCursor, isDone: page.isDone };
@@ -86,10 +86,10 @@ export const namesOf = internalQuery({
   args: { men: v.array(v.object({ player: v.number(), club: v.number() })) },
   returns: v.array(v.object({ name: v.string(), club: v.string() })),
   handler: (ctx, { men }) => {
-    const clubs = clubsByCode(ctx);
+    const clubs = clubsById(ctx);
     return Promise.all(
       men.map(async ({ player, club }) => {
-        const held = await playerByCode(ctx, player);
+        const held = await playerById(ctx, player);
         if (held === null) throw new Error(`Player ${player} started a past match, but isn't held`);
         return { name: held.fullName, club: (await clubs(club)).name };
       }),

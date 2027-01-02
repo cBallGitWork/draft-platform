@@ -34,13 +34,13 @@ export function logRowsOf(card: Pick<PlayerCard, "matches" | "postponed" | "noMa
  *  a later gameweek has a row there too once he plays it; its gameweek for one with no match. */
 export function logRowKey(row: LogRow) {
   if (row.kind === "noMatch") return `gw${row.gameweek}`;
-  return row.kind === "postponed" ? `postponed${row.fixtureCode}` : String(row.fixtureCode);
+  return row.kind === "postponed" ? `postponed${row.fixtureId}` : String(row.fixtureId);
 }
 
 /** The side his club meets in the match, or null when neither side is his club now. */
-export function opponentOf(match: Pick<Fixture, "home" | "away">, clubCode: number): Fixture["home"] | null {
-  if (match.home.code === clubCode) return match.away;
-  if (match.away.code === clubCode) return match.home;
+export function opponentOf(match: Pick<Fixture, "home" | "away">, clubId: number): Fixture["home"] | null {
+  if (match.home.clubId === clubId) return match.away;
+  if (match.away.clubId === clubId) return match.home;
   return null;
 }
 
@@ -73,6 +73,6 @@ export function seasonFigures(matches: readonly PlayedMatch[], shown: number) {
     seasonPoints: counted.length === 0 ? null : total,
     aMatch: counted.length === 0 ? null : inTenths(total / counted.length),
     minutes: seasonCount(matches, (match) => match.minutes),
-    lastFive: priced.slice(0, LAST_MATCHES_SHOWN).map(({ match, points }) => ({ fixtureCode: match.fixtureCode, points })).toReversed(),
+    lastFive: priced.slice(0, LAST_MATCHES_SHOWN).map(({ match, points }) => ({ fixtureId: match.fixtureId, points })).toReversed(),
   };
 }

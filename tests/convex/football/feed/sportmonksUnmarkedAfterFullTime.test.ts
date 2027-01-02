@@ -37,16 +37,16 @@ const hullConcede = (goals: 0 | 2) => (raw: RawFixture) => {
 /** The stats of every points line stored for Hull's keeper, in the order stored. */
 const keepersSteps = (t: TestConvex) =>
   t.run(async (ctx) =>
-    (await ctx.db.query("thresholdStepReads").collect()).flatMap(({ steps }) => steps.filter((step) => step.playerCode === HULL_KEEPER).map(({ stat }) => stat)),
+    (await ctx.db.query("thresholdStepReads").collect()).flatMap(({ steps }) => steps.filter((step) => step.playerId === HULL_KEEPER).map(({ stat }) => stat)),
   );
 
 async function markedAt(t: TestConvex, at: number) {
   vi.setSystemTime(at);
-  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
 }
 async function unmarkedAt(t: TestConvex, at: number) {
   vi.setSystemTime(at);
-  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.unmark, { fixtureId: HULL_EVERTON });
 }
 
 async function cleanSheetRead() {

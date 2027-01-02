@@ -38,7 +38,7 @@ const noStarsYet = (positions: readonly Position[]) =>
     positions,
     ratedRoles(positions).map(({ area, role }) => ({ area, role, stars: NO_DATA })),
   );
-const CLUB = { code: 1, name: "Arsenal", shortName: "ARS" };
+const CLUB = { clubId: 1, name: "Arsenal", shortName: "ARS" };
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -72,7 +72,7 @@ describe("the lineup to set", () => {
     });
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
     expect(tactics.squad).toEqual(
-      SQUAD.map((code) => ({ playerCode: code, name: nameOf(code), clubShortName: CLUB.shortName, clubName: CLUB.name, clubCode: CLUB.code, unheld: false, gone: false, positions: STARTER_POSITIONS.get(code) ?? [BENCH_POSITION], flagged: [], number: null, stars: noStarsYet(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION]), availability: "available", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null, notPlaying: false })),
+      SQUAD.map((code) => ({ playerId: code, name: nameOf(code), clubShortName: CLUB.shortName, clubName: CLUB.name, clubId: CLUB.clubId, unheld: false, gone: false, positions: STARTER_POSITIONS.get(code) ?? [BENCH_POSITION], flagged: [], number: null, stars: noStarsYet(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION]), availability: "available", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null, notPlaying: false })),
     );
   });
 
@@ -95,31 +95,31 @@ describe("the lineup to set", () => {
   });
 
   test("keeps a squad player the football sync doesn't hold, saying so in place of his name (#323)", async () => {
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: UNHELD }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: UNHELD }));
     const tactics = await tacticsAs(ANN);
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
-    expect(tactics.squad.at(-1)).toEqual({ playerCode: UNHELD, name: unheldPlayerWords(UNHELD), clubShortName: null, clubName: null, clubCode: null, unheld: true, gone: false, positions: [], flagged: [], number: null, stars: [], availability: null, availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null, notPlaying: false });
+    expect(tactics.squad.at(-1)).toEqual({ playerId: UNHELD, name: unheldPlayerWords(UNHELD), clubShortName: null, clubName: null, clubId: null, unheld: true, gone: false, positions: [], flagged: [], number: null, stars: [], availability: null, availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null, notPlaying: false });
     expect(tactics.squad).toHaveLength(SQUAD.length + 1);
   });
 
   test("S12.4: sends that a player has left the Premier League, for him to show as left and Best XI to leave out (#4402)", async () => {
     const [keeper, other] = FOUR_FOUR_TWO.starters;
-    await leavesLeague(t, keeper.playerCode);
+    await leavesLeague(t, keeper.playerId);
     const tactics = await tacticsAs(ANN);
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
-    expect(tactics.squad.find((member) => member.playerCode === keeper.playerCode)).toMatchObject({ gone: true });
-    expect(tactics.squad.find((member) => member.playerCode === other.playerCode)).toMatchObject({ gone: false });
+    expect(tactics.squad.find((member) => member.playerId === keeper.playerId)).toMatchObject({ gone: true });
+    expect(tactics.squad.find((member) => member.playerId === other.playerId)).toMatchObject({ gone: false });
   });
 
   test("sends each player's positions flagged by a run elsewhere, with its length, for the mark after his name (#23)", async () => {
     const [benched] = FOUR_FOUR_TWO.bench;
     await t.run(async (ctx) => {
-      const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", benched)).unique();
+      const row = await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", benched)).unique();
       await ctx.db.patch("playerPositions", row!._id, { starts: movedToFullBack(3), approved: ["CB", "FB"], set: [] });
     });
     const tactics = await tacticsAs(ANN);
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
-    expect(tactics.squad.find((member) => member.playerCode === benched)).toMatchObject({ positions: ["CB", "FB"], flagged: [{ position: "CB", startsElsewhere: 3 }] });
+    expect(tactics.squad.find((member) => member.playerId === benched)).toMatchObject({ positions: ["CB", "FB"], flagged: [{ position: "CB", startsElsewhere: 3 }] });
   });
 
   test("sends each player's stars, which pick the role his first lineup puts him on (#11)", async () => {
@@ -130,41 +130,41 @@ describe("the lineup to set", () => {
     ];
     // His stars held before his squad's first lineup is picked.
     await t.run(async (ctx) => {
-      await ctx.db.insert("playerRoleStars", { playerCode: keeper.playerCode, matches: 3, ratings });
+      await ctx.db.insert("playerRoleStars", { playerId: keeper.playerId, matches: 3, ratings });
       for (const row of await ctx.db.query("lineups").collect()) await ctx.db.delete("lineups", row._id);
       await pickFirstLineupAgain(ctx, leagueId, annsTeam);
     });
 
     const tactics = await tacticsAs(ANN);
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
-    expect(tactics.squad.find((member) => member.playerCode === keeper.playerCode)?.stars).toEqual(ratings.map(({ area, role, stars }) => ({ area, role, stars })));
+    expect(tactics.squad.find((member) => member.playerId === keeper.playerId)?.stars).toEqual(ratings.map(({ area, role, stars }) => ({ area, role, stars })));
     expect(tactics.lineup.starters[0]).toEqual({ ...keeper, role: "sweeperKeeper" });
   });
 
   test("sends each player's availability, the admin's over the feed's, which Quick Pick reads (#849)", async () => {
     const [keeper, back] = FOUR_FOUR_TWO.starters;
     await t.run(async (ctx) => {
-      const row = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", keeper.playerCode)).unique();
+      const row = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", keeper.playerId)).unique();
       await ctx.db.patch("players", row!._id, { availability: "doubtful" });
-      await ctx.db.insert("availabilitySettings", { code: back.playerCode, availability: "out" });
+      await ctx.db.insert("availabilitySettings", { playerId: back.playerId, availability: "out" });
     });
     const tactics = await tacticsAs(ANN);
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
-    const availabilityOf = (code: number) => tactics.squad.find((member) => member.playerCode === code)?.availability;
-    expect([availabilityOf(keeper.playerCode), availabilityOf(back.playerCode)]).toEqual(["doubtful", "out"]);
+    const availabilityOf = (code: number) => tactics.squad.find((member) => member.playerId === code)?.availability;
+    expect([availabilityOf(keeper.playerId), availabilityOf(back.playerId)]).toEqual(["doubtful", "out"]);
   });
 
   test("S12.8: sends why each flagged player may miss out, injured, suspended or doubtful by the admin, for the Lineup check (#1976)", async () => {
     const [keeper, back, midfielder] = FOUR_FOUR_TWO.starters;
-    await availabilityIs(t, keeper.playerCode, "out", "Hamstring Injury - Expected back 22 Nov"); // one-home-ok: a reason the feed sends, not the preview's
-    await availabilityIs(t, back.playerCode, "out", "Red Card Suspension");
-    await t.run((ctx) => ctx.db.insert("availabilitySettings", { code: midfielder.playerCode, availability: "doubtful" }));
+    await availabilityIs(t, keeper.playerId, "out", "Hamstring Injury - Expected back 22 Nov"); // one-home-ok: a reason the feed sends, not the preview's
+    await availabilityIs(t, back.playerId, "out", "Red Card Suspension");
+    await t.run((ctx) => ctx.db.insert("availabilitySettings", { playerId: midfielder.playerId, availability: "doubtful" }));
     const tactics = await tacticsAs(ANN);
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
-    expect(tactics.squad.filter(({ availability }) => availability !== "available").map(({ playerCode, availability, availabilityReason }) => [playerCode, availability, availabilityReason])).toEqual([
-      [keeper.playerCode, "out", "Hamstring Injury - Expected back 22 Nov"], // one-home-ok: as above
-      [back.playerCode, "out", "Red Card Suspension"],
-      [midfielder.playerCode, "doubtful", null],
+    expect(tactics.squad.filter(({ availability }) => availability !== "available").map(({ playerId, availability, availabilityReason }) => [playerId, availability, availabilityReason])).toEqual([
+      [keeper.playerId, "out", "Hamstring Injury - Expected back 22 Nov"], // one-home-ok: as above
+      [back.playerId, "out", "Red Card Suspension"],
+      [midfielder.playerId, "doubtful", null],
     ]);
   });
 

@@ -2,7 +2,7 @@ import type { RoleStars } from "../shared/starsShape";
 import { autoSubs, type GameweekPlay } from "./autoSubs";
 import { standingProblems } from "./standing";
 import { firstLineup, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "./firstLineup";
-import { namedCodes, type Lineup, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
+import { namedIds, type Lineup, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
 import { classicGapsFilled, onlyEmptySlots } from "./emptySlots";
 import type { HeldLineup } from "./lineups";
 import { heldCell } from "./pitch";
@@ -21,17 +21,17 @@ export type AutoTeamLineup = FirstLineup & Pick<HeldLineup, "vacated">;
 export function autoTeamLineup(
   held: Pick<HeldLineup, "starters" | "bench" | "vacated">,
   positions: PlayerPositions,
-  isOut: (playerCode: number) => boolean,
+  isOut: (playerId: number) => boolean,
   rules: FirstLineupRules,
-  ratingsOf: (playerCode: number) => readonly RoleStars[],
+  ratingsOf: (playerId: number) => readonly RoleStars[],
 ): AutoTeamLineup {
-  const squad = namedCodes(held);
-  const plays = new Map<number, GameweekPlay>(squad.map((playerCode) => [playerCode, isOut(playerCode) ? "didNotPlay" : "played"]));
+  const squad = namedIds(held);
+  const plays = new Map<number, GameweekPlay>(squad.map((playerId) => [playerId, isOut(playerId) ? "didNotPlay" : "played"]));
   const { lineup: afterSubs, unfilled } = autoSubs(held, positions, plays, rules, held.vacated, ratingsOf);
-  const vacated = held.vacated.filter(({ playerCode }) => unfilled.includes(playerCode));
+  const vacated = held.vacated.filter(({ playerId }) => unfilled.includes(playerId));
   // In a classic league, a man who isn't out and fits goes into a slot the subs left empty (`S22.30`).
   const filling = classicGapsFilled(withGaps({ ...afterSubs, vacated, bench: afterSubs.bench.filter((code) => !isOut(code)) }), positions, rules);
-  const subbed = { starters: [...afterSubs.starters, ...filling], bench: afterSubs.bench.filter((code) => !filling.some((each) => each.playerCode === code)) };
+  const subbed = { starters: [...afterSubs.starters, ...filling], bench: afterSubs.bench.filter((code) => !filling.some((each) => each.playerId === code)) };
   const kept = { starters: subbed.starters.map(onThePitch), bench: [...subbed.bench], vacated };
   const saved = problemsAsSaved(held, positions, rules);
   // A slot no bench player can fill is left empty, as auto-subs leave it, and the rest of the
@@ -51,14 +51,14 @@ export const withGaps = ({ starters, bench, vacated }: Lineup & Pick<HeldLineup,
  *  as auto-subs weigh it: with nothing, only a gap no bench player fits keeps it from standing now. */
 function problemsAsSaved(held: Pick<HeldLineup, "starters" | "bench" | "vacated">, positions: PlayerPositions, rules: RulesInMode): LineupProblem[] {
   const asSaved = { starters: [...held.starters, ...held.vacated], bench: held.bench };
-  const weighed: PlayerPositions = new Map([...positions, ...held.vacated.map(({ playerCode }) => [playerCode, []] as const)]);
+  const weighed: PlayerPositions = new Map([...positions, ...held.vacated.map(({ playerId }) => [playerId, []] as const)]);
   return standingProblems(asSaved, weighed, rules);
 }
 
 /** A starter auto-subs placed: every cell they hand back is on the pitch (lineupProblems refused
  *  any other before a sub). One left in place keeps the line he was set on (`S22.6`). */
-const onThePitch = ({ playerCode, area, lane, role, line }: Placement) => ({
-  playerCode,
+const onThePitch = ({ playerId, area, lane, role, line }: Placement) => ({
+  playerId,
   ...heldCell({ area, lane }),
   ...(role === undefined ? {} : { role }),
   ...(line === undefined ? {} : { line }),

@@ -48,7 +48,7 @@ export type AdminSeam = {
    *  loads, and for no player (null). */
   useAvailabilityOf(code: number | null): AvailabilityRow | undefined;
   approvePlayer(code: number): Change;
-  approveClub(clubCode: number): Change;
+  approveClub(clubId: number): Change;
   setPosition(code: number, position: Position): Change;
   removePosition(code: number, position: Position): Change;
   /** Sets the area a player with no positions counts towards the squad minimum of until a feed
@@ -66,7 +66,7 @@ export type AdminSeam = {
   useClubPoints(): readonly ClubPoints[] | undefined;
   /** Sets a club's total points, standing whatever its results, or null to go back to Sportmonks'
    *  (spec/18 S18.12). */
-  setClubPoints(clubCode: number, points: number | null): Change;
+  setClubPoints(clubId: number, points: number | null): Change;
   /** Sets a player's availability by hand over the feed's, or null to go back to the feed's
    *  (spec/06 Availability, #1209); out with what keeps him out, injured or suspended (S06.16). */
   setAvailability(code: number, availability: Availability | null, sidelineKind?: SidelineKind): Change;
@@ -90,27 +90,27 @@ export type AdminSeam = {
   useMatchMarks(): MatchMarks | undefined;
   /** A match's goals and each side's men who played, live (a hook): undefined while it loads, and
    *  for no match (null). */
-  useMatch(fixtureCode: number | null): PlayedMatch | undefined;
+  useMatch(fixtureId: number | null): PlayedMatch | undefined;
   /** One man's figures in a match, Sportmonks', worked out and his, live (a hook): undefined while
    *  they load (spec/07 S07.16, S07.17). */
-  usePlayerMatchStats(fixtureCode: number, playerCode: number): PlayerMatchStats | undefined;
+  usePlayerMatchStats(fixtureId: number, playerId: number): PlayerMatchStats | undefined;
   /** Saves his figures for a man's stats in a match in one go, all of them or none: each stands over
    *  every later read, or, null, is cleared, so Sportmonks' or the worked-out one counts again (spec/07 S07.17). */
-  saveMatchStats(fixtureCode: number, playerCode: number, figures: StatFigures): Change;
+  saveMatchStats(fixtureId: number, playerId: number, figures: StatFigures): Change;
   /** Gives the goal to another man on its side who had been on by then (spec/07 S07.18). */
-  moveGoal(fixtureCode: number, eventId: number, playerCode: number): Change;
+  moveGoal(fixtureId: number, eventId: number, playerId: number): Change;
   /** Makes the goal an own goal by a man on the other side who had been on by then (S07.18). */
-  makeOwnGoal(fixtureCode: number, eventId: number, playerCode: number): Change;
+  makeOwnGoal(fixtureId: number, eventId: number, playerId: number): Change;
   /** Gives the goal back to Sportmonks' scorer (S07.18). */
-  giveGoalBack(fixtureCode: number, eventId: number): Change;
+  giveGoalBack(fixtureId: number, eventId: number): Change;
   /** Ticks the goal as the winning goal, off the goal that had it (S07.11, S07.20). */
-  tickWinningGoal(fixtureCode: number, eventId: number): Change;
+  tickWinningGoal(fixtureId: number, eventId: number): Change;
   /** Moves the match to `gameweek`, or with null clears his move (spec/07 `S07.9`): resolves with
    *  the warnings about the deadline it moved, or with the words saying why it was refused. */
-  moveMatch(fixtureCode: number, gameweek: number | null): Promise<{ warnings: string[] } | string>;
+  moveMatch(fixtureId: number, gameweek: number | null): Promise<{ warnings: string[] } | string>;
   /** The leagues where that move would pass the deadline of the gameweek it goes to at once, asked
    *  before it is made (#4441), or the words saying why they can't be read. */
-  moveLocks(fixtureCode: number, gameweek: number | null): Promise<{ leagues: string[] } | string>;
+  moveLocks(fixtureId: number, gameweek: number | null): Promise<{ leagues: string[] } | string>;
   /** Whether this deployment has test mode on, live (a hook): undefined while it loads (spec/20
    *  S20.25). */
   useTestModeOn(): boolean | undefined;

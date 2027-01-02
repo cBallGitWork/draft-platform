@@ -23,8 +23,8 @@ export type { HeldByFilter, ListedPlayer, SortColumn } from "../../convex/scouti
 /** The player card's pickup, claim and drop, which the selected player's panel offers too. */
 export type WaiverActionSeam = Pick<PlayerCardSeam, "useCardAction" | "useWaiverChanges">;
 
-/** What the list shows beside its players' own rows: each club's next matches by its code, undefined
- *  while they load; the flag of every man out or doubtful, by his code, none while they load; and
+/** What the list shows beside its players' own rows: each club's next matches by its id, undefined
+ *  while they load; the flag of every man out or doubtful, by his id, none while they load; and
  *  the season with its newest gameweek, undefined while it loads and null with none held. */
 export type BesideList = {
   nextFixtures: ReadonlyMap<number, ClubsAhead["clubs"][number]["nextFixtures"]> | undefined;
@@ -44,10 +44,10 @@ export type ScoutingSeam = ShortlistSeam & QueueFromShortlist & ScoutsSeam & Wai
   /** The manager's own player at the main position of the player with this code, to compare him
    *  with, and whether the squad is full, as of `now` (a minute's), live (a hook): undefined while
    *  it loads, null for someone running no team. */
-  useYourPlayer(leagueId: Id<"leagues">, playerCode: number, now: number): YourPlayer | undefined;
+  useYourPlayer(leagueId: Id<"leagues">, playerId: number, now: number): YourPlayer | undefined;
   /** The selected player's per-90 figures and percentiles over the list's period, the list's stat
    *  (or null) among them, live (a hook): undefined while they load. */
-  usePer90(leagueId: Id<"leagues">, playerCode: number, stat: string | null, period: Period): Per90Panel | undefined;
+  usePer90(leagueId: Id<"leagues">, playerId: number, stat: string | null, period: Period): Per90Panel | undefined;
   /** Keeps what `usePer90` ranks a player among open while `open` (a hook): called above his panel,
    *  which is drawn afresh for each player, so the next one selected isn't sent it all again. */
   useKeepPer90(leagueId: Id<"leagues">, stat: string | null, period: Period, open: boolean): void;

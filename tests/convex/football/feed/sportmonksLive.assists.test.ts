@@ -31,7 +31,7 @@ async function tickWith(...before: string[]) {
   stubSportmonks(vi.fn(async () => Response.json(read)));
   await t.action(internal.football.feed.sportmonksLive.tick, {});
   const [match] = await t.run((ctx) => ctx.db.query("sportmonksMatches").collect());
-  const mcCowan = await t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).find(({ playerCode }) => playerCode === SM.mcCowan)?.stats.assists ?? 0);
+  const mcCowan = await t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).find(({ playerId }) => playerId === SM.mcCowan)?.stats.assists ?? 0);
   return { ruled: match.ruledAssists!.find(({ eventId }) => eventId === 502), mcCowan };
 }
 

@@ -45,11 +45,11 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
     // it stays empty, and the first sub, a midfielder, comes on for the man moved.
     expect(await lineupOf(annsTeam, NEXT + 1)).toEqual({
       fromGameweek: NEXT + 1,
-      starters: [{ playerCode: FIRST_SUB, area: "midfield", lane: "centre" }, ...FOUR_FOUR_TWO.starters.filter(({ playerCode }) => playerCode !== released && playerCode !== moved)],
-      bench: [...FOUR_FOUR_TWO.bench.filter((playerCode) => playerCode !== FIRST_SUB), FREE_AGENT],
+      starters: [{ playerId: FIRST_SUB, area: "midfield", lane: "centre" }, ...FOUR_FOUR_TWO.starters.filter(({ playerId }) => playerId !== released && playerId !== moved)],
+      bench: [...FOUR_FOUR_TWO.bench.filter((playerId) => playerId !== FIRST_SUB), FREE_AGENT],
       leftSquad: [released],
       joinedBench: [FREE_AGENT],
-      vacated: FOUR_FOUR_TWO.starters.filter(({ playerCode }) => playerCode === released),
+      vacated: FOUR_FOUR_TWO.starters.filter(({ playerId }) => playerId === released),
     });
     expect(await lineupOf(bobsTeam, NEXT + 1)).toEqual({ ...saved({ starters: [], bench: [BOBS] }, NEXT), bench: [BOBS, moved], joinedBench: [moved] });
   });
@@ -82,9 +82,9 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
     await passNextDeadline(t);
     // As takeBackPick leaves it: his squad row gone and his undone pick filed.
     await t.run(async (ctx) => {
-      const place = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", FIRST_SUB)).unique();
+      const place = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId).eq("playerId", FIRST_SUB)).unique();
       await ctx.db.delete("squadPlayers", place!._id);
-      await ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: ANN, event: { kind: "pickUndone", playerCode: FIRST_SUB, playerName: nameOf(FIRST_SUB), teamId: annsTeam, teamName: "Ann's" } });
+      await ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: ANN, event: { kind: "pickUndone", playerId: FIRST_SUB, playerName: nameOf(FIRST_SUB), teamId: annsTeam, teamName: "Ann's" } });
     });
 
     expect(await lineupOf(annsTeam, NEXT)).toEqual(saved(FOUR_FOUR_TWO, NEXT));
@@ -99,7 +99,7 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
 
     expect(await lineupOf(annsTeam, NEXT)).toEqual({
       ...saved(FOUR_FOUR_TWO, NEXT),
-      bench: FOUR_FOUR_TWO.bench.filter((playerCode) => playerCode !== FIRST_SUB),
+      bench: FOUR_FOUR_TWO.bench.filter((playerId) => playerId !== FIRST_SUB),
       leftSquad: [FIRST_SUB],
     });
   });
@@ -117,17 +117,17 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
   describe("S05.25: men who joined after the save keep their bench order at the deadline, whoever leaves after it (#4794)", () => {
     const SECOND_SIGNING = 997;
     /** As a trade that went through leaves it (tradeReview.ts): his row now Bob's, and his trade filed. */
-    const tradedToBob = (playerCode: number) =>
+    const tradedToBob = (playerId: number) =>
       t.run(async (ctx) => {
-        const place = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode)).unique();
+        const place = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId).eq("playerId", playerId)).unique();
         await ctx.db.delete("squadPlayers", place!._id);
-        await ctx.db.insert("squadPlayers", { leagueId, teamId: bobsTeam, playerCode });
-        const event = { kind: "playerTraded", playerCode, playerName: nameOf(playerCode), teamId: bobsTeam, teamName: "Bob's", fromTeamId: annsTeam, fromTeamName: "Ann's" } as const;
+        await ctx.db.insert("squadPlayers", { leagueId, teamId: bobsTeam, playerId });
+        const event = { kind: "playerTraded", playerId, playerName: nameOf(playerId), teamId: bobsTeam, teamName: "Bob's", fromTeamId: annsTeam, fromTeamName: "Ann's" } as const;
         await ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: ANN, event });
       });
     const leaves = {
       traded: tradedToBob,
-      released: async (playerCode: number) => (await commissioner()).release(playerCode),
+      released: async (playerId: number) => (await commissioner()).release(playerId),
     };
     /** Ann's lineup in the begun gameweek, after two signings since her save and its deadline. */
     const lockedWithTwoSignings = async () => {
@@ -188,7 +188,7 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
     await (await commissioner()).assign(FREE_AGENT, annsTeam);
     // His row taken away by hand, with no event saying so.
     await t.run(async (ctx) => {
-      const row = await ctx.db.query("squadPlayers").filter((q) => q.eq(q.field("playerCode"), FREE_AGENT)).unique();
+      const row = await ctx.db.query("squadPlayers").filter((q) => q.eq(q.field("playerId"), FREE_AGENT)).unique();
       if (row !== null) await ctx.db.delete("squadPlayers", row._id);
     });
 
@@ -225,7 +225,7 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
   test(`more than ${SQUAD_MOVES_READ_MOST} moves of a kind since the deadline throws, never a cut`, async () => {
     await (await as(ANN)).save(FOUR_FOUR_TWO);
     await passNextDeadline(t);
-    const event = { kind: "playerReleased" as const, playerCode: FREE_AGENT, playerName: nameOf(FREE_AGENT), teamId: bobsTeam, teamName: "Bob's" };
+    const event = { kind: "playerReleased" as const, playerId: FREE_AGENT, playerName: nameOf(FREE_AGENT), teamId: bobsTeam, teamName: "Bob's" };
     await t.run(async (ctx) => {
       for (let n = 0; n <= SQUAD_MOVES_READ_MOST; n += 1) await ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: COMMISSIONER, event });
     });

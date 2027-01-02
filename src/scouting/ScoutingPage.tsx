@@ -28,7 +28,7 @@ import { countWords, loadingWords, PLAYERS_TITLE, releasedExplained, SCOUTING_TA
 
 /** The list opens on free agents (the approved picture's README: "The list opens on free agents"), or
  *  on released players when there are none, as after a draft that puts the undrafted up for bids. */
-const OPENING_FILTERS: PlayersFilters = { availability: "freeAgents", position: null, clubCode: null };
+const OPENING_FILTERS: PlayersFilters = { availability: "freeAgents", position: null, clubId: null };
 /** The list opens on most points first. A head pressed first sorts names A to Z and figures most first. */
 const OPENING_SORT: ListSort = { by: "points", descending: true };
 const FIRST_DESCENDING: Record<ListSortColumn, boolean> = {
@@ -133,7 +133,7 @@ function PlayersTab({
   // Back from a card opens the panel he left open (`S19.11`).
   const [selected, setSelected] = useState<ListedPlayer | null>(left?.selected ?? null);
   // The player at the top of the right column, whom the list sends whatever its filters keep.
-  const kept = reading?.playerCode ?? selected?.code;
+  const kept = reading?.playerId ?? selected?.playerId;
   const list = useLastLoaded(seam.usePlayersList(league.leagueId, filters, sort, stat?.stat ?? null, period, kept));
   // Once, when the first list lands and he hasn't filtered it himself.
   const [opened, setOpened] = useState(false);
@@ -146,7 +146,7 @@ function PlayersTab({
   const minute = useMinute();
   // Nothing on who bids first while bids have closed and not settled (S08.39).
   const bidOrder = waivers === undefined || bidsClosedAt(waivers.runs[0] ?? null, minute) ? undefined : waivers.type;
-  const shortlisted = new Set((shortlist ?? []).map(({ code }) => code));
+  const shortlisted = new Set((shortlist ?? []).map(({ playerId }) => playerId));
   const [compare, setCompare] = useState(NO_COMPARE);
   const comparing = compare.kind === "pickingSecond";
   const comparison = seam.useComparison(league.leagueId, compare.kind === "two" ? compare.codes : null, stat?.stat ?? null, period);
@@ -170,12 +170,12 @@ function PlayersTab({
     if (listTop.current !== null && listTop.current.getBoundingClientRect().top < 0) listTop.current.scrollIntoView();
   };
 
-  const reported = reading === null ? undefined : [...(list?.kept ? [list.kept] : []), ...(list?.players ?? [])].find(({ code }) => code === reading.playerCode);
+  const reported = reading === null ? undefined : [...(list?.kept ? [list.kept] : []), ...(list?.players ?? [])].find(({ playerId }) => playerId === reading.playerId);
 
   const select = (player: ListedPlayer) => {
     read(null);
-    if (comparing && selected !== null && player.code !== selected.code) {
-      compareTwo(selected.code, player.code, false);
+    if (comparing && selected !== null && player.playerId !== selected.playerId) {
+      compareTwo(selected.playerId, player.playerId, false);
       return;
     }
     setSelected(player);
@@ -226,7 +226,7 @@ function PlayersTab({
               shortlisted={shortlisted}
               sort={sort}
               sortBy={sortBy}
-              selected={reading?.playerCode ?? shownSelected?.code ?? null}
+              selected={reading?.playerId ?? shownSelected?.playerId ?? null}
               select={select}
             />
             <Pager pages={pages} turned={backToTop} />
@@ -240,23 +240,23 @@ function PlayersTab({
       <div ref={column} className="flex min-w-0 flex-col gap-2">
         {/* Compare takes his panel's place at the top of the column (the approved picture); closing it brings the panel back. */}
         {reading !== null && (
-          <OpenReport key={`${reading.playerCode}-${reading.writtenAt}`} leagueId={league.leagueId} showsStars={showsStars} report={reading} player={reported ?? null} shortlisted={shortlisted.has(reading.playerCode)} seam={seam} close={() => read(null)} />
+          <OpenReport key={`${reading.playerId}-${reading.writtenAt}`} leagueId={league.leagueId} showsStars={showsStars} report={reading} player={reported ?? null} shortlisted={shortlisted.has(reading.playerId)} seam={seam} close={() => read(null)} />
         )}
         {reading === null && shownSelected !== null && compare.kind !== "two" && (
           <SelectedPlayer
-            key={shownSelected.code}
+            key={shownSelected.playerId}
             showsStars={showsStars}
             leagueId={league.leagueId}
             player={shownSelected}
             pointsSeason={list?.pointsSeason ?? null}
             period={period}
             stat={stat}
-            shortlisted={shortlisted.has(shownSelected.code)}
+            shortlisted={shortlisted.has(shownSelected.playerId)}
             comparing={comparing}
             dropping={replacing.replacing}
             seam={seam}
             compare={() => setCompare(comparing ? NO_COMPARE : { kind: "pickingSecond" })}
-            compareWith={(yours) => compareTwo(shownSelected.code, yours, true)}
+            compareWith={(yours) => compareTwo(shownSelected.playerId, yours, true)}
             close={() => {
               setSelected(null);
               setCompare(NO_COMPARE);

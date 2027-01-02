@@ -5,7 +5,7 @@ import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { gameweekFixtures, isPostponedFixture, seasonFixtures } from "../football/matches/fixtures";
 import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { readOnce } from "../shared/readOnce";
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 import { handSetOf, isAbandoned, MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 import { MINUTES_STAT } from "../stats/matchRecords";
 
@@ -20,11 +20,11 @@ export interface HeldMatch {
   status: Doc<"matchStatsStatus"> | null;
   /** Marked abandoned, or called awarded: it counts as never played (spec/05 S05.6, S05.70). */
   abandoned: boolean;
-  records: Map<PlayerCode, Doc<"playerMatchStats">>;
-  overrides: Map<PlayerCode, number>;
+  records: Map<PlayerId, Doc<"playerMatchStats">>;
+  overrides: Map<PlayerId, number>;
   /** The men whose minutes the admin set to 0 by hand: they never came on, so auto-subs cover them
    *  in every league (spec/05 Auto-subs, spec/07 S07.17; #4460). */
-  noMinutesByHand: ReadonlySet<PlayerCode>;
+  noMinutesByHand: ReadonlySet<PlayerId>;
 }
 
 /** The gameweek's fixtures the feed still sends. */
@@ -50,23 +50,23 @@ export async function leagueFixtures(ctx: QueryCtx, leagueId: Id<"leagues">, why
 export async function heldMatches(ctx: QueryCtx, leagueId: Id<"leagues">, fixtures: readonly Doc<"fixtures">[]): Promise<HeldMatch[]> {
   return Promise.all(
     fixtures.map(async (fixture) => {
-      const rows = await matchRecordsOf(ctx, fixture.code, "its points");
+      const rows = await matchRecordsOf(ctx, fixture.fixtureId, "its points");
       return {
         fixture,
-        status: await statusOf(ctx, fixture.code),
-        abandoned: await isAbandoned(ctx, fixture.code),
-        records: new Map(rows.map((row) => [row.playerCode, row])),
-        overrides: await overridesIn(ctx, leagueId, fixture.code),
-        noMinutesByHand: await noMinutesByHandIn(ctx, fixture.code),
+        status: await statusOf(ctx, fixture.fixtureId),
+        abandoned: await isAbandoned(ctx, fixture.fixtureId),
+        records: new Map(rows.map((row) => [row.playerId, row])),
+        overrides: await overridesIn(ctx, leagueId, fixture.fixtureId),
+        noMinutesByHand: await noMinutesByHandIn(ctx, fixture.fixtureId),
       };
     }),
   );
 }
 
 /** The men in the match whose minutes the admin set to 0 by hand (`S07.17`). */
-export async function noMinutesByHandIn(ctx: QueryCtx, fixtureCode: number): Promise<Set<PlayerCode>> {
-  const figures = await handSetOf(ctx, fixtureCode);
-  return new Set(figures.filter((figure) => figure.stat === MINUTES_STAT && figure.value === 0).map((figure) => figure.playerCode));
+export async function noMinutesByHandIn(ctx: QueryCtx, fixtureId: number): Promise<Set<PlayerId>> {
+  const figures = await handSetOf(ctx, fixtureId);
+  return new Set(figures.filter((figure) => figure.stat === MINUTES_STAT && figure.value === 0).map((figure) => figure.playerId));
 }
 
 /** The most overrides a league holds in one match: one a man, as many as the records allow. More
@@ -75,27 +75,27 @@ export const MATCH_OVERRIDES_MOST = MATCH_RECORDS_MOST;
 
 /** The league's overrides of men's points in the match (#32), as held. Past MATCH_OVERRIDES_MOST it
  *  throws, its message ending in `why`: what the caller would cut short. */
-export function overrideRowsIn(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureCode: number, why: string): Promise<Doc<"pointsOverrides">[]> {
+export function overrideRowsIn(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureId: number, why: string): Promise<Doc<"pointsOverrides">[]> {
   return takeAllOrThrow(
     ctx.db
       .query("pointsOverrides")
-      .withIndex("by_leagueId_and_fixtureCode_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("fixtureCode", fixtureCode)),
+      .withIndex("by_leagueId_and_fixtureId_and_playerId", (q) => q.eq("leagueId", leagueId).eq("fixtureId", fixtureId)),
     MATCH_OVERRIDES_MOST,
-    `League ${leagueId} holds more than ${MATCH_OVERRIDES_MOST} overrides in match ${fixtureCode}, so ${why}`,
+    `League ${leagueId} holds more than ${MATCH_OVERRIDES_MOST} overrides in match ${fixtureId}, so ${why}`,
   );
 }
 
 /** The league's overrides of men's points in the match, by player. */
-export async function overridesIn(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureCode: number): Promise<Map<PlayerCode, number>> {
-  const rows = await overrideRowsIn(ctx, leagueId, fixtureCode, "its points would be cut short");
-  return new Map(rows.map((row) => [row.playerCode, row.points]));
+export async function overridesIn(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureId: number): Promise<Map<PlayerId, number>> {
+  const rows = await overrideRowsIn(ctx, leagueId, fixtureId, "its points would be cut short");
+  return new Map(rows.map((row) => [row.playerId, row.points]));
 }
 
 /** The league's override of one man's points in one match, with its reason, or null with none. */
-export function overrideOf(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureCode: number, playerCode: PlayerCode): Promise<Doc<"pointsOverrides"> | null> {
+export function overrideOf(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureId: number, playerId: PlayerId): Promise<Doc<"pointsOverrides"> | null> {
   return ctx.db
     .query("pointsOverrides")
-    .withIndex("by_leagueId_and_fixtureCode_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("fixtureCode", fixtureCode).eq("playerCode", playerCode))
+    .withIndex("by_leagueId_and_fixtureId_and_playerId", (q) => q.eq("leagueId", leagueId).eq("fixtureId", fixtureId).eq("playerId", playerId))
     .unique();
 }
 
