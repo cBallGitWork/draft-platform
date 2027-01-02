@@ -11,7 +11,7 @@
   "look": "docs/design/plate.md",
   "voiceAgent": "matchday-voice",
   "pitch": {
-    "designers": 3,
+    "designers": 4,
     "refiner": true,
     "ruleKeeper": true,
     "outsider": true,
@@ -21,19 +21,11 @@
   },
   "panel": {
     "reviewers": [
-      { "lens": "visual" },
-      {
-        "lens": "a person who uses the page",
-        "who": "a manager in his mates' league, on his phone on a Saturday with the match on the telly",
-        "jobs": ["say who is winning and by how many", "name who is still to play for each side", "say what just happened in the game"]
-      },
-      {
-        "lens": "a person who uses the page",
-        "who": "a manager in her first season of fantasy football, at a PC on Sunday night",
-        "jobs": ["say who won and by how much", "find how one player got his points"]
-      }
+      { "lens": "visual" }
     ],
-    "plantedFault": true,
+    "_who": "the people who use the page are Fireteam's eight, who do written tasks on every page and rank them; the bottom two go (Craig, 2 Jan 2027)",
+    "tasks": ["say who is winning", "say how many men each side has still to play, and name them", "say what just happened in the game"],
+    "plantedFault": false,
     "record": "docs/design/pitch/panel-record.md"
   },
   "names": {
