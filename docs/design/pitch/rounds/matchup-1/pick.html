@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Matchup round 1: the pages Craig is choosing between</title>
+<!-- Stage 6's side-by-side sheet: the phone pictures; add ?pc to the address for the 1440 ones. -->
+<style>
+  body { margin: 0; padding: 24px; background: #fff; color: #111; font: 16px/1.35 system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  .row { display: flex; gap: 24px; align-items: flex-start; margin-bottom: 32px; }
+  figure { margin: 0; }
+  figcaption { font-weight: 700; margin-bottom: 6px; }
+  figcaption span { display: block; font-weight: 400; color: #444; font-size: 14px; }
+  img { display: block; border: 1px solid #bbb; }
+  .phone figure { width: 392px; }
+  .pc { flex-wrap: wrap; }
+  .pc img { width: 820px; }
+  body:not(.showpc) .pc, body.showpc .phone { display: none; }
+</style>
+<script>addEventListener("DOMContentLoaded", () => location.search.includes("pc") && document.body.classList.add("showpc"));</script>
+<h1>Matchup, live Saturday 4.20pm. Not yet picked.</h1>
+
+<div class="row phone">
+  <figure><figcaption>1a. Two halves, a half each<span>two-halves-fm-screen-v2-shirts</span></figcaption><img src="two-halves-fm-screen-v2-shirts/phone.png"></figure>
+  <figure><figcaption>1b. Two halves, tabs: your tab<span>two-halves-fm-screen-v3-tabs</span></figcaption><img src="two-halves-fm-screen-v3-tabs/phone.png"></figure>
+  <figure><figcaption>1b. Two halves, tabs: his tab<span>two-halves-fm-screen-v3-tabs</span></figcaption><img src="two-halves-fm-screen-v3-tabs/phone-them.png"></figure>
+  <figure><figcaption>3. The Halfway Line<span>halfway-line-proper-pitch, first wave, unchanged</span></figcaption><img src="halfway-line-proper-pitch/phone.png"></figure>
+</div>
+<div class="row phone">
+  <figure><figcaption>2a. Flash, a half each<span>flash-retro-v2-shirts</span></figcaption><img src="flash-retro-v2-shirts/phone.png"></figure>
+  <figure><figcaption>2b. Flash, tabs: your tab<span>flash-retro-v3-tabs</span></figcaption><img src="flash-retro-v3-tabs/phone.png"></figure>
+  <figure><figcaption>2b. Flash, tabs: his tab<span>flash-retro-v3-tabs</span></figcaption><img src="flash-retro-v3-tabs/phone-them.png"></figure>
+  <figure><figcaption>4. The refiner's<span>refiner: today's page made better</span></figcaption><img src="refiner/phone.png"></figure>
+</div>
+
+<div class="row pc">
+  <figure><figcaption>1. Two halves<span>the same on PC for both phone versions</span></figcaption><img src="two-halves-fm-screen-v3-tabs/pc.png"></figure>
+  <figure><figcaption>2. Flash<span>the same on PC for both phone versions</span></figcaption><img src="flash-retro-v3-tabs/pc.png"></figure>
+  <figure><figcaption>3. The Halfway Line</figcaption><img src="halfway-line-proper-pitch/pc.png"></figure>
+  <figure><figcaption>4. The refiner's</figcaption><img src="refiner/pc.png"></figure>
+</div>

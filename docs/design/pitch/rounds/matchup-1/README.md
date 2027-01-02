@@ -34,6 +34,16 @@ On `../../decisions.md`. In short: shirts, not cards; nothing cartoony (Gantry a
 2. Craig asked for Fireteam to say what is missing from these pages. Not run. The team's briefs are on his Mac, not in the repo.
 3. Craig picks one whole, with up to two borrowed parts; one merge; riffs; then the panel record's line for his pick.
 
+## Stage 6, carried on (2 Jan 2027, a second cloud session)
+
+The work was meant to move to Craig's Mac, but this session ran in the cloud again with no computer attached, so the taste-check pictures and Fireteam's briefs were still out of reach.
+
+- `pick.html` is the side-by-side sheet of the six pages he is choosing between: the phone pictures, and the 1440 ones with `?pc` on the address.
+- The free checks on the six, re-rendered here with `shoot.mjs`: every font loaded, no sideways scroll at 390 or 1440, and `scripts/design-lint.mjs` is clean on the four it was run on (both v3 pages, The Halfway Line, the refiner's). The director and the panel have still not seen v2 or v3.
+- The refiner's phone page is already a scroll version: a full pitch for Saka Potatoes, then one for Kroos Control. It is the only one of the six that is.
+- The Halfway Line's phone page is a half each on one pitch with the score between them, which his 2 Jan words call neither tabs nor scrolling. Its goal is a bubble pointing at Haaland's shirt with no minute on it; his words ask for a fact already on the page, with its minute. Both are for the merge if he picks it.
+- On PC, Two halves and Flash are one layout in two paints (a score column on the left, one pitch with a half each): a choice between them is a choice of look.
+
 ## Notes on the method (its first run)
 
 - Usage: a designer's pass was 57,000 to 84,000 tokens and about five minutes; a redraw 90,000 to 135,000; the director's cull 148,000; a reviewer about 53,000; the sceptic 57,000. The plan's remaining allowance can't be read from a cloud session.
