@@ -63,11 +63,11 @@ export function WaiverAction({
   className = "",
 }: {
   leagueId: Id<"leagues">;
-  card: Pick<PlayerCard, "code" | "name">;
+  card: Pick<PlayerCard, "playerId" | "name">;
   seam: Pick<PlayerCardSeam, "useCardAction" | "useWaiverChanges">;
   /** Who goes, fixed rather than chosen: `drops` when he is in the manager's squad, else nobody;
    *  the button says it (`label`), and Drop isn't offered. */
-  fixed?: { drops: { code: number; name: string } | null; label: (kind: "claim" | "pickUp", dropName: string | null) => string };
+  fixed?: { drops: { playerId: number; name: string } | null; label: (kind: "claim" | "pickUp", dropName: string | null) => string };
   /** Who the choice of who goes opens on, the manager's own man he came to replace (`S08.45`). */
   dropping?: number;
   /** A button before his Drop on its row, which the row's others make way with for "Drop Saka?" (`S08.45`). */
@@ -77,12 +77,12 @@ export function WaiverAction({
   bidSaid?: boolean;
   className?: string;
 }) {
-  const action = seam.useCardAction(leagueId, card.code);
+  const action = seam.useCardAction(leagueId, card.playerId);
   const changes = seam.useWaiverChanges();
   const change = useChange();
   const [asking, setAsking] = useState<"drop" | "pickUp" | null>(null);
   const [signed, setSigned] = useState<string | null>(null);
-  const [choice, setChoice] = useState<{ kind: CardAction["kind"]; code: number | null }>({ kind: "none", code: null });
+  const [choice, setChoice] = useState<{ kind: CardAction["kind"]; playerId: number | null }>({ kind: "none", playerId: null });
   // Once he has gone (or left by a trade), Drop asks again the next time he is in the squad (#1437).
   // So does it once the lock has shut Drop meanwhile.
   if (asking !== null && (action?.kind !== asking || action.shut === true)) setAsking(null);
@@ -121,18 +121,18 @@ export function WaiverAction({
   }
   // A choice made for a claim is dropped once the player turns free agent, and the other way round.
   const kind = action.kind;
-  const setWhoGoes = (code: number | null) => setChoice({ kind, code });
+  const setWhoGoes = (playerId: number | null) => setChoice({ kind, playerId });
   // Nobody goes in place of one who has left the squad, as when he is dropped in another tab.
-  const inSquad = (code: number | null | undefined) => action.kind !== "drop" && action.squad.some(({ playerCode }) => playerCode === code);
-  const fixedDrops = inSquad(fixed?.drops?.code) ? (fixed?.drops ?? null) : null;
-  const chosen = choice.kind === kind ? choice.code : (dropping ?? null);
-  const whoGoes = fixed !== undefined ? (fixedDrops?.code ?? null) : inSquad(chosen) ? chosen : null;
+  const inSquad = (code: number | null | undefined) => action.kind !== "drop" && action.squad.some(({ playerId }) => playerId === code);
+  const fixedDrops = inSquad(fixed?.drops?.playerId) ? (fixed?.drops ?? null) : null;
+  const chosen = choice.kind === kind ? choice.playerId : (dropping ?? null);
+  const whoGoes = fixed !== undefined ? (fixedDrops?.playerId ?? null) : inSquad(chosen) ? chosen : null;
 
   // A full squad names who goes before the button can be pressed (S08.19).
   const mustChoose = fixed === undefined && action.kind !== "drop" && action.full && whoGoes === null;
 
   // Who goes for him by name, which Sign's question and its line once he has signed both say.
-  const goesName = whoGoes === null || action.kind === "drop" ? null : (fixedDrops?.name ?? action.squad.find(({ playerCode }) => playerCode === whoGoes)?.playerName ?? null);
+  const goesName = whoGoes === null || action.kind === "drop" ? null : (fixedDrops?.name ?? action.squad.find(({ playerId }) => playerId === whoGoes)?.playerName ?? null);
   // The man the question names has gone since: there is nothing left to ask.
   if (asking === "pickUp" && goesName === null) setAsking(null);
 
@@ -148,7 +148,7 @@ export function WaiverAction({
 
   async function claimOrPickUp(kind: "claim" | "pickUp") {
     setSigned(null);
-    if (!(await change.run(() => changes[kind](leagueId, card.code, whoGoes)))) return;
+    if (!(await change.run(() => changes[kind](leagueId, card.playerId, whoGoes)))) return;
     setWhoGoes(null);
     setAsking(null);
     if (kind === "pickUp") setSigned(signedHimWords(card.name, goesName));
@@ -167,7 +167,7 @@ export function WaiverAction({
           <>
             <span>{confirmDropWords(card.name)}</span>
             {action.goes !== "gone" && <span className="text-soft">{dropGoesWords[action.goes]}</span>}
-            <button type="button" disabled={change.busy} onClick={() => void change.run(() => changes.drop(leagueId, card.code))} className="danger-action">
+            <button type="button" disabled={change.busy} onClick={() => void change.run(() => changes.drop(leagueId, card.playerId))} className="danger-action">
               {dropWords}
             </button>
             <button type="button" onClick={keep} className="secondary-action">
@@ -193,7 +193,7 @@ export function WaiverAction({
           <WhoGoes squad={action.squad} full={action.full} whoGoes={whoGoes} choose={setWhoGoes} />
         </>
       );
-  const promised = action.kind === "claim" && !closed && whoGoes !== null && action.promised.includes(whoGoes) ? action.squad.find(({ playerCode }) => playerCode === whoGoes) : undefined;
+  const promised = action.kind === "claim" && !closed && whoGoes !== null && action.promised.includes(whoGoes) ? action.squad.find(({ playerId }) => playerId === whoGoes) : undefined;
   const warning = promised !== undefined && <p role="status" className="text-event">{promisedDropWords(promised.playerName)}</p>;
   // A signing that drops a man asks first, as Drop does; a bid moves nobody yet, so it never asks.
   // Its words fill the line Sign was on, as tall as it, with the buttons under them: the card's plate
@@ -254,8 +254,8 @@ function WhoGoes({ squad, full, whoGoes, choose }: { squad: Squad; full: boolean
         <option value="" disabled={full}>
           {full ? chooseDropWords : dropNobodyWords}
         </option>
-        {squad.map(({ playerCode, playerName }) => (
-          <option key={playerCode} value={playerCode}>
+        {squad.map(({ playerId, playerName }) => (
+          <option key={playerId} value={playerId}>
             {playerName}
           </option>
         ))}

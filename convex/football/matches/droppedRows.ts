@@ -68,7 +68,7 @@ export const markDropped = internalMutation({
     }
     await Promise.all(dropped.map((held) => ctx.db.patch(table, held._id, { droppedAt })));
     // On the players table, its page holds players: each leaves Scouting's list with his row (#1559).
-    if (isSite && table === "players") await afterPlayersDropped(ctx, (dropped as Doc<"players">[]).map(({ code }) => code));
+    if (isSite && table === "players") await afterPlayersDropped(ctx, (dropped as Doc<"players">[]).map(({ playerId }) => playerId));
     if (isSite && table === "fixtures") {
       await afterMatchesDropped(ctx, dropped as Doc<"fixtures">[]); // Its page holds fixtures.
       await afterSeasonMoved(ctx, season);

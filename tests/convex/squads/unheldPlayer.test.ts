@@ -21,9 +21,9 @@ beforeEach(async () => {
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
     for (const [code, name] of [[SAKA, "Saka"], [PALMER, "Palmer"]] as const) {
-      await ctx.db.insert("players", { code, name, fullName: name, clubCode: ARSENAL.code });
+      await ctx.db.insert("players", { playerId: code, name, fullName: name, clubId: ARSENAL.clubId });
     }
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerCode: UNHELD });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: UNHELD });
   });
   const commissioner = await squadMoves(t, leagueId, COMMISSIONER);
   await commissioner.assign(SAKA, teams[0]);
@@ -34,7 +34,7 @@ const squads = async () => (await actingAs(t, COMMISSIONER)).query(api.squads.sq
 const squadRows = () => t.run((ctx) => ctx.db.query("squadPlayers").collect());
 
 test("the squads page shows every squad, his team's with his code beside its players", async () => {
-  expect((await squads()).map(({ players, unheld }) => [players.map(({ code }) => code), unheld])).toEqual([
+  expect((await squads()).map(({ players, unheld }) => [players.map(({ playerId }) => playerId), unheld])).toEqual([
     [[SAKA], [UNHELD]],
     [[PALMER], []],
   ]);

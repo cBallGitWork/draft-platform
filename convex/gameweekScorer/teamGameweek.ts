@@ -1,9 +1,9 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 import { playsIn } from "../football/matches/fixtures";
 import { autoSubs, gameweekPlay, type AutoSubs, type GameweekPlay } from "../lineup/autoSubs";
-import { lineupModeOf, namedCodes, slotsSetIn } from "../lineup/lineup";
+import { lineupModeOf, namedIds, slotsSetIn } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
 import { ALL_CELLS, areasOf, heldCell, playedCellBefore, playsCell, type Cell } from "../lineup/pitch";
 import { keptOrSwitched, type Instruction } from "../lineup/instructions";
@@ -38,7 +38,7 @@ export interface LeagueReads {
   leagueId: Id<"leagues">;
   season: SeasonRules;
   setIn: (gameweek: number) => StoredScoringSet;
-  player: (code: PlayerCode) => Promise<LineupPlayer>;
+  player: (code: PlayerId) => Promise<LineupPlayer>;
   fixturesIn: LeagueFixtures;
 }
 
@@ -105,14 +105,14 @@ export interface TeamInGameweek {
   team: TeamPoints;
   autoSubs: AutoSubs;
   /** Each player's matches in the gameweek: his club's, and any other he has a record in. */
-  matchesOf: Map<PlayerCode, HeldMatch[]>;
+  matchesOf: Map<PlayerId, HeldMatch[]>;
   /** The club each player is scored at, as below, so a past matchup never shows a later one (#4165). */
-  clubOf: Map<PlayerCode, LineupPlayer["clubCode"]>;
+  clubOf: Map<PlayerId, LineupPlayer["clubId"]>;
   /** The number each wore, as the deadline kept it (spec/10 `S10.27`), null for none; a man whose
    *  number wasn't kept isn't in it. */
-  numberOf: Map<PlayerCode, number | null>;
+  numberOf: Map<PlayerId, number | null>;
   /** Each player's positions, read as below: a bench man's chip on the matchup is his first (#5056). */
-  positionsOf: Map<PlayerCode, Position[]>;
+  positionsOf: Map<PlayerId, Position[]>;
   /** The preset its men stand in once auto-subs are made, as its pitch draws them (spec/10 `S10.31`),
    *  named as the league's presets in force in the gameweek name it; null for a shape none of them is
    *  (presets.ts `presetNameOf`). A slot nobody could fill, a man gone from the squad's included, is
@@ -133,13 +133,13 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
   const held = lineups.get(teamId);
   if (held === undefined) throw new Error(`team ${teamId} isn't one of the teams this gameweek's lineups were read for`);
   const lineup = { starters: held.starters, bench: held.bench };
-  const codes = namedCodes(lineup);
-  const positions = new Map<PlayerCode, Position[]>();
-  const playerMatches = new Map<PlayerCode, PlayerMatch[]>();
-  const plays = new Map<PlayerCode, GameweekPlay>();
-  const matchesOf = new Map<PlayerCode, HeldMatch[]>();
-  const clubOf = new Map<PlayerCode, LineupPlayer["clubCode"]>();
-  const numberOf = new Map<PlayerCode, number | null>();
+  const codes = namedIds(lineup);
+  const positions = new Map<PlayerId, Position[]>();
+  const playerMatches = new Map<PlayerId, PlayerMatch[]>();
+  const plays = new Map<PlayerId, GameweekPlay>();
+  const matchesOf = new Map<PlayerId, HeldMatch[]>();
+  const clubOf = new Map<PlayerId, LineupPlayer["clubId"]>();
+  const numberOf = new Map<PlayerId, number | null>();
   const kept = inputs.kept.get(teamId);
   for (const code of codes) {
     // He is read as he stood at the deadline (spec/06, When positions change; #1540), so a position
@@ -147,17 +147,17 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
     // nothing was kept of him (deadlineStars.ts says when). There his club is still the one a record
     // of his in the gameweek names, which keeps the club he played for (#502), so a man who has
     // since moved never gains his new club's match in it (#2039).
-    const { clubCode, positions: hisPositions } = kept?.players.get(code) ?? asPlayedIn(await reads.player(code), matches, code);
+    const { clubId, positions: hisPositions } = kept?.players.get(code) ?? asPlayedIn(await reads.player(code), matches, code);
     // One the football sync doesn't hold is data gone wrong: he scores as if he didn't play, with no
     // match, so a starter is subbed and a bench player never comes on (Craig, 31 Oct 2026, #810;
     // spec/05 Auto-subs), but for a match the league has overridden his points in: "we can always
     // admin update later" (#810; spec/14 S14.5). There his saved record says whether he played.
     // Once the sync holds him again, he scores as any other man.
     const hisMatches = matches.filter((match) =>
-      clubCode === null ? match.overrides.has(code) : match.records.has(code) || playsIn(match.fixture, clubCode),
+      clubId === null ? match.overrides.has(code) : match.records.has(code) || playsIn(match.fixture, clubId),
     );
     positions.set(code, hisPositions);
-    clubOf.set(code, clubCode);
+    clubOf.set(code, clubId);
     const number = kept?.players.get(code)?.number;
     if (number !== undefined) numberOf.set(code, number);
     matchesOf.set(code, hisMatches);
@@ -166,13 +166,13 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
   }
   // A gameweek whose deadline passed before men could play out of position stays as it was scored.
   const outOfPosition = kept?.outOfPosition === true;
-  const lines = await linesAtDeadline(rules, kept, reads.player, [...codes, ...held.vacated.map(({ playerCode }) => playerCode)]);
+  const lines = await linesAtDeadline(rules, kept, reads.player, [...codes, ...held.vacated.map(({ playerId }) => playerId)]);
   const mode = lineupModeOf(rules, lines);
   const subs = autoSubs(lineup, positions, plays, { areaLimits: rules.areaLimits, mode }, held.vacated, (code) => kept?.stars.get(code) ?? [], outOfPosition);
-  const departed = new Set(held.vacated.map(({ playerCode }) => playerCode));
+  const departed = new Set(held.vacated.map(({ playerId }) => playerId));
   // What the team adds to its points goes by the shape it locked in; the name shown, by the men on.
   const lockedIn = presetNameOf(slotsSetIn(held), rules.presets);
-  const leftEmpty = held.vacated.filter(({ playerCode }) => subs.unfilled.includes(playerCode));
+  const leftEmpty = held.vacated.filter(({ playerId }) => subs.unfilled.includes(playerId));
   const formation = presetNameOf([...subs.lineup.starters, ...leftEmpty].map(heldCell), rules.presets);
   // A classic league plays no roles or team instructions (spec/22 `S22.8`): each man scores by his
   // line's row as the deadline kept it (`S22.6`, `S22.19`).
@@ -188,7 +188,7 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
       off: departed.has(off) ? null : off,
       on,
       cell: { area, lane },
-      role: subs.lineup.starters.find((starter) => starter.playerCode === on)?.role,
+      role: subs.lineup.starters.find((starter) => starter.playerId === on)?.role,
     })),
     positionless: subs.positionless,
     unfilled: subs.unfilled,
@@ -201,10 +201,10 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
 
 /** Him as he is now, with the club a record of his in the gameweek's matches says he played for,
  *  where one names it. One the football sync doesn't hold stays so (#810). */
-function asPlayedIn(now: LineupPlayer, matches: readonly HeldMatch[], code: PlayerCode): LineupPlayer {
-  if (now.clubCode === null) return now;
-  const recorded = matches.map((match) => match.records.get(code)?.clubCode).find((club) => club !== undefined);
-  return { ...now, clubCode: recorded ?? now.clubCode };
+function asPlayedIn(now: LineupPlayer, matches: readonly HeldMatch[], code: PlayerId): LineupPlayer {
+  if (now.clubId === null) return now;
+  const recorded = matches.map((match) => match.records.get(code)?.clubId).find((club) => club !== undefined);
+  return { ...now, clubId: recorded ?? now.clubId };
 }
 
 /** What the team adds to its men's points (spec/05, Team instructions; #990), from its lineup as it
@@ -246,18 +246,18 @@ export function pointsByMatch(slot: SlotPoints, matches: readonly HeldMatch[]): 
 
 /** A man's slot in the team, and one match as it scored him: null when the lineup doesn't hold
  *  him, and `inMatch` null when the match isn't one of his. */
-export function slotInMatch(scored: TeamInGameweek, playerCode: PlayerCode, fixtureCode: number): { slot: SlotPoints; inMatch: ScoredInMatch | null } | null {
-  const slot = [...scored.team.starters, ...scored.team.bench].find((each) => each.playerCode === playerCode);
+export function slotInMatch(scored: TeamInGameweek, playerId: PlayerId, fixtureId: number): { slot: SlotPoints; inMatch: ScoredInMatch | null } | null {
+  const slot = [...scored.team.starters, ...scored.team.bench].find((each) => each.playerId === playerId);
   if (slot === undefined) return null;
-  const his = scored.matchesOf.get(playerCode);
-  if (his === undefined) throw new Error(`player ${playerCode} has a slot but no matches in the gameweek`);
-  return { slot, inMatch: scoredByMatch(slot, his).find(({ match }) => match.fixture.code === fixtureCode) ?? null };
+  const his = scored.matchesOf.get(playerId);
+  if (his === undefined) throw new Error(`player ${playerId} has a slot but no matches in the gameweek`);
+  return { slot, inMatch: scoredByMatch(slot, his).find(({ match }) => match.fixture.fixtureId === fixtureId) ?? null };
 }
 
 /** A man's slot in the team and his points in one match, with each category's: null when the
  *  lineup doesn't hold him, or the match isn't one of his. */
-export function pointsInMatch(scored: TeamInGameweek, playerCode: PlayerCode, fixtureCode: number): { slot: SlotPoints; points: number | null; categories: MatchPoints["categories"] } | null {
-  const found = slotInMatch(scored, playerCode, fixtureCode);
+export function pointsInMatch(scored: TeamInGameweek, playerId: PlayerId, fixtureId: number): { slot: SlotPoints; points: number | null; categories: MatchPoints["categories"] } | null {
+  const found = slotInMatch(scored, playerId, fixtureId);
   if (found === null || found.inMatch === null) return null;
   return { slot: found.slot, points: found.inMatch.points.total, categories: found.inMatch.points.categories };
 }
@@ -271,9 +271,9 @@ export type InMatch = ReadonlyMap<number, { stats: MatchStats | null; played: bo
 export function inMatchOf(slot: SlotPoints, matches: readonly HeldMatch[]): InMatch {
   return new Map(
     scoredByMatch(slot, matches).flatMap(({ match, points, pricedCell }) => {
-      const record = match.records.get(slot.playerCode);
+      const record = match.records.get(slot.playerId);
       if (record === undefined) return [];
-      return [[match.fixture.code, { stats: statsIfWhole(record), played: record.played === true, points: points.total, ...(slot.pricedCells !== undefined && { pricedCell }) }] as const];
+      return [[match.fixture.fixtureId, { stats: statsIfWhole(record), played: record.played === true, points: points.total, ...(slot.pricedCells !== undefined && { pricedCell }) }] as const];
     }),
   );
 }
@@ -286,7 +286,7 @@ const NOT_NAMED: Readonly<Record<string, number>> = {};
  *  one. Final once the match is locked, its corrections window shut. A postponed match waiting for
  *  a date counts as never played (spec/05 S05.4): nothing, and final, so it never makes him
  *  provisional nor holds his gameweek open (S05.54, #4421), nor is his best match, as one abandoned. */
-function forPoints(match: HeldMatch, code: PlayerCode): PlayerMatch {
+function forPoints(match: HeldMatch, code: PlayerId): PlayerMatch {
   if (isPostponed(match)) return { record: NOT_NAMED, final: true, override: match.overrides.get(code), neverPlayed: true };
   const record = match.records.get(code);
   const stats = record === undefined ? (isFinished(match) ? NOT_NAMED : null) : statsIfWhole(record);
@@ -298,7 +298,7 @@ const PLAYED_MINUTES_UNKNOWN = 1;
 
 /** His match for auto-subs: whether it is over, and his minutes. The sheets saying he came on count before
  *  the feed sends his minutes, so a feed's delay never subs him off; the admin's 0 by hand does (S07.17). */
-function forPlay(match: HeldMatch, code: PlayerCode) {
+function forPlay(match: HeldMatch, code: PlayerId) {
   const record = match.records.get(code);
   const minutes = record?.stats[MINUTES_STAT] ?? 0;
   return {
@@ -309,7 +309,7 @@ function forPlay(match: HeldMatch, code: PlayerCode) {
 }
 
 /** Whether the match is over and he never got on, judged as auto-subs judge it. */
-export function satOut(match: HeldMatch, code: PlayerCode): boolean {
+export function satOut(match: HeldMatch, code: PlayerId): boolean {
   const { finished, minutes } = forPlay(match, code);
   return finished && minutes === 0;
 }

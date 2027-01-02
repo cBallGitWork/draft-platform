@@ -16,11 +16,11 @@ import { statusOf } from "../stats/matchRecordReads";
 /** Holds the match locked with no records from `at`, when it was over: final, with no one having
  *  played in it. One first read long after isn't locked at the read, or its gameweek would seem to
  *  have gone final then (stats/gameweekFinals.ts). */
-export async function lockUnplayed(ctx: MutationCtx, fixtureCode: number, at: number): Promise<void> {
-  await dropWaiting(ctx, fixtureCode);
-  const status = await statusOf(ctx, fixtureCode);
+export async function lockUnplayed(ctx: MutationCtx, fixtureId: number, at: number): Promise<void> {
+  await dropWaiting(ctx, fixtureId);
+  const status = await statusOf(ctx, fixtureId);
   if (status === null) {
-    await ctx.db.insert("matchStatsStatus", { fixtureCode, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: at, completeAt: at, lockedAt: at, lastReadAt: at });
+    await ctx.db.insert("matchStatsStatus", { fixtureId, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: at, completeAt: at, lockedAt: at, lastReadAt: at });
     return;
   }
   await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", completeAt: status.completeAt ?? at, lockedAt: status.lockedAt ?? at });
@@ -30,16 +30,16 @@ export async function lockUnplayed(ctx: MutationCtx, fixtureCode: number, at: nu
  *  dubious goals and score; its points lines, commentary, team stats and team sheets, so no page
  *  shows them and the replay's men are named only once its own sheets are out (S10.13); and
  *  the figures the admin set by hand in it, so none is laid over the replay's. */
-export async function dropFirstGame(ctx: MutationCtx, fixtureCode: number): Promise<void> {
-  const status = await statusOf(ctx, fixtureCode);
+export async function dropFirstGame(ctx: MutationCtx, fixtureId: number): Promise<void> {
+  const status = await statusOf(ctx, fixtureId);
   if (status !== null) await ctx.db.delete("matchStatsStatus", status._id);
-  await dropDubiousGoals(ctx, fixtureCode);
-  await resetScore(ctx, fixtureCode);
-  await dropThresholdSteps(ctx, fixtureCode);
-  await dropCommentary(ctx, fixtureCode);
-  const teamStats = await heldTeamStatsOf(ctx, fixtureCode);
+  await dropDubiousGoals(ctx, fixtureId);
+  await resetScore(ctx, fixtureId);
+  await dropThresholdSteps(ctx, fixtureId);
+  await dropCommentary(ctx, fixtureId);
+  const teamStats = await heldTeamStatsOf(ctx, fixtureId);
   if (teamStats !== null) await ctx.db.delete("matchTeamStats", teamStats._id);
-  const teamSheets = await heldTeamSheetsOf(ctx, fixtureCode);
+  const teamSheets = await heldTeamSheetsOf(ctx, fixtureId);
   if (teamSheets !== null) await ctx.db.delete("matchTeamSheets", teamSheets._id);
-  await dropHandSet(ctx, fixtureCode);
+  await dropHandSet(ctx, fixtureId);
 }

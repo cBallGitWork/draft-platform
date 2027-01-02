@@ -13,18 +13,18 @@ export const focusRole = (role: HTMLElement) => role.focus({ preventScroll: true
  *  next. What Escape closes, and in which order, is settled here. `opened` is the player whose
  *  panel is open at first, null for none. */
 export function useTacticsHand(opened: number | null) {
-  const [pickedCode, setPickedCode] = useState<number | null>(null);
+  const [pickedPlayerId, setPickedPlayerId] = useState<number | null>(null);
   // The player whose panel is open on top of the right-hand column (plate.md, Tables and panels).
-  const [selectedCode, setSelectedCode] = useState<number | null>(opened);
+  const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(opened);
   // The formation window: opened by All formations, or by Save preset… on Your presets, its form
-  // open; or a starter's role card, by his code (#848). One at a time, in the same place.
+  // open; or a starter's role card, by his id (#848). One at a time, in the same place.
   const [windowOpen, setWindowOpen] = useState<"formations" | "saving" | { roleCard: number } | null>(null);
   // How many times the formation window has been opened, so each press opens it afresh: a second
   // Save preset… while it is open shows the name box again (#4170).
   const [windowOpenings, setWindowOpenings] = useState(0);
 
   // The starter whose role menu is open, and the Role ▾ it dropped from.
-  const [roleMenu, setRoleMenu] = useState<{ playerCode: number; anchor: HTMLElement } | null>(null);
+  const [roleMenu, setRoleMenu] = useState<{ playerId: number; anchor: HTMLElement } | null>(null);
   const closeRoleMenu = useCallback(() => setRoleMenu(null), []);
 
   // After a move, the moved player keeps the focus, wherever he now stands.
@@ -42,45 +42,45 @@ export function useTacticsHand(opened: number | null) {
   // hand; with none, it closes the window open, a role card's Role ▾
   // taking the focus, and with none open the selected player's panel, each as its cross does (UI-165).
   useEffect(() => {
-    if (roleMenu === null && pickedCode === null && windowOpen === null && selectedCode === null) return;
+    if (roleMenu === null && pickedPlayerId === null && windowOpen === null && selectedPlayerId === null) return;
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== PUT_BACK_KEY) return;
       if (roleMenu !== null) {
         setRoleMenu(null);
         return focusRole(roleMenu.anchor);
       }
-      if (pickedCode !== null) return setPickedCode(null);
-      if (windowOpen === null) return setSelectedCode(null);
+      if (pickedPlayerId !== null) return setPickedPlayerId(null);
+      if (windowOpen === null) return setSelectedPlayerId(null);
       setWindowOpen(null);
       if (typeof windowOpen === "object") setFocusOn([markedBy("role", windowOpen.roleCard)]);
     };
     document.addEventListener(KEY_DOWN, onEscape);
     return () => document.removeEventListener(KEY_DOWN, onEscape);
-  }, [roleMenu, pickedCode, windowOpen, selectedCode]);
+  }, [roleMenu, pickedPlayerId, windowOpen, selectedPlayerId]);
 
-  const putDown = () => setPickedCode(null);
+  const putDown = () => setPickedPlayerId(null);
   /** A player's panel opened, or with null closed, with nobody left in hand. */
-  const showPanel = (playerCode: number | null) => {
+  const showPanel = (playerId: number | null) => {
     putDown();
-    setSelectedCode(playerCode);
+    setSelectedPlayerId(playerId);
   };
   return {
     /** On the element holding every control the focus can go to. */
     root,
-    pickedCode,
-    selectedCode,
+    pickedPlayerId,
+    selectedPlayerId,
     windowOpen,
     /** Changes on each opening of the formation window: its key, so each press rebuilds it. */
     windowOpenings,
     roleMenu,
-    pickUp: (playerCode: number) => setPickedCode(playerCode),
+    pickUp: (playerId: number) => setPickedPlayerId(playerId),
     putDown,
     /** A tap opens his panel and picks him up at once (spec/05, Moving players; S12.44); a tap on
      *  the player in hand puts him down and closes it. */
-    tap: (playerCode: number) => {
-      if (pickedCode === playerCode && selectedCode === playerCode) return showPanel(null);
-      setPickedCode(playerCode);
-      setSelectedCode(playerCode);
+    tap: (playerId: number) => {
+      if (pickedPlayerId === playerId && selectedPlayerId === playerId) return showPanel(null);
+      setPickedPlayerId(playerId);
+      setSelectedPlayerId(playerId);
     },
     showPanel,
     openWindow: (which: "formations" | "saving") => {
@@ -88,15 +88,15 @@ export function useTacticsHand(opened: number | null) {
       setWindowOpenings((openings) => openings + 1);
     },
     /** A press on a starter's role: its menu under it, or closed by a second press. */
-    toggleRoleMenu: (playerCode: number, anchor: HTMLElement) => {
+    toggleRoleMenu: (playerId: number, anchor: HTMLElement) => {
       putDown();
-      setRoleMenu(roleMenu?.anchor === anchor ? null : { playerCode, anchor });
+      setRoleMenu(roleMenu?.anchor === anchor ? null : { playerId, anchor });
     },
     closeRoleMenu,
-    openRoleCard: (playerCode: number) => {
+    openRoleCard: (playerId: number) => {
       putDown();
       setRoleMenu(null);
-      setWindowOpen({ roleCard: playerCode });
+      setWindowOpen({ roleCard: playerId });
     },
     closeWindow: () => setWindowOpen(null),
     /** The focus to the first of these selectors whose control can take it. */

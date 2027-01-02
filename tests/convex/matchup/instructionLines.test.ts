@@ -28,10 +28,10 @@ const team = (...instructions: string[]): VidiprinterTeam => ({ scoring: { instr
 const rice = (stats: Record<string, number>, picked: VidiprinterTeam | undefined): Map<number, VidiprinterPlayer> =>
   new Map([[RICE, { name: "Rice", cell: MIDFIELD, role: undefined, line: undefined, inLineup: true, team: picked, inMatch: new Map([[MATCH, { stats: { minutes: 90, ...stats }, played: true, points: 0 }]]) }]]);
 
-const step = (stat: string, from: number, to: number, minute: number): StoredStep => ({ playerCode: RICE, stat, from, to, minutes: minute, minute });
+const step = (stat: string, from: number, to: number, minute: number): StoredStep => ({ playerId: RICE, stat, from, to, minutes: minute, minute });
 
 const shown = (players: Map<number, VidiprinterPlayer>, { steps = [], lines = [] }: { steps?: StoredStep[]; lines?: Parameters<typeof vidiprinter>[0][number]["lines"] }) =>
-  vidiprinter([{ fixtureCode: MATCH, kickoff: KICKOFF, lines, steps }], players, SET).map(({ text, points }) => (points === null ? text : `${text} | ${points}`));
+  vidiprinter([{ fixtureId: MATCH, kickoff: KICKOFF, lines, steps }], players, SET).map(({ text, points }) => (points === null ? text : `${text} | ${points}`));
 
 test("a step that moves an instruction shows its own line, worded with its name: Rice's fifth tackle under Get stuck in", () => {
   const players = rice({ won_tackle: 5 }, team("getItWide", "getStuckIn"));
@@ -41,8 +41,8 @@ test("a step that moves an instruction shows its own line, worded with its name:
 });
 
 test("its move counts in his team's column, as the line's own move for him", () => {
-  const [line] = vidiprinter([{ fixtureCode: MATCH, kickoff: KICKOFF, lines: [], steps: [step("won_tackle", 4, 5, 71)] }], rice({ won_tackle: 5 }, team("getStuckIn")), SET);
-  expect(line.priced).toEqual({ fixtureCode: MATCH, about: [RICE], moves: [{ playerCode: RICE, points: 1 }] });
+  const [line] = vidiprinter([{ fixtureId: MATCH, kickoff: KICKOFF, lines: [], steps: [step("won_tackle", 4, 5, 71)] }], rice({ won_tackle: 5 }, team("getStuckIn")), SET);
+  expect(line.priced).toEqual({ fixtureId: MATCH, about: [RICE], moves: [{ playerId: RICE, points: 1 }] });
 });
 
 test("no line for an instruction his team didn't pick, nor for a man in no lineup", () => {
@@ -51,7 +51,7 @@ test("no line for an instruction his team didn't pick, nor for a man in no lineu
 });
 
 test("a card's line shows its instruction's move on a line of its own, above it", () => {
-  const card = { sourceId: 7, text: "54' YELLOW Rice", minute: 54, addedMinute: 0, type: "yellow card", playerCodes: [RICE] }; // one-home-ok: the feed's event type, not words on screen
+  const card = { sourceId: 7, text: "54' YELLOW Rice", minute: 54, addedMinute: 0, type: "yellow card", playerIds: [RICE] }; // one-home-ok: the feed's event type, not words on screen
   expect(shown(rice({ yellow_cards: 1 }, team("getItWide", "getStuckIn")), { lines: [card] })).toEqual([
     "54' Rice: Get stuck in | −2",
     "54' YELLOW Rice | −1",
@@ -82,9 +82,9 @@ const stepMan =(name: string, cell: Cell, role: string | undefined, stats: Recor
 
 /** The steps a live read stores for him going from `before` to `after`, at the clock's `minute`. */
 const readSteps = (before: Record<string, number>, after: Record<string, number>, minute: number): StoredStep[] =>
-  thresholdSteps(before, after, SET).map((each) => ({ playerCode: STEP_MAN, ...each, minutes: after.minutes, minute }));
+  thresholdSteps(before, after, SET).map((each) => ({ playerId: STEP_MAN, ...each, minutes: after.minutes, minute }));
 
-const linesOf = (players: Map<number, VidiprinterPlayer>, steps: StoredStep[], set: ScoringSet = SET) => vidiprinter([{ fixtureCode: MATCH, kickoff: KICKOFF, lines: [], steps }], players, set);
+const linesOf = (players: Map<number, VidiprinterPlayer>, steps: StoredStep[], set: ScoringSet = SET) => vidiprinter([{ fixtureId: MATCH, kickoff: KICKOFF, lines: [], steps }], players, set);
 
 const withPoints = (lines: ReturnType<typeof linesOf>) => lines.map(({ text, points }) => `${text} | ${points}`);
 
@@ -117,7 +117,7 @@ test("S10.3 a Tracking winger's 3 tackles then 3 interceptions show a line for e
   const winger: Cell = { area: "attackingMidfield", lane: "right" };
   const players = stepMan("Saka", winger, "trackingWinger", { minutes: 90, [TACKLES_WON]: 3, [INTERCEPTIONS]: 3 }, undefined);
   const steps: StoredStep[] = [TACKLES_WON, INTERCEPTIONS].flatMap((stat, half) =>
-    [0, 1, 2].map((from) => ({ playerCode: STEP_MAN, stat, from, to: from + 1, minutes: 10 + half * 40 + from * 10, minute: 10 + half * 40 + from * 10 })),
+    [0, 1, 2].map((from) => ({ playerId: STEP_MAN, stat, from, to: from + 1, minutes: 10 + half * 40 + from * 10, minute: 10 + half * 40 + from * 10 })),
   );
   const lines = linesOf(players, steps, ROLES_SET);
   expect(lines.map(({ points }) => points)).toEqual(["+1", "+1", "+1"]);
@@ -128,6 +128,6 @@ test("S10.3 a Metronome's misplaced passes, a stat of the site's own, move his r
   const holding: Cell = { area: "defensiveMidfield", lane: "centre" };
   // 50 passes, 40 of them accurate: 10 misplaced in his whole record, his eighth among them.
   const players = stepMan("Rice", holding, "metronome", { minutes: 90, [PASSES]: 50, [ACCURATE_PASSES]: 40 }, undefined);
-  const lines = linesOf(players, [{ playerCode: STEP_MAN, stat: MISPLACED_PASSES, from: 7, to: 8, minutes: 70, minute: 70 }], ROLES_SET);
+  const lines = linesOf(players, [{ playerId: STEP_MAN, stat: MISPLACED_PASSES, from: 7, to: 8, minutes: 70, minute: 70 }], ROLES_SET);
   expect(withPoints(lines)).toEqual(["~70' Rice: 8 misplaced passes | −1"]);
 });

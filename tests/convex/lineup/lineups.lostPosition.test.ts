@@ -17,13 +17,13 @@ import { BENCH_POSITION, FOUR_FOUR_TWO, holdSquad, nameOf, NEXT, passNextDeadlin
 
 /** The 4-4-2's first centre-back, who loses CB and plays only the bench's position: at the back nobody
  *  stands out of position (spec/06 `S06.20`), as he could in midfield or attack. */
-const LOSES_HIS = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "defence")[1].playerCode;
-const NEXT_TO_HIM = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "defence")[2].playerCode;
+const LOSES_HIS = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "defence")[1].playerId;
+const NEXT_TO_HIM = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "defence")[2].playerId;
 /** A central midfielder who also plays centre-back, and so can take his place. */
-const COVER = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "midfield")[2].playerCode;
+const COVER = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "midfield")[2].playerId;
 /** A midfielder the first bench player, a CM, can stand in for. */
-const OUT_MIDFIELDER = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerCode;
-const stoodAt = FOUR_FOUR_TWO.starters.find(({ playerCode }) => playerCode === LOSES_HIS)!;
+const OUT_MIDFIELDER = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerId;
+const stoodAt = FOUR_FOUR_TWO.starters.find(({ playerId }) => playerId === LOSES_HIS)!;
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -34,7 +34,7 @@ beforeEach(async () => {
   await playOnlyIn(t, [COVER], [BENCH_POSITION, "CB"]);
   await save(FOUR_FOUR_TWO);
   await t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerPositions").collect()).find(({ code }) => code === LOSES_HIS)!;
+    const row = (await ctx.db.query("playerPositions").collect()).find(({ playerId }) => playerId === LOSES_HIS)!;
     await ctx.db.patch("playerPositions", row._id, { set: [BENCH_POSITION], removed: ["CB"] });
   });
 });
@@ -42,16 +42,16 @@ beforeEach(async () => {
 const save = async (lineup: Lineup) => (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: sent(lineup) });
 /** The eleven with these two in each other's cells. */
 const swapping = (one: number, other: number): Lineup["starters"] => {
-  const cellOf = (playerCode: number) => FOUR_FOUR_TWO.starters.find((starter) => starter.playerCode === playerCode)!;
+  const cellOf = (playerId: number) => FOUR_FOUR_TWO.starters.find((starter) => starter.playerId === playerId)!;
   return FOUR_FOUR_TWO.starters.map((starter) =>
-    starter.playerCode === one ? { ...cellOf(other), playerCode: one } : starter.playerCode === other ? { ...cellOf(one), playerCode: other } : starter,
+    starter.playerId === one ? { ...cellOf(other), playerId: one } : starter.playerId === other ? { ...cellOf(one), playerId: other } : starter,
   );
 };
 /** The two centre-backs swapped: the one who lost CB moved to the other's cell. */
 const SWAPPED: Lineup = { ...FOUR_FOUR_TWO, starters: swapping(LOSES_HIS, NEXT_TO_HIM) };
 const outOfPosition = (lineup: Lineup) => {
-  const { area, lane } = lineup.starters.find(({ playerCode }) => playerCode === LOSES_HIS)!;
-  return problemWords({ kind: "outsideHisAreas", playerCode: LOSES_HIS, area: area as Area, lane: lane as Lane, positions: [BENCH_POSITION] }, nameOf);
+  const { area, lane } = lineup.starters.find(({ playerId }) => playerId === LOSES_HIS)!;
+  return problemWords({ kind: "outsideHisAreas", playerId: LOSES_HIS, area: area as Area, lane: lane as Lane, positions: [BENCH_POSITION] }, nameOf);
 };
 /** Runs the jobs due now, the auto team's among them. */
 const runDue = async () => {
@@ -67,7 +67,7 @@ describe("a starter who lost a position, left where he stands", () => {
     expect(await save(FOUR_FOUR_TWO)).toBe(NEXT);
 
     const row = await rowFor(NEXT);
-    expect(row?.starters.find(({ playerCode }) => playerCode === LOSES_HIS)).toMatchObject({ area: stoodAt.area, lane: stoodAt.lane });
+    expect(row?.starters.find(({ playerId }) => playerId === LOSES_HIS)).toMatchObject({ area: stoodAt.area, lane: stoodAt.lane });
     expect(row?.keptOutOfPosition).toEqual([LOSES_HIS]);
   });
 
@@ -77,7 +77,7 @@ describe("a starter who lost a position, left where he stands", () => {
 
   test("is refused in words once moved with no positions row at all (#1757)", async () => {
     await t.run(async (ctx) => {
-      const row = (await ctx.db.query("playerPositions").collect()).find(({ code }) => code === LOSES_HIS)!;
+      const row = (await ctx.db.query("playerPositions").collect()).find(({ playerId }) => playerId === LOSES_HIS)!;
       await ctx.db.delete("playerPositions", row._id);
     });
     await expectRefused(save(SWAPPED), `${nameOf(LOSES_HIS)} has no positions, so he can't play right-centre in defence.`);
@@ -102,14 +102,14 @@ describe("a starter who lost a position, left where he stands", () => {
     await (await actingAs(t, ANN)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: annsTeam, on: true });
     // An out midfielder, so the auto team sets gameweek NEXT + 1's lineup, the centre-back where he stands.
     await t.run(async (ctx) => {
-      const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", OUT_MIDFIELDER)).unique())!;
+      const player = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", OUT_MIDFIELDER)).unique())!;
       await ctx.db.patch("players", player._id, { availability: "out" });
     });
     vi.advanceTimersByTime(WEEK_MS);
     await t.run((ctx) => recordPassedDeadlines(ctx));
     await runDue();
     const autoRow = await rowFor(NEXT + 1);
-    expect(autoRow?.starters.map(({ playerCode }) => playerCode)).not.toContain(OUT_MIDFIELDER);
+    expect(autoRow?.starters.map(({ playerId }) => playerId)).not.toContain(OUT_MIDFIELDER);
     expect(autoRow?.keptOutOfPosition).toEqual([LOSES_HIS]);
 
     await expectRefused(save(FOUR_FOUR_TWO), outOfPosition(FOUR_FOUR_TWO));
@@ -122,16 +122,16 @@ describe("a starter who lost a position, left where he stands", () => {
 
   test("S05.69 is refused even where he stands once he has lost his last position, and saves once benched", async () => {
     await t.run(async (ctx) => {
-      const row = (await ctx.db.query("playerPositions").collect()).find(({ code }) => code === LOSES_HIS)!;
+      const row = (await ctx.db.query("playerPositions").collect()).find(({ playerId }) => playerId === LOSES_HIS)!;
       await ctx.db.patch("playerPositions", row._id, { set: [], approved: [], starts: [], removed: ["CB", BENCH_POSITION] });
     });
-    const words = problemWords({ kind: "outsideHisAreas", playerCode: LOSES_HIS, area: stoodAt.area as Area, lane: stoodAt.lane as Lane, positions: [] }, nameOf);
+    const words = problemWords({ kind: "outsideHisAreas", playerId: LOSES_HIS, area: stoodAt.area as Area, lane: stoodAt.lane as Lane, positions: [] }, nameOf);
     await expectRefused(save(FOUR_FOUR_TWO), words);
 
     // Benched for the first bench player, a CM, who takes the place of the midfielder covering at the back.
     const [sub, ...rest] = FOUR_FOUR_TWO.bench;
     const benched: Lineup = {
-      starters: swapping(LOSES_HIS, COVER).map((starter) => (starter.playerCode === LOSES_HIS ? { ...starter, playerCode: sub } : starter)),
+      starters: swapping(LOSES_HIS, COVER).map((starter) => (starter.playerId === LOSES_HIS ? { ...starter, playerId: sub } : starter)),
       bench: [LOSES_HIS, ...rest],
     };
     expect(await save(benched)).toBe(NEXT);

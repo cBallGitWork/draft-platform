@@ -63,7 +63,7 @@ describe("tap to swap (S12.44)", () => {
     await userEvent.click(role());
     expect(role().getAttribute("aria-pressed")).toBe("true");
     const { starters } = app.myTeam.lineupChanges.save.mock.lastCall![1];
-    expect(starters.find(({ playerCode }) => playerCode === SALIBA.playerCode)?.role).toBe("noNonsenseCentreBack");
+    expect(starters.find(({ playerId }) => playerId === SALIBA.playerId)?.role).toBe("noNonsenseCentreBack");
     // He is no longer in hand, so nobody is lit to swap with.
     expect(allSwaps()).toEqual([]);
   });
@@ -86,7 +86,7 @@ describe("tap to swap (S12.44)", () => {
     // Eleven starting, as a short side says how many men short in its place (S05.99).
     const sub = member(12, "Player 12", ["ST"]);
     const { tactics } = IN_A_442;
-    await openedPitch({ tactics: { ...tactics, squad: [...tactics.squad, sub], lineup: { ...tactics.lineup, bench: [sub.playerCode] } } });
+    await openedPitch({ tactics: { ...tactics, squad: [...tactics.squad, sub], lineup: { ...tactics.lineup, bench: [sub.playerId] } } });
     const said = leaveItWords(TACTICS_GAMEWEEK);
     expect(screen.getByText(said)).toBeTruthy();
     await swap(tactics.squad.find(({ positions }) => positions.includes("ST"))!, sub);

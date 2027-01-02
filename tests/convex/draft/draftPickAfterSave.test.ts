@@ -24,7 +24,7 @@ describe("an undone pick after a mid-draft save (S05.49, #4495)", () => {
       const row = await league.storedRow();
       const squad = await league.squad();
       expect(row.starters).toHaveLength(STARTER_COUNT);
-      expect([...row.starters.map(({ playerCode }) => playerCode), ...row.bench].every((code) => squad.includes(code))).toBe(true);
+      expect([...row.starters.map(({ playerId }) => playerId), ...row.bench].every((code) => squad.includes(code))).toBe(true);
       expect((await league.lineup()).starters).toHaveLength(STARTER_COUNT);
     });
   }
@@ -38,7 +38,7 @@ describe("a striker drafted after a mid-draft save (S05.49, #4495)", () => {
     await league.annDrafts(A.haaland, A.saka, A.porro, A.gordon, A.robinson);
 
     const { starters, bench } = await league.lineup();
-    expect(codesInOrder(starters)).toEqual(codesInOrder([A.raya, A.saliba, A.rice, A.haaland, A.saka, A.porro, A.gordon, A.robinson].map((playerCode) => ({ playerCode }))));
+    expect(codesInOrder(starters)).toEqual(codesInOrder([A.raya, A.saliba, A.rice, A.haaland, A.saka, A.porro, A.gordon, A.robinson].map((playerId) => ({ playerId }))));
     expect(bench).toEqual([]);
   });
 });
@@ -47,7 +47,7 @@ describe("a slot she saved empty mid-draft, nobody picked for it since (S05.94, 
   /** The slot Ann's row holds empty in goal, among those she saved empty. */
   const keepersSlotHeldEmpty = async (league: Awaited<ReturnType<typeof leagueWithAnn>>) => {
     const { starters, savedGaps = [] } = await league.storedRow();
-    return starters.some((starter) => sameCell(starter, KEEPER_CELL) && savedGaps.includes(starter.playerCode));
+    return starters.some((starter) => sameCell(starter, KEEPER_CELL) && savedGaps.includes(starter.playerId));
   };
   /** Her outfield men but the last, whose pick would end the draft. */
   const OUTFIELD_REST = [A.haaland, A.gabriel, A.porro, A.rice, A.isak, A.robinson, A.bruno] as const;
@@ -77,7 +77,7 @@ describe("a slot she saved empty mid-draft, nobody picked for it since (S05.94, 
     await league.annDrafts(A.watkins);
 
     const { starters, savedGaps } = await league.storedRow();
-    expect(codesInOrder(starters.filter(({ playerCode }) => playerCode > 0))).toEqual(codesInOrder([A.haaland, A.isak, A.watkins].map((playerCode) => ({ playerCode }))));
+    expect(codesInOrder(starters.filter(({ playerId }) => playerId > 0))).toEqual(codesInOrder([A.haaland, A.isak, A.watkins].map((playerId) => ({ playerId }))));
     expect(starters).toHaveLength(STARTER_COUNT);
     expect(savedGaps).toHaveLength(STARTER_COUNT - 3);
     expect(FIRST_PRESETS.some(({ cells }) => sameShape(cells, starters.map(heldCell)))).toBe(true);
@@ -93,7 +93,7 @@ describe("a classic pick after a man is brought on into an empty place (S22.8, S
     await league.annDrafts(A.raya, A.haaland, A.isak, A.watkins);
     const held = await league.lineup();
     expect(held.bench).toEqual([]);
-    const starters = [...held.starters.filter(({ playerCode }) => playerCode !== A.watkins), { playerCode: A.watkins, area: "goalkeeper", lane: "left" }];
+    const starters = [...held.starters.filter(({ playerId }) => playerId !== A.watkins), { playerId: A.watkins, area: "goalkeeper", lane: "left" }];
     await league.annSaves({ starters, bench: [] });
     return league;
   }
@@ -103,7 +103,7 @@ describe("a classic pick after a man is brought on into an empty place (S22.8, S
     await league.annDrafts(A.saliba, A.rice, A.saka);
 
     const { starters, bench } = await league.lineup();
-    expect(codesInOrder(starters)).toEqual(codesInOrder([A.raya, A.haaland, A.isak, A.watkins, A.saliba, A.rice, A.saka].map((playerCode) => ({ playerCode }))));
+    expect(codesInOrder(starters)).toEqual(codesInOrder([A.raya, A.haaland, A.isak, A.watkins, A.saliba, A.rice, A.saka].map((playerId) => ({ playerId }))));
     expect(bench).toEqual([]);
   });
 
@@ -112,7 +112,7 @@ describe("a classic pick after a man is brought on into an empty place (S22.8, S
     await league.annDrafts(A.calvert);
 
     const { starters, bench } = await league.lineup();
-    expect(starters.map(({ playerCode }) => playerCode)).not.toContain(A.calvert);
+    expect(starters.map(({ playerId }) => playerId)).not.toContain(A.calvert);
     expect(bench).toEqual([A.calvert]);
   });
 });
@@ -125,7 +125,7 @@ describe("a classic pick after a save of three strikers, a line drafted last (S2
     await league.annDrafts(A.haaland, A.isak, A.watkins);
     const held = await league.lineup();
     expect(held.bench).toEqual([]);
-    const starters = [...held.starters.filter(({ playerCode }) => playerCode !== A.watkins), { playerCode: A.watkins, area: "goalkeeper", lane: "left" }];
+    const starters = [...held.starters.filter(({ playerId }) => playerId !== A.watkins), { playerId: A.watkins, area: "goalkeeper", lane: "left" }];
     await league.annSaves({ starters, bench: [] });
     return league;
   }
@@ -137,10 +137,10 @@ describe("a classic pick after a save of three strikers, a line drafted last (S2
     ...[A.haaland, A.isak, A.watkins].map((code) => [code, "FWD"] as const),
   ]);
   /** How many of the eleven start in each line. */
-  const linesOf = (starters: readonly { playerCode: number }[]) => {
+  const linesOf = (starters: readonly { playerId: number }[]) => {
     const counts: Record<string, number> = {};
-    for (const { playerCode } of starters) {
-      const line = LINE_OF.get(playerCode)!;
+    for (const { playerId } of starters) {
+      const line = LINE_OF.get(playerId)!;
       counts[line] = (counts[line] ?? 0) + 1;
     }
     return counts;

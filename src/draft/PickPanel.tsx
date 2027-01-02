@@ -179,7 +179,7 @@ export function PickPanel({
       aria-label={draftPlayerWords(player.name)}
       aria-describedby={lineId}
       disabled={!canPick}
-      onClick={() => turn.kind === "yours" && void change.run(() => changes.makePick(leagueId, turn.onTheClock.pick, player.code)).then((made) => made && picked())}
+      onClick={() => turn.kind === "yours" && void change.run(() => changes.makePick(leagueId, turn.onTheClock.pick, player.playerId)).then((made) => made && picked())}
       className={PICK_BUTTON}
     >
       <span className="text-title font-bold">
@@ -263,20 +263,20 @@ export function PickPanel({
           {lists !== null &&
             LIST_BUTTONS.map(({ list, words }) => {
               // On it already: the action with nothing to do, outlined grey (plate.md, Colour roles).
-              const on = lists?.[list].some(({ code }) => code === player.code) ?? false;
+              const on = lists?.[list].some(({ playerId }) => playerId === player.playerId) ?? false;
               return (
                 <button
                   key={list}
                   type="button"
                   disabled={lists === undefined || change.busy || on}
-                  onClick={() => void change.run(() => listChanges.add(leagueId, player.code, list))}
+                  onClick={() => void change.run(() => listChanges.add(leagueId, player.playerId, list))}
                   className={on ? DESK_ACTION_IDLE : DESK_ACTION}
                 >
                   {words}
                 </button>
               );
             })}
-          <Link to={playerCardPath(leagueId, player.code)} className="ml-auto inline-flex min-h-tap items-center font-semibold lg:min-h-8">
+          <Link to={playerCardPath(leagueId, player.playerId)} className="ml-auto inline-flex min-h-tap items-center font-semibold lg:min-h-8">
             {playerCardWords} {foldedGlyph}
           </Link>
         </div>

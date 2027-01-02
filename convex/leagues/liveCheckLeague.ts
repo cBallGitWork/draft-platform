@@ -18,7 +18,7 @@ import { teamsOf } from "../shared/leagueAccess";
 import { adminEmail } from "../signIn/allowedEmails";
 import { testAccount } from "../signIn/testAccount";
 import { TEST_ACCOUNT_EMAIL_SETTING } from "../outbound/deploymentSettings";
-import { squadCodes } from "../squads/squadPlace";
+import { squadIds } from "../squads/squadPlace";
 import { checkSoon } from "./leagueChecks";
 import { FEWEST_TEAMS } from "./leagueLimits";
 import { putOnTeam } from "./teams";
@@ -102,7 +102,7 @@ export const state = internalQuery({
     const gameweek = next.kind === "open" ? next.gameweek : null;
     const teams = [];
     for (const team of await teamsOf(ctx, league._id)) {
-      const squad = await squadCodes(ctx, team._id);
+      const squad = await squadIds(ctx, team._id);
       let lineupStands = false;
       if (next.kind === "open") {
         const held = await lineupInGameweek(ctx, league._id, team._id, next.gameweek);

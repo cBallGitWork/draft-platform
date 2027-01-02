@@ -2,25 +2,25 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
 // Waivers (#1197, #1198; spec/08 Waivers and free agency): the players on waivers in a league, by
-// FPL's season-stable code, one row each at most. A player no team holds and with no row is a free
+// id, one row each at most. A player no team holds and with no row is a free
 // agent. At each deadline every free agent goes back on waivers for the next run (#1478). The run (../waivers/waiverRun.ts) takes a row's player for his winning claim, or frees him.
 
 export const waiverTables = {
   waiverPlayers: defineTable({
     leagueId: v.id("leagues"),
-    playerCode: v.number(),
+    playerId: v.number(),
     /** The first moment a run may take him: 24 hours after his drop, or when he went on waivers for
      *  the next run, as a new Premier League player or one nobody drafted. */
     claimableFrom: v.number(),
-  }).index("by_leagueId_and_playerCode", ["leagueId", "playerCode"]),
+  }).index("by_leagueId_and_playerId", ["leagueId", "playerId"]),
   /** A manager's pending claim (#1198): the player on waivers he wants and, with a full squad, who
    *  he drops if it succeeds. A run takes it away, won or failed. */
   waiverClaims: defineTable({
     leagueId: v.id("leagues"),
     teamId: v.id("teams"),
-    playerCode: v.number(),
+    playerId: v.number(),
     /** Who goes if the claim succeeds, or null for nobody. */
-    dropCode: v.union(v.number(), v.null()),
+    dropPlayerId: v.union(v.number(), v.null()),
     /** Its place among the team's claims, lowest first: the first is tried first. */
     rank: v.number(),
     /** Who put it in: the league's letter says it is theirs, and a failed one is told to them. */

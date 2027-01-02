@@ -32,8 +32,8 @@ test("S04.64: a man Sportmonks sends no common name for is cut as now", () => {
 });
 
 const { upsertPlayers } = internal.football.matches.footballRows;
-const load = () => t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ code: JESUS.id, ...namesOf(JESUS), clubCode: ARSENAL.code }] });
-const shown = () => t.run(async (ctx) => goesByWholeName((await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", JESUS.id)).unique())!));
+const load = () => t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ playerId: JESUS.id, ...namesOf(JESUS), clubId: ARSENAL.clubId }] });
+const shown = () => t.run(async (ctx) => goesByWholeName((await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", JESUS.id)).unique())!));
 
 test("S04.64: the admin's hand setting beats the feed, survives the next load, and can be taken off", async () => {
   await t.run((ctx) => insertClubs(ctx, [ARSENAL]));
@@ -41,18 +41,18 @@ test("S04.64: the admin's hand setting beats the feed, survives the next load, a
   expect(await shown()).toBe(true);
   const admin = await asAdmin(t);
 
-  await admin.mutation(api.football.clubs.wholeNames.setNameByHand, { code: JESUS.id, byHand: "cut" });
+  await admin.mutation(api.football.clubs.wholeNames.setNameByHand, { playerId: JESUS.id, byHand: "cut" });
   await load();
   expect(await shown()).toBe(false);
-  expect((await admin.query(api.positions.playerPositions.ofPlayer, { code: JESUS.id })).wholeName).toEqual({ feed: true, byHand: "cut" });
+  expect((await admin.query(api.positions.playerPositions.ofPlayer, { playerId: JESUS.id })).wholeName).toEqual({ feed: true, byHand: "cut" });
 
-  await admin.mutation(api.football.clubs.wholeNames.setNameByHand, { code: JESUS.id, byHand: null });
+  await admin.mutation(api.football.clubs.wholeNames.setNameByHand, { playerId: JESUS.id, byHand: null });
   expect(await shown()).toBe(true);
 });
 
 test("S04.64: a whole name the feed no longer marks is cut at the next load", async () => {
   await t.run((ctx) => insertClubs(ctx, [ARSENAL]));
   await load();
-  await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ code: JESUS.id, ...namesOf({ ...JESUS, common_name: "G. Jesus" }), clubCode: ARSENAL.code }] });
+  await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ playerId: JESUS.id, ...namesOf({ ...JESUS, common_name: "G. Jesus" }), clubId: ARSENAL.clubId }] });
   expect(await shown()).toBe(false);
 });

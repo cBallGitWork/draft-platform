@@ -19,7 +19,7 @@ describe("with no filter set", () => {
   });
 
   it("S08.13: opens on Released when nobody is a free agent, as after a draft, and Free agents chosen says there are none right now, pointing to Released", async () => {
-    const released = HELD.players!.map((player) => (player.code === RICE.code ? { ...player, onWaivers: { firstRun: THURSDAY_TO_COME } } : player));
+    const released = HELD.players!.map((player) => (player.playerId === RICE.playerId ? { ...player, onWaivers: { firstRun: THURSDAY_TO_COME } } : player));
     openScouting({ ...HELD, players: released });
     const onReleased = await screen.findByRole<HTMLInputElement>("radio", { name: availabilityWords.onWaivers });
     expect(onReleased.checked).toBe(true);

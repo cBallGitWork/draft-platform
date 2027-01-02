@@ -3,7 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import type { Cell } from "../lineup/pitch";
 import type { MinimumAreasNow, PositionsNow } from "../positions/playerPositions";
 import type { Position } from "../positions/positionTables";
-import { heldPlayerByCode } from "../football/clubs/players";
+import { heldPlayerById } from "../football/clubs/players";
 import { squadOf } from "../squads/squadPlace";
 import { draftedPositionsIn, picksLeftOf, type StartedDraft, type Turn } from "./draftRow";
 import type { AutoPickNeeds } from "./autoPickOrder";
@@ -77,17 +77,17 @@ async function draftCheckFor(
   { positionsOf, minimumAreasOf }: DraftLookup,
 ): Promise<{ whyNot: (player: Doc<"players">) => Promise<NotLegal | null>; needs: () => AutoPickNeeds }> {
   // One counted at positions he had before counts at them for his cells too, as for his areas.
-  const asDraftPlayer = async ({ clubCode, code }: Doc<"players">, positionsThen?: Position[]): Promise<DraftPlayer> => ({
-    clubCode,
-    areas: await minimumAreasOf(code, positionsThen),
-    positions: positionsThen?.length ? positionsThen : await positionsOf(code),
+  const asDraftPlayer = async ({ clubId, playerId }: Doc<"players">, positionsThen?: Position[]): Promise<DraftPlayer> => ({
+    clubId,
+    areas: await minimumAreasOf(playerId, positionsThen),
+    positions: positionsThen?.length ? positionsThen : await positionsOf(playerId),
   });
   // His squad counts each player it drafted at the positions he had then (#1484).
   const drafted = await draftedPositionsIn(ctx, leagueId);
   const squadNow = async (of: Id<"teams">) =>
     Promise.all(
-      (await squadOf(ctx, of)).map(async ({ playerCode }) =>
-        asDraftPlayer(await heldPlayerByCode(ctx, playerCode, `Player ${playerCode}, drafted by team ${of}, isn't in the football data`), drafted.get(playerCode)),
+      (await squadOf(ctx, of)).map(async ({ playerId }) =>
+        asDraftPlayer(await heldPlayerById(ctx, playerId, `Player ${playerId}, drafted by team ${of}, isn't in the football data`), drafted.get(playerId)),
       ),
     );
   const { squad: squadRules, formations, classic } = await startedRulesOf(ctx, leagueId, started);
@@ -102,7 +102,7 @@ async function draftCheckFor(
     const fills = (player: DraftPlayer) => short(player) || sure(player);
     const keeper = (player: DraftPlayer) => player.areas.includes("goalkeeper");
     const twoKeepers = squad.filter(keeper).length >= 2;
-    const codesWhere = (test: (player: DraftPlayer) => boolean) => new Set(undrafted.filter((_, index) => test(undraftedNow[index])).map(({ code }) => code));
+    const codesWhere = (test: (player: DraftPlayer) => boolean) => new Set(undrafted.filter((_, index) => test(undraftedNow[index])).map(({ playerId }) => playerId));
     return { fill: codesWhere(fills), thirdKeepers: codesWhere((player) => twoKeepers && keeper(player)) };
   };
   return { whyNot: async (player) => why(await asDraftPlayer(player)), needs };

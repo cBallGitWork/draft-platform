@@ -36,14 +36,14 @@ const holdSeason = (season: number, start: number, codes: number, gameweeks = PL
   t.run(async (ctx) => {
     for (let number = from; number < from + gameweeks; number += 1) {
       await insertRound(ctx, { season, number });
-      await ctx.db.insert("fixtures", { code: codes + number, gameweek: number, homeClubCode: 1, awayClubCode: 2, kickoff: kickoffIn(start, number) });
+      await ctx.db.insert("fixtures", { fixtureId: codes + number, gameweek: number, homeClubId: 1, awayClubId: 2, kickoff: kickoffIn(start, number) });
     }
   });
 
 /** The football sync marks last season's matches dropped, as it does once the feed stops sending them. */
 const lastSeasonDropped = () =>
   t.run(async (ctx) => {
-    for (const fixture of await ctx.db.query("fixtures").collect()) if (fixture.code < NEXT_CODES) await ctx.db.patch("fixtures", fixture._id, { droppedAt: Date.now() });
+    for (const fixture of await ctx.db.query("fixtures").collect()) if (fixture.fixtureId < NEXT_CODES) await ctx.db.patch("fixtures", fixture._id, { droppedAt: Date.now() });
   });
 
 const recordDeadlines = () => t.run((ctx) => recordPassedDeadlines(ctx));

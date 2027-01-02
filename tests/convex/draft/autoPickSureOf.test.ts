@@ -14,14 +14,14 @@ const WINGERS_UP_FRONT = ["GK", "GK", "CB", "FB", "FB", "CM", "CM", "W", "W", "W
 /** Six full-backs and no centre-back, as one playtest squad had. */
 const NO_CENTRE_BACK = [draftedAt("GK"), ...Array.from({ length: 6 }, () => draftedAt("FB")), draftedAt("CM"), draftedAt("ST")];
 
-const WIDE_MAN = { code: 1, name: "Winger" };
-const CENTRE_FORWARD = { code: 2, name: "Striker" };
+const WIDE_MAN = { playerId: 1, name: "Winger" };
+const CENTRE_FORWARD = { playerId: 2, name: "Striker" };
 const POSITIONS_OF = new Map<number, Position[]>([
-  [WIDE_MAN.code, ["W"]],
-  [CENTRE_FORWARD.code, ["ST"]],
+  [WIDE_MAN.playerId, ["W"]],
+  [CENTRE_FORWARD.playerId, ["ST"]],
 ]);
 /** The winger is ranked above the striker. */
-const RANKED = [WIDE_MAN.code, CENTRE_FORWARD.code];
+const RANKED = [WIDE_MAN.playerId, CENTRE_FORWARD.playerId];
 
 /** Auto-pick's order for a team with `squad`, `queue` first, the rest by the admin's ranking. */
 function orderFor(squad: readonly { positions: readonly Position[] }[], queue: number[] = [], classic = false) {
@@ -32,7 +32,7 @@ function orderFor(squad: readonly { positions: readonly Position[] }[], queue: n
 
 describe("auto-pick makes sure of a striker and a centre-back (S04.78)", () => {
   test("S04.78: a squad whose forwards are all wingers takes a striker next, ahead of a better-ranked winger", () => {
-    expect(orderFor(WINGERS_UP_FRONT)).toEqual([CENTRE_FORWARD.code, WIDE_MAN.code]);
+    expect(orderFor(WINGERS_UP_FRONT)).toEqual([CENTRE_FORWARD.playerId, WIDE_MAN.playerId]);
   });
 
   test("S04.78: a squad with no centre-back counts a centre-back as filling a place, and nothing else", () => {
@@ -47,7 +47,7 @@ describe("auto-pick makes sure of a striker and a centre-back (S04.78)", () => {
   });
 
   test("S04.78: a queued man still goes first", () => {
-    expect(orderFor(WINGERS_UP_FRONT, [WIDE_MAN.code])).toEqual([WIDE_MAN.code, CENTRE_FORWARD.code]);
+    expect(orderFor(WINGERS_UP_FRONT, [WIDE_MAN.playerId])).toEqual([WIDE_MAN.playerId, CENTRE_FORWARD.playerId]);
   });
 
   test("S04.78: a classic league is unchanged", () => {

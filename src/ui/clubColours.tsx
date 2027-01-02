@@ -13,7 +13,7 @@ export function ClubColoursProvider({ held, children }: { held: readonly HeldCol
   return <ClubColoursContext.Provider value={coloursOf}>{children}</ClubColoursContext.Provider>;
 }
 
-/** A club's colours by its code: white for one with none held, or no club. */
+/** A club's colours by its id: white for one with none held, or no club. */
 export function useClubColours(): ColoursOf {
   return useContext(ClubColoursContext);
 }

@@ -43,7 +43,7 @@ const picksOf = (missedPicks: boolean): BoardPick[] =>
     pick: index + 1,
     teamId: snake[index].teamId,
     auto: missedPicks && MISSED.has(index + 1),
-    player: { code: 9000 + index, name, clubShortName, clubName: previewClubName(clubShortName), position: previewPositions([position])[0]! },
+    player: { playerId: 9000 + index, name, clubShortName, clubName: previewClubName(clubShortName), position: previewPositions([position])[0]! },
   }));
 const picks = picksOf(false);
 const picksAfterMissed = picksOf(true);
@@ -108,7 +108,7 @@ const TAKEN_FROM_QUEUE: ReadonlyMap<number, Partial<DraftLists["queue"][number]>
 const usePreviewLists: DraftSeam["useLists"] = (leagueId) => {
   const lists = previewLists.useLists(leagueId);
   if (!lists || !isQueueTaken()) return lists;
-  return { ...lists, queue: lists.queue.map((player) => ({ ...player, ...TAKEN_FROM_QUEUE.get(player.code) })) };
+  return { ...lists, queue: lists.queue.map((player) => ({ ...player, ...TAKEN_FROM_QUEUE.get(player.playerId) })) };
 };
 
 /** The reader's auto-pick: no timeouts yet before the start. */
@@ -133,7 +133,7 @@ const UNDRAFTED = [
  *  player on a list is in the list (#1969). His panel's Add to queue finds any of them. */
 const ROOM_PLAYERS = [
   ...UNDRAFTED,
-  ...previewListsPlayers.map(({ code, name, fullName, club, ownPosition }) => previewListedPlayer(code, name, fullName, club, [ownPosition])),
+  ...previewListsPlayers.map(({ playerId, name, fullName, club, ownPosition }) => previewListedPlayer(playerId, name, fullName, club, [ownPosition])),
 ];
 setPreviewPlayers(ROOM_PLAYERS);
 
@@ -142,8 +142,8 @@ const done = previewDone;
 const COMMISSIONER_CHANGES: CommissionerChanges = { start: done, pause: done, resume: done, undo: done, setPickTime: done, markForCommissioner: done, putOnAutoPick: done, pickFor: done };
 
 const GREYED: readonly GreyedPlayer[] = [
-  { code: 2, reason: "clubFull" },
-  { code: 3, reason: "clubFull" },
+  { playerId: 2, reason: "clubFull" },
+  { playerId: 3, reason: "clubFull" },
 ];
 /** James is out, and Pope and Senesi of the queue doubtful, as the pictures have the last two. */
 const FLAGS: ReadonlyMap<number, HisFlag> = new Map([
@@ -154,7 +154,7 @@ const FLAGS: ReadonlyMap<number, HisFlag> = new Map([
 /** The preview's pick is made at once, and changes nothing. */
 const PREVIEW_CHANGES: DraftChanges = { makePick: done, undoMyPick: done };
 
-/** Scouting's preview players' figures, by code: rank, 25/26's points, and MP, G, A and CS. */
+/** Scouting's preview players' figures, by id: rank, 25/26's points, and MP, G, A and CS. */
 const FIGURES: readonly [number, number, number | null, number, number, number, number][] = [
   [1, 5, 212, 38, 12, 9, 0],
   [2, 31, 164, 36, 4, 6, 0],
@@ -168,7 +168,7 @@ const NO_OVERVIEW = { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 };
 const figures: RoomFigures = {
   players: [
     ...FIGURES.map(([code, rank, lastSeasonPoints, appearances, goals, assists, cleanSheets]) => ({
-      code,
+      playerId: code,
       rank,
       lastSeasonPoints,
       overview: { appearances, goals, assists, cleanSheets },
@@ -176,7 +176,7 @@ const figures: RoomFigures = {
     })),
     // The lists' players, ranked after the seven and unpriced: each has a position, so the list
     // shows him (S04.34).
-    ...previewListsPlayers.map(({ code }, index) => ({ code, rank: Math.max(...FIGURES.map(([, rank]) => rank)) + index + 1, lastSeasonPoints: null, overview: NO_OVERVIEW, lastSeasonGames: 0 })),
+    ...previewListsPlayers.map(({ playerId }, index) => ({ playerId, rank: Math.max(...FIGURES.map(([, rank]) => rank)) + index + 1, lastSeasonPoints: null, overview: NO_OVERVIEW, lastSeasonGames: 0 })),
   ],
   lastSeason: 2025,
   thisSeason: null,
@@ -197,7 +197,7 @@ const THIS_SEASON: ReadonlyMap<number, readonly [number, number, number, number,
 const midSeasonFigures: RoomFigures = {
   ...figures,
   players: figures.players.map((figure) => {
-    const [, appearances, goals, assists, cleanSheets] = THIS_SEASON.get(figure.code) ?? [null, 0, 0, 0, 0];
+    const [, appearances, goals, assists, cleanSheets] = THIS_SEASON.get(figure.playerId) ?? [null, 0, 0, 0, 0];
     return { ...figure, overview: { appearances, goals, assists, cleanSheets } };
   }),
   thisSeason: 2026,

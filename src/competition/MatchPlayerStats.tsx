@@ -103,7 +103,7 @@ function ClubStats({ club, men, aside, view }: { club: MatchPageData["home"] | n
             <ColumnHeads<Column> columns={matchPointsColumns} shown={view === "stats" ? STATS_VIEW_COLUMNS : undefined} classOf={(column: Column) => `py-0.5 ${cellClassOf(column)}${column === "points" ? ` ${PINNED.head} right-0` : ""}`} />
             <tbody>
               {shown.map((man) => (
-                <tr key={man.playerCode} className={`border-t border-panel-rule lg:h-row ${man.mine ? `bg-row-lit ${ROW_TINT.lit}` : ""}`}>
+                <tr key={man.playerId} className={`border-t border-panel-rule lg:h-row ${man.mine ? `bg-row-lit ${ROW_TINT.lit}` : ""}`}>
                   <td className={cellClassOf("position")}>{man.position === null ? noFigureWords : <PositionChip label={man.position} />}</td>
                   <th scope="row" className={`${cellClassOf("player")} font-semibold whitespace-nowrap`}>
                     {man.name}
@@ -149,7 +149,7 @@ export function ClubPlateWords({ club }: { club: MatchPageData["home"] | null })
   if (club === null) return MOVED_TITLE;
   return (
     <>
-      <ClubMark code={club.code} />
+      <ClubMark clubId={club.clubId} />
       <ClubLink club={club} className="text-inherit">
         {club.name}
       </ClubLink>

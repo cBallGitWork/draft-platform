@@ -162,10 +162,10 @@ describe("sweeper and libero (spec/05 The pitch; Craig, 4 Nov 2026)", () => {
     const problems = lineupProblems(four.lineup, four.positions, openLimits());
     const [first, second] = four.lineup.starters.filter((starter) => starter.role === "libero");
     expect(problems).toEqual([
-      { kind: "noBackThree", playerCode: first.playerCode, role: "libero", centreBacks: 2 },
-      { kind: "noBackThree", playerCode: second.playerCode, role: "libero", centreBacks: 2 },
+      { kind: "noBackThree", playerId: first.playerId, role: "libero", centreBacks: 2 },
+      { kind: "noBackThree", playerId: second.playerId, role: "libero", centreBacks: 2 },
     ]);
-    expect(problemWords(problems[0], (code) => `Player ${code}`)).toBe(`Player ${first.playerCode} can only play Libero with 3 or more centre-backs. You have 2.`);
+    expect(problemWords(problems[0], (code) => `Player ${code}`)).toBe(`Player ${first.playerId} can only play Libero with 3 or more centre-backs. You have 2.`);
   });
 });
 
@@ -184,7 +184,7 @@ describe("a lineup refused for a role its slot doesn't offer", () => {
 
   test("one it doesn't is a problem, said in words", () => {
     const problems = lineupProblems(withRole("poacher"), positions, openLimits());
-    expect(problems).toEqual([{ kind: "roleNotOffered", playerCode: leftBack.playerCode, area: "defence", lane: "left", role: "poacher" }]);
+    expect(problems).toEqual([{ kind: "roleNotOffered", playerId: leftBack.playerId, area: "defence", lane: "left", role: "poacher" }]);
     expect(problemWords(problems[0], (code) => `Player ${code}`)).toContain("isn't a role for");
   });
 });
@@ -210,7 +210,7 @@ describe("a role removed from the set (spec/05 Roles; #841; Craig, 31 Oct 2026)"
     const scored = (role: string) =>
       scoreTeam({
         lineup: { starters: [{ ...leftBack, role }], bench: [] },
-        matches: new Map([[leftBack.playerCode, [{ record: { minutes: 90, accurate_cross: 2, clean_sheets: 1 }, final: true }]]]),
+        matches: new Map([[leftBack.playerId, [{ record: { minutes: 90, accurate_cross: 2, clean_sheets: 1 }, final: true }]]]),
         set: { ...FIRST_SCORING, ownStats: [...FIRST_ROLE_OWN_STATS], roles: [...FIRST_ROLES] },
         doubleGameweekRule: "bothMatches",
         substitutions: [],
@@ -250,9 +250,9 @@ describe("a role removed from the set (spec/05 Roles; #841; Craig, 31 Oct 2026)"
 describe("an auto-sub (spec/05 Auto-subs)", () => {
   test("into the empty slot takes its role too", () => {
     const { lineup, positions } = withBench(["ST"]);
-    const pressing: Lineup = { ...lineup, starters: lineup.starters.map((starter) => (starter.playerCode === STRIKER ? { ...starter, role: "pressingForward" } : starter)) };
+    const pressing: Lineup = { ...lineup, starters: lineup.starters.map((starter) => (starter.playerId === STRIKER ? { ...starter, role: "pressingForward" } : starter)) };
     const result = subbed(pressing, positions, plays(pressing, [STRIKER]));
-    expect(result.lineup.starters).toContainEqual({ playerCode: FIRST, ...STRIKERS_CELL, role: "pressingForward" });
+    expect(result.lineup.starters).toContainEqual({ playerId: FIRST, ...STRIKERS_CELL, role: "pressingForward" });
   });
 });
 

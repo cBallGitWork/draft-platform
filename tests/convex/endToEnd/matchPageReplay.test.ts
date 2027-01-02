@@ -21,7 +21,7 @@ const HALF_AN_HOUR_BEFORE = KICKOFF - LINEUPS_OUT_BEFORE_KICKOFF_MS / 2;
 const FIRST_HALF = 30;
 
 async function pageAs(league: MiniBeta, email: string): Promise<MatchPageData> {
-  const page = await (await actingAs(league.t, email)).query(api.match.matchPage.ofMatch, { leagueId: league.leagueId, fixtureCode: HULL_EVERTON });
+  const page = await (await actingAs(league.t, email)).query(api.match.matchPage.ofMatch, { leagueId: league.leagueId, fixtureId: HULL_EVERTON });
   if (page === null) throw new Error("the match page found no match");
   return matchPageAt(page, Date.now());
 }
@@ -36,8 +36,8 @@ function confirmedLineups(): Gw6Payloads {
 
 /** Ann's eleven as the page has them: each with her team's name, and the points that count. */
 function annsMen(page: MatchPageData, teamName: string) {
-  const eleven = new Set(ELEVENS[ANN].map((man) => man.playerCode));
-  const men = page.men.filter((man) => eleven.has(man.playerCode));
+  const eleven = new Set(ELEVENS[ANN].map((man) => man.playerId));
+  const men = page.men.filter((man) => eleven.has(man.playerId));
   expect(men).toHaveLength(eleven.size);
   expect(men.every((man) => man.ownerTeamName === teamName)).toBe(true);
   return men;
@@ -62,7 +62,7 @@ test("the match page plays out from its team sheets before kickoff to full time,
   for (const minute of [FIRST_HALF, REPLAY_MINUTES]) {
     await liveTickAt(league.t, stageTime(minute), leagueWorld(stagedGw6(minute)));
     const live = await pageAs(league, ANN);
-    expect(live.men.map((man) => man.playerCode).toSorted()).toEqual(sheets.men.map((man) => man.playerCode).toSorted());
+    expect(live.men.map((man) => man.playerId).toSorted()).toEqual(sheets.men.map((man) => man.playerId).toSorted());
     expect(annsMen(live, teamName).every((man) => man.points !== null)).toBe(true);
   }
   await liveTickAt(league.t, FULL_TIME_READ, leagueWorld(recordedGw6()));

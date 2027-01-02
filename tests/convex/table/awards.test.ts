@@ -173,7 +173,7 @@ describe("the awards a store gives", () => {
     await storeLeague(league);
     await everyJobRuns(t);
     expect(await monthsOf(league)).toEqual(["2026-10", "2026-11"]);
-    expect((await awardsOf(league)).filter((award) => "playerCode" in award)).toHaveLength(1);
+    expect((await awardsOf(league)).filter((award) => "playerId" in award)).toHaveLength(1);
   });
 
   test("S09.6, S03.16: teams dead level over the month go by the reverse of the draft order, as the Table has them, not by who joined first", async () => {
@@ -203,14 +203,14 @@ describe("the awards a store gives", () => {
     await fullTimeRecords(league);
     // Gameweek 5's match was played too, by the same men with the same lines.
     await t.run(async (ctx) => {
-      const records = await ctx.db.query("playerMatchStats").withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", HULL_EVERTON)).collect();
-      for (const { _id, _creationTime, ...record } of records) await ctx.db.insert("playerMatchStats", { ...record, fixtureCode: codeOf(GAMEWEEK - 1) });
+      const records = await ctx.db.query("playerMatchStats").withIndex("by_fixtureId_and_playerId", (q) => q.eq("fixtureId", HULL_EVERTON)).collect();
+      for (const { _id, _creationTime, ...record } of records) await ctx.db.insert("playerMatchStats", { ...record, fixtureId: codeOf(GAMEWEEK - 1) });
     });
     await lockMatch(league);
     await storeLeague(league);
     await everyJobRuns(t);
     expect(await monthsOf(league)).toEqual(["2026-10"]);
     // Only gameweek 6 counts: one game, not two.
-    expect((await awardsOf(league)).filter((award) => "playerCode" in award)).toEqual([expect.objectContaining({ games: 1 })]);
+    expect((await awardsOf(league)).filter((award) => "playerId" in award)).toEqual([expect.objectContaining({ games: 1 })]);
   });
 });

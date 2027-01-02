@@ -15,7 +15,7 @@ import type { ScoutingData } from "./scouting.harness";
 import { manager, openApp } from "./shell.harness";
 
 const player = (code: number, name: string, club: ListedPlayer["club"], positions: ListedPlayer["positions"], ownerTeamName: string | null): ListedPlayer => ({
-  code,
+  playerId: code,
   name,
   fullName: `${name} in full`,
   club,
@@ -60,7 +60,7 @@ export function turnTheMinute(app: ReturnType<typeof openScouting>) {
   const { useYourPlayer } = app.scouting;
   const answered = useYourPlayer.mock.lastCall![2];
   const answer = useYourPlayer.getMockImplementation()!;
-  useYourPlayer.mockImplementation((leagueId, playerCode, now) => (now === answered ? answer(leagueId, playerCode, now) : undefined));
+  useYourPlayer.mockImplementation((leagueId, playerId, now) => (now === answered ? answer(leagueId, playerId, now) : undefined));
   act(() => vi.advanceTimersByTime(MINUTE_MS));
   expect(useYourPlayer.mock.lastCall![2]).not.toBe(answered);
 }

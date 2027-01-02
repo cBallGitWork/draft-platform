@@ -20,13 +20,13 @@ let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
 const MIDS = [101, 102, 103, 104, 105].map((code) => midfielder(code));
-const [A1, A2, A3, A4, A5] = MIDS.map(({ code }) => code);
+const [A1, A2, A3, A4, A5] = MIDS.map(({ playerId }) => playerId);
 
 const { as, read, start, pick, pause, resume, pass, setSquadSize, commissionerUndo, pickFor } = draftSteps(() => ({ t, leagueId }));
 const undo = async (email: string) => (await as(email)).mutation(api.draft.pickWindow.undoMyPick, { leagueId });
-const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerCode }) => playerCode));
+const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerId }) => playerId));
 const squadOf = (teamId: Id<"teams">) =>
-  t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).filter((row) => row.teamId === teamId).map(({ playerCode }) => playerCode));
+  t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).filter((row) => row.teamId === teamId).map(({ playerId }) => playerId));
 const subjectsSince = async (before: LettersMark) => (await lettersAfter(t, before)).map(({ to, subject }) => ({ to, subject }));
 const letterCount = () => lettersMark(t);
 
@@ -54,7 +54,7 @@ describe("a manager's undo of his own pick", () => {
     expect(await read()).toMatchObject({ onTheClock: { pick: 1, teamId: teams[0] }, clock: { startsAt: now, endsAt: now + (FIRST_PICK_MS * 3) / 4 } });
     // Filed as his undone pick, never a commissioner's release (S12.5; #4518).
     const events = await eventsIn(t, leagueId);
-    expect(events.filter(({ kind }) => kind === "pickUndone")).toMatchObject([{ by: ANN, playerCode: A1, teamId: teams[0] }]);
+    expect(events.filter(({ kind }) => kind === "pickUndone")).toMatchObject([{ by: ANN, playerId: A1, teamId: teams[0] }]);
     expect(events.filter(({ kind }) => kind === "playerReleased")).toEqual([]);
     // He picks again, and the draft runs on.
     await pick(ANN, A2);

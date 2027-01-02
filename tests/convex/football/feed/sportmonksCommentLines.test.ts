@@ -54,7 +54,7 @@ test("the recorded Old Firm's comments give the shot and the penalty won, its go
   const { comments, nameById } = mapSportmonksMatch(sportmonksLiveRead().data[0]!);
   const { lines, unread } = commentLines(comments, new Map([...nameById, [SM.mcCowan, "Luke McCowan"]]));
   expect(lines.map((line) => line.text)).toEqual(["11' SHOT Luke McCowan, saved", "53' PENALTY won by James Tavernier"]);
-  expect(lines[0]).toMatchObject({ type: FEED_TYPE.attemptSaved, playerCodes: [SM.mcCowan], minute: 11 });
+  expect(lines[0]).toMatchObject({ type: FEED_TYPE.attemptSaved, playerIds: [SM.mcCowan], minute: 11 });
   expect(unread).toEqual([]);
 });
 
@@ -66,6 +66,6 @@ test("a comment sent twice is one line, its newest words; one in words not known
 
 test("a man is matched by his whole name, and by no one's where two share it", () => {
   const offside = [comment(1, "Offside, Celtic. A Man is caught offside.")];
-  expect(commentLines(offside, new Map([[7, "A Man"]])).lines[0].playerCodes).toEqual([null, 7]);
-  expect(commentLines(offside, new Map([[7, "A Man"], [8, "A Man"]])).lines[0].playerCodes).toEqual([null, null]);
+  expect(commentLines(offside, new Map([[7, "A Man"]])).lines[0].playerIds).toEqual([null, 7]);
+  expect(commentLines(offside, new Map([[7, "A Man"], [8, "A Man"]])).lines[0].playerIds).toEqual([null, null]);
 });

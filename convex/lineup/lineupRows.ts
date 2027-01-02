@@ -28,15 +28,15 @@ export type RowFields = Pick<Doc<"lineups">, "starters" | "bench"> & {
 
 /** Of the row's saved gaps (schema/lineup.ts `savedGaps`), those `starters` still name in their
  *  slot: a writer that changes who starts keeps these. Undefined for none. */
-export function savedGapsIn({ savedGaps }: Pick<Doc<"lineups">, "savedGaps">, starters: readonly { playerCode: number }[]): number[] | undefined {
-  const kept = (savedGaps ?? []).filter((playerCode) => starters.some((starter) => starter.playerCode === playerCode));
+export function savedGapsIn({ savedGaps }: Pick<Doc<"lineups">, "savedGaps">, starters: readonly { playerId: number }[]): number[] | undefined {
+  const kept = (savedGaps ?? []).filter((playerId) => starters.some((starter) => starter.playerId === playerId));
   return kept.length > 0 ? kept : undefined;
 }
 
 /** Who started when the manager last set the row's lineup (schema/lineup.ts `managersEleven`): a
  *  slot he saved empty (`savedGaps`) names nobody of his eleven (#4298). */
 export const managersElevenOf = ({ managersEleven, starters, savedGaps }: Pick<Doc<"lineups">, "managersEleven" | "starters" | "savedGaps">): number[] =>
-  managersEleven ?? starters.map(({ playerCode }) => playerCode).filter((playerCode) => savedGaps?.includes(playerCode) !== true);
+  managersEleven ?? starters.map(({ playerId }) => playerId).filter((playerId) => savedGaps?.includes(playerId) !== true);
 
 /** The row's lineup as its manager left it (schema/lineup.ts `asLeft`), under whatever the auto team
  *  has changed since: the row itself while it has changed nothing. */
@@ -99,7 +99,7 @@ export async function writeRowFor(
 /** Whether two lineups start the same men in the same slots, with the same bench. */
 const sameEleven = (one: Pick<Doc<"lineups">, "starters" | "bench">, other: Pick<Doc<"lineups">, "starters" | "bench">): boolean =>
   one.starters.length === other.starters.length &&
-  one.starters.every((starter) => other.starters.some((each) => each.playerCode === starter.playerCode && sameCell(each, starter))) &&
+  one.starters.every((starter) => other.starters.some((each) => each.playerId === starter.playerId && sameCell(each, starter))) &&
   one.bench.join() === other.bench.join();
 
 /** The auto team's lineup for a gameweek begun (autoTeam.ts; spec/09): a saved row from it, which

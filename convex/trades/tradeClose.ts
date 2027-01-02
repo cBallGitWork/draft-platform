@@ -5,7 +5,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { scheduleHeartbeat, timedJobsOn } from "../heartbeats/heartbeat";
-import { hasLeft, playerByCode } from "../football/clubs/players";
+import { hasLeft, playerById } from "../football/clubs/players";
 import { fileLetter } from "../mail/letters";
 import { offerClosedLetter, type OfferClosed } from "../mail/tradeLetterWords";
 import { takeAllOrThrow } from "../shared/cappedRead";
@@ -95,10 +95,10 @@ export async function closeOffersHolding(
   ctx: MutationCtx,
   leagueId: Id<"leagues">,
   teamId: Id<"teams">,
-  playerCodes: readonly number[],
+  playerIds: readonly number[],
   offers?: Set<Doc<"tradeOffers">>,
 ): Promise<void> {
-  const left = new Set(playerCodes);
+  const left = new Set(playerIds);
   const { name: teamName } = await teamIn(ctx, leagueId, teamId);
   for (const offer of offers ?? (await leagueOffers(ctx, leagueId))) {
     if (offer.review !== undefined) continue;
@@ -127,7 +127,7 @@ export async function cancelOffersHoldingLeavers(ctx: MutationCtx, leagueId: Id<
 export async function cancelOffersHoldingGone(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
   const left = new Set<number>();
   for (const code of new Set((await leagueOffers(ctx, leagueId)).flatMap(playersIn))) {
-    const player = await playerByCode(ctx, code);
+    const player = await playerById(ctx, code);
     // No row means no departure to act on: the player table holds every squad's codes, and a
     // missing one already shows as the "data gone wrong" row on the screen.
     if (player !== null && hasLeft(player)) left.add(code);
@@ -144,7 +144,7 @@ export async function closeOffersOfTeam(ctx: MutationCtx, team: Doc<"teams">): P
   }
 }
 
-/** The players, by code, in a trade in review among `offers`: each is held until it finishes. */
+/** The players, by id, in a trade in review among `offers`: each is held until it finishes. */
 export function heldAmong(offers: readonly Doc<"tradeOffers">[]): Set<number> {
   return new Set(offers.flatMap((offer) => (offer.review === undefined ? [] : playersIn(offer))));
 }

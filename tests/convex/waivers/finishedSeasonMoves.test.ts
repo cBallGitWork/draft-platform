@@ -20,7 +20,7 @@ const NEXT_SEASON_CODES = 1000;
 /** The league's last gameweek played out: on to a day after its kickoff, every deadline up to it
  *  recorded and its match at full time. */
 async function seasonPlayedOut(w: WaiverLeague): Promise<void> {
-  const last = await w.t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).find(({ code }) => code === PL_GAMEWEEKS)!);
+  const last = await w.t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).find(({ fixtureId }) => fixtureId === PL_GAMEWEEKS)!);
   vi.setSystemTime(last.kickoff! + DAY_MS);
   await w.t.run((ctx) => recordPassedDeadlines(ctx));
   await w.matchIs(PL_GAMEWEEKS, "fullTime");
@@ -35,7 +35,7 @@ const nextSeasonLoads = (w: WaiverLeague) =>
     for (const fixture of held) await ctx.db.patch("fixtures", fixture._id, { droppedAt: Date.now() });
     for (const gameweek of [1, PL_GAMEWEEKS]) {
       const { kickoff } = held.find((fixture) => fixture.gameweek === gameweek)!;
-      await ctx.db.insert("fixtures", { code: NEXT_SEASON_CODES + gameweek, gameweek, homeClubCode: 1, awayClubCode: 2, kickoff: kickoff! + 52 * WEEK_MS });
+      await ctx.db.insert("fixtures", { fixtureId: NEXT_SEASON_CODES + gameweek, gameweek, homeClubId: 1, awayClubId: 2, kickoff: kickoff! + 52 * WEEK_MS });
     }
   });
 

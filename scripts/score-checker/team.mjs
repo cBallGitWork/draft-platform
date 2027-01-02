@@ -38,7 +38,7 @@ const isOutOfPosition = (positions = [], slot) => positions.length > 0 && !canPl
 /**
  * Who plays: each slot with the man in it at the end, `null` where nobody could come on.
  *
- * `slots` are the lineup's, in its order, `{ area, lane, playerCode, role? }`; `bench` the bench in the
+ * `slots` are the lineup's, in its order, `{ area, lane, playerId, role? }`; `bench` the bench in the
  * manager's order; `men` each squad player's `{ positions, line? }` at the deadline, so a man missing
  * from it has left, and `leftLines` has the line of each who did, where a classic league's is known; `played` whether a man got on the pitch; `stars` each bench man's stars by role at the
  * deadline; `limits` the league's by area, or by line with `classic`; `outOfPosition` whether the
@@ -52,38 +52,38 @@ export function afterAutoSubs({ slots, bench, men, played, stars, limits, classi
   const eleven = slots.map((slot) => ({
     slot: { area: slot.area, lane: slot.lane },
     // A man out of position takes no role, so none waits there for his sub (S06.20).
-    role: outOfPosition && isOutOfPosition(men.get(slot.playerCode)?.positions, slot) ? null : (slot.role ?? firstRoleAt(slot)),
-    playerCode: canCount(slot.playerCode) ? slot.playerCode : null,
+    role: outOfPosition && isOutOfPosition(men.get(slot.playerId)?.positions, slot) ? null : (slot.role ?? firstRoleAt(slot)),
+    playerId: canCount(slot.playerId) ? slot.playerId : null,
     // In classic a man may stand in another line's slot, so the slot says his line only when nothing else does.
-    line: men.get(slot.playerCode)?.line ?? leftLines.get(slot.playerCode) ?? LINE_OF_AREA[slot.area],
+    line: men.get(slot.playerId)?.line ?? leftLines.get(slot.playerId) ?? LINE_OF_AREA[slot.area],
     cameOn: false,
   }));
   const waiting = bench.filter(canCount);
   // One at a time in the lineup's order, the keeper's first (S05.52).
-  const empty = eleven.filter(({ playerCode }) => playerCode === null).sort((one, other) => byLineupOrder(one.slot, other.slot));
+  const empty = eleven.filter(({ playerId }) => playerId === null).sort((one, other) => byLineupOrder(one.slot, other.slot));
 
   for (const place of empty) {
     const others = eleven.filter((each) => each !== place);
     const on = classic ? classicSub(place, others) : (sameSlotSub(place, others) ?? ownAreaSub(place, others) ?? outOfPositionSub(place));
     if (!on) continue;
-    waiting.splice(waiting.indexOf(on.playerCode), 1);
+    waiting.splice(waiting.indexOf(on.playerId), 1);
     Object.assign(place, on, { cameOn: true });
   }
   return eleven;
 
   function classicSub(place, others) {
     const rest = others.map(({ line }) => line);
-    const playerCode = waiting.find((code) => allowed([...rest, place.line], [...rest, men.get(code).line], limits));
-    return playerCode === undefined ? null : { playerCode, line: men.get(playerCode).line };
+    const playerId = waiting.find((code) => allowed([...rest, place.line], [...rest, men.get(code).line], limits));
+    return playerId === undefined ? null : { playerId, line: men.get(playerId).line };
   }
 
   /** Into the empty slot, on its role, or on his best there when it's one he can't play (S05.29). */
   function sameSlotSub({ slot, role }, others) {
-    const playerCode = waiting.find((code) => canPlay(men.get(code).positions, slot, outOfPosition));
-    if (playerCode === undefined) return null;
-    const { positions } = men.get(playerCode);
-    if (role !== null && takesRole(positions, role)) return { playerCode };
-    return { playerCode, role: bestStarRole(rolesIn(slot, positions, others), stars.get(playerCode)).role };
+    const playerId = waiting.find((code) => canPlay(men.get(code).positions, slot, outOfPosition));
+    if (playerId === undefined) return null;
+    const { positions } = men.get(playerId);
+    if (role !== null && takesRole(positions, role)) return { playerId };
+    return { playerId, role: bestStarRole(rolesIn(slot, positions, others), stars.get(playerId)).role };
   }
 
   /** In his own area, on the role he has most stars for there, the formation changing with him. A
@@ -95,19 +95,19 @@ export function afterAutoSubs({ slots, bench, men, played, stars, limits, classi
     const taken = others.map((each) => each.slot);
     const rest = taken.map(({ area }) => area);
     const free = freeSlotsNear(slot, taken).filter(({ area }) => allowed([...rest, slot.area], [...rest, area], limits));
-    for (const playerCode of waiting) {
-      const { positions } = men.get(playerCode);
+    for (const playerId of waiting) {
+      const { positions } = men.get(playerId);
       const his = free.filter((each) => canPlay(positions, each, outOfPosition));
       const nearest = his.find((each) => !onlyFillsIn(positions, each, outOfPosition)) ?? his[0];
-      if (nearest) return { playerCode, ...bestStarRole(rolesIn(nearest, positions, others), stars.get(playerCode)) };
+      if (nearest) return { playerId, ...bestStarRole(rolesIn(nearest, positions, others), stars.get(playerId)) };
     }
     return null;
   }
 
   /** Out of position in the empty slot, with no role, rather than leave it empty (S05.103). */
   function outOfPositionSub({ slot }) {
-    const playerCode = outOfPosition ? waiting.find((code) => mayFillIn(men.get(code).positions, slot)) : undefined;
-    return playerCode === undefined ? null : { playerCode, role: null };
+    const playerId = outOfPosition ? waiting.find((code) => mayFillIn(men.get(code).positions, slot)) : undefined;
+    return playerId === undefined ? null : { playerId, role: null };
   }
 
   function rolesIn(slot, positions, others) {
@@ -123,21 +123,21 @@ const gameweekPoints = (matches, rule) =>
  * The team's gameweek: its total, and each man's points on the way to it.
  *
  * `team` is what `afterAutoSubs` takes, less `played`, with `instructions` (the two keys it picked)
- * and `backLine`; `records` each man's matches that weren't called off, `{ fixtureCode, played, started, stats }`;
- * `overrides` the commissioner's points for a man's match, by `fixtureCode/playerCode`; `teamOverride` his
+ * and `backLine`; `records` each man's matches that weren't called off, `{ fixtureId, played, started, stats }`;
+ * `overrides` the commissioner's points for a man's match, by `fixtureId/playerId`; `teamOverride` his
  * total for the team.
  */
 export function teamGameweek({ team, records, set, doubleGameweek, overrides = new Map(), teamOverride }) {
   const recordsOf = (code) => records.get(code) ?? [];
   const played = (code) => recordsOf(code).some((record) => record.played === true && record.stats[STAT.minutes] > 0);
   const men = afterAutoSubs({ ...team, played }).map((place) => {
-    if (place.playerCode === null) return { ...place, points: 0 };
+    if (place.playerId === null) return { ...place, points: 0 };
     const slot = team.classic ? { area: AREA_OF_LINE[place.line], lane: "centre" } : place.slot;
     const how = team.classic ? { slot } : { slot, role: place.role, instructions: team.instructions, backLine: team.backLine };
-    const { positions } = team.men.get(place.playerCode);
+    const { positions } = team.men.get(place.playerId);
     const strays = !team.classic && team.outOfPosition && isOutOfPosition(positions, slot);
-    const matches = recordsOf(place.playerCode).map((record) => {
-      const override = overrides.get(`${record.fixtureCode}/${place.playerCode}`);
+    const matches = recordsOf(place.playerId).map((record) => {
+      const override = overrides.get(`${record.fixtureId}/${place.playerId}`);
       if (override !== undefined) return override;
       if (record.played !== true) return 0;
       return strays ? outOfPositionPoints(record, set, positions) : matchPoints(record, set, how);

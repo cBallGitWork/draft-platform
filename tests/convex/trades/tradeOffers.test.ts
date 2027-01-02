@@ -36,10 +36,10 @@ describe("an offer", () => {
           offerId,
           fromTeamId: w.annsTeam,
           toTeamId: w.bobsTeam,
-          gives: [expect.objectContaining({ code: ANNS_FIRST_DROP, name: nameOf(ANNS_FIRST_DROP) })],
+          gives: [expect.objectContaining({ playerId: ANNS_FIRST_DROP, name: nameOf(ANNS_FIRST_DROP) })],
           gets: [
-            expect.objectContaining({ code: SAKA, name: nameOf(SAKA) }),
-            expect.objectContaining({ code: PALMER, name: nameOf(PALMER) }),
+            expect.objectContaining({ playerId: SAKA, name: nameOf(SAKA) }),
+            expect.objectContaining({ playerId: PALMER, name: nameOf(PALMER) }),
           ],
           note: "Fancy a swap?",
           reviewEndsAt: null,
@@ -306,11 +306,11 @@ describe("the churn rule (#1479, S08.6)", () => {
   test("a free agent Ann just picked up, traded to Bob and dropped by him before the deadline, goes on waivers", async () => {
     await w.tradesAre({ review: "none", deadline: null });
     await w.t.run(async (ctx) => {
-      const place = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", w.leagueId).eq("playerCode", ANNS_FIRST_DROP)).unique();
+      const place = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", w.leagueId).eq("playerId", ANNS_FIRST_DROP)).unique();
       await ctx.db.patch("squadPlayers", place!._id, { pickedUpAt: Date.now() });
     });
     await w.accept(BOB, (await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [])).offerId);
-    await (await actingAs(w.t, BOB)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerCode: ANNS_FIRST_DROP });
+    await (await actingAs(w.t, BOB)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerId: ANNS_FIRST_DROP });
 
     expect(await w.stateOf(ANNS_FIRST_DROP)).toEqual({ kind: "onWaivers", claimableFrom: Date.now() + WAIVER_MS });
   });

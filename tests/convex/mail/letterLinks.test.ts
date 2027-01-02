@@ -48,12 +48,12 @@ test("S16.10: a gameweek used or not, and the scoring start, link to League rule
 
 test("S16.10: a points change links to the table its points count in, as a moved match does (#4137)", () => {
   const league = { _id: "league-1" } as Doc<"leagues">;
-  const match = { playerCode: 7, playerName: "Saka", fixtureCode: 70, matchName: "Arsenal v Spurs", gameweek: 9 };
+  const match = { playerId: 7, playerName: "Saka", fixtureId: 70, matchName: "Arsenal v Spurs", gameweek: 9 };
   expect(eventLink({ kind: "pointsOverridden", ...match, from: 2, to: 5, reason: "Assist missed", teams: [] }, league)).toEqual({ to: "table" });
   expect(eventLink({ kind: "pointsOverrideRemoved", ...match, from: 5, to: 2, teams: [] }, league)).toEqual({ to: "table" });
   const team = { kind: "teamPointsOverridden", teamId: "team-1" as Id<"teams">, teamName: "Rovers", gameweek: 9, from: 40, to: 44, reason: "Late sub" } as const;
   expect(eventLink(team, league)).toEqual({ to: "table" });
-  expect(eventLink({ kind: "matchAbandoned", fixtureCode: 70, matchName: "Arsenal v Spurs", gameweek: 9, abandoned: true, overridesRemoved: [] }, league)).toEqual({ to: "table" });
+  expect(eventLink({ kind: "matchAbandoned", fixtureId: 70, matchName: "Arsenal v Spurs", gameweek: 9, abandoned: true, overridesRemoved: [] }, league)).toEqual({ to: "table" });
 });
 
 test("S16.10: a scout back with no report links to Scouting, where the Scouts panel shows him free, and a commissioner's own message has no link (#4137)", () => {

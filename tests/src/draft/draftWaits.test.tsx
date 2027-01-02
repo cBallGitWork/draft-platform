@@ -25,7 +25,7 @@ function waiting({ picksMade = 1, ownPickBy = draftOrder[0].teamId, paused = fal
   return { ...live, ownPickBy, clock: { startsAt, endsAt: startsAt + 90 * SECOND_MS, pausedAt: live.clock.pausedAt } };
 }
 
-const lastPick = (pick: number, teamId: Id<"teams">) => [{ pick, teamId, auto: false, player: { code: 9, name: "Guéhi", clubShortName: "CRY", clubName: "Crystal Palace", position: "W" as const } }];
+const lastPick = (pick: number, teamId: Id<"teams">) => [{ pick, teamId, auto: false, player: { playerId: 9, name: "Guéhi", clubShortName: "CRY", clubName: "Crystal Palace", position: "W" as const } }];
 
 const openDraft = async (session: typeof manager, data: DraftData) => {
   const app = openApp(DRAFT_PATH, session, { draft: { players: [RICE], ...data } });
@@ -80,7 +80,7 @@ describe("the next manager's Draft button while the last pick can still be undon
 
   it("S04.87: says why he can't draft the second player, beside the Undo, where his squad can't take him", async () => {
     const team3 = draftOrder[2].teamId;
-    await openDraft(manager, { draft: waiting({ picksMade: 3, ownPickBy: team3 }), board: { ...emptyBoard, yourTeamId: team3, picks: lastPick(3, team3) }, greyed: [{ code: RICE.code, reason: "clubFull" }] });
+    await openDraft(manager, { draft: waiting({ picksMade: 3, ownPickBy: team3 }), board: { ...emptyBoard, yourTeamId: team3, picks: lastPick(3, team3) }, greyed: [{ playerId: RICE.playerId, reason: "clubFull" }] });
     expect(draftButton(RICE.name).textContent).toContain(notLegalWords.clubFull);
     expect(screen.getByRole("button", { name: /^Undo Guéhi/ })).toBeTruthy();
   });

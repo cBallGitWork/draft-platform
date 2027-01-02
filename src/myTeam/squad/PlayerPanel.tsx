@@ -54,7 +54,7 @@ const ROW_PLACEHOLDER = "h-5 w-24";
 
 /** His Drop, asked once more, with a button `before` it and one `beside` it on its row: the player card's own, which the route
  *  hands the tab (`S08.45`). */
-export type DropAction = (player: Pick<Row, "code" | "name">, before: ReactNode, beside: ReactNode) => ReactNode;
+export type DropAction = (player: Pick<Row, "playerId" | "name">, before: ReactNode, beside: ReactNode) => ReactNode;
 
 export function SquadPlayerPanel({
   leagueId,
@@ -99,10 +99,10 @@ export function SquadPlayerPanel({
       <StatusLine player={player} />
       <GoneWords player={player} className="block px-3 py-1" />
       <h3 className="bg-head px-3 font-bold text-ground">{THIS_SEASON}</h3>
-      <Problem problem={problemOf(player.code)} />
+      <Problem problem={problemOf(player.playerId)} />
       <dl className="grid grid-cols-facts items-center gap-x-4 gap-y-1 px-3 py-2">
         <Fact term={panelRows.number}>
-          <SquadNumberBox player={player} change={change} save={(number) => numbering.send(player, () => numbers.set(leagueId, player.code, number))} />
+          <SquadNumberBox player={player} change={change} save={(number) => numbering.send(player, () => numbers.set(leagueId, player.playerId, number))} />
         </Fact>
         <Fact term={panelRows.points}>
           <span className="text-muted">{seasonWords}</span> <Figure points={player.seasonPoints} /> {scoresRoles && <span className="text-muted">{seasonNoteWords} </span>}
@@ -125,13 +125,13 @@ export function SquadPlayerPanel({
         </Fact>
         {setsRoles && (
           <Fact term={panelRows.bestRole}>
-            <BestRole tactics={tactics} code={player.code} />
+            <BestRole tactics={tactics} playerId={player.playerId} />
           </Fact>
         )}
         <Fact term={panelRows.next}>
           <NextMatches matches={player.nextFixtures} />
         </Fact>
-        <GameweekPlace tactics={tactics} code={player.code} />
+        <GameweekPlace tactics={tactics} playerId={player.playerId} />
       </dl>
       <LastGameweekBlock lastGameweek={lastGameweek} />
       <div className="flex flex-wrap items-center gap-2 px-3 pb-2">
@@ -139,16 +139,16 @@ export function SquadPlayerPanel({
         {dropAction(
           player,
           setsRoles && (
-            <Link {...tacticsLink(player.code)} className="secondary-action">
+            <Link {...tacticsLink(player.playerId)} className="secondary-action">
               {setRoleWords}
             </Link>
           ),
-          <Link {...replaceLink(player.code, player.positions[0])} className="secondary-action">
+          <Link {...replaceLink(player.playerId, player.positions[0])} className="secondary-action">
             {replaceWords}
           </Link>,
         )}
         <span className="ml-auto">
-          <MoreLink to={playerCardPath(leagueId, player.code)}>{playerCardWords}</MoreLink>
+          <MoreLink to={playerCardPath(leagueId, player.playerId)}>{playerCardWords}</MoreLink>
         </span>
       </div>
     </Panel>
@@ -167,8 +167,8 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
 /** The role he has the most stars for at his main position's slot, with his stars for it, as the
  *  Tactics bench's Best role (spec/05 Roles). His stars come with the lineup being set, so with
  *  none open to set (the season over) it stays the placeholder. */
-function BestRole({ tactics, code }: { tactics: Tactics | undefined; code: number }) {
-  const member = tactics?.kind === "open" ? tactics.squad.find((each) => each.playerCode === code) : undefined;
+function BestRole({ tactics, playerId }: { tactics: Tactics | undefined; playerId: number }) {
+  const member = tactics?.kind === "open" ? tactics.squad.find((each) => each.playerId === playerId) : undefined;
   const best = member === undefined ? undefined : benchBestRole(member);
   if (member === undefined || best === undefined) return <Placeholder label={bestRoleNotRatedLabel} className={ROW_PLACEHOLDER} />;
   return (
@@ -181,9 +181,9 @@ function BestRole({ tactics, code }: { tactics: Tactics | undefined; code: numbe
 
 /** Where he stands in the gameweek being set: his slot (none in a classic league), or his place on the bench. Nothing while
  *  no lineup is open to set. */
-function GameweekPlace({ tactics, code }: { tactics: Tactics | undefined; code: number }) {
+function GameweekPlace({ tactics, playerId }: { tactics: Tactics | undefined; playerId: number }) {
   if (tactics?.kind !== "open") return null;
-  const place = placeOf(tactics.lineup, code);
+  const place = placeOf(tactics.lineup, playerId);
   if (place === null) return null;
   const where = !("starter" in place) ? benchedInWords(place.benchIndex + 1) : tactics.mode.classic ? startingWords : startingInWords(starterLabelOf(place.starter), place.starter.lane);
   return (

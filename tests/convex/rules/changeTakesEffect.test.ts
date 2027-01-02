@@ -161,7 +161,7 @@ describe("a change saved mid-gameweek acts only from the next deadline (S03.11)"
   });
 
   /** holdGameweeks' away club, which My team's and League home's next fixtures name. */
-  const holdAwayClub = () => w.t.run((ctx) => ctx.db.insert("clubs", { code: 2, name: "Chelsea", shortName: "CHE" }));
+  const holdAwayClub = () => w.t.run((ctx) => ctx.db.insert("clubs", { clubId: 2, name: "Chelsea", shortName: "CHE" }));
 
   test("S03.11 My team's squad maximum", async () => {
     await holdAwayClub();
@@ -181,7 +181,7 @@ describe("a change saved mid-gameweek acts only from the next deadline (S03.11)"
   });
 
   test("S03.11 whether the scouted player's squad is full", async () => {
-    const squadFull = async () => (await (await asAnn()).query(api.scouting.yourPlayer.at, { leagueId: w.leagueId, playerCode: SAKA, now: Date.now() }))?.squadFull;
+    const squadFull = async () => (await (await asAnn()).query(api.scouting.yourPlayer.at, { leagueId: w.leagueId, playerId: SAKA, now: Date.now() }))?.squadFull;
     await saveNow();
     expect(await squadFull()).toBe(false);
 
@@ -258,7 +258,7 @@ test("S03.11 a free agent pickup keeps the squad maximum of the gameweek under w
   await w.gameweekEnds(WAIVERS_NEXT);
   await w.runWaivers();
   await expectRefused(w.pickUp(ANN, PALMER), pickUpRefusals.limits(nameOf(PALMER), { kind: "overMaximum", players: SQUAD.length + 2, maximum: SQUAD.length }));
-  expect(await w.squadCodes(w.annsTeam)).not.toContain(PALMER);
+  expect(await w.squadIds(w.annsTeam)).not.toContain(PALMER);
 });
 
 describe("S03.11 a waiver run keeps the squad maximum of the gameweek under way until its deadline", () => {
@@ -269,11 +269,11 @@ describe("S03.11 a waiver run keeps the squad maximum of the gameweek under way 
     await w.t.run((ctx) => recordPassedDeadlines(ctx));
     await changeEveryRules(w.t, w.leagueId, (rules) => withSquadMaximum(rules, inForce));
     expect(await changeRules(w.t, w.leagueId, withSquadMaximum(HELD_FIRST_RULES, waiting))).toBe(WAIVERS_NEXT);
-    const bidOn = async (playerCode: number) => {
-      await w.onWaivers([playerCode]);
-      await w.t.run((ctx) => ctx.db.insert("waiverClaims", { leagueId: w.leagueId, teamId: w.annsTeam, playerCode, dropCode: null, rank: 0, by: ANN }));
+    const bidOn = async (playerId: number) => {
+      await w.onWaivers([playerId]);
+      await w.t.run((ctx) => ctx.db.insert("waiverClaims", { leagueId: w.leagueId, teamId: w.annsTeam, playerId, dropPlayerId: null, rank: 0, by: ANN }));
       await w.runWaivers();
-      return (await w.squadCodes(w.annsTeam)).includes(playerCode);
+      return (await w.squadIds(w.annsTeam)).includes(playerId);
     };
     const before = await bidOn(SAKA);
     await w.gameweekEnds(WAIVERS_NEXT);

@@ -27,14 +27,14 @@ export type ScheduledMatch = Infer<typeof scheduledMatch>;
 
 /** The gameweeks shown through an hour, the next six the league plays from the one being set at
  *  each of `saves` (saveGameweek.ts's `saveGameweeksInHour`), each start's one more, and each of
- *  these clubs' matches in them by club code, kickoff order, those with no kickoff time last;
+ *  these clubs' matches in them by club id, kickoff order, those with no kickoff time last;
  *  teamSquadAt.ts keeps a minute's six. No gameweeks once the season is over or while the league
  *  has no rules to date a deadline by. */
 export async function squadSchedule(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   saves: readonly SaveGameweek[],
-  clubCodes: ReadonlySet<number>,
+  clubIds: ReadonlySet<number>,
   clubs: Clubs,
 ): Promise<{ gameweeks: number[]; byClub: Map<number, ScheduledMatch[]> }> {
   const byClub = new Map<number, ScheduledMatch[]>();
@@ -46,9 +46,9 @@ export async function squadSchedule(
     .slice(0, SCHEDULE_GAMEWEEKS + saves.length - 1);
   for (const gameweek of gameweeks) {
     for (const fixture of await gameweekFixtures(ctx, gameweek, "the Squad tab's schedule would be cut short")) {
-      for (const [clubCode, opponentCode, home] of sidesOf(fixture)) {
-        if (!clubCodes.has(clubCode)) continue;
-        byClub.set(clubCode, [...(byClub.get(clubCode) ?? []), { gameweek, kickoff: fixture.kickoff, opponent: await clubs(opponentCode), home }]);
+      for (const [clubId, opponentCode, home] of sidesOf(fixture)) {
+        if (!clubIds.has(clubId)) continue;
+        byClub.set(clubId, [...(byClub.get(clubId) ?? []), { gameweek, kickoff: fixture.kickoff, opponent: await clubs(opponentCode), home }]);
       }
     }
   }
@@ -57,7 +57,7 @@ export async function squadSchedule(
 }
 
 /** A match from each side: the club, its opponent, and whether it is at home. */
-export const sidesOf = ({ homeClubCode, awayClubCode }: Doc<"fixtures">): [number, number, boolean][] => [
-  [homeClubCode, awayClubCode, true],
-  [awayClubCode, homeClubCode, false],
+export const sidesOf = ({ homeClubId, awayClubId }: Doc<"fixtures">): [number, number, boolean][] => [
+  [homeClubId, awayClubId, true],
+  [awayClubId, homeClubId, false],
 ];

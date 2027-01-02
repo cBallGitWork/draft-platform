@@ -56,8 +56,8 @@ test("S20.50: a seeded league drafts, plays three gameweeks, settles a bid, is r
   // A bot drops a man, and the admin bids for him: the next press settles it.
   const [wanted] = await squadHeld(t, botsTeam);
   const [goes] = (await squadHeld(t, myTeam)).filter((code) => lineOf(code) === lineOf(wanted));
-  await (await actingAs(t, bot!)).mutation(api.waivers.waivers.drop, { leagueId, playerCode: wanted });
-  await (await asAdmin(t)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerCode: wanted, dropCode: goes });
+  await (await actingAs(t, bot!)).mutation(api.waivers.waivers.drop, { leagueId, playerId: wanted });
+  await (await asAdmin(t)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: wanted, dropPlayerId: goes });
   await played(2);
   expect(await squadHeld(t, myTeam)).toContain(wanted);
   expect(await squadHeld(t, myTeam)).not.toContain(goes);
@@ -84,7 +84,7 @@ test("S20.50: a seeded league drafts, plays three gameweeks, settles a bid, is r
   expect(errors.mock.calls.filter(([said]) => !/stars at gameweek [123]'s deadline weren't kept/.test(String(said)))).toEqual([]);
 });
 
-const lineOf = (playerCode: number) => (Object.keys(SQUAD_SHAPE) as SquadLine[]).find((line) => menOf(line).includes(playerCode));
+const lineOf = (playerId: number) => (Object.keys(SQUAD_SHAPE) as SquadLine[]).find((line) => menOf(line).includes(playerId));
 
 /** What the gameweeks before the reset hold: their matches, scores, stats and points. */
 async function asPlayed(t: TestConvex) {
@@ -104,8 +104,8 @@ async function drafted(t: TestConvex, leagueId: Id<"leagues">, myTeam: Id<"teams
     const read = await (await asAdmin(t)).query(api.draft.draftStart.ofLeague, { leagueId });
     if (read.status === "over") break;
     if (read.status === "live" && read.onTheClock.teamId === myTeam) {
-      const taken = new Set((await t.run((ctx) => ctx.db.query("draftPicks").collect())).map(({ playerCode }) => playerCode));
-      const greyed = new Set((await (await asAdmin(t)).query(api.draft.draftPlayers.greyedOnTheClock, { leagueId })).map(({ code }) => code));
+      const taken = new Set((await t.run((ctx) => ctx.db.query("draftPicks").collect())).map(({ playerId }) => playerId));
+      const greyed = new Set((await (await asAdmin(t)).query(api.draft.draftPlayers.greyedOnTheClock, { leagueId })).map(({ playerId }) => playerId));
       const free = (codes: readonly number[]) => codes.find((code) => !taken.has(code) && !greyed.has(code));
       await pick(ADMIN, (free(menOf(places.shift() ?? "midfield")) ?? free((Object.keys(SQUAD_SHAPE) as SquadLine[]).flatMap((line) => menOf(line))))!);
     }

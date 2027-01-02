@@ -22,7 +22,7 @@ beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(() => vi.useRealTimers());
 
 test("Compare with your… stays on a selected player's panel across the minute's turn", async () => {
-  convex.yourPlayer.mockImplementation(answeredAtFirstMinute({ player: { position: "CM", code: SAKA.code, name: "Saka" }, squadFull: false }));
+  convex.yourPlayer.mockImplementation(answeredAtFirstMinute({ player: { position: "CM", playerId: SAKA.playerId, name: "Saka" }, squadFull: false }));
   const app = await openOnAll(HELD);
   // Read through the live seam from the panel's first render: it mounts when a row is selected.
   app.scouting.useYourPlayer.mockImplementation(liveScouting.useYourPlayer);

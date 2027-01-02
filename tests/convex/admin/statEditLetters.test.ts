@@ -25,7 +25,7 @@ import { elapse, silenceConsoleError, type TestConvex } from "../../support/conv
 const FULL_TIME = LEAGUE_KICKOFF + 2 * HOUR_MS;
 const PLAYED = matchWords(HULL_CITY.name, EVERTON_CLUB.name);
 /** The 12th-minute goal, a rebound from Belloumi's shot, which the rules give Belloumi the assist of. */
-const GOAL = { fixtureCode: HULL_EVERTON, eventId: 502 };
+const GOAL = { fixtureId: HULL_EVERTON, eventId: 502 };
 
 let league: ScoresLeague;
 let t: TestConvex;
@@ -41,7 +41,7 @@ beforeEach(async () => {
 
 const told = async (email: string) => (await lettersTo(t, email)).filter(({ subject }) => subject.startsWith(PLAYED));
 const moveToKeeper = async () => {
-  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.moveGoal, { ...GOAL, playerCode: HULL_KEEPER });
+  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.moveGoal, { ...GOAL, playerId: HULL_KEEPER });
   await elapse(t, 0);
 };
 
@@ -85,7 +85,7 @@ test("S16.5: settling an assist the way the rules had it files no letter, and gi
 /** One press of Save on the keeper's panel: each figure set, or cleared where null. */
 const saveKeeper = async (figures: Record<string, number | null>) => {
   const saved = Object.entries(figures).map(([stat, value]) => ({ stat, value }));
-  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.saveStats, { fixtureCode: HULL_EVERTON, playerCode: HULL_KEEPER, figures: saved });
+  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.saveStats, { fixtureId: HULL_EVERTON, playerId: HULL_KEEPER, figures: saved });
   await elapse(t, 0);
 };
 const subjectsTold = async (email: string) => (await told(email)).map(({ subject }) => subject);
@@ -120,9 +120,9 @@ test("S16.5: a keeper's saves files a letter only where the points move: at one 
 /** The keeper given the scorer's second goal, then that goal ticked as the winner, so the winning goal
  *  goes from the scorer to him: the letters the tick alone files Ann. */
 const toldOfTick = async () => {
-  const second = { fixtureCode: HULL_EVERTON, eventId: 506 };
+  const second = { fixtureId: HULL_EVERTON, eventId: 506 };
   const winner = () => t.run((ctx) => winningScorerOf(ctx, HULL_EVERTON));
-  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.moveGoal, { ...second, playerCode: HULL_KEEPER });
+  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.moveGoal, { ...second, playerId: HULL_KEEPER });
   await elapse(t, 0);
   expect(await winner()).toBe(HULL_SCORER);
   const before = (await told(ANN)).length;
@@ -146,7 +146,7 @@ test("S16.5: ticking the winning goal files no letter while the scoring gives no
 
 test("S16.5: a man whose points in the match the league has overridden files no letter, and isn't named beside one whose points do change", async () => {
   await t.run((ctx) =>
-    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: HULL_KEEPER, points: 7, reason: "", by: ADMIN, at: 0 }),
+    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureId: HULL_EVERTON, playerId: HULL_KEEPER, points: 7, reason: "", by: ADMIN, at: 0 }),
   );
   await saveKeeper({ [SAVES]: 9 });
   expect(await told(ANN)).toEqual([]);

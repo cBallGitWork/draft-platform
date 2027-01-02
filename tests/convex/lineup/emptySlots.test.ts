@@ -14,7 +14,7 @@ import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 
 const IN_GOAL = openLimits({ goalkeeper: { minimum: 1, maximum: 1 } });
 /** The 4-4-2 without `gone`, its bench as given. */
-const without = (gone: number, bench: number[]): Lineup => ({ starters: fourFourTwo.starters.filter(({ playerCode }) => playerCode !== gone), bench });
+const without = (gone: number, bench: number[]): Lineup => ({ starters: fourFourTwo.starters.filter(({ playerId }) => playerId !== gone), bench });
 const judged = (lineup: Lineup, positions: PlayerPositions, rules: RulesInMode) => saveProblems(lineup, positions, rules, FIRST_PRESETS);
 /** Each bench man plays these positions. */
 const benchPlaying = (positions: readonly ("GK" | "CM" | "ST")[]) =>
@@ -47,7 +47,7 @@ describe("in a classic league", () => {
     ...openLimits(),
     mode: {
       classic: true,
-      lines: new Map([...fourFourTwo.starters.map(({ playerCode, area }): [number, Line] => [playerCode, LINE_OF_AREA[area as Area]]), [FIRST_SUB, bench]]),
+      lines: new Map([...fourFourTwo.starters.map(({ playerId, area }): [number, Line] => [playerId, LINE_OF_AREA[area as Area]]), [FIRST_SUB, bench]]),
       lineLimits: lineLimitsOf({}),
     },
   });
@@ -67,15 +67,15 @@ describe("in a classic league", () => {
 describe("a slot the lineup names empty", () => {
   const { lineup: fourThreeThree, positions: fourThreeThreePositions } = filledLineup(presetNamed("4-3-3"));
   const CENTRAL = { area: "midfield", lane: "centre" } as const;
-  const gap = fourThreeThree.starters.find((starter) => sameCell(starter, CENTRAL))!.playerCode;
+  const gap = fourThreeThree.starters.find((starter) => sameCell(starter, CENTRAL))!.playerId;
   const benchOf = (positions: readonly Position[]) => positions.map((_, index) => FIRST_SUB + index);
   /** The ten with the bench playing `benchPositions`, wingers playing W. */
   const tenWith = (benchPositions: readonly Position[]) => {
     const positions = benchPositions.reduce<PlayerPositions>((held, position, index) => withPositions(held, FIRST_SUB + index, [position]), fourThreeThreePositions);
     const wingers = fourThreeThree.starters.filter(({ area }) => area === "attackingMidfield");
     return {
-      lineup: { starters: fourThreeThree.starters.filter(({ playerCode }) => playerCode !== gap), bench: benchOf(benchPositions) },
-      positions: wingers.reduce((held, { playerCode }) => withPositions(held, playerCode, ["W"]), positions),
+      lineup: { starters: fourThreeThree.starters.filter(({ playerId }) => playerId !== gap), bench: benchOf(benchPositions) },
+      positions: wingers.reduce((held, { playerId }) => withPositions(held, playerId, ["W"]), positions),
     };
   };
   const NO_CM: Position[] = ["W", "ST", "SS", "GK", "CB", "FB"];
@@ -104,7 +104,7 @@ describe("the empty slots a save keeps that nobody sent", () => {
   const kept = (cells: typeof CELLS, { classic = false, presets = FIRST_PRESETS } = {}) => gapsSaved(cells, [], [], [], { presets, classic, lawful: () => true });
 
   test("S05.94 a 4-4-2's empty midfield slot is kept", () => {
-    expect(kept(TEN)).toEqual([{ playerCode: -1, ...MIDFIELD_SLOT }]);
+    expect(kept(TEN)).toEqual([{ playerId: -1, ...MIDFIELD_SLOT }]);
   });
 
   test("S05.94 a full eleven, a side in none of the league's formations and a classic league's keep none", () => {
@@ -115,13 +115,13 @@ describe("the empty slots a save keeps that nobody sent", () => {
 });
 
 describe("a classic league's empty slots after a draft pick", () => {
-  const GOAL_EMPTY = { ...fourFourTwo.starters.find(({ playerCode }) => playerCode === KEEPER)!, playerCode: -1 };
-  const NINE = fourFourTwo.starters.filter(({ playerCode }) => playerCode !== KEEPER && playerCode !== STRIKER);
-  const HIS = fourFourTwo.starters.find(({ playerCode }) => playerCode === STRIKER)!;
+  const GOAL_EMPTY = { ...fourFourTwo.starters.find(({ playerId }) => playerId === KEEPER)!, playerId: -1 };
+  const NINE = fourFourTwo.starters.filter(({ playerId }) => playerId !== KEEPER && playerId !== STRIKER);
+  const HIS = fourFourTwo.starters.find(({ playerId }) => playerId === STRIKER)!;
   const left = (starters: Lineup["starters"]) => emptySlotsAfterPick([...NINE, HIS, GOAL_EMPTY], starters, FIRST_PRESETS.map(({ cells }) => cells), true);
 
   test("S05.94 the slot held empty stays when a pick is undone, whose own place isn't kept, and goes once a pick takes it", () => {
-    expect(left(NINE)).toEqual([{ playerCode: -1, ...heldCell(GOAL_EMPTY) }]);
-    expect(left([...NINE, HIS, { ...GOAL_EMPTY, playerCode: FIRST_SUB }])).toEqual([]);
+    expect(left(NINE)).toEqual([{ playerId: -1, ...heldCell(GOAL_EMPTY) }]);
+    expect(left([...NINE, HIS, { ...GOAL_EMPTY, playerId: FIRST_SUB }])).toEqual([]);
   });
 });

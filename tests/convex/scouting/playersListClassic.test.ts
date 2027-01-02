@@ -20,8 +20,8 @@ const MOST_FIRST: PlayersSort = { by: "stat", descending: true };
 async function leagueWithTotals(classic: boolean) {
   const { t, leagueId } = await scoutingLeague([SAKA, RICE, PALMER], [ANN], classic);
   await t.run(async (ctx) => {
-    await holdSeasonTotals(ctx, RICE.code, { minutes: 900, [TACKLES]: 10, [INTERCEPTIONS]: 4, [BLOCKS]: 2, [RECOVERIES]: 8, [CLEARANCES]: 20 });
-    await holdSeasonTotals(ctx, SAKA.code, { minutes: 900, [TACKLES]: 12, [RECOVERIES]: 4, [CLEARANCES]: 4 });
+    await holdSeasonTotals(ctx, RICE.playerId, { minutes: 900, [TACKLES]: 10, [INTERCEPTIONS]: 4, [BLOCKS]: 2, [RECOVERIES]: 8, [CLEARANCES]: 20 });
+    await holdSeasonTotals(ctx, SAKA.playerId, { minutes: 900, [TACKLES]: 12, [RECOVERIES]: 4, [CLEARANCES]: 4 });
   });
   return { t, leagueId };
 }
@@ -56,7 +56,7 @@ test("a classic league's list offers the Midfield and Defender stats under Score
 test("a classic league's per-90 panel weighs its Midfield stat (S22.13, S22.14)", async () => {
   const { t, leagueId } = await leagueWithTotals(true);
   const everyone = await (await actingAs(t, ANN)).query(api.scouting.per90.everyone, { leagueId, stat: MIDFIELD_STAT, period: "season" });
-  expect(everyone.find(({ code }) => code === RICE.code)!.totals[MIDFIELD_STAT]).toBe(18);
+  expect(everyone.find(({ playerId }) => playerId === RICE.playerId)!.totals[MIDFIELD_STAT]).toBe(18);
 });
 
 test("a normal league's list is unchanged: the site's set is Scored, and classic's own stats are refused (S19.5, S22.13)", async () => {

@@ -21,7 +21,7 @@ let leagueId: Id<"leagues">;
 let sent: SentEmail[];
 
 const MIDS = [101, 102, 103, 104].map((code) => midfielder(code));
-const [A1] = MIDS.map(({ code }) => code);
+const [A1] = MIDS.map(({ playerId }) => playerId);
 
 const { as, start, pick, pass, pause, setPickSeconds, setSquadSize } = draftSteps(() => ({ t, leagueId }));
 const takeBack = async (email: string) => (await as(email)).mutation(api.draft.autoPickSwitch.takeControlBack, { leagueId });

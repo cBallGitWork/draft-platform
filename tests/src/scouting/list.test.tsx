@@ -63,7 +63,7 @@ describe("the list", () => {
   it("opens on free agents, most points first, and says how many", async () => {
     const app = openScouting();
     await screen.findByRole("table");
-    expect(lastAsk(app).slice(1)).toEqual([{ availability: "freeAgents", position: null, clubCode: null }, { by: "points", descending: true }, null, "season", undefined]);
+    expect(lastAsk(app).slice(1)).toEqual([{ availability: "freeAgents", position: null, clubId: null }, { by: "points", descending: true }, null, "season", undefined]);
     expect((screen.getByRole("radio", { name: availabilityWords.freeAgents }) as HTMLInputElement).checked).toBe(true);
     expect(namesShown()).toEqual(["Rice"]);
     expect(screen.getByText(countWords(1))).toBeTruthy();
@@ -98,7 +98,7 @@ describe("the list", () => {
 
   it("S08.35: Released draws the Status column its line points to, saying when bids on him settle", async () => {
     const firstRun = THURSDAY_TO_COME;
-    openScouting({ ...HELD, players: [...HELD.players!, { ...RICE, code: 9, name: "James", onWaivers: { firstRun } }] });
+    openScouting({ ...HELD, players: [...HELD.players!, { ...RICE, playerId: 9, name: "James", onWaivers: { firstRun } }] });
     await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.onWaivers }));
     expect(screen.getByText(releasedExplained("reverseStandings"))).toBeTruthy();
     expect(columnHeadIn(table(), columns.owner)).toBeTruthy();
@@ -148,13 +148,13 @@ describe("beside each player (the approved picture)", () => {
   const NEXT = [{ gameweek: 10, kickoff: KICKOFF, opponent: CHELSEA, home: false }];
 
   it("shows his club's next matches straight after his name, and nothing where they aren't held", async () => {
-    await openOnAll({ ...HELD, beside: { nextFixtures: new Map([[ARSENAL.code, NEXT]]) } });
+    await openOnAll({ ...HELD, beside: { nextFixtures: new Map([[ARSENAL.clubId, NEXT]]) } });
     expect(rowOf("Rice").querySelectorAll("td")[1].textContent).toContain("CHE (A)");
     expect(rowOf("Palmer").querySelectorAll("td")[1].textContent).not.toContain("(A)");
   });
 
   it("marks a man out or doubtful after his name, saying why, and nobody else", async () => {
-    await openOnAll({ ...HELD, beside: { flags: new Map([[RICE.code, { availability: "doubtful", availabilityReason: "Ankle" }]]) } });
+    await openOnAll({ ...HELD, beside: { flags: new Map([[RICE.playerId, { availability: "doubtful", availabilityReason: "Ankle" }]]) } });
     expect(within(rowOf("Rice").querySelector("th")!).getByRole("img", { name: /Ankle/ })).toBeTruthy();
     expect(within(rowOf("Saka").querySelector("th")!).queryByRole("img", { name: /Ankle/ })).toBeNull();
   });
@@ -190,7 +190,7 @@ describe("the filters ask the server", () => {
 
   it("on waivers keeps those on waivers, All's Status saying the run that can first take him, and free agents leaves them out (#1200)", async () => {
     const firstRun = THURSDAY_TO_COME;
-    const james = { ...RICE, code: 9, name: "James", onWaivers: { firstRun } };
+    const james = { ...RICE, playerId: 9, name: "James", onWaivers: { firstRun } };
     openScouting({ ...HELD, players: [...HELD.players!, james] });
     await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.onWaivers }));
     expect(namesShown()).toEqual(["James"]);
@@ -205,7 +205,7 @@ describe("the filters ask the server", () => {
   });
 
   it("says in one line what released means, only while Released is chosen (#2655)", async () => {
-    const james = { ...RICE, code: 9, name: "James", onWaivers: { firstRun: THURSDAY_TO_COME } };
+    const james = { ...RICE, playerId: 9, name: "James", onWaivers: { firstRun: THURSDAY_TO_COME } };
     openScouting({ ...HELD, players: [...HELD.players!, james] });
     await screen.findByRole("radio", { name: availabilityWords.onWaivers });
     const line = releasedExplained("reverseStandings");
@@ -258,7 +258,7 @@ describe("the filters ask the server", () => {
   it("by club, from the clubs the server holds", async () => {
     const app = await openOnAll();
     await userEvent.selectOptions(await screen.findByRole("combobox", { name: clubLabel }), "Arsenal");
-    expect(lastAsk(app)[1].clubCode).toBe(ARSENAL.code);
+    expect(lastAsk(app)[1].clubId).toBe(ARSENAL.clubId);
     expect(namesShown()).toEqual(["Rice", "Saka"]);
   });
 
@@ -266,12 +266,12 @@ describe("the filters ask the server", () => {
     const app = await openOnAll();
     const held = app.scouting.usePlayersList.getMockImplementation()!;
     app.scouting.usePlayersList.mockImplementation((leagueId, filters, sort, stat) =>
-      filters.clubCode === null ? held(leagueId, filters, sort, stat) : undefined,
+      filters.clubId === null ? held(leagueId, filters, sort, stat) : undefined,
     );
     const club = await screen.findByRole("combobox", { name: clubLabel });
     await userEvent.selectOptions(club, "Arsenal");
 
-    expect((club as HTMLSelectElement).value).toBe(String(ARSENAL.code));
+    expect((club as HTMLSelectElement).value).toBe(String(ARSENAL.clubId));
     expect(within(club).getAllByRole("option").map((option) => option.textContent)).toEqual([everyClubWords, "Arsenal", "Chelsea"]);
     expect(namesShown()).toEqual(["Palmer", "Rice", "Saka"]);
     expect(screen.queryByText(loadingWords)).toBeNull();

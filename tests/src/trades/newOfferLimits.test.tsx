@@ -50,7 +50,7 @@ describe("a new offer's squad limits (#4514)", () => {
     await tick("Team 2", PALMER.name);
     expect(lines()).toEqual([MINE_OVER]);
     await userEvent.click(screen.getByRole("button", { name: sendOfferWords }));
-    expect(app.trades.offer).toHaveBeenCalledWith(league.leagueId, THEIR_TEAM, { gives: [], gets: [PALMER.code], note: null });
+    expect(app.trades.offer).toHaveBeenCalledWith(league.leagueId, THEIR_TEAM, { gives: [], gets: [PALMER.playerId], note: null });
   });
 
   it("S08.21: warns of their squad going past it, naming the team", async () => {

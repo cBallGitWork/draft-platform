@@ -39,17 +39,17 @@ export function OverridePoints({ leagueId, card, selected, seam }: { leagueId: I
   const removeOverride = seam.useRemoveOverride();
   const change = useChange();
   const [open, setOpen] = useState(false);
-  const [fixtureCode, setFixtureCode] = useChoiceAmong(
-    card.matches.map((match) => match.fixtureCode),
+  const [fixtureId, setFixtureId] = useChoiceAmong(
+    card.matches.map((match) => match.fixtureId),
     selected,
   );
   const [points, setPoints] = useState("");
   const [reason, setReason] = useState("");
   const [done, setDone] = useState<string | null>(null);
-  if (fixtureCode === undefined) return null;
-  const picked = fixtureCode;
+  if (fixtureId === undefined) return null;
+  const picked = fixtureId;
   const unfilled = points === "" || reason.trim() === "";
-  const pickedMatch = card.matches.find((match) => match.fixtureCode === picked);
+  const pickedMatch = card.matches.find((match) => match.fixtureId === picked);
   const overridden = (pickedMatch?.override ?? null) !== null;
   // What the points typed replace whole: his base, role and instructions points for his team now.
   const forTeam =
@@ -71,7 +71,7 @@ export function OverridePoints({ leagueId, card, selected, seam }: { leagueId: I
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setDone(null);
-    const made = await change.run(() => override(leagueId, { fixtureCode: picked, playerCode: card.code, points: Number(points), reason }));
+    const made = await change.run(() => override(leagueId, { fixtureId: picked, playerId: card.playerId, points: Number(points), reason }));
     if (!made) return;
     setDone(overriddenDoneWords);
     setPoints("");
@@ -80,7 +80,7 @@ export function OverridePoints({ leagueId, card, selected, seam }: { leagueId: I
 
   async function remove() {
     setDone(null);
-    if (await change.run(() => removeOverride(leagueId, { fixtureCode: picked, playerCode: card.code }))) setDone(overrideRemovedWords);
+    if (await change.run(() => removeOverride(leagueId, { fixtureId: picked, playerId: card.playerId }))) setDone(overrideRemovedWords);
   }
 
   return (
@@ -102,9 +102,9 @@ export function OverridePoints({ leagueId, card, selected, seam }: { leagueId: I
             <label htmlFor={MATCH_ID} className="font-semibold">
               {overrideLabels.match}
             </label>
-            <select id={MATCH_ID} value={fixtureCode} onChange={(event) => setFixtureCode(Number(event.target.value))} className="text-box">
+            <select id={MATCH_ID} value={fixtureId} onChange={(event) => setFixtureId(Number(event.target.value))} className="text-box">
               {card.matches.map((match) => (
-                <option key={match.fixtureCode} value={match.fixtureCode}>
+                <option key={match.fixtureId} value={match.fixtureId}>
                   {overrideMatchWords(match.gameweek, match.home.name, match.away.name)}
                 </option>
               ))}

@@ -45,14 +45,14 @@ export const heldInList = (offerId: Id<"tradeOffers">) => {
 /** The Offers tab's search as the address holds it; any other is dropped. */
 export const offersSearchOf = ({ offer }: Record<string, unknown>): OffersSearch => ({ offer: idOf<"tradeOffers">(offer) });
 
-/** A link's `to` and `search` for offering `teamId` a trade for their player `playerCode`. */
-export const offerForLink = (teamId: Id<"teams">, playerCode: number) => ({
+/** A link's `to` and `search` for offering `teamId` a trade for their player `playerId`. */
+export const offerForLink = (teamId: Id<"teams">, playerId: number) => ({
   to: TRADES_NEW_PATH,
-  search: { team: teamId, player: playerCode } satisfies NewOfferSearch,
+  search: { team: teamId, player: playerId } satisfies NewOfferSearch,
 });
 
 /** The search as the address holds it: a counter names an offer by its id, a team by its id and a
- *  player by his code; any other is dropped. */
+ *  player by his id; any other is dropped. */
 export function newOfferSearchOf({ counter, team, player }: Record<string, unknown>): NewOfferSearch {
   return { counter: idOf<"tradeOffers">(counter), team: idOf<"teams">(team), player: wholeNumber(player) };
 }

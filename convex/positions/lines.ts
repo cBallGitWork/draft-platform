@@ -84,8 +84,8 @@ export function lineOf({ starts, lineBefore, adminLine, labelPositions: fromLabe
  *  first as the positions read files them; `thresholds` are the admin's as they drop. */
 export function keptWithStart(row: { starts: Start[]; lineBefore?: LineSoFar }, start: Start, thresholds: Thresholds): { starts: Start[]; lineBefore?: LineSoFar } {
   const starts = withStart(row.starts, start);
-  const kept = new Set(starts.map((held) => held.fixtureCode));
-  const dropped = [...row.starts.filter((held) => held.fixtureCode !== start.fixtureCode), start].filter((held) => !kept.has(held.fixtureCode));
+  const kept = new Set(starts.map((held) => held.fixtureId));
+  const dropped = [...row.starts.filter((held) => held.fixtureId !== start.fixtureId), start].filter((held) => !kept.has(held.fixtureId));
   if (dropped.length === 0) return { starts };
   return { starts, lineBefore: lineAfter(row.lineBefore ?? NO_LINE_YET, linesOf(dropped.toSorted(byKickoff)), thresholds) };
 }
@@ -124,7 +124,7 @@ function linesOf(starts: readonly Start[]): Line[] {
 
 const byKickoff = (a: Start, b: Start) => a.kickoff - b.kickoff;
 
-/** A player's line now, by his code: null while he has none. */
+/** A player's line now, by his id: null while he has none. */
 export type LineNow = (code: number) => Promise<Line | null>;
 
 /** Whether he has a position, in the league's own terms (`S05.69`, `S22.24`): in a classic league his

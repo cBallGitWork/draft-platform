@@ -17,19 +17,19 @@ test("S07.17: a starter marked as played whose minutes the admin sets to 0 is re
   await fullTimeRecords(league);
   expect(slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_STRIKER).autoSub?.kind).not.toBe("off");
 
-  await (await actingAs(league.t, ADMIN)).mutation(api.admin.matchStatEdits.saveStats, { fixtureCode: HULL_EVERTON, playerCode: HULL_STRIKER, figures: [{ stat: MINUTES_STAT, value: 0 }] });
+  await (await actingAs(league.t, ADMIN)).mutation(api.admin.matchStatEdits.saveStats, { fixtureId: HULL_EVERTON, playerId: HULL_STRIKER, figures: [{ stat: MINUTES_STAT, value: 0 }] });
 
   const game = await annsScoredGame(league, GAMEWEEK);
   expect(slotOf(game.team, HULL_STRIKER)).toMatchObject({ autoSub: { kind: "off" } });
   const { squad, every } = await annsSquadAndEvery(league);
-  expect(squad.starters.find((slot) => slot.playerCode === HULL_STRIKER)).toMatchObject({ counts: false });
+  expect(squad.starters.find((slot) => slot.playerId === HULL_STRIKER)).toMatchObject({ counts: false });
   expect(squad).toEqual(every);
 });
 
 test("S07.17: a starter the sheets say came on whose minutes no feed has sent stays on", async () => {
   const league = await scoresLeague();
   const records = mergedHullEverton().map((record) => {
-    if (record.playerCode !== HULL_STRIKER) return record;
+    if (record.playerId !== HULL_STRIKER) return record;
     const { [MINUTES_STAT]: _sent, ...stats } = record.stats;
     return { ...record, played: true, stats };
   });

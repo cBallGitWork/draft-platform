@@ -31,7 +31,7 @@ const scoringStartView = async () => (await actingAs(t, COMMISSIONER)).query(api
 /** Every squad emptied, as the commissioner does to hold a draft. */
 const emptied = () =>
   t.run(async (ctx) => {
-    const held = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId)).collect();
+    const held = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId)).collect();
     for (const { _id } of held) await ctx.db.delete("squadPlayers", _id);
   });
 

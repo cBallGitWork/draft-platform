@@ -13,16 +13,16 @@ export const liveStatsTables = {
    *  says the match's records are not yet in anyone's season totals; full time counts them and
    *  deletes it. */
   liveMatchPrints: defineTable({
-    fixtureCode: v.number(),
-    prints: v.array(v.object({ playerCode: v.number(), print: v.number() })),
+    fixtureId: v.number(),
+    prints: v.array(v.object({ playerId: v.number(), print: v.number() })),
     /** When the last read written was read, so an older one never overwrites it (spec/10
      *  `S10.12`); absent on rows from before it. */
     readAt: v.optional(v.number()),
-  }).index("by_fixtureCode", ["fixtureCode"]),
+  }).index("by_fixtureId", ["fixtureId"]),
   /** A live match whose points stay as last read (spec/10 `S10.12`): a tick couldn't read it, or
    *  its read was cut off. Apart from `liveMatchPrints`, which moves every minute, so a scoreboard
    *  reading it runs again only when the delay starts or ends. Gone at the next full read. */
-  livePointsDelays: defineTable({ fixtureCode: v.number(), delayedFrom: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
+  livePointsDelays: defineTable({ fixtureId: v.number(), delayedFrom: v.number() }).index("by_fixtureId", ["fixtureId"]),
 };
 
 // The live tick's side reads, each its own feed (#522, admin/sideRuns.ts): one row per run with a
@@ -31,7 +31,7 @@ export const liveStatsTables = {
 /** One match a side read worked on: done, or why not. `waiting` marks a failure that is only a goal
  *  sent without its score yet, which emails nobody at first (`S15.23`, admin/feedState.ts). */
 export const sideMatchOutcome = v.union(
-  v.object({ fixtureCode: v.number(), ok: v.literal(true) }),
+  v.object({ fixtureId: v.number(), ok: v.literal(true) }),
   v.object({ ...matchFailure.fields, waiting: v.optional(v.literal(true)) }),
 );
 
@@ -73,7 +73,7 @@ export const commentaryLine = v.object({
   minute: v.optional(v.union(v.number(), v.null())),
   addedMinute: v.optional(v.union(v.number(), v.null())),
   type: v.optional(v.string()),
-  playerCodes: v.optional(v.array(v.union(v.number(), v.null()))),
+  playerIds: v.optional(v.array(v.union(v.number(), v.null()))),
   /** On a goal sent with no assister, how its ruled assist stands (spec/24 `S24.18`). Absent on lines stored before it was kept. */
   ruled: v.optional(ruledLine),
 });
@@ -84,19 +84,19 @@ const commentaryDelay = v.object({ reason: v.string(), since: v.number() });
 
 export const commentaryTables = {
   matchCommentary: defineTable({
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     /** Null while the stream keeps up. */
     delayed: v.union(commentaryDelay, v.null()),
-  }).index("by_fixtureCode", ["fixtureCode"]),
+  }).index("by_fixtureId", ["fixtureId"]),
   /** A match's lines, COMMENTARY_LINES_A_CHUNK a row counted from its oldest (#2004), so a read
    *  that adds a line rewrites only the newest chunk, not every line the match has had. */
   commentaryChunks: defineTable({
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     /** 0 for the match's oldest lines. */
     chunk: v.number(),
     /** Newest first, as the feed's. */
     lines: v.array(commentaryLine),
-  }).index("by_fixtureCode_and_chunk", ["fixtureCode", "chunk"]),
+  }).index("by_fixtureId_and_chunk", ["fixtureId", "chunk"]),
 };
 
 // The threshold lines' moments (#44, #835, spec/10): each read until the lock that showed a stat move a man's
@@ -104,7 +104,7 @@ export const commentaryTables = {
 
 /** One man's stat as a read showed it move his points. */
 export const thresholdStep = v.object({
-  playerCode: v.number(),
+  playerId: v.number(),
   /** The rule's stat, a catalogue stat or an own stat, and his total before and after the read. */
   stat: v.string(),
   from: v.number(),
@@ -120,13 +120,13 @@ export const thresholdStepTables = {
   /** A read's steps, at most THRESHOLD_STEPS_A_ROW a row (#871): a match's rows stay about as
    *  few as its reads, so a set whose roles adjust every pass fits in one query. */
   thresholdStepReads: defineTable({
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     /** The match clock then, null where the read gave none, or the read was from full time on. */
     minute: v.union(v.number(), v.null()),
     /** A read from full time until the lock (#4141): its steps fall at the end of the match. */
     fullTime: v.optional(v.literal(true)),
     steps: v.array(thresholdStep),
-  }).index("by_fixtureCode", ["fixtureCode"]),
+  }).index("by_fixtureId", ["fixtureId"]),
 };
 
 // Each match's five team stats (#45, spec/10, The match page): one row a match, replaced by each
@@ -148,10 +148,10 @@ export const sideTeamStats = v.object({
 
 export const teamStatsTables = {
   matchTeamStats: defineTable({
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     home: sideTeamStats,
     away: sideTeamStats,
-  }).index("by_fixtureCode", ["fixtureCode"]),
+  }).index("by_fixtureId", ["fixtureId"]),
 };
 
 // Each match's team sheets before kickoff (#45, spec/10, The match page: "From the lineups, about
@@ -164,14 +164,14 @@ export const teamStatsTables = {
  *  along it from the side's right. The match page's pitch stands him there (spec/10 S10.9). */
 export const formationPlace = v.object({ formation: v.string(), line: v.number(), place: v.number() });
 
-/** One man the sheets name, by his player code: a starter, or a substitute. `formationPlace` only for a
+/** One man the sheets name, by his player id: a starter, or a substitute. `formationPlace` only for a
  *  starter on a sheet that draws its formation; absent on sheets held before it was kept. */
-export const teamSheetMan = v.object({ playerCode: v.number(), started: v.boolean(), formationPlace: v.optional(formationPlace) });
+export const teamSheetMan = v.object({ playerId: v.number(), started: v.boolean(), formationPlace: v.optional(formationPlace) });
 
 export const teamSheetTables = {
   matchTeamSheets: defineTable({
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     /** Both sides' men, home's first. */
     men: v.array(teamSheetMan),
-  }).index("by_fixtureCode", ["fixtureCode"]),
+  }).index("by_fixtureId", ["fixtureId"]),
 };

@@ -30,8 +30,8 @@ import { admin, openApp } from "../../support/src/shell.harness";
 
 const openMatches = (data: AdminData = {}) => openApp(ADMIN_MATCHES_PATH, admin, { admin: data });
 
-const ARSENAL_SPURS: GameweekMatch = { fixtureCode: 141, match: "Arsenal v Spurs", kickoff: Date.parse("2026-12-05T15:00:00Z"), score: null, move: null };
-const CHELSEA_FULHAM: GameweekMatch = { fixtureCode: 142, match: "Chelsea v Fulham", kickoff: null, score: null, move: { unmoved: 13 } };
+const ARSENAL_SPURS: GameweekMatch = { fixtureId: 141, match: "Arsenal v Spurs", kickoff: Date.parse("2026-12-05T15:00:00Z"), score: null, move: null };
+const CHELSEA_FULHAM: GameweekMatch = { fixtureId: 142, match: "Chelsea v Fulham", kickoff: null, score: null, move: { unmoved: 13 } };
 
 /** Each match's row, without the column heads. */
 const fixtureRows = async () => within(await screen.findByRole("table", { name: fixturesTitle })).getAllByRole("row").slice(1);
@@ -88,7 +88,7 @@ describe("moving a match", () => {
     await userEvent.click(await screen.findByRole("button", { name: pickMatchLabel(ARSENAL_SPURS.match) }));
     await moveTo(ARSENAL_SPURS, 16);
 
-    expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(ARSENAL_SPURS.fixtureCode, 16);
+    expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(ARSENAL_SPURS.fixtureId, 16);
     expect((await screen.findByText(warning)).getAttribute("role")).toBe("status");
   });
 
@@ -97,7 +97,7 @@ describe("moving a match", () => {
     expect((await panelOf(ARSENAL_SPURS)).queryByRole("button", { name: undoMoveWords })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: pickMatchLabel(CHELSEA_FULHAM.match) }));
     await userEvent.click((await panelOf(CHELSEA_FULHAM)).getByRole("button", { name: undoMoveWords }));
-    expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(CHELSEA_FULHAM.fixtureCode, null);
+    expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(CHELSEA_FULHAM.fixtureId, null);
   });
 
   it("S07.9 asks first before a move that would lock a gameweek at once, and moves nothing when he leaves it", async () => {
@@ -105,14 +105,14 @@ describe("moving a match", () => {
     app.admin.moveLocks.mockResolvedValue({ leagues: ["Pro League"] });
     const panel = await moveTo(ARSENAL_SPURS, 15);
 
-    expect(app.admin.moveLocks).toHaveBeenLastCalledWith(ARSENAL_SPURS.fixtureCode, 15);
+    expect(app.admin.moveLocks).toHaveBeenLastCalledWith(ARSENAL_SPURS.fixtureId, 15);
     expect(await panel.findByText(moveLocksQuestion(15, ["Pro League"]))).toBeTruthy();
     await userEvent.click(panel.getByRole("button", { name: moveLocksNo }));
     expect(app.admin.moveMatch).not.toHaveBeenCalled();
 
     await userEvent.click(panel.getByRole("button", { name: moveWords }));
     await userEvent.click(await panel.findByRole("button", { name: moveLocksYes }));
-    expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(ARSENAL_SPURS.fixtureCode, 15);
+    expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(ARSENAL_SPURS.fixtureId, 15);
   });
 
   it("S07.9 asks first before undoing a move that would lock the gameweek it goes back to", async () => {
@@ -123,7 +123,7 @@ describe("moving a match", () => {
 
     expect(await panel.findByText(moveLocksQuestion(13, ["Pro League"]))).toBeTruthy();
     await userEvent.click(panel.getByRole("button", { name: moveLocksYes }));
-    expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(CHELSEA_FULHAM.fixtureCode, null);
+    expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(CHELSEA_FULHAM.fixtureId, null);
   });
 
   it("shows why a move was refused", async () => {
@@ -140,8 +140,8 @@ describe("his log of moves", () => {
     openMatches({
       moveLog: {
         rows: [
-          { fixtureCode: 142, match: "Chelsea v Fulham", from: 15, to: null, at },
-          { fixtureCode: 142, match: "Chelsea v Fulham", from: 14, to: 15, at: at - 1 },
+          { fixtureId: 142, match: "Chelsea v Fulham", from: 15, to: null, at },
+          { fixtureId: 142, match: "Chelsea v Fulham", from: 14, to: 15, at: at - 1 },
         ],
         more: true,
       },

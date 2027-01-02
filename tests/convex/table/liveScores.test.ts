@@ -85,7 +85,7 @@ test("home's head-to-head and the table show the row's points while it stands fo
 
   // A match moved out of the gameweek since sets the row aside: the gameweek is worked out again.
   const row = (await liveRow(league))!;
-  await league.t.run((ctx) => ctx.db.patch("liveScores", row._id, { fixtureCodes: [...row.fixtureCodes, 999_001] }));
+  await league.t.run((ctx) => ctx.db.patch("liveScores", row._id, { fixtureIds: [...row.fixtureIds, 999_001] }));
   expect(await annsResult(league)).not.toBe(WRITTEN_OVER);
 });
 

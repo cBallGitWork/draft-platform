@@ -33,7 +33,7 @@ beforeEach(async () => {
 const GOAL = cellKey(KEEPER_CELL);
 const annsLineup = (gameweek: number) => t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek));
 /** Each starter in the gameweek by the cell he stands in. */
-const cellsIn = async (gameweek: number) => new Map((await annsLineup(gameweek)).starters.map((starter) => [cellKey(starter), starter.playerCode]));
+const cellsIn = async (gameweek: number) => new Map((await annsLineup(gameweek)).starters.map((starter) => [cellKey(starter), starter.playerId]));
 const awayModeLetters = async () => (await lettersTo(t, ANN)).map(({ subject }) => subject).filter((subject) => subject.startsWith("Away mode set"));
 
 /** Ann's squad drafted with no keeper, then her ten-man 4-4-2 saved with its bench reversed and
@@ -48,7 +48,7 @@ const tenSavedWithGoalEmpty = async () => {
 };
 /** Ann's ten saved again with `bench` and the slots in `empty` sent empty, as Tactics sends them. */
 const saveTen = async (bench: readonly number[], empty: { area: string; lane: string }[] = [KEEPER_CELL]) => {
-  const starters = (await annsLineup(NEXT)).starters.filter((starter) => !(starter.playerCode < 0));
+  const starters = (await annsLineup(NEXT)).starters.filter((starter) => !(starter.playerId < 0));
   const lineup = { ...sent({ starters, bench: [...bench] }), empty };
   return (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup });
 };
@@ -103,7 +103,7 @@ test("S05.94 Tactics keeps the slot saved empty in the formation, and Best XI fi
   expect(draft.vacated?.map(cellKey)).toEqual([GOAL]);
   expect(presetInUse(draft, tactics.presets)?.name).toBe("4-4-2");
   const best = quickPick(draft, slotsSetIn(draft), tactics.squad);
-  expect(best.starters.find((starter) => cellKey(starter) === GOAL)?.playerCode).toBe(KEEPER);
+  expect(best.starters.find((starter) => cellKey(starter) === GOAL)?.playerId).toBe(KEEPER);
 });
 
 /** Ann opens Tactics on her lineup, reverses her bench and it saves, sent as Tactics sends it. */

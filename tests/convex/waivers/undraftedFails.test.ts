@@ -30,7 +30,7 @@ async function putOnWaivers() {
   await t.mutation(internal.draft.undrafted.putUndraftedOnWaivers, { leagueId, claimableFrom: draftOver });
   await everyJobRuns(t);
 }
-const onWaivers = () => t.run(async (ctx) => (await ctx.db.query("waiverPlayers").collect()).map(({ playerCode, claimableFrom }) => ({ playerCode, claimableFrom })));
+const onWaivers = () => t.run(async (ctx) => (await ctx.db.query("waiverPlayers").collect()).map(({ playerId, claimableFrom }) => ({ playerId, claimableFrom })));
 const adminEmails = () => sent.filter(({ to, subject }) => to === ADMIN && subject.includes(LEAGUE_JOB_FAILED.undraftedWaivers));
 
 beforeEach(async () => {
@@ -53,7 +53,7 @@ test("S15.15: emails the admin why, and what to run", async () => {
   expect(adminEmails()[0].text).toContain(JSON.stringify({ leagueId, claimableFrom: draftOver }));
 
   await putOnWaivers();
-  expect(await onWaivers()).toEqual([A1, A2].map((playerCode) => ({ playerCode, claimableFrom: draftOver })));
+  expect(await onWaivers()).toEqual([A1, A2].map((playerId) => ({ playerId, claimableFrom: draftOver })));
 });
 
 test("a second run adds nobody twice, and keeps a later time a dropped player has", async () => {
@@ -64,6 +64,6 @@ test("a second run adds nobody twice, and keeps a later time a dropped player ha
     await ctx.db.patch("waiverPlayers", first._id, { claimableFrom: later });
   });
   await putOnWaivers();
-  expect(await onWaivers()).toEqual([{ playerCode: A1, claimableFrom: later }, { playerCode: A2, claimableFrom: draftOver }]);
+  expect(await onWaivers()).toEqual([{ playerId: A1, claimableFrom: later }, { playerId: A2, claimableFrom: draftOver }]);
   expect(adminEmails()).toEqual([]);
 });

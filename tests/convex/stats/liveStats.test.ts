@@ -28,7 +28,7 @@ test("a replayed match's records are the feed's every minute, provisional, and e
     const stage = stagedGw6(minute);
     const { latest } = await tickAt(t, stageTime(minute), stage);
 
-    expect(latest).toMatchObject({ ranAt: stageTime(minute), outcome: { ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] } });
+    expect(latest).toMatchObject({ ranAt: stageTime(minute), outcome: { ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: true }] } });
     expect(await heldRecords(t)).toEqual(recordsIn(stage, "provisional"));
     points.push(await belloumiPoints(t));
   }
@@ -44,7 +44,7 @@ test("a replayed match's records are the feed's every minute, provisional, and e
   const fullTime = stageTime(REPLAY_MINUTES + 1);
   const { latest } = await tickAt(t, fullTime, recordedGw6());
 
-  expect(latest!.outcome).toEqual({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] });
+  expect(latest!.outcome).toEqual({ ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: true }] });
   const { status } = await heldMatch(t);
   expect(status).toMatchObject({ state: "complete", fullTimeAt: fullTime, completeAt: fullTime });
   expect(await heldRecords(t)).toEqual(recordsIn(recordedGw6(), "complete"));
@@ -57,7 +57,7 @@ test("each tick with a match live writes its threshold lines' row; one at full t
   await tickAt(t, stageTime(REPLAY_MINUTES + 1), recordedGw6());
 
   expect(await outcomesOf(t, "thresholdSteps")).toEqual([
-    { ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] },
+    { ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: true }] },
     { ok: true, matches: [] },
   ]);
 });
@@ -69,9 +69,9 @@ test("threshold steps a tick can't work out fail the threshold lines' feed, neve
 
   const { latest } = await tickAt(t, stageTime(30), stagedGw6(30));
 
-  expect(latest!.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] });
+  expect(latest!.outcome).toMatchObject({ ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: true }] });
   expect(await outcomesOf(t, "thresholdSteps")).toEqual([
-    { ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: false, error: expect.stringContaining(TYPO_STAT) }] },
+    { ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: false, error: expect.stringContaining(TYPO_STAT) }] },
   ]);
 });
 

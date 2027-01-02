@@ -15,13 +15,13 @@ import { overrideFailedWords, removeOverrideFailedWords, waiverFailedWords } fro
 export const livePlayerCard: PlayerCardSeam = {
   ...liveShortlist,
   ...liveScouts,
-  usePlayerCard: (leagueId, playerCode, now) => useQuery(api.playerCard.playerCard.card, { leagueId, playerCode, now }),
-  useRuledGoals: (leagueId, playerCode, fixtureCode) => useQuery(api.stats.dubiousGoals.ruledGoalsOf, { leagueId, playerCode, fixtureCode }),
+  usePlayerCard: (leagueId, playerId, now) => useQuery(api.playerCard.playerCard.card, { leagueId, playerId, now }),
+  useRuledGoals: (leagueId, playerId, fixtureId) => useQuery(api.stats.dubiousGoals.ruledGoalsOf, { leagueId, playerId, fixtureId }),
   // The action doesn't take the minute: the run that can first take him, and whether a gameweek
   // under way shuts it, are worked out here at it (useFirstRuns.ts, #2008, #4511), so it is read
   // again only when it changes.
-  useCardAction: function useCardAction(leagueId, playerCode) {
-    const held = useQuery(api.waivers.waivers.cardActionOn, { leagueId, playerCode });
+  useCardAction: function useCardAction(leagueId, playerId) {
+    const held = useQuery(api.waivers.waivers.cardActionOn, { leagueId, playerId });
     const at = useWaiverClock(leagueId);
     // Nothing to do is shown at once; a drop, claim or pickup waits for the clock.
     return useMemo(() => {
@@ -29,8 +29,8 @@ export const livePlayerCard: PlayerCardSeam = {
       return at === undefined ? undefined : cardActionAt(held, at.clock, at.minute);
     }, [held, at]);
   },
-  useReleased: function useReleased(leagueId, playerCode) {
-    const state = useQuery(api.waivers.waivers.stateOf, { leagueId, playerCode });
+  useReleased: function useReleased(leagueId, playerId) {
+    const state = useQuery(api.waivers.waivers.stateOf, { leagueId, playerId });
     const firstRunOf = useFirstRuns(leagueId);
     return useMemo(() => {
       if (state === undefined) return undefined;
@@ -38,8 +38,8 @@ export const livePlayerCard: PlayerCardSeam = {
       return firstRunOf === undefined ? undefined : { firstRun: firstRunOf(state.claimableFrom) };
     }, [state, firstRunOf]);
   },
-  usePositionRank: (leagueId, playerCode, position) =>
-    useQuery(api.playerCard.positionRank.atPosition, position === null ? "skip" : { leagueId, playerCode, position }),
+  usePositionRank: (leagueId, playerId, position) =>
+    useQuery(api.playerCard.positionRank.atPosition, position === null ? "skip" : { leagueId, playerId, position }),
   useWaiverChanges: function useWaiverChanges() {
     const drop = useMutation(api.waivers.waivers.drop);
     const putIn = useMutation(api.waivers.waiverClaims.putIn);
@@ -47,10 +47,10 @@ export const livePlayerCard: PlayerCardSeam = {
     const pickUp = useMutation(api.waivers.freeAgents.pickUp);
     return useMemo<WaiverChanges>(
       () => ({
-        drop: (leagueId, playerCode) => refusalOf(() => drop({ leagueId, playerCode }), "Dropping a player", waiverFailedWords),
-        claim: (leagueId, playerCode, dropCode) => refusalOf(() => putIn({ leagueId, playerCode, dropCode }), "Claiming a player", waiverFailedWords),
+        drop: (leagueId, playerId) => refusalOf(() => drop({ leagueId, playerId }), "Dropping a player", waiverFailedWords),
+        claim: (leagueId, playerId, dropPlayerId) => refusalOf(() => putIn({ leagueId, playerId, dropPlayerId }), "Claiming a player", waiverFailedWords),
         withdraw: (leagueId, claimId) => refusalOf(() => withdraw({ leagueId, claimId }), "Withdrawing a claim", waiverFailedWords),
-        pickUp: (leagueId, playerCode, dropCode) => refusalOf(() => pickUp({ leagueId, playerCode, dropCode }), "Picking up a free agent", waiverFailedWords),
+        pickUp: (leagueId, playerId, dropPlayerId) => refusalOf(() => pickUp({ leagueId, playerId, dropPlayerId }), "Picking up a free agent", waiverFailedWords),
       }),
       [drop, putIn, withdraw, pickUp],
     );

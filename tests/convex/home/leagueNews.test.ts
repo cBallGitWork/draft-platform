@@ -14,8 +14,8 @@ import { teamNumbered } from "../../../convex/shared/teamNumbered";
 // League home's News tab (#1356; docs/design/approved/home/, The News tab): every team's completed
 // moves, newest first, paged, with Team and Kind filters, from the league's squad events.
 
-const SAKA = { playerCode: 1001, playerName: "Saka" };
-const RICE = { playerCode: 1002, playerName: "Rice" };
+const SAKA = { playerId: 1001, playerName: "Saka" };
+const RICE = { playerId: 1002, playerName: "Rice" };
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -144,7 +144,7 @@ describe("what each move carries", () => {
     });
     await file(1, { kind: "playerClaimed", ...onTeam(0), dropped: { ...RICE, toWaivers: false } });
     expect((await read()).moves[0]).toMatchObject({
-      joined: { ...SAKA, position: "W", club: { code: ARSENAL.code, shortName: ARSENAL.shortName } },
+      joined: { ...SAKA, position: "W", club: { clubId: ARSENAL.clubId, shortName: ARSENAL.shortName } },
       left: { ...RICE, position: null, club: null },
     });
   });
@@ -208,11 +208,11 @@ describe("paging", () => {
     // One waiver run of more bids won than a page holds, each with a drop, filed as a run files them
     // (the drop, then the claim, at one instant), with plain drops either side of it.
     const bids = NEWS_PAGE + 4;
-    const dropped = (i: number) => ({ playerCode: 2000 + i, playerName: `Dropped ${i}` });
+    const dropped = (i: number) => ({ playerId: 2000 + i, playerName: `Dropped ${i}` });
     await file(30, { kind: "playerDropped", ...onTeam(1, dropped(100)), toWaivers: true });
     for (let i = 0; i < bids; i += 1) {
       await file(20, { kind: "playerDropped", ...onTeam(i % 3, dropped(i)), toWaivers: true });
-      await file(20, { kind: "playerClaimed", ...onTeam(i % 3, { playerCode: 3000 + i, playerName: `Claimed ${i}` }), dropped: { ...dropped(i), toWaivers: true } });
+      await file(20, { kind: "playerClaimed", ...onTeam(i % 3, { playerId: 3000 + i, playerName: `Claimed ${i}` }), dropped: { ...dropped(i), toWaivers: true } });
     }
     await file(10, { kind: "playerDropped", ...onTeam(0, dropped(101)), toWaivers: true });
 

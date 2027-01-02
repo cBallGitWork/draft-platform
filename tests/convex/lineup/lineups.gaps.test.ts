@@ -20,9 +20,9 @@ import type { Position } from "../../../convex/positions/positionTables";
 // nothing and never makes the lineup illegal, so every other change still saves. One a spare man
 // on the bench could fill is refused, as ever.
 
-const MIDFIELDER = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerCode;
+const MIDFIELDER = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerId;
 /** Ann's 4-4-2 with the keeper gone, the rest where they stood. */
-const NO_KEEPER: Lineup = { starters: FOUR_FOUR_TWO.starters.filter(({ playerCode }) => playerCode !== KEEPER), bench: FOUR_FOUR_TWO.bench };
+const NO_KEEPER: Lineup = { starters: FOUR_FOUR_TWO.starters.filter(({ playerId }) => playerId !== KEEPER), bench: FOUR_FOUR_TWO.bench };
 /** The refusal of a lineup `starting` men with nobody in goal, under the first rules. */
 const refusedWords = (starting: number) =>
   [
@@ -69,7 +69,7 @@ describe("with the only keeper released", () => {
   test("S05.49 a swap in another position saves", async () => {
     await keeperReleased();
     const swapped: Lineup = {
-      starters: NO_KEEPER.starters.map((starter) => (starter.playerCode === MIDFIELDER ? { ...starter, playerCode: FIRST_SUB } : starter)),
+      starters: NO_KEEPER.starters.map((starter) => (starter.playerId === MIDFIELDER ? { ...starter, playerId: FIRST_SUB } : starter)),
       bench: [MIDFIELDER, ...NO_KEEPER.bench.filter((code) => code !== FIRST_SUB)],
     };
     expect(await annSaves(swapped)).toBe(NEXT);
@@ -85,7 +85,7 @@ describe("with the only keeper released", () => {
 
   test("S05.49 a man benched beside the gap, who could fill it, is refused", async () => {
     await keeperReleased();
-    const benched: Lineup = { starters: NO_KEEPER.starters.filter(({ playerCode }) => playerCode !== MIDFIELDER), bench: [...NO_KEEPER.bench, MIDFIELDER] };
+    const benched: Lineup = { starters: NO_KEEPER.starters.filter(({ playerId }) => playerId !== MIDFIELDER), bench: [...NO_KEEPER.bench, MIDFIELDER] };
     await expectRefused(annSaves(benched), refusedWords(STARTER_COUNT - 2));
   });
 
@@ -117,15 +117,15 @@ describe("with the only keeper released", () => {
     await elapse(t, 0);
 
     const { starters } = await annsLineup(NEXT);
-    expect(starters.find((starter) => sameCell(starter, KEEPER_CELL))?.playerCode).toBe(SPARE_KEEPER);
+    expect(starters.find((starter) => sameCell(starter, KEEPER_CELL))?.playerId).toBe(SPARE_KEEPER);
   });
 
   test("S05.49 a 2-3-5 saved with nobody in goal still stands in the 2-3-5, so its back line's points count", async () => {
     await keeperReleased();
-    const outfield = NO_KEEPER.starters.map(({ playerCode }) => playerCode);
+    const outfield = NO_KEEPER.starters.map(({ playerId }) => playerId);
     await playOnlyIn(t, outfield, ["CB", "CM", "ST", "W"]);
     const cells = presetCells("2-3-5").filter(({ area }) => area !== GOALKEEPER_AREA);
-    await annSaves({ starters: cells.map((cell, index) => ({ playerCode: outfield[index], ...cell })), bench: NO_KEEPER.bench });
+    await annSaves({ starters: cells.map((cell, index) => ({ playerId: outfield[index], ...cell })), bench: NO_KEEPER.bench });
 
     const slots = slotsSetIn(await annsLineup(NEXT));
     expect(presetNameOf(slots, FIRST_RULES.presets)).toBe("2-3-5");
@@ -138,12 +138,12 @@ describe("with the only keeper released", () => {
 // another formation the ten stand in; the slot she sends empty is the one that counts.
 describe("a 4-3-3 with its central midfield slot sent empty", () => {
   const CENTRAL = { area: "midfield", lane: "centre" } as const;
-  const [WIDE_LEFT, LEFT_CM, RIGHT_CM, WIDE_RIGHT] = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "midfield").map(({ playerCode }) => playerCode);
-  const BACK_FIVE = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "goalkeeper" || area === "defence").map(({ playerCode }) => playerCode);
+  const [WIDE_LEFT, LEFT_CM, RIGHT_CM, WIDE_RIGHT] = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "midfield").map(({ playerId }) => playerId);
+  const BACK_FIVE = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "goalkeeper" || area === "defence").map(({ playerId }) => playerId);
   // The 4-3-3's cells in order: keeper, back four, central three, wide pair, lone striker.
   const codes = [...BACK_FIVE, LEFT_CM, RIGHT_CM, WIDE_LEFT, WIDE_RIGHT, STRIKER];
   const TEN: Lineup = {
-    starters: presetCells("4-3-3").filter((cell) => !sameCell(cell, CENTRAL)).map((cell, index) => ({ playerCode: codes[index], ...cell })),
+    starters: presetCells("4-3-3").filter((cell) => !sameCell(cell, CENTRAL)).map((cell, index) => ({ playerId: codes[index], ...cell })),
     bench: [OTHER_STRIKER, ...FOUR_FOUR_TWO.bench],
   };
   const tenWithBench = async (benchPositions: Position[][]) => {

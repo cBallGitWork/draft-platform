@@ -39,7 +39,7 @@ import {
 } from "../../../support/src/tacticsScreen.harness";
 
 const KEEPERS_CELL = { area: "goalkeeper", lane: "centre" } as const;
-const nameOf = (playerCode: number) => SQUAD.find((each) => each.playerCode === playerCode)!.name;
+const nameOf = (playerId: number) => SQUAD.find((each) => each.playerId === playerId)!.name;
 /** The line under the toolbar a refused drop is said in. */
 const said = () => screen.getByRole("alert").textContent;
 
@@ -64,7 +64,7 @@ describe("a refused drop says why, in the line under the toolbar (spec/05; Craig
 
   it("a starter onto a bench player who doesn't play his cell, naming him and the cell", async () => {
     const jesus = member(7, "Jesus", ["ST"]);
-    await openedPitch({ tactics: openTactics({ ...SAVED, squad: [...SQUAD, jesus], lineup: { ...SAVED.lineup, bench: [...SAVED.lineup.bench, jesus.playerCode] } }) });
+    await openedPitch({ tactics: openTactics({ ...SAVED, squad: [...SQUAD, jesus], lineup: { ...SAVED.lineup, bench: [...SAVED.lineup.bench, jesus.playerId] } }) });
     drag(blockOf(SALIBA, SALIBAS_CELL), rowOf(jesus));
     expect(said()).toBe(`${jesus.name} doesn't play left-centre in defence.`);
     expect(benchOrder()).toEqual([ARRIZABALAGA.name, WHITE.name, jesus.name]);
@@ -98,7 +98,7 @@ describe("a back five's centre-backs (Craig, 1 Nov 2026: \"make sure we allow th
     lineup: {
       ...SAVED.lineup,
       starters: [STARTERS[0], at(CALAFIORI, back("left")), at(SALIBA, back("leftCentre")), at(GABRIEL, back("centre")), at(KIWIOR, back("rightCentre")), at(TIMBER, back("right")), ...STARTERS.slice(2)],
-      bench: [ARRIZABALAGA.playerCode, WHITE.playerCode, MOSQUERA.playerCode],
+      bench: [ARRIZABALAGA.playerId, WHITE.playerId, MOSQUERA.playerId],
     },
   });
   const CENTRE_BACKS: [Member, Cell][] = [[SALIBA, back("leftCentre")], [GABRIEL, back("centre")], [KIWIOR, back("rightCentre")]];

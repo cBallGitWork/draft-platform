@@ -10,7 +10,7 @@ import { numberLabel, numberRefusedWords } from "./words";
 const NUMBERS = Array.from({ length: HIGHEST_NUMBER - LOWEST_NUMBER + 1 }, (_, index) => LOWEST_NUMBER + index);
 const NUMBERS_LIST_ID = "squad-numbers";
 
-type Sent = Pick<Row, "code" | "name">;
+type Sent = Pick<Row, "playerId" | "name">;
 
 /** The Squad tab's squad number change, held by the tab rather than his panel: leaving his box for
  *  another man's row sends his number and closes his panel at once, and the refusal must still be
@@ -27,9 +27,9 @@ export function useNumbering() {
       return save();
     },
     /** What his panel says: the refusal of his own number only. */
-    problemOf: (code: number) => (sent?.code === code ? problem : null),
+    problemOf: (code: number) => (sent?.playerId === code ? problem : null),
     /** What the tab says while the panel open, if any, isn't his. */
-    problemBesides: (open: number | null) => (sent?.code === open ? null : problem),
+    problemBesides: (open: number | null) => (sent?.playerId === open ? null : problem),
   };
 }
 export type Numbering = ReturnType<typeof useNumbering>;

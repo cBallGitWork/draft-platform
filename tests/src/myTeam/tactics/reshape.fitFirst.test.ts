@@ -16,11 +16,11 @@ const POSITIONS: Record<number, Position[]> = {
   [MATETA]: ["ST"], [HAALAND]: ["ST"],
   [JAMES]: ["FB", "CDM"], [FODEN]: ["CAM"],
 };
-const positionsOf = (playerCode: number) => POSITIONS[playerCode];
-const HERS = { starters: presetCells("4-4-2").map((cell, index) => ({ playerCode: index + 1, ...cell })), bench: [JAMES, FODEN] };
-const to4231 = (out: readonly number[], draft = HERS) => reshaped(draft, presetCells("4-2-3-1"), { positionsOf, isOut: (playerCode) => out.includes(playerCode) }, () => []);
-const codes = ({ starters }: EditedLineup) => starters.map(({ playerCode }) => playerCode);
-const areaOf = ({ starters }: EditedLineup, code: number) => starters.find(({ playerCode }) => playerCode === code)?.area;
+const positionsOf = (playerId: number) => POSITIONS[playerId];
+const HERS = { starters: presetCells("4-4-2").map((cell, index) => ({ playerId: index + 1, ...cell })), bench: [JAMES, FODEN] };
+const to4231 = (out: readonly number[], draft = HERS) => reshaped(draft, presetCells("4-2-3-1"), { positionsOf, isOut: (playerId) => out.includes(playerId) }, () => []);
+const codes = ({ starters }: EditedLineup) => starters.map(({ playerId }) => playerId);
+const areaOf = ({ starters }: EditedLineup, code: number) => starters.find(({ playerId }) => playerId === code)?.area;
 
 describe("S05.107 a fit man comes on before one who is out", () => {
   it("S05.107 S05.90 Sian's 4-4-2 to 4-2-3-1 starts Foden at AM, and Reece James, who is out, stays a sub", () => {
@@ -36,7 +36,7 @@ describe("S05.107 a fit man comes on before one who is out", () => {
     expect(codes(after)).toContain(SAKA);
     expect(codes(after)).toContain(FODEN);
     // Only one of her two strikers fits the shape.
-    expect(HERS.starters.filter(({ playerCode }) => !codes(after).includes(playerCode))).toHaveLength(1);
+    expect(HERS.starters.filter(({ playerId }) => !codes(after).includes(playerId))).toHaveLength(1);
   });
 
   it("S05.107 a man who is out still comes on where no fit man can stand", () => {
@@ -47,7 +47,7 @@ describe("S05.107 a fit man comes on before one who is out", () => {
 
   it("S05.107 a man short already, with every starter kept, it is still the fit man who comes on", () => {
     // No starter goes, so only the man who comes on is in question.
-    const ten = { ...HERS, starters: HERS.starters.filter(({ playerCode }) => playerCode !== MATETA) };
+    const ten = { ...HERS, starters: HERS.starters.filter(({ playerId }) => playerId !== MATETA) };
     const after = to4231([JAMES], ten);
     expect(after.starters).toHaveLength(11);
     expect(codes(after)).toContain(FODEN);

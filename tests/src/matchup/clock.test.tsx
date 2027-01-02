@@ -45,7 +45,7 @@ describe("his match's clock", () => {
 
   it("shows the day alone before he plays, his kickoff's time read out, and no badge for his match on the bench", async () => {
     const kickoff = Date.UTC(2026, 10, 15, 16, 30);
-    const yetToPlay = { kind: "yetToPlay", fixtureCode: SLOT_MATCH, kickoff } as const;
+    const yetToPlay = { kind: "yetToPlay", fixtureId: SLOT_MATCH, kickoff } as const;
     await openLineup([slot("Coyle", { status: yetToPlay })], [slot("Pandur", { area: "goalkeeper", counts: false, status: yetToPlay })]);
     expect(lineupRows(TEAM)[0]).toContain(`${statusLabels.yetToPlay} ${weekdayTimeWords(kickoff)}`);
     // Only Coyle's shirt says the day; the bench's tiles carry no badge for their match.

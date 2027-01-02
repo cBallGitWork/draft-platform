@@ -20,8 +20,8 @@ import { TWELVE_HOUR } from "../../support/src/twelveHour";
 const ALL = { by: "all" } as const;
 
 /** One match of his: goals at 4 each, and his role's line. */
-const match = (fixtureCode: number, kickoff: number, goals: number, rolePoints: number, counted = true): MatchBreakdown => ({
-  fixtureCode,
+const match = (fixtureId: number, kickoff: number, goals: number, rolePoints: number, counted = true): MatchBreakdown => ({
+  fixtureId,
   kickoff,
   home: "NFO",
   away: "BRE",
@@ -64,7 +64,7 @@ describe("a player's breakdown", () => {
     expect(within(panel).getAllByText(notCountedWords)).toHaveLength(1);
     // One scoring set for the gameweek, said once however many matches he has in it.
     expect(within(panel).getAllByText("Scored under version 26_27.1")).toHaveLength(1);
-    expect(within(panel).getByRole("link", { name: playerCardWords }).getAttribute("href")).toBe(playerCardPath(league.leagueId, DELAP.playerCode));
+    expect(within(panel).getByRole("link", { name: playerCardWords }).getAttribute("href")).toBe(playerCardPath(league.leagueId, DELAP.playerId));
   });
 
   it("S05.6 S03.14: a match never played, his only one in a both-matches league, is greyed with no best match line (#4631)", async () => {
@@ -89,8 +89,8 @@ describe("a player's breakdown", () => {
   });
 
   it("marks his club beside the match, its score in the figure colour and a live clock in cyan, a finished one plain", async () => {
-    const at = (fixtureCode: number, state: "live" | "fullTime") => ({ ...match(fixtureCode, 0, 1, 0), score: { state, homeGoals: 1, awayGoals: 0, minutes: 67 } });
-    const wood = slot("Wood", { area: "attack", clubCode: 17, breakdown: [at(201, "live"), at(202, "fullTime")] });
+    const at = (fixtureId: number, state: "live" | "fullTime") => ({ ...match(fixtureId, 0, 1, 0), score: { state, homeGoals: 1, awayGoals: 0, minutes: 67 } });
+    const wood = slot("Wood", { area: "attack", clubId: 17, breakdown: [at(201, "live"), at(202, "fullTime")] });
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [wood], []), opponent: teamSide("Team 2", [], []) }) } });
     fireEvent.click(await screen.findByRole("button", { name: tileOf("Wood") }));
 
@@ -149,7 +149,7 @@ describe("a player's breakdown", () => {
 
   it("S14.51 his minutes' line says minutes and points in words", async () => {
     const minutes = (actions: number, atLeast: number, points: number) => ({ stat: MINUTES_STAT, name: "Minutes", points, why: { actions, value: { shape: "bands" as const, earned: [{ atLeast, points }] }, pricedBy: ALL, cut: null } });
-    const panel = await opened(slot("Van Dijk", { points: 3, breakdown: [{ ...noLines, points: 1, categories: [minutes(45, 1, 1)] }, { ...noLines, fixtureCode: 202, points: 2, categories: [minutes(90, 60, 2)] }] }));
+    const panel = await opened(slot("Van Dijk", { points: 3, breakdown: [{ ...noLines, points: 1, categories: [minutes(45, 1, 1)] }, { ...noLines, fixtureId: 202, points: 2, categories: [minutes(90, 60, 2)] }] }));
     expect(panel.getByText("45, 1 point for 1 minute or more")).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
     expect(panel.getByText("90, 2 points for 60 minutes or more")).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
   });

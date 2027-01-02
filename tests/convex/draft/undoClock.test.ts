@@ -16,11 +16,11 @@ let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
 const MIDS = [101, 102, 103].map((code) => midfielder(code));
-const [A1, A2] = MIDS.map(({ code }) => code);
+const [A1, A2] = MIDS.map(({ playerId }) => playerId);
 
 const { as, read, start, pick, pause, resume, pass, setSquadSize, setPickSeconds, commissionerUndo } = draftSteps(() => ({ t, leagueId }));
 const undoOwnPick = async (email: string) => (await as(email)).mutation(api.draft.pickWindow.undoMyPick, { leagueId });
-const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerCode }) => playerCode));
+const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerId }) => playerId));
 /** The clock `read` shows for Ann's first pick, from `now` for `ms`. */
 const annOnTheClock = (now: number, ms: number) => ({ onTheClock: { pick: 1, teamId: teams[0] }, clock: { startsAt: now, endsAt: now + ms } });
 

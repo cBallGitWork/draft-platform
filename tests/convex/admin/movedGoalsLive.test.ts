@@ -18,8 +18,8 @@ import { DEWSBURY_HALL } from "../../support/convex/teamPoints.harness";
 import { silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 
 const { moveGoal, makeOwnGoal, giveGoalBack } = api.admin.matchStatEdits;
-const FIRST = { fixtureCode: HULL_EVERTON, eventId: 502 };
-const SECOND = { fixtureCode: HULL_EVERTON, eventId: 506 };
+const FIRST = { fixtureId: HULL_EVERTON, eventId: 502 };
+const SECOND = { fixtureId: HULL_EVERTON, eventId: 506 };
 const PENALTY = 504;
 
 let t: TestConvex;
@@ -32,8 +32,8 @@ beforeEach(async () => {
   await tickReads(t, LEAGUE_LIVE_READ, liveRead());
 });
 
-const statsOf = async (playerCode: number) =>
-  (await t.run((ctx) => ctx.db.query("playerMatchStats").collect())).find((row) => row.playerCode === playerCode)!.stats;
+const statsOf = async (playerId: number) =>
+  (await t.run((ctx) => ctx.db.query("playerMatchStats").collect())).find((row) => row.playerId === playerId)!.stats;
 /** The scorer's goals, the keeper's and Dewsbury-Hall's own goals. */
 const goals = async () => [(await statsOf(HULL_SCORER)).goals_scored ?? 0, (await statsOf(HULL_KEEPER)).goals_scored ?? 0, (await statsOf(DEWSBURY_HALL)).own_goals ?? 0];
 
@@ -48,9 +48,9 @@ test.each([
   const [scorer, keeper, own] = await goals();
   const admin = await asAdmin(t);
 
-  await admin.mutation(moveGoal, { ...FIRST, playerCode: HULL_KEEPER });
+  await admin.mutation(moveGoal, { ...FIRST, playerId: HULL_KEEPER });
   expect(await goals()).toEqual([scorer! - 1, keeper! + 1, own]);
-  await admin.mutation(makeOwnGoal, { ...SECOND, playerCode: DEWSBURY_HALL });
+  await admin.mutation(makeOwnGoal, { ...SECOND, playerId: DEWSBURY_HALL });
   expect(await goals()).toEqual([scorer! - 2, keeper! + 1, own! + 1]);
   await admin.mutation(giveGoalBack, SECOND);
   expect(await goals()).toEqual([scorer! - 1, keeper! + 1, own]);
@@ -58,7 +58,7 @@ test.each([
 
 test("S07.11, S07.18: a goal the admin moved during play while another awaited its score has the winning goal on his man once the score comes and the match ends", async () => {
   await tickReads(t, LEAGUE_LIVE_READ + 60_000, liveRead(noScore));
-  await (await asAdmin(t)).mutation(moveGoal, { ...FIRST, playerCode: HULL_KEEPER });
+  await (await asAdmin(t)).mutation(moveGoal, { ...FIRST, playerId: HULL_KEEPER });
 
   await tickReads(t, LEAGUE_KICKOFF + 2 * HOUR_MS, fullTimeRead());
   expect([(await statsOf(HULL_SCORER)).winning_goal, (await statsOf(HULL_KEEPER)).winning_goal]).toEqual([0, 1]);

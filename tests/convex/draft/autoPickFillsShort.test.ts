@@ -19,7 +19,7 @@ import { ROWS_TO_THE_CAP } from "../../support/convex/test.harness";
 
 const TEAMS = 9;
 const ROUNDS = 16;
-const CLUBS: Club[] = Array.from({ length: 6 }, (_, index) => ({ code: 600 + index, name: `Club ${index}`, shortName: `K${index}` }));
+const CLUBS: Club[] = Array.from({ length: 6 }, (_, index) => ({ clubId: 600 + index, name: `Club ${index}`, shortName: `K${index}` }));
 /** How many of each position a pool holds, best first: the points each starts from. */
 type Pool = [Position, number, number][];
 const POOL: Pool = [
@@ -47,7 +47,7 @@ const playersOf = (pool: Pool): PoolPlayer[] =>
   pool.flatMap(([position, count, best], kind) =>
     Array.from({ length: count }, (_, index) => {
       const code = 20_000 + 100 * kind + index;
-      return { code, name: `${position} ${index}`, fullName: `${position} ${index}`, clubCode: CLUBS[index % CLUBS.length].code, positions: [position], points: best - index };
+      return { playerId: code, name: `${position} ${index}`, fullName: `${position} ${index}`, clubId: CLUBS[index % CLUBS.length].clubId, positions: [position], points: best - index };
     }),
   );
 const FORMATIONS = FIRST_PRESETS.map(({ cells }) => cells);
@@ -59,7 +59,7 @@ async function autoPickedLeague(players: readonly PoolPlayer[]) {
   await t.run(async (ctx) => {
     await insertClubs(ctx, CLUBS);
     await insertPlayers(ctx, players.map(({ points: _points, ...player }) => player));
-    for (const { code, positions, points } of players) await insertSeasonPoints(ctx, 2025, code, { [positions[0]]: points });
+    for (const { playerId, positions, points } of players) await insertSeasonPoints(ctx, 2025, playerId, { [positions[0]]: points });
     for (const team of teams) await ctx.db.patch("teams", team, { managerEmail: undefined });
   });
   await changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, size: { minimum: 11, maximum: ROUNDS }, maxPerClub: null } }));
@@ -69,11 +69,11 @@ async function autoPickedLeague(players: readonly PoolPlayer[]) {
 /** Each team's finished squad, by the positions its players hold. */
 async function squadsOf({ t, teams }: { t: Awaited<ReturnType<typeof autoPickedLeague>>["t"]; teams: Id<"teams">[] }, players: readonly PoolPlayer[]) {
   const rows = await t.run((ctx) => ctx.db.query("squadPlayers").collect());
-  const byCode = new Map(players.map((player) => [player.code, player]));
+  const byCode = new Map(players.map((player) => [player.playerId, player]));
   return teams.map((team) =>
-    rows.filter(({ teamId }) => teamId === team).map(({ playerCode }) => {
-      const { clubCode, positions } = byCode.get(playerCode)!;
-      return { clubCode, positions, areas: areasOf(positions) };
+    rows.filter(({ teamId }) => teamId === team).map(({ playerId }) => {
+      const { clubId, positions } = byCode.get(playerId)!;
+      return { clubId, positions, areas: areasOf(positions) };
     }),
   );
 }
@@ -84,8 +84,8 @@ async function draftedSquads(ranked: boolean, pool: Pool = POOL) {
   const league = await autoPickedLeague(players);
   if (ranked) {
     // The admin's ranking is the points order: a ranking holds the same trap.
-    const codes = [...players].sort((one, other) => other.points - one.points).map(({ code }) => code);
-    await league.t.run((ctx) => ctx.db.insert("draftRanking", { players: codes.map((code, index) => ({ code, rank: index + 1 })), uploadedAt: Date.now() }));
+    const codes = [...players].sort((one, other) => other.points - one.points).map(({ playerId }) => playerId);
+    await league.t.run((ctx) => ctx.db.insert("draftRanking", { players: codes.map((code, index) => ({ playerId: code, rank: index + 1 })), uploadedAt: Date.now() }));
   }
   await league.start();
   for (let pick = 0; pick <= TEAMS * ROUNDS; pick++) await league.pass(PICK_GAP_MS);

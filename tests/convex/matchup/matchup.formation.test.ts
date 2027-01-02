@@ -16,7 +16,7 @@ const annEditsHerShape = ({ t, leagueId, annsTeam }: ScoresLeague) =>
       .query("lineups")
       .withIndex("by_leagueId_and_teamId_and_fromGameweek", (q) => q.eq("leagueId", leagueId).eq("teamId", annsTeam))
       .unique())!;
-    const starters = row.starters.map((starter) => (starter.playerCode === HULL_STRIKER ? { ...starter, lane: "leftCentre" as const } : starter));
+    const starters = row.starters.map((starter) => (starter.playerId === HULL_STRIKER ? { ...starter, lane: "leftCentre" as const } : starter));
     await ctx.db.patch("lineups", row._id, { starters });
   });
 
@@ -58,8 +58,8 @@ const onlyBelloumiCanComeOn = ({ t, annsTeam }: ScoresLeague) =>
   });
 
 /** Ann's left wing back, and the centre back in the middle of her five. */
-const HULL_FULL_BACK = HULL_STARTERS.find(({ area, lane }) => area === "defence" && lane === "left")!.playerCode;
-const HULL_CENTRE_BACK = HULL_STARTERS.find(({ area, lane }) => area === "defence" && lane === "centre")!.playerCode;
+const HULL_FULL_BACK = HULL_STARTERS.find(({ area, lane }) => area === "defence" && lane === "left")!.playerId;
+const HULL_CENTRE_BACK = HULL_STARTERS.find(({ area, lane }) => area === "defence" && lane === "centre")!.playerId;
 
 test("S10.31 once a midfielder comes on for a centre back, the side is named by the shape now drawn: 5-4-1 to 4-5-1", async () => {
   const league = await scoresLeague();

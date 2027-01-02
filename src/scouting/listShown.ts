@@ -9,16 +9,16 @@ import { emptyListWords, noneMatchWords } from "./words";
  *  player's list loads the last one, kept for whoever was selected before, stays up. */
 export function liveSelected(selected: ListedPlayer | null, list: PlayersList | undefined): ListedPlayer | null {
   if (selected === null) return null;
-  if (list?.kept?.code === selected.code) return list.kept;
-  const listed = list?.players.find(({ code }) => code === selected.code);
+  if (list?.kept?.playerId === selected.playerId) return list.kept;
+  const listed = list?.players.find(({ playerId }) => playerId === selected.playerId);
   if (listed !== undefined) return listed;
   return list?.kept === null ? null : selected;
 }
 
 /** What an empty list says: why Released or Free agents is empty while no position, club or name
  *  is set (a name of only spaces finds everyone, as `namedPlayers` trims it), else that none match. */
-export function emptyWords({ availability, position, clubCode }: PlayersFilters, name: string): string {
-  const unfiltered = position === null && clubCode === null && name.trim() === "";
+export function emptyWords({ availability, position, clubId }: PlayersFilters, name: string): string {
+  const unfiltered = position === null && clubId === null && name.trim() === "";
   const why: Partial<Record<PlayersFilters["availability"], string>> = emptyListWords;
   return (unfiltered ? why[availability] : undefined) ?? noneMatchWords;
 }

@@ -21,7 +21,7 @@ export function sameRecord(row: Doc<"playerMatchStats">, record: PlayerMatchReco
     row.arrived === record.arrived &&
     row.held === record.held &&
     row.workedOut?.join() === record.workedOut?.join() &&
-    (record.clubCode === undefined || row.clubCode === record.clubCode) &&
+    (record.clubId === undefined || row.clubId === record.clubId) &&
     (record.formationPlace === undefined || samePlace(row.formationPlace, record.formationPlace)) &&
     statChanges(row.stats, record.stats).length === 0
   );
@@ -44,10 +44,10 @@ export function recordPrint(record: Pick<PlayerMatchRecord, "started" | "played"
 }
 
 /** The match's live points delay (spec/10 `S10.12`), or null while they keep up. */
-export function livePointsDelayOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"livePointsDelays"> | null> {
+export function livePointsDelayOf(ctx: QueryCtx, fixtureId: number): Promise<Doc<"livePointsDelays"> | null> {
   return ctx.db
     .query("livePointsDelays")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
 }
 
@@ -56,20 +56,20 @@ export function livePointsDelayOf(ctx: QueryCtx, fixtureCode: number): Promise<D
 export async function lineupPointsDelayed(ctx: QueryCtx, inGameweek: GameweekTeams, teamIds: readonly Id<"teams">[]): Promise<boolean> {
   const codes = new Set<number>();
   for (const teamId of teamIds) {
-    for (const matches of (await inGameweek.slotsOf(teamId)).matchesOf.values()) for (const { fixture } of matches) codes.add(fixture.code);
+    for (const matches of (await inGameweek.slotsOf(teamId)).matchesOf.values()) for (const { fixture } of matches) codes.add(fixture.fixtureId);
   }
   for (const code of codes) if ((await livePointsDelayOf(ctx, code)) !== null) return true;
   return false;
 }
 
 /** The match's live points delayed from `readAt`; one already delayed keeps its moment. */
-export async function delayPoints(ctx: MutationCtx, fixtureCode: number, readAt: number): Promise<void> {
-  if ((await livePointsDelayOf(ctx, fixtureCode)) === null) await ctx.db.insert("livePointsDelays", { fixtureCode, delayedFrom: readAt });
+export async function delayPoints(ctx: MutationCtx, fixtureId: number, readAt: number): Promise<void> {
+  if ((await livePointsDelayOf(ctx, fixtureId)) === null) await ctx.db.insert("livePointsDelays", { fixtureId, delayedFrom: readAt });
 }
 
 /** The match's live points no longer delayed: a full read, live or at full time, wrote them. */
-export async function undelayPoints(ctx: MutationCtx, fixtureCode: number): Promise<void> {
-  const delay = await livePointsDelayOf(ctx, fixtureCode);
+export async function undelayPoints(ctx: MutationCtx, fixtureId: number): Promise<void> {
+  const delay = await livePointsDelayOf(ctx, fixtureId);
   if (delay !== null) await ctx.db.delete("livePointsDelays", delay._id);
 }
 

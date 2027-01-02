@@ -78,7 +78,7 @@ describe("any stat, as a season total", () => {
   const GOALS_HEAD = { short: GOALS.shortCode, long: GOALS.name };
   const XG = STAT_CATALOGUE.find((each) => each.stat === "expected_goals")!;
   // Saka has no goals held: he hasn't scored, so his total is 0.
-  const TOTALS = { [RICE.code]: { goals_scored: 2, expected_goals: 1.234 }, [PALMER.code]: { goals_scored: 5, expected_goals: 4.5 } };
+  const TOTALS = { [RICE.playerId]: { goals_scored: 2, expected_goals: 1.234 }, [PALMER.playerId]: { goals_scored: 5, expected_goals: 4.5 } };
   const openWithTotals = () => openOnAll({ ...HELD, totals: TOTALS });
   const chooseStat = async (name: string) => userEvent.selectOptions(await screen.findByRole("combobox", { name: statLabel }), name);
   const optionsIn = (groups: readonly HTMLElement[]) => groups.flatMap((group) => within(group).getAllByRole("option").map((option) => option.textContent));
@@ -142,7 +142,7 @@ describe("any stat, as a season total", () => {
 
   it("offers the site set's own stats in a group above the feeds' (#910), and shows one chosen", async () => {
     const OWN = { stat: "league:involvements", name: "Involvements", shortCode: "INV" };
-    const app = await openOnAll({ ...HELD, ownStats: [OWN], totals: { [RICE.code]: { [OWN.stat]: 1.5 }, [PALMER.code]: { [OWN.stat]: 3 } } });
+    const app = await openOnAll({ ...HELD, ownStats: [OWN], totals: { [RICE.playerId]: { [OWN.stat]: 1.5 }, [PALMER.playerId]: { [OWN.stat]: 3 } } });
     const picker = await screen.findByRole("combobox", { name: statLabel });
     const groups = within(picker).getAllByRole("group");
     expect(groups.map((group) => group.getAttribute("label"))).toEqual([ownStatsGroupWords, ...Object.values(statKindWords)]);

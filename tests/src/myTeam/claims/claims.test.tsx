@@ -50,7 +50,7 @@ const THU = WED + DAY_MS;
 /** A run that is surely made, and one that is skipped if `gameweek` is still on at it. */
 const made = (at: number) => ({ at, skippedIf: null });
 const mayBeSkipped = (at: number, gameweek: number) => ({ at, skippedIf: gameweek });
-const player = (playerCode: number, playerName: string) => ({ playerCode, playerName, positions: ["W" as const], club: ARSENAL, recentPoints: 20 });
+const player = (playerId: number, playerName: string) => ({ playerId, playerName, positions: ["W" as const], club: ARSENAL, recentPoints: 20 });
 const [SEMENYO, EZE, KUDUS, CALVERT_LEWIN, MBEUMO] = [player(1, "Semenyo"), player(2, "Eze"), player(3, "Kudus"), player(4, "Calvert-Lewin"), player(5, "Mbeumo")];
 
 const claim = (id: string, claimed: PendingClaim["claim"], drop: PendingClaim["drop"], run: number | PendingClaim["run"], team = "Team 1"): PendingClaim => ({
@@ -64,7 +64,7 @@ const claim = (id: string, claimed: PendingClaim["claim"], drop: PendingClaim["d
   run: typeof run === "number" ? made(run) : run,
 });
 const CLAIMS = [claim("c1", SEMENYO, CALVERT_LEWIN, WED), claim("c2", EZE, CALVERT_LEWIN, WED), claim("c3", KUDUS, MBEUMO, THU)];
-const squad = { teamName: "Team 1", lastGameweek: null, players: [{ code: 4, name: "Calvert-Lewin", positions: ["ST"], club: ARSENAL }, { code: 5, name: "Mbeumo", positions: ["W"], club: ARSENAL }], unheld: [], squadMaximum: null, scheduleGameweeks: [], limits: [] } as unknown as TeamSquad;
+const squad = { teamName: "Team 1", lastGameweek: null, players: [{ playerId: 4, name: "Calvert-Lewin", positions: ["ST"], club: ARSENAL }, { playerId: 5, name: "Mbeumo", positions: ["W"], club: ARSENAL }], unheld: [], squadMaximum: null, scheduleGameweeks: [], limits: [] } as unknown as TeamSquad;
 
 const open = (data: MyTeamData = {}, session = manager) => openApp(MY_TEAM_TRANSACTIONS_PATH, session, { myTeam: { claims: CLAIMS, squad, ...data } });
 const claimRows = async (label = claimsTableLabel) =>

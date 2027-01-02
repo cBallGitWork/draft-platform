@@ -19,8 +19,8 @@ beforeEach(async () => {
   w = await waiverLeague();
 });
 
-const release = async () => (await actingAs(w.t, COMMISSIONER)).mutation(api.squads.squads.release, { leagueId: w.leagueId, playerCode: RELEASED });
-const shortlist = async (email: string) => (await actingAs(w.t, email)).mutation(api.scouting.shortlist.add, { leagueId: w.leagueId, playerCode: RELEASED });
+const release = async () => (await actingAs(w.t, COMMISSIONER)).mutation(api.squads.squads.release, { leagueId: w.leagueId, playerId: RELEASED });
+const shortlist = async (email: string) => (await actingAs(w.t, email)).mutation(api.scouting.shortlist.add, { leagueId: w.leagueId, playerId: RELEASED });
 const lastEvent = async () => (await eventsIn(w.t, w.leagueId)).at(-1);
 
 describe("S15.21: released by the commissioner once the draft is over", () => {
@@ -29,7 +29,7 @@ describe("S15.21: released by the commissioner once the draft is over", () => {
     await release();
 
     expect(await w.stateOf(RELEASED)).toEqual({ kind: "onWaivers", claimableFrom: at + WAIVER_MS });
-    expect(await lastEvent()).toMatchObject({ kind: "playerReleased", playerCode: RELEASED, teamId: w.annsTeam, toWaivers: true, by: COMMISSIONER });
+    expect(await lastEvent()).toMatchObject({ kind: "playerReleased", playerId: RELEASED, teamId: w.annsTeam, toWaivers: true, by: COMMISSIONER });
   });
 
   test("the league's letter and the shortlist's say bids on him settle in 24 hours, never that he is a free agent", async () => {

@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
-import { clubsByCode } from "../football/clubs/players";
+import { clubsById } from "../football/clubs/players";
 import { pickWords } from "../mail/tradeLetterWords";
 import { leaguePositionsNow } from "../positions/playerLines";
 import type { tradedSide } from "../schema";
@@ -58,9 +58,9 @@ export const ofLeague = query({
       FINISHED_READ_MOST,
     );
     const positionsOf = await leaguePositionsNow(ctx, leagueId);
-    const clubOf = clubsByCode(ctx);
+    const clubOf = clubsById(ctx);
     const shown = readOnce((code: number) => tradedShown(ctx, code, positionsOf, clubOf));
-    const side = ({ players }: Infer<typeof tradedSide>) => Promise.all(players.map(({ playerCode }) => shown(playerCode)));
+    const side = ({ players }: Infer<typeof tradedSide>) => Promise.all(players.map(({ playerId }) => shown(playerId)));
     const rows = await Promise.all(
       made.flatMap(({ _id, at, event }) => (event.kind === "tradeMade" ? [{ _id, at, event }] : [])).map(async ({ _id, at, event }) => {
         const gives = pickOf(event.gives);

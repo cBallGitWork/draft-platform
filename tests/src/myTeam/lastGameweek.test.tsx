@@ -26,7 +26,7 @@ const lineup = tacticsWith(players, [
 const GOAL = { stat: "goals_scored", name: "Goals scored", points: 5, why: { actions: 1, value: { shape: "perAction", points: 5 }, pricedBy: { by: "all" }, cut: null } } as const;
 /** His one match last gameweek: a goal at 5, and his role's point. */
 const SAKAS_MATCH: MatchBreakdown = {
-  fixtureCode: 801,
+  fixtureId: 801,
   kickoff: Date.UTC(2026, 9, 24, 14),
   home: "ARS",
   away: "NEW",
@@ -61,7 +61,7 @@ describe("S12.44: the Last GW block", () => {
     expect(within(block).getByText("Goals scored")).toBeTruthy();
     expect(within(block).getByText(new RegExp(roleLineLabel("Inside forward")))).toBeTruthy();
     expect(within(panel).queryByText("Role last GW")).toBeNull();
-    expect(app.myTeam.useLastGameweek).toHaveBeenLastCalledWith(expect.anything(), SAKA.code);
+    expect(app.myTeam.useLastGameweek).toHaveBeenLastCalledWith(expect.anything(), SAKA.playerId);
   });
 
   it("S12.44: gives each line its own row, its points at the end and its rule under it, with no Total to add up again", async () => {
@@ -90,7 +90,7 @@ describe("S12.44: the Last GW block", () => {
 
   it("S05.6 S03.14: a match never played is greyed with no best match line; the lower of a best-match double keeps it (#4631)", async () => {
     const neverPlayed = { ...SAKAS_MATCH, counted: false, neverPlayed: true } as const;
-    const { panel } = await openSquadPanel({ ...SCORED, breakdown: [neverPlayed, { ...SAKAS_MATCH, fixtureCode: 99, counted: false }] });
+    const { panel } = await openSquadPanel({ ...SCORED, breakdown: [neverPlayed, { ...SAKAS_MATCH, fixtureId: 99, counted: false }] });
     expect(within(lastGameweekIn(panel)).getAllByText(notCountedWords)).toHaveLength(1);
   });
 

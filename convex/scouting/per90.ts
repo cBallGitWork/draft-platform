@@ -32,7 +32,7 @@ export const per90Figure = v.object({
 });
 
 const weighedPlayer = v.object({
-  code: v.number(),
+  playerId: v.number(),
   /** His main position's area; null for one too few minutes to be ranked, whom `areaOf` answers for,
    *  as for one with no position yet. */
   area: v.union(areaShape, v.null()),
@@ -50,18 +50,18 @@ export const everyone = query({
   handler: async (ctx, { leagueId, stat, period }): Promise<Infer<typeof weighedPlayer>[]> => {
     await memberOf(ctx, leagueId);
     const { ranked, unranked } = await weigher(ctx, leagueId, stat, period);
-    return [...ranked, ...unranked].map(({ code, area, totals }) => ({ code, area, totals: panelTotals(area, totals, stat) }));
+    return [...ranked, ...unranked].map(({ playerId, area, totals }) => ({ playerId, area, totals: panelTotals(area, totals, stat) }));
   },
 });
 
 /** The area of the player's main position now, or null with none: for a player `everyone` gives no
  *  area. Anyone not in the league is refused. */
 export const areaOf = query({
-  args: { leagueId: v.id("leagues"), playerCode: v.number() },
+  args: { leagueId: v.id("leagues"), playerId: v.number() },
   returns: v.union(areaShape, v.null()),
-  handler: async (ctx, { leagueId, playerCode }) => {
+  handler: async (ctx, { leagueId, playerId }) => {
     await memberOf(ctx, leagueId);
-    return mainArea(await (await leaguePositionsNow(ctx, leagueId))(playerCode));
+    return mainArea(await (await leaguePositionsNow(ctx, leagueId))(playerId));
   },
 });
 
@@ -79,7 +79,7 @@ export async function weigher(ctx: QueryCtx, leagueId: Id<"leagues">, stat: stri
   const weighed = async (code: number): Promise<Weighed> => ({ area: mainArea(await positionsOf(code)), totals: totalsNow(code) });
   // Only a ranked player's positions are read: no one else is a peer.
   const held = [...totals];
-  const ranked = await Promise.all(held.filter(([, his]) => isRanked(his)).map(async ([code]) => ({ code, ...(await weighed(code)) })));
-  const unranked = held.filter(([, his]) => !isRanked(his)).map(([code]) => ({ code, area: null, totals: totalsNow(code) }));
+  const ranked = await Promise.all(held.filter(([, his]) => isRanked(his)).map(async ([code]) => ({ playerId: code, ...(await weighed(code)) })));
+  const unranked = held.filter(([, his]) => !isRanked(his)).map(([code]) => ({ playerId: code, area: null, totals: totalsNow(code) }));
   return { weighed, ranked, unranked };
 }

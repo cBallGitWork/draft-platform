@@ -17,7 +17,7 @@ let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
 const MIDS = [101, 102, 103, 104].map((code) => midfielder(code));
-const [A1] = MIDS.map(({ code }) => code);
+const [A1] = MIDS.map(({ playerId }) => playerId);
 
 const { as, start, pick, pass, pause, resume, setSquadSize } = draftSteps(() => ({ t, leagueId }));
 const bobLeaves = async () => (await as(BOB)).mutation(api.leagues.teamLeaving.leave, { leagueId });

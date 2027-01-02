@@ -85,7 +85,7 @@ export function TablePanel({ seam, competition }: { seam: CompetitionSeam; compe
               const line = lineUnder.get(index + 1);
               return (
                 <tr
-                  key={row.club.code}
+                  key={row.club.clubId}
                   title={line && tableLineWords[line]}
                   data-line={line}
                   className={`h-row border-t border-panel-rule ${line === undefined ? "" : LINE_CLASSES[line]}`}
@@ -123,7 +123,7 @@ function TableCell({ column, row, liveGameweek }: { column: Column; row: Row; li
     case "club":
       return (
         <th scope="row" className={`${className} font-semibold`}>
-          <ClubMark code={row.club.code} />
+          <ClubMark clubId={row.club.clubId} />
           <ClubLink club={row.club} />
         </th>
       );

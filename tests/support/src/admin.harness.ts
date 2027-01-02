@@ -99,7 +99,7 @@ export const EMPTY_QUEUE: PositionsQueue = {
 
 /** A match not played yet: no goals, no men. */
 const NO_MEN = { marks: { noStats: 0, newer: 0 }, men: [] };
-const NOT_PLAYED: PlayedMatch = { state: "provisional", locksAt: null, goals: [], sides: [{ clubCode: 1, name: "Home", ...NO_MEN }, { clubCode: 2, name: "Away", ...NO_MEN }] };
+const NOT_PLAYED: PlayedMatch = { state: "provisional", locksAt: null, goals: [], sides: [{ clubId: 1, name: "Home", ...NO_MEN }, { clubId: 2, name: "Away", ...NO_MEN }] };
 
 /** A player no feed has named, as his panel holds him. */
 const NO_FEED: PlayerForAdmin = { positions: [], proposals: [], removed: [], unknownFormations: [], unknownLabel: null, label: null, unplacedArea: null, wholeName: { feed: false, byHand: null }, starts: [] };
@@ -140,7 +140,7 @@ export function fakeAdmin({
     usePlayer: vi.fn<AdminSeam["usePlayer"]>((code) => ({ ...NO_FEED, ...panels[code] })),
     useFeeds: vi.fn<AdminSeam["useFeeds"]>(() => feeds),
     useSetByHand: vi.fn<AdminSeam["useSetByHand"]>(() => setByHand),
-    useAvailabilityOf: vi.fn<AdminSeam["useAvailabilityOf"]>((code) => players.find((row) => row.code === code)),
+    useAvailabilityOf: vi.fn<AdminSeam["useAvailabilityOf"]>((code) => players.find((row) => row.playerId === code)),
     approvePlayer: vi.fn<AdminSeam["approvePlayer"]>(async () => null),
     approveClub: vi.fn<AdminSeam["approveClub"]>(async () => null),
     setPosition: vi.fn<AdminSeam["setPosition"]>(async () => null),
@@ -162,7 +162,7 @@ export function fakeAdmin({
     useMatchMoveLog: vi.fn<AdminSeam["useMatchMoveLog"]>(() => moveLog),
     useMatchMarks: vi.fn<AdminSeam["useMatchMarks"]>(() => matchMarks),
     useMatch: vi.fn<AdminSeam["useMatch"]>((code) => (code === null ? undefined : (playedMatches[code] ?? NOT_PLAYED))),
-    usePlayerMatchStats: vi.fn<AdminSeam["usePlayerMatchStats"]>((_fixtureCode, playerCode) => playerMatchStats[playerCode] ?? { locked: false, stats: [] }),
+    usePlayerMatchStats: vi.fn<AdminSeam["usePlayerMatchStats"]>((_fixtureId, playerId) => playerMatchStats[playerId] ?? { locked: false, stats: [] }),
     saveMatchStats: vi.fn<AdminSeam["saveMatchStats"]>(async () => null),
     moveGoal: vi.fn<AdminSeam["moveGoal"]>(async () => null),
     makeOwnGoal: vi.fn<AdminSeam["makeOwnGoal"]>(async () => null),

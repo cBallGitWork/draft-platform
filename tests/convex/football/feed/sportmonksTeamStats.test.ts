@@ -86,7 +86,7 @@ describe("one read's five", () => {
 });
 
 describe("in a league's match", () => {
-  const READ_OK = { ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] };
+  const READ_OK = { ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: true }] };
   const SHOWN = { home: { ...CELTIC, redCards: 0 }, away: { ...RANGERS, redCards: 0 } };
   let league: ScoresLeague;
   let t: TestConvex;
@@ -131,7 +131,7 @@ describe("in a league's match", () => {
       raw.statistics!.at(-1)!.data = { value: "1" };
     });
     const failed = expect.stringContaining(`${SM_TEAM_STAT.yellowCards}`);
-    expect((await outcomesOf(t, "teamStats")).at(-1)).toEqual({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: false, error: failed }] });
+    expect((await outcomesOf(t, "teamStats")).at(-1)).toEqual({ ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: false, error: failed }] });
     expect((await outcomesOf(t, "sportmonksLive")).at(-1)).toEqual(READ_OK);
     expect(errors).toHaveBeenCalledWith(expect.stringContaining(`match ${HULL_EVERTON}'s team stats failed`));
     expect(await held()).toMatchObject(SHOWN);

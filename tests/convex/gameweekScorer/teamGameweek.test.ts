@@ -17,7 +17,7 @@ const BENCH_MAN = 9;
 const NOT_IN_LINEUP = 99;
 
 const held = (code: number): HeldMatch => ({
-  fixture: { code } as Doc<"fixtures">,
+  fixture: { fixtureId: code } as Doc<"fixtures">,
   status: null,
   abandoned: false,
   records: new Map(),
@@ -25,8 +25,8 @@ const held = (code: number): HeldMatch => ({
   noMinutesByHand: new Set(),
 });
 
-const slot = (playerCode: number, totals: (number | null)[], counts = true): SlotPoints => ({
-  playerCode,
+const slot = (playerId: number, totals: (number | null)[], counts = true): SlotPoints => ({
+  playerId,
   cell: { area: "midfield", lane: "centre" },
   counts,
   matches: totals.map((total) => ({ total, categories: [] })),
@@ -73,7 +73,7 @@ test("a man the lineup doesn't hold, or a match he has no part in, gives null", 
 });
 
 test("each of his matches is paired with his points in it, in order", () => {
-  expect(pointsByMatch(doubleMan, scored.matchesOf.get(DOUBLE_MAN)!).map(({ match, points }) => [match.fixture.code, points])).toEqual([
+  expect(pointsByMatch(doubleMan, scored.matchesOf.get(DOUBLE_MAN)!).map(({ match, points }) => [match.fixture.fixtureId, points])).toEqual([
     [FIRST_FIXTURE, 3],
     [SECOND_FIXTURE, 11],
   ]);

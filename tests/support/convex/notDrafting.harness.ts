@@ -19,7 +19,7 @@ export async function handFilledLeague({ filled = false } = {}) {
       let code = 6000;
       for (const teamId of w.teams) {
         const held = await ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", teamId)).collect();
-        for (let count = held.length; count < HAND_FILLED_FEWEST; count++) await ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId, playerCode: code++ });
+        for (let count = held.length; count < HAND_FILLED_FEWEST; count++) await ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId, playerId: code++ });
       }
     });
   if (filled) await fillTheRest();

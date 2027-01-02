@@ -6,7 +6,7 @@ import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { clubRecord, leaguePosition, namedPlayer, shownLetter, tradedSide } from "../schema";
 import { takeAllOrThrow, takeShown } from "../shared/cappedRead";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode } from "../football/clubs/players";
+import { clubsById } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squads/squadPlace";
 import { movedShown } from "../trades/tradedPlayers";
@@ -144,7 +144,7 @@ function moveOf({ _id, _creationTime, at, event }: Row): FiledMove {
     const { kind, fromTeamId, fromTeamName, toTeamId, toTeamName, gives, gets } = event;
     return { at, filed: _creationTime, kind, teamId: fromTeamId, teamName: fromTeamName, otherTeamId: toTeamId, otherTeamName: toTeamName, gives, gets };
   }
-  const player = { playerCode: event.playerCode, playerName: event.playerName };
+  const player = { playerId: event.playerId, playerName: event.playerName };
   const done = { at, filed: _creationTime, kind: event.kind, teamId: event.teamId, teamName: event.teamName, fromTeamId: null, fromTeamName: null, gone: false };
   switch (event.kind) {
     case "playerAssigned":
@@ -165,7 +165,7 @@ function moveOf({ _id, _creationTime, at, event }: Row): FiledMove {
       return {
         ...done,
         joined: player,
-        left: dropped && { playerCode: dropped.playerCode, playerName: dropped.playerName },
+        left: dropped && { playerId: dropped.playerId, playerName: dropped.playerName },
         toWaivers: dropped && dropped.toWaivers,
         gone: dropped?.gone ?? false,
       };
@@ -177,7 +177,7 @@ function moveOf({ _id, _creationTime, at, event }: Row): FiledMove {
  *  move's row already names him, so his drop has no row of its own, as it has no letter. */
 const madeFor = (drop: FiledMove, joining: readonly FiledMove[]) =>
   drop.kind === "playerDropped" &&
-  joining.some((move) => (move.kind === "playerClaimed" || move.kind === "playerPickedUp") && move.at === drop.at && move.teamId === drop.teamId && move.left?.playerCode === drop.left?.playerCode);
+  joining.some((move) => (move.kind === "playerClaimed" || move.kind === "playerPickedUp") && move.at === drop.at && move.teamId === drop.teamId && move.left?.playerId === drop.left?.playerId);
 
 /** Whether the move names the team: the one a player joined or left, the one a move took him from,
  *  or either side of a trade. */
@@ -196,10 +196,10 @@ async function joiningAt(ctx: QueryCtx, leagueId: Id<"leagues">, before: NewsCur
 async function listed(ctx: QueryCtx, league: Doc<"leagues">, moves: readonly FiledMove[]): Promise<NewsMove[]> {
   const gameweekOf = moveGameweekOf(await leagueDeadlines(ctx, league._id));
   const positionsOf = await leaguePositionsNow(ctx, league._id);
-  const clubOf = clubsByCode(ctx);
+  const clubOf = clubsById(ctx);
   const heldNow = readOnce((code: number) => movedShown(ctx, code, positionsOf, clubOf));
   const named = async (player: Infer<typeof namedPlayer>): Promise<NewsPlayer> => {
-    const held = await heldNow(player.playerCode);
+    const held = await heldNow(player.playerId);
     return { ...player, position: held?.position ?? null, club: held?.club ?? null };
   };
   const side = async ({ players, picks }: Infer<typeof tradedSide>) => ({ players: await Promise.all(players.map(named)), picks });

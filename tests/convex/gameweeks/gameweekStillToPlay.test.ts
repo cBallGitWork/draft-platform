@@ -28,7 +28,7 @@ async function calledOff(gameweek: number, { startKept = false } = {}): Promise<
   await t.run(async (ctx) => {
     const match = await ctx.db
       .query("fixtures")
-      .withIndex("by_code", (q) => q.eq("code", gameweek))
+      .withIndex("by_fixtureId", (q) => q.eq("fixtureId", gameweek))
       .unique();
     await ctx.db.patch("fixtures", match!._id, { gameweek: null, kickoff: null });
     const season = (await heldGameweeksSeason(ctx))!;

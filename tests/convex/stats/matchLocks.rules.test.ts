@@ -27,11 +27,11 @@ test("S05.54: a gameweek's locks falling due together, run in any order, lock ev
       const codes = Array.from({ length: matchCount }, (_, at) => 1001 + at);
       for (const code of codes) {
         await holdMatch(t, code, T0, PREMIER_LEAGUE);
-        await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode: code, competition: PREMIER_LEAGUE, state: "complete", fullTimeAt: FULL_TIME, completeAt: FULL_TIME, lastReadAt: FULL_TIME }));
+        await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureId: code, competition: PREMIER_LEAGUE, state: "complete", fullTimeAt: FULL_TIME, completeAt: FULL_TIME, lastReadAt: FULL_TIME }));
       }
 
-      const lock = s.scheduleFunction((fixtureCode: number) => t.mutation(internal.stats.matchStats.lock, { fixtureCode }));
-      const locks = Promise.all(codes.map((fixtureCode) => lock(fixtureCode)));
+      const lock = s.scheduleFunction((fixtureId: number) => t.mutation(internal.stats.matchStats.lock, { fixtureId }));
+      const locks = Promise.all(codes.map((fixtureId) => lock(fixtureId)));
       await s.waitAll();
       await locks;
 

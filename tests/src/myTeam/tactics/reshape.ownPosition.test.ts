@@ -13,11 +13,11 @@ import { KEEPER_CELL } from "../../../support/convex/lineup.harness";
 const NO_STARS: RatingsOf = () => [];
 
 describe("S05.89 a man's own position when the shape changes", () => {
-  const back = (playerCode: number, lane: Cell["lane"]) => ({ playerCode, area: "defence", lane }) as const;
+  const back = (playerId: number, lane: Cell["lane"]) => ({ playerId, area: "defence", lane }) as const;
   const FOUR: Cell[] = (["left", "leftCentre", "rightCentre", "right"] as const).map((lane) => ({ area: "defence", lane }));
   const [ONE, TWO, THREE, LEFT, RIGHT] = [1, 2, 3, 4, 5];
-  const rules = { positionsOf: (playerCode: number): Position[] => (playerCode === LEFT || playerCode === RIGHT ? ["FB"] : ["CB"]) };
-  const laneOf = (lineup: ReturnType<typeof reshaped>) => Object.fromEntries(lineup.starters.map(({ playerCode, lane }) => [playerCode, lane]));
+  const rules = { positionsOf: (playerId: number): Position[] => (playerId === LEFT || playerId === RIGHT ? ["FB"] : ["CB"]) };
+  const laneOf = (lineup: ReturnType<typeof reshaped>) => Object.fromEntries(lineup.starters.map(({ playerId, lane }) => [playerId, lane]));
 
   it("the odd centre-back out of a back five goes, not a full-back", () => {
     const five = { starters: [back(LEFT, "left"), back(ONE, "leftCentre"), back(TWO, "centre"), back(THREE, "rightCentre"), back(RIGHT, "right")], bench: [] };
@@ -38,10 +38,10 @@ describe("S05.89 a man's own position when the shape changes", () => {
       [KEEPER_CODE]: ["GK"], [KERKEZ]: ["WB"], [GUEHI]: ["CB"], [KONATE]: ["CB"], [VAN_DIJK]: ["CB"], [FRIMPONG]: ["WB"],
       [MID_LEFT]: ["CM"], [MID_CENTRE]: ["CM"], [MID_RIGHT]: ["CM"], [STRIKER_LEFT]: ["ST"], [STRIKER_RIGHT]: ["ST"],
     };
-    const at = (playerCode: number, area: Cell["area"], lane: Cell["lane"]) => ({ playerCode, area, lane });
+    const at = (playerId: number, area: Cell["area"], lane: Cell["lane"]) => ({ playerId, area, lane });
     const fiveThreeTwo = {
       starters: [
-        { playerCode: KEEPER_CODE, ...KEEPER_CELL },
+        { playerId: KEEPER_CODE, ...KEEPER_CELL },
         at(KERKEZ, "defence", "left"), at(GUEHI, "defence", "leftCentre"), at(KONATE, "defence", "centre"), at(VAN_DIJK, "defence", "rightCentre"), at(FRIMPONG, "defence", "right"),
         at(MID_LEFT, "midfield", "leftCentre"), at(MID_CENTRE, "midfield", "centre"), at(MID_RIGHT, "midfield", "rightCentre"),
         at(STRIKER_LEFT, "attack", "leftCentre"), at(STRIKER_RIGHT, "attack", "rightCentre"),
@@ -49,15 +49,15 @@ describe("S05.89 a man's own position when the shape changes", () => {
       bench: [],
     };
     expect(fiveThreeTwo.starters.every((starter) => shape("5-3-2").some((cell) => cell.area === starter.area && cell.lane === starter.lane))).toBe(true);
-    const after = reshaped(fiveThreeTwo, shape("4-5-1"), { positionsOf: (playerCode) => positions[playerCode] }, NO_STARS);
-    const cellOf = (playerCode: number) => after.starters.find((starter) => starter.playerCode === playerCode);
+    const after = reshaped(fiveThreeTwo, shape("4-5-1"), { positionsOf: (playerId) => positions[playerId] }, NO_STARS);
+    const cellOf = (playerId: number) => after.starters.find((starter) => starter.playerId === playerId);
     expect(cellOf(VAN_DIJK)).toMatchObject({ area: "defence", lane: "rightCentre" });
     expect(after.starters).toHaveLength(10);
     // Konaté's slot has gone, so he goes to left-back and Kerkez moves up; nobody else moves.
     expect(cellOf(KONATE)).toMatchObject({ area: "defence", lane: "left" });
     expect(cellOf(KERKEZ)).toMatchObject({ area: "midfield", lane: "left" });
-    for (const [playerCode, area, lane] of [[GUEHI, "defence", "leftCentre"], [FRIMPONG, "defence", "right"], [MID_LEFT, "midfield", "leftCentre"], [MID_CENTRE, "midfield", "centre"], [MID_RIGHT, "midfield", "rightCentre"]] as const) {
-      expect(cellOf(playerCode)).toMatchObject({ area, lane });
+    for (const [playerId, area, lane] of [[GUEHI, "defence", "leftCentre"], [FRIMPONG, "defence", "right"], [MID_LEFT, "midfield", "leftCentre"], [MID_CENTRE, "midfield", "centre"], [MID_RIGHT, "midfield", "rightCentre"]] as const) {
+      expect(cellOf(playerId)).toMatchObject({ area, lane });
     }
   });
 });

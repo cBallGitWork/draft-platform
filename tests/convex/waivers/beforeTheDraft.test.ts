@@ -25,8 +25,8 @@ const draftIs = async (state: "notStarted" | "live") => {
   if (state === "live") await draftStarted(w.t, w.leagueId, w.teams, LIVE_DRAFT_ROUNDS);
 };
 
-const pickUp = (email: string, playerCode: number) => w.pickUp(email, playerCode);
-const drop = (email: string, playerCode: number) => w.drop(email, playerCode);
+const pickUp = (email: string, playerId: number) => w.pickUp(email, playerId);
+const drop = (email: string, playerId: number) => w.drop(email, playerId);
 
 describe.each(["notStarted", "live"] as const)("with the draft %s", (state) => {
   beforeEach(() => draftIs(state));
@@ -37,13 +37,13 @@ describe.each(["notStarted", "live"] as const)("with the draft %s", (state) => {
     await w.onWaivers([PALMER]);
     await expectRefused(w.claim(BOB, PALMER), claimRefusals.notDrafted, "the claim");
 
-    expect(await w.squadCodes(w.bobsTeam)).toEqual([]);
-    expect(await w.squadCodes(w.annsTeam)).toContain(ANNS_FIRST_DROP);
+    expect(await w.squadIds(w.bobsTeam)).toEqual([]);
+    expect(await w.squadIds(w.annsTeam)).toContain(ANNS_FIRST_DROP);
   });
 
   test("S08.1: the card offers neither Sign nor Drop, but says free agency waits for the draft", async () => {
     const ann = await actingAs(w.t, ANN);
-    const cardOn = (playerCode: number) => ann.query(api.waivers.waivers.cardActionOn, { leagueId: w.leagueId, playerCode });
+    const cardOn = (playerId: number) => ann.query(api.waivers.waivers.cardActionOn, { leagueId: w.leagueId, playerId });
     expect(await cardOn(SAKA), "a free agent").toEqual({ kind: "notDrafted" });
     expect(await cardOn(ANNS_FIRST_DROP), "her own man").toEqual({ kind: "notDrafted" });
   });
@@ -61,14 +61,14 @@ describe.each(["notStarted", "live"] as const)("with the draft %s", (state) => {
 test("once the draft is over, a free agent can be picked up", async () => {
   await w.runWaivers();
   await pickUp(BOB, SAKA);
-  expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+  expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
 });
 
 test("a free agent pickup before the draft is refused, so the draft still starts", async () => {
   const { t, leagueId } = await freshLeague({ managers: MANAGERS.slice(0, 3), maxTeams: 5 });
   await holdPlayers(t, [9100]);
 
-  await expect((await actingAs(t, MANAGERS[0])).mutation(api.waivers.freeAgents.pickUp, { leagueId, playerCode: 9100, dropCode: null })).rejects.toThrow(
+  await expect((await actingAs(t, MANAGERS[0])).mutation(api.waivers.freeAgents.pickUp, { leagueId, playerId: 9100, dropPlayerId: null })).rejects.toThrow(
     pickUpRefusals.notDrafted,
   );
   await (await actingAs(t, COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });

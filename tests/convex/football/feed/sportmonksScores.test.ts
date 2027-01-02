@@ -21,7 +21,7 @@ beforeEach(() => {
 const FULL_TIME = 5;
 const OLD_FIRM_PL = SM.oldFirm + PL_SHIFT;
 
-const scoreHeld = (fixtureCode: number) => t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode)).unique());
+const scoreHeld = (fixtureId: number) => t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId)).unique());
 
 /** The live tick, both competitions' Old Firm read, at full time with every man sent where asked: a
  *  match short of one is read on, and by then as it was live. */
@@ -32,9 +32,9 @@ async function tick({ fullTime = false } = {}) {
 }
 
 /** The recorded season with a match's `changes`. */
-function seasonWith(fixtureCode: number, changes: { state_id?: number; homeGoals?: number }) {
+function seasonWith(fixtureId: number, changes: { state_id?: number; homeGoals?: number }) {
   const season = sportmonksSeason();
-  const match = season.schedule.flatMap((stage) => stage.rounds ?? []).flatMap((round) => round.fixtures ?? []).find(({ id }) => id === fixtureCode)!;
+  const match = season.schedule.flatMap((stage) => stage.rounds ?? []).flatMap((round) => round.fixtures ?? []).find(({ id }) => id === fixtureId)!;
   if (changes.state_id !== undefined) match.state_id = changes.state_id;
   if (changes.homeGoals !== undefined) match.scores!.find(({ score }) => score?.participant === "home")!.score!.goals = changes.homeGoals;
   return season;
@@ -43,7 +43,7 @@ function seasonWith(fixtureCode: number, changes: { state_id?: number; homeGoals
 test("S20.39: the six-hourly read and the live tick write the one scores table, each row its own competition's and naming the read that gave it, and Sportmonks' own is gone", async () => {
   await premierLeagueOn(t);
   await sync(t);
-  const written = async () => (await t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureCode").collect())).map(({ fixtureCode, competition, readBy }) => [fixtureCode, competition, readBy]);
+  const written = async () => (await t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureId").collect())).map(({ fixtureId, competition, readBy }) => [fixtureId, competition, readBy]);
   const scottish = [SM.rangersHearts, SM.oldFirm, SM.heartsCeltic];
   expect(await written()).toEqual([
     ...scottish.map((code) => [code, SCOTTISH, "sixHourly"]),

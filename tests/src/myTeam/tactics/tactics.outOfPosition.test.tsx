@@ -12,7 +12,7 @@ import { blockOf, IN_A_442, openedPitch, openPanel, RICE, rowOf, SALIBA, SAVED, 
 
 const LEFT_WING: Cell = { area: "attackingMidfield", lane: "left" };
 /** Where Rice stands in the saved lineup, a row ahead of wing back (`S06.26`). */
-const RICES_CELL = STARTERS.find(({ playerCode }) => playerCode === RICE.playerCode)!;
+const RICES_CELL = STARTERS.find(({ playerId }) => playerId === RICE.playerId)!;
 
 describe("a man out of position", () => {
   it("S05.104 his chip names his slot and no role", () => {
@@ -29,7 +29,7 @@ describe("a man out of position", () => {
     expect(within(rowOf(WHITE)).queryByRole("button", { expanded: false })).toBeNull();
     expect(within(rowOf(WHITE)).getByText(noRoleBonusWords)).toBeTruthy();
     const saved = app.myTeam.lineupChanges.save.mock.lastCall![1];
-    expect(saved.starters.find(({ playerCode }: { playerCode: number }) => playerCode === WHITE.playerCode)).toEqual({ playerCode: WHITE.playerCode, area: RICES_CELL.area, lane: RICES_CELL.lane });
+    expect(saved.starters.find(({ playerId }: { playerId: number }) => playerId === WHITE.playerId)).toEqual({ playerId: WHITE.playerId, area: RICES_CELL.area, lane: RICES_CELL.lane });
   });
 
   it("a man in position has his roles in his panel", async () => {

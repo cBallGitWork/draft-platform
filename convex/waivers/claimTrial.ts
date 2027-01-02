@@ -7,7 +7,7 @@ import type { PositionedNow } from "../positions/playerLines";
 import { teamIn } from "../shared/leagueAccess";
 import { hasLeft } from "../football/clubs/players";
 import { joinSquad } from "../squads/joinSquad";
-import { placeOf, squadCodes } from "../squads/squadPlace";
+import { placeOf, squadIds } from "../squads/squadPlace";
 import type { LimitsBroken } from "../squads/squads";
 import { joinBreaks } from "./joiningLimits";
 import type { BidResult } from "./waiverEmailWords";
@@ -34,14 +34,14 @@ export type Run = {
   now: number;
   /** The run's own time, which a claim's drop starts its 24 hours from (#1481). */
   at: number;
-  /** The players this run may take, by code: on waivers with their 24 hours up, and not yet taken. */
+  /** The players this run may take, by id: on waivers with their 24 hours up, and not yet taken. */
   claimable: Map<number, Doc<"waiverPlayers">>;
-  /** The players in a trade in review, by code, read once for the run: none can be dropped. */
+  /** The players in a trade in review, by id, read once for the run: none can be dropped. */
   held: Set<number>;
   /** The league's trade offers, read once for the run: one a drop closes is taken out. Read again
    *  at each drop, a full league's were past what one transaction may read. */
   offers: Set<Doc<"tradeOffers">>;
-  /** Each team's squad by code, read once for the run at its first claim and kept up as its claims
+  /** Each team's squad by id, read once for the run at its first claim and kept up as its claims
    *  win (#1538): nothing else in a run changes a squad. */
   squads: Map<Id<"teams">, number[]>;
   /** Each player's row and name, read once for the run however many claims name him (#1538). */
@@ -51,11 +51,11 @@ export type Run = {
   positioned: PositionedNow;
 };
 
-/** The team's squad by code, as the run has it. */
+/** The team's squad by id, as the run has it. */
 async function squadInRun(ctx: QueryCtx, run: Run, teamId: Id<"teams">): Promise<number[]> {
   const kept = run.squads.get(teamId);
   if (kept !== undefined) return kept;
-  const squad = await squadCodes(ctx, teamId);
+  const squad = await squadIds(ctx, teamId);
   run.squads.set(teamId, squad);
   return squad;
 }
@@ -64,22 +64,22 @@ async function squadInRun(ctx: QueryCtx, run: Run, teamId: Id<"teams">): Promise
 export async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverClaims">): Promise<Tried> {
   const { league, limits, deadlines, now, at, claimable, held } = run;
   const squad = await squadInRun(ctx, run, claim.teamId);
-  const onWaivers = claimable.get(claim.playerCode);
-  if (onWaivers === undefined) return { won: false, why: squad.includes(claim.playerCode) ? null : "ahead" };
-  const player = await run.playerOf(claim.playerCode);
+  const onWaivers = claimable.get(claim.playerId);
+  if (onWaivers === undefined) return { won: false, why: squad.includes(claim.playerId) ? null : "ahead" };
+  const player = await run.playerOf(claim.playerId);
   if (player !== null && hasLeft(player)) return { won: false, why: "playerGone" };
-  if (!(await run.positioned(claim.playerCode))) return { won: false, why: "noPosition" };
-  if (claim.dropCode !== null && !squad.includes(claim.dropCode)) return { won: false, why: "dropGone" };
-  if (claim.dropCode !== null && held.has(claim.dropCode)) return { won: false, why: "dropHeld" };
-  if ((await joinBreaks(squad, claim.playerCode, claim.dropCode, limits)).length > 0) return { won: false, why: "limits" };
+  if (!(await run.positioned(claim.playerId))) return { won: false, why: "noPosition" };
+  if (claim.dropPlayerId !== null && !squad.includes(claim.dropPlayerId)) return { won: false, why: "dropGone" };
+  if (claim.dropPlayerId !== null && held.has(claim.dropPlayerId)) return { won: false, why: "dropHeld" };
+  if ((await joinBreaks(squad, claim.playerId, claim.dropPlayerId, limits)).length > 0) return { won: false, why: "limits" };
 
-  claimable.delete(claim.playerCode);
+  claimable.delete(claim.playerId);
   await ctx.db.delete("waiverPlayers", onWaivers._id);
-  const drop = claim.dropCode === null ? null : await placeOf(ctx, league._id, claim.dropCode);
-  if (claim.dropCode !== null && drop?.teamId !== claim.teamId) throw new Error(`The run has ${claim.dropCode} in team ${claim.teamId}'s squad, but he isn't there`);
+  const drop = claim.dropPlayerId === null ? null : await placeOf(ctx, league._id, claim.dropPlayerId);
+  if (claim.dropPlayerId !== null && drop?.teamId !== claim.teamId) throw new Error(`The run has ${claim.dropPlayerId} in team ${claim.teamId}'s squad, but he isn't there`);
   // The claim's own letter, from `report`, carries the drop: the run made it, so its copies go unread.
   const told = { deadlines, now, waiversFrom: at, letter: false, unread: true, offers: run.offers };
-  const going = drop === null ? null : await run.playerOf(drop.playerCode);
+  const going = drop === null ? null : await run.playerOf(drop.playerId);
   const went =
     drop === null
       ? null
@@ -88,12 +88,12 @@ export async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverCla
           league,
           await teamIn(ctx, league._id, claim.teamId),
           drop,
-          { code: drop.playerCode, name: await run.nameOf(drop.playerCode), gone: going !== null && hasLeft(going) },
+          { playerId: drop.playerId, name: await run.nameOf(drop.playerId), gone: going !== null && hasLeft(going) },
           claim.by,
           told,
         );
-  await joinSquad(ctx, { leagueId: league._id, teamId: claim.teamId, playerCode: claim.playerCode });
-  run.squads.set(claim.teamId, [...squad.filter((code) => code !== claim.dropCode), claim.playerCode]);
+  await joinSquad(ctx, { leagueId: league._id, teamId: claim.teamId, playerId: claim.playerId });
+  run.squads.set(claim.teamId, [...squad.filter((code) => code !== claim.dropPlayerId), claim.playerId]);
   return { won: true, went };
 }
 
@@ -101,8 +101,8 @@ export async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverCla
  *  league's letter for one that won, and its manager's alone for one that failed, unless it failed quietly.
  *  Returns how it went, for his waiver results email (waiverEmails.ts): null where it failed quietly. */
 export async function report(ctx: MutationCtx, { league, nameOf }: Run, claim: Doc<"waiverClaims">, tried: Tried): Promise<BidResult | null> {
-  const playerName = await nameOf(claim.playerCode);
-  const dropName = claim.dropCode === null ? null : await nameOf(claim.dropCode);
+  const playerName = await nameOf(claim.playerId);
+  const dropName = claim.dropPlayerId === null ? null : await nameOf(claim.dropPlayerId);
   if (!tried.won) {
     if (tried.why === null) return null;
     const failed = { playerName, dropName, why: tried.why };
@@ -112,7 +112,7 @@ export async function report(ctx: MutationCtx, { league, nameOf }: Run, claim: D
   const team = await teamIn(ctx, league._id, claim.teamId);
   const onTeam = { teamId: team._id, teamName: team.name };
   const dropped =
-    claim.dropCode === null || dropName === null || tried.went === null ? null : { playerCode: claim.dropCode, playerName: dropName, ...tried.went };
-  await recordEvent(ctx, league._id, claim.by, { kind: "playerClaimed", playerCode: claim.playerCode, playerName, ...onTeam, dropped }, { unread: true });
+    claim.dropPlayerId === null || dropName === null || tried.went === null ? null : { playerId: claim.dropPlayerId, playerName: dropName, ...tried.went };
+  await recordEvent(ctx, league._id, claim.by, { kind: "playerClaimed", playerId: claim.playerId, playerName, ...onTeam, dropped }, { unread: true });
   return { playerName, dropName, why: null };
 }

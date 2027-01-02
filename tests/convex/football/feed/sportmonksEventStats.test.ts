@@ -22,7 +22,7 @@ const LATE_SUB = 631000; // Hull, on at 86'
 function workedOutOf(players: readonly number[], payloads: Gw6Payloads = recordedGw6()) {
   for (const player of players) withNoStatsOf(payloads, player);
   const records = mergedHullEverton(payloads);
-  return (player: number) => records.find(({ playerCode }) => playerCode === player)!;
+  return (player: number) => records.find(({ playerId }) => playerId === player)!;
 }
 
 /** `payloads` with Dewsbury-Hall sent off at 80'. */
@@ -78,7 +78,7 @@ test("S07.16: his record still says his stats never arrived, names what was work
 });
 
 test("S07.16: nothing is worked out before full time, nor for a man whose own stats came", () => {
-  const live = mergedHullEverton(withHullEvertonLive(withNoStatsOf(recordedGw6(), TZOLAKIS))).find(({ playerCode }) => playerCode === TZOLAKIS)!;
+  const live = mergedHullEverton(withHullEvertonLive(withNoStatsOf(recordedGw6(), TZOLAKIS))).find(({ playerId }) => playerId === TZOLAKIS)!;
   expect(live.workedOut).toBeUndefined();
   expect(isWhole(live)).toBe(false);
   expect(mergedHullEverton().some(({ workedOut }) => workedOut !== undefined)).toBe(false);

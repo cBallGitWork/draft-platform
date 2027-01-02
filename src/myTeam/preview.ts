@@ -33,8 +33,8 @@ const commissioner = "commish";
  *  the ones he takes on are in his squad, the ones he let go aren't. */
 const MOVED = ["Palmer", "Kerkez", "Martínez", "Wan-Bissaka", "Mbeumo", "Livramento", "Konsa", "Calvert-Lewin", "Kamara", "Elanga"].map(previewManOf);
 const man = (name: string) => {
-  const { code } = MOVED.find((moved) => moved.name === name)!;
-  return { playerCode: code, playerName: name };
+  const { playerId } = MOVED.find((moved) => moved.name === name)!;
+  return { playerId, playerName: name };
 };
 const transactions: TeamTransactions = {
   transactions: [
@@ -62,7 +62,7 @@ const transactions: TeamTransactions = {
       yours: false,
     },
   ],
-  players: MOVED.map(({ code, name, positions, club }) => ({ code, name, position: positions[0]!, club, gone: false })),
+  players: MOVED.map(({ playerId, name, positions, club }) => ({ playerId, name, position: positions[0]!, club, gone: false })),
   cut: false,
 };
 /** His team's signings, Signings' own, which League home's News tells too. */
@@ -70,22 +70,22 @@ export const previewTransactions = transactions.transactions;
 
 /** A match of his club's in Football's preview as a squad row reads it: its opponent and whether
  *  at home. */
-const fromHisSide = (clubCode: number, { gameweek, kickoff, home, away }: Pick<GameweekMatch, "kickoff" | "home" | "away"> & { gameweek: number }) => ({
+const fromHisSide = (clubId: number, { gameweek, kickoff, home, away }: Pick<GameweekMatch, "kickoff" | "home" | "away"> & { gameweek: number }) => ({
   gameweek,
   kickoff: kickoff ?? 0,
-  opponent: home.code === clubCode ? away : home,
-  home: home.code === clubCode,
+  opponent: home.clubId === clubId ? away : home,
+  home: home.clubId === clubId,
 });
 /** His club's next three matches in Football's preview, as his card has them (#2455). */
-const nextMatches = (clubCode: number) => previewClubUpcoming(clubCode).slice(0, NEXT_MATCHES_SHOWN).map((match) => fromHisSide(clubCode, match));
+const nextMatches = (clubId: number) => previewClubUpcoming(clubId).slice(0, NEXT_MATCHES_SHOWN).map((match) => fromHisSide(clubId, match));
 
 /** The Schedule view's gameweeks, from the one being set (squadSchedule.ts's six). */
 const scheduleGameweeks = Array.from({ length: SCHEDULE_GAMEWEEKS }, (_, week) => PREVIEW_GAMEWEEK + week);
 /** His club's matches in those gameweeks, Football's preview's: one in each. */
-const scheduleOf = (clubCode: number) =>
+const scheduleOf = (clubId: number) =>
   scheduleGameweeks.flatMap((gameweek) => {
-    const match = previewClubMatch(gameweek, clubCode);
-    return match === undefined ? [] : [fromHisSide(clubCode, { ...match, gameweek })];
+    const match = previewClubMatch(gameweek, clubId);
+    return match === undefined ? [] : [fromHisSide(clubId, { ...match, gameweek })];
   });
 
 /** His season's totals from his card's matches. */
@@ -103,24 +103,24 @@ const PREVIEW_SQUAD_RULES = {
  *  the card and this tab tell the same minutes, points and next matches (#2455); the last one has
  *  played nothing yet, and two are flagged. */
 const LAST_GAMEWEEK = previewGameweek - 1;
-const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name, clubCode, clubName, clubShortName, positions, number, notPlaying }) => {
-  const { matches, seasonPoints, pointsIn, form } = previewSeasonOf(code);
+const players: TeamSquad["players"] = previewSquad.map(({ playerId, name, clubId, clubName, clubShortName, positions, number, notPlaying }) => {
+  const { matches, seasonPoints, pointsIn, form } = previewSeasonOf(playerId);
   return {
-    code,
+    playerId,
     name,
     fullName: name,
     positions: previewPositions(positions),
-    club: { code: clubCode, name: clubName, shortName: clubShortName },
+    club: { clubId, name: clubName, shortName: clubShortName },
     gone: false,
     notPlaying,
     number,
-    nextFixtures: nextMatches(clubCode),
-    schedule: scheduleOf(clubCode),
+    nextFixtures: nextMatches(clubId),
+    schedule: scheduleOf(clubId),
     seasonPoints,
     lastGameweekPoints: pointsIn(LAST_GAMEWEEK),
     form,
     started: matches.filter(({ minutes }) => (minutes ?? 0) >= 60).length,
-    rolePoints: matches.length > 0 ? (code % 7) - 2 : null,
+    rolePoints: matches.length > 0 ? (playerId % 7) - 2 : null,
     // One who hasn't played has nothing counted, as his totals row would hold (seasonStats.ts).
     stats: {
       appearances: matches.length,
@@ -132,7 +132,7 @@ const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name
       yellowCards: totalOf(matches, YELLOW_CARDS),
       redCards: totalOf(matches, RED_CARDS),
     },
-    ...previewFlagOf(code),
+    ...previewFlagOf(playerId),
   };
 });
 const squad: TeamSquad = {
@@ -174,7 +174,7 @@ const previewTeamSettingsChanges = { rename: previewDone, setColours: previewDon
 /** His card's matches as the role card takes them, so its points are the Squad tab's (#4244). */
 const roleMatchesOf = (code: number) =>
   previewSeasonOf(code).matches.map(({ gameweek, home, away, stats }) => {
-    const atHome = home.code === previewSquad.find(({ playerCode }) => playerCode === code)!.clubCode;
+    const atHome = home.clubId === previewSquad.find(({ playerId }) => playerId === code)!.clubId;
     return { gameweek: gameweek!, opponent: { club: atHome ? away : home, home: atHome }, stats: { ...stats } };
   });
 
@@ -190,10 +190,10 @@ export const previewMyTeam: MyTeamSeam = {
   useOtherSquad: (_leagueId, teamId) => ({
     teamName: previewNameOf(teamId),
     colours: ["yellow", "navy"],
-    players: players.map(({ code, name, fullName, positions, club, gone, seasonPoints }) => ({ code, name, fullName, positions, club, gone, seasonPoints })),
+    players: players.map(({ playerId, name, fullName, positions, club, gone, seasonPoints }) => ({ playerId, name, fullName, positions, club, gone, seasonPoints })),
     awards: [],
   }),
-  useLastGameweek: (_leagueId, playerCode) => (playerCode === null ? undefined : previewLastGameweek(playerCode)),
+  useLastGameweek: (_leagueId, playerId) => (playerId === null ? undefined : previewLastGameweek(playerId)),
   useSquadNumbers: () => previewNumbers,
   useLatestMail: usePreviewLatestMail,
   // Off, as the approved picture draws it; the preview holds no server, so a switch goes nowhere.

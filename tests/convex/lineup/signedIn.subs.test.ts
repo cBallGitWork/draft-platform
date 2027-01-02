@@ -9,40 +9,40 @@ import { signings } from "../../support/convex/signedIn.harness";
 const { centreMid, classic, codesOf, ELEVEN, firstSub, keeper, normal, positionsWith, secondSub, squadAfter, striker, swappedIn, thirdSub, withoutRoles } = signings;
 
 test("S05.95 the fit second sub comes in ahead of an injured first sub, and the bench keeps its manager's order", () => {
-  const lineup = withDropIn(ELEVEN, centreMid.playerCode, normal(positionsWith(), squadAfter([centreMid.playerCode]), [firstSub]));
-  expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(secondSub, centreMid.playerCode));
+  const lineup = withDropIn(ELEVEN, centreMid.playerId, normal(positionsWith(), squadAfter([centreMid.playerId]), [firstSub]));
+  expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(secondSub, centreMid.playerId));
   expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub));
 });
 
 test("S05.95 between two fit subs bench order still decides", () => {
-  const lineup = withDropIn(ELEVEN, centreMid.playerCode, normal(positionsWith(), squadAfter([centreMid.playerCode]), [firstSub]));
+  const lineup = withDropIn(ELEVEN, centreMid.playerId, normal(positionsWith(), squadAfter([centreMid.playerId]), [firstSub]));
   expect(codesOf(lineup!.starters)).toContain(secondSub);
   expect(codesOf(lineup!.starters)).not.toContain(thirdSub);
 });
 
 test("S05.95 an injured sub comes in when he is the only one who can play the slot, ahead of a fit one who'd change the shape", () => {
   // Only the injured first sub plays up front; the fit rest play centre midfield.
-  const lineup = withDropIn(ELEVEN, striker.playerCode, normal(positionsWith([[firstSub, ["ST"]]]), squadAfter([striker.playerCode]), [firstSub]));
-  expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(firstSub, striker.playerCode));
+  const lineup = withDropIn(ELEVEN, striker.playerId, normal(positionsWith([[firstSub, ["ST"]]]), squadAfter([striker.playerId]), [firstSub]));
+  expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(firstSub, striker.playerId));
 });
 
 test("S05.95 in a classic league the first fit sub who keeps the eleven valid comes in ahead of an injured one", () => {
-  const lineup = withDropIn(ELEVEN, striker.playerCode, classic(null, [], squadAfter([striker.playerCode]), [firstSub]));
-  expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(secondSub, striker.playerCode));
+  const lineup = withDropIn(ELEVEN, striker.playerId, classic(null, [], squadAfter([striker.playerId]), [firstSub]));
+  expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(secondSub, striker.playerId));
   expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub));
 });
 
 test("S05.95 in a classic league the man who came in is still tried before a fit sub", () => {
-  const lineup = withSigningsIn(ELEVEN, [{ signed: SAKA, dropped: striker.playerCode }], classic("FWD", [], squadAfter([striker.playerCode], [SAKA]), [firstSub]));
-  expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(SAKA, striker.playerCode));
+  const lineup = withSigningsIn(ELEVEN, [{ signed: SAKA, dropped: striker.playerId }], classic("FWD", [], squadAfter([striker.playerId], [SAKA]), [firstSub]));
+  expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(SAKA, striker.playerId));
 });
 
 describe("S05.76 two bids won in one run, each for a starter, where only the second man can play the first's slot", () => {
   // RICE, a centre mid, can't play up front and nobody on the bench can, so SAKA, signed by the
   // other bid, takes the striker's slot; the centre mid's then goes to the first sub.
   const swaps = [
-    { signed: RICE, dropped: striker.playerCode },
-    { signed: SAKA, dropped: centreMid.playerCode },
+    { signed: RICE, dropped: striker.playerId },
+    { signed: SAKA, dropped: centreMid.playerId },
   ];
   const inEitherOrder = [
     ["in the order won", swaps],
@@ -50,9 +50,9 @@ describe("S05.76 two bids won in one run, each for a starter, where only the sec
   ] as const;
 
   test.each(inEitherOrder)("S05.76 fills all eleven slots, %s", (_, inOrder) => {
-    const players = normal(positionsWith([[SAKA, ["ST"]]]), squadAfter([striker.playerCode, centreMid.playerCode], [RICE, SAKA]));
+    const players = normal(positionsWith([[SAKA, ["ST"]]]), squadAfter([striker.playerId, centreMid.playerId], [RICE, SAKA]));
     const lineup = withSigningsIn(ELEVEN, inOrder, players);
-    expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(SAKA, striker.playerCode).map((starter) => (starter.playerCode === centreMid.playerCode ? { ...starter, playerCode: firstSub } : starter)));
+    expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(SAKA, striker.playerId).map((starter) => (starter.playerId === centreMid.playerId ? { ...starter, playerId: firstSub } : starter)));
     expect(lineup!.bench).toContain(RICE);
   });
 
@@ -62,22 +62,22 @@ describe("S05.76 two bids won in one run, each for a starter, where only the sec
       // #4760: while the striker's slot was filled SAKA, at the end of the bench, was offered as its sub.
       const players = normal(
         positionsWith([[SAKA, ["ST", "CM"]], ...(injuredStriker ? [[firstSub, ["ST"]] as [number, ["ST"]]] : [])]),
-        squadAfter([striker.playerCode, centreMid.playerCode], [RICE, SAKA]),
+        squadAfter([striker.playerId, centreMid.playerId], [RICE, SAKA]),
         injuredStriker ? [firstSub] : [],
       );
       const lineup = withSigningsIn(ELEVEN, inOrder, players);
-      expect(withoutRoles(lineup!.starters).find(({ playerCode }) => playerCode === SAKA)).toEqual({ ...withoutRoles([centreMid])[0], playerCode: SAKA });
+      expect(withoutRoles(lineup!.starters).find(({ playerId }) => playerId === SAKA)).toEqual({ ...withoutRoles([centreMid])[0], playerId: SAKA });
       expect(lineup!.bench).toContain(RICE);
     },
   );
 
   test.each(inEitherOrder)("S05.76 in a classic league a keeper won by the other bid goes in goal and the first sub takes the other slot, %s", (_, inOrder) => {
     // RICE for the keeper can't keep goal; SAKA, a keeper, signed for the centre mid, can.
-    const keeperSwaps = inOrder.map((swapped) => (swapped.dropped === striker.playerCode ? { ...swapped, dropped: keeper.playerCode } : swapped));
-    const lineup = withSigningsIn(ELEVEN, keeperSwaps, classic("GK", [], squadAfter([keeper.playerCode, centreMid.playerCode], [RICE, SAKA])));
+    const keeperSwaps = inOrder.map((swapped) => (swapped.dropped === striker.playerId ? { ...swapped, dropped: keeper.playerId } : swapped));
+    const lineup = withSigningsIn(ELEVEN, keeperSwaps, classic("GK", [], squadAfter([keeper.playerId, centreMid.playerId], [RICE, SAKA])));
     const codes = codesOf(lineup!.starters);
     expect(codes).toHaveLength(11);
     expect(codes).toContain(firstSub);
-    expect(lineup!.starters.find(({ playerCode }) => playerCode === SAKA)?.area).toBe("goalkeeper");
+    expect(lineup!.starters.find(({ playerId }) => playerId === SAKA)?.area).toBe("goalkeeper");
   });
 });

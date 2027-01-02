@@ -16,7 +16,7 @@ import { availabilityIs, FOUR_FOUR_TWO, holdSquad, lineInFourFourTwo, nameOf, NE
 // of him never stops the rest saving that gameweek, nor makes the eleven illegal at its deadline;
 // a limit the manager breaks himself is still refused (#4442).
 
-const inArea = (area: string) => FOUR_FOUR_TWO.starters.filter((starter) => starter.area === area).map(({ playerCode }) => playerCode);
+const inArea = (area: string) => FOUR_FOUR_TWO.starters.filter((starter) => starter.area === area).map(({ playerId }) => playerId);
 const [MOVER, MADE_DEFENDER] = inArea("midfield");
 const [STRIKER] = inArea("attack");
 const [BENCH_DEFENDER] = FOUR_FOUR_TWO.bench;
@@ -34,7 +34,7 @@ beforeEach(async () => {
   expect(await annSaves(FOUR_FOUR_TWO)).toBe(NEXT);
   // Ten starts at CM, then six in a row at DEF: he moves to DEF.
   await t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerPositions").collect()).find(({ code }) => code === MOVER)!;
+    const row = (await ctx.db.query("playerPositions").collect()).find(({ playerId }) => playerId === MOVER)!;
     await ctx.db.patch("playerPositions", row._id, { line: undefined, starts: played(...times(HOLDING, 10), ...times(CENTRE_BACK, 6)) });
   });
 });
@@ -44,7 +44,7 @@ const heldFor = (gameweek: number) => t.run((ctx) => lineupInGameweek(ctx, leagu
 const rowFor = (gameweek: number) => t.run(async (ctx) => (await ctx.db.query("lineups").collect()).find((row) => row.teamId === annsTeam && row.fromGameweek === gameweek));
 /** A striker swapped for the bench's defender: the manager's own sixth DEF. */
 const BENCH_DEFENDER_ON: Lineup = {
-  starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerCode === STRIKER ? { ...starter, playerCode: BENCH_DEFENDER } : starter)),
+  starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerId === STRIKER ? { ...starter, playerId: BENCH_DEFENDER } : starter)),
   bench: FOUR_FOUR_TWO.bench.map((code) => (code === BENCH_DEFENDER ? STRIKER : code)),
 };
 

@@ -30,8 +30,8 @@ export const previewWaiverRuns = [firstRun, secondRun].map((at) => ({ day: DATE_
 
 /** A man by his name, the one every preview screen names (#4242). */
 const player = (playerName: string, recentPoints: number | null) => {
-  const { code, positions, club } = previewManOf(playerName);
-  return { playerCode: code, playerName, positions, club, recentPoints };
+  const { playerId, positions, club } = previewManOf(playerName);
+  return { playerId, playerName, positions, club, recentPoints };
 };
 
 const [yourTeam, otherTeam] = previewTeamNames;

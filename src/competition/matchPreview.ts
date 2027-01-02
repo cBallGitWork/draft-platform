@@ -21,7 +21,7 @@ const RECORDED_MATCH = 2645271;
 const KICKOFF = 1792782000000;
 
 function man(
-  playerCode: number,
+  playerId: number,
   name: string,
   position: Position,
   side: "home" | "away",
@@ -35,7 +35,7 @@ function man(
   const marks = { ...NO_MARKS, ...MARKS[name] };
   const drawn = PLACES[name];
   const formationPlace = started && drawn !== undefined ? { formation: FORMATION, line: drawn[0], place: drawn[1] } : null;
-  return { playerCode, name, position, side, started, formationPlace, played, ownerTeamName, onWaivers: UP_FOR_BIDS.has(name), mine: owner === MY_TEAM, marks, statLine: played ? statLineOf(started, marks) : null, statPoints: played ? statPointsOf(started, marks) : null, otherPoints: played ? otherPointsOf(statPointsOf(started, marks), points) : [], points, counts };
+  return { playerId, name, position, side, started, formationPlace, played, ownerTeamName, onWaivers: UP_FOR_BIDS.has(name), mine: owner === MY_TEAM, marks, statLine: played ? statLineOf(started, marks) : null, statPoints: played ? statPointsOf(started, marks) : null, otherPoints: played ? otherPointsOf(statPointsOf(started, marks), points) : [], points, counts };
 }
 
 /** What his made-up points hold beyond his stat line's, put down to interceptions, so his panel adds up. */
@@ -164,7 +164,7 @@ const SHEET_SIZE = 20;
 
 /** A man with his substitution, as the server reads it from the lines, and his number. */
 function withSub(man: Unsubbed, index: number): MatchMan {
-  const codeOf = (name: string) => SHEETS.find((each) => each.name === name)!.playerCode;
+  const codeOf = (name: string) => SHEETS.find((each) => each.name === name)!.playerId;
   const on = SUBS.find(([, name]) => name === man.name);
   const off = SUBS.find(([, , name]) => name === man.name);
   return { ...man, clubNumber: (index % SHEET_SIZE) + 1, sub: { cameOn: on === undefined ? null : { minute: on[0], replaced: codeOf(on[2]) }, wentOff: off === undefined ? null : { minute: off[0] } } };
@@ -271,7 +271,7 @@ const LINES: [number, string, string?][] = [
 ];
 
 export const previewMatch: MatchPageData = {
-  fixtureCode: RECORDED_MATCH,
+  fixtureId: RECORDED_MATCH,
   gameweek: 8,
   kickoff: KICKOFF,
   home: previewClub("IPS"),

@@ -27,8 +27,8 @@ const NEXT_KICKOFF = LEAGUE_KICKOFF + 365 * DAY_MS;
  *  dropped, as upsertFixtures and markDropped leave them. */
 const nextSeasonLoads = ({ t }: ScoresLeague) =>
   t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: NEXT_SEASON_MATCH, gameweek: GAMEWEEK, homeClubCode: HULL, awayClubCode: EVERTON, kickoff: NEXT_KICKOFF });
-    const old = (await ctx.db.query("fixtures").collect()).find((fixture) => fixture.code === HULL_EVERTON)!;
+    await ctx.db.insert("fixtures", { fixtureId: NEXT_SEASON_MATCH, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: EVERTON, kickoff: NEXT_KICKOFF });
+    const old = (await ctx.db.query("fixtures").collect()).find((fixture) => fixture.fixtureId === HULL_EVERTON)!;
     await ctx.db.patch("fixtures", old._id, { droppedAt: NEXT_KICKOFF - 30 * DAY_MS });
   });
 
@@ -37,7 +37,7 @@ test("S07.2: next season's matches under the same gameweek number leave a finish
   const league = await storedLeague();
   const table = await readTable(league);
   const rows = await finalRows(league);
-  expect(rows.map(({ fixtureCodes }) => fixtureCodes)).toEqual([[HULL_EVERTON], [HULL_EVERTON]]);
+  expect(rows.map(({ fixtureIds }) => fixtureIds)).toEqual([[HULL_EVERTON], [HULL_EVERTON]]);
 
   await nextSeasonLoads(league);
   expect(await readTable(league)).toEqual(table);
@@ -65,7 +65,7 @@ test("S07.2: next season's matches under the same gameweek number leave a finish
 test("S07.2: a finished league records no deadline of next season's in a gameweek number it never passed (#4365)", async () => {
   const league = await storedLeague();
   await nextSeasonLoads(league);
-  await league.t.run((ctx) => ctx.db.insert("fixtures", { code: NEXT_SEASON_MATCH + 1, gameweek: GAMEWEEK + 1, homeClubCode: EVERTON, awayClubCode: HULL, kickoff: NEXT_KICKOFF + 7 * DAY_MS }));
+  await league.t.run((ctx) => ctx.db.insert("fixtures", { fixtureId: NEXT_SEASON_MATCH + 1, gameweek: GAMEWEEK + 1, homeClubId: EVERTON, awayClubId: HULL, kickoff: NEXT_KICKOFF + 7 * DAY_MS }));
 
   vi.setSystemTime(NEXT_KICKOFF + 8 * DAY_MS);
   await league.t.mutation(internal.gameweeks.deadlineRecorder.recordDueDeadlines, {});
@@ -100,9 +100,9 @@ test("S05.66: a finished league's missing stars are worked out again from its ow
 const squadAndCard = async (league: ScoresLeague) => {
   const ann = await actingAs(league.t, ANN);
   const squad = await teamSquadOf(ann, league.leagueId);
-  const card = await ann.query(api.playerCard.playerCard.card, { leagueId: league.leagueId, playerCode: HULL_SCORER, now: Date.now() });
+  const card = await ann.query(api.playerCard.playerCard.card, { leagueId: league.leagueId, playerId: HULL_SCORER, now: Date.now() });
   return {
-    squad: squad.players.map(({ code, lastGameweekPoints, form, started, rolePoints, seasonPoints, stats }) => ({ code, lastGameweekPoints, form, started, rolePoints, seasonPoints, stats })),
+    squad: squad.players.map(({ playerId, lastGameweekPoints, form, started, rolePoints, seasonPoints, stats }) => ({ playerId, lastGameweekPoints, form, started, rolePoints, seasonPoints, stats })),
     card: card!.matches,
     lastSeason: card!.lastSeason,
   };
@@ -111,11 +111,11 @@ const squadAndCard = async (league: ScoresLeague) => {
 test("S12.34: a finished league's Squad keeps its own season's points, override in, and stats, and its cards the season before as last season's, once next season's matches load and one is played (#4636)", async () => {
   const league = await storedLeague();
   await league.t.run(async (ctx) => {
-    await ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, points: 14, reason: "Goal given to him", by: ANN, at: 0 });
+    await ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureId: HULL_EVERTON, playerId: HULL_SCORER, points: 14, reason: "Goal given to him", by: ANN, at: 0 });
     await insertSeasonPoints(ctx, TESTS_SEASON - 1, HULL_SCORER, { FWD: 120 });
   });
   const before = await squadAndCard(league);
-  expect(before.squad.find(({ code }) => code === HULL_SCORER)?.seasonPoints).toBe(14);
+  expect(before.squad.find(({ playerId }) => playerId === HULL_SCORER)?.seasonPoints).toBe(14);
   expect(before.lastSeason?.season).toBe(TESTS_SEASON - 1);
 
   await nextSeasonLoads(league);
@@ -133,16 +133,16 @@ test("S12.34: a finished league's Squad keeps its own season's points, override 
 const offerFigures = async (league: ScoresLeague) => {
   const ann = await actingAs(league.t, ANN);
   const figures = await ann.query(api.trades.squadFigures.ofTeam, { leagueId: league.leagueId, teamId: league.annsTeam });
-  return figures.find(({ code }) => code === HULL_SCORER);
+  return figures.find(({ playerId }) => playerId === HULL_SCORER);
 };
 
 test("S08.41: a finished league's New offer keeps its own season's points and form, override in, once next season's matches load and one is played and its gameweek finished (#4759)", async () => {
   const league = await storedLeague();
   await league.t.run((ctx) =>
-    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, points: 14, reason: "Goal given to him", by: ANN, at: 0 }),
+    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureId: HULL_EVERTON, playerId: HULL_SCORER, points: 14, reason: "Goal given to him", by: ANN, at: 0 }),
   );
   const before = await offerFigures(league);
-  expect(before).toEqual({ code: HULL_SCORER, seasonPoints: 14, form: [14] });
+  expect(before).toEqual({ playerId: HULL_SCORER, seasonPoints: 14, form: [14] });
 
   await nextSeasonLoads(league);
   expect(await offerFigures(league)).toEqual(before);
@@ -159,7 +159,7 @@ test("S08.41: a finished league's New offer keeps its own season's points and fo
 test("S07.2: a finished league's Squad and cards keep their own season's matches once next season's are held, and still open when a man plays next season's match of a gameweek he was named in (#4499)", async () => {
   const league = await storedLeague();
   const before = await squadAndCard(league);
-  expect(before.card.map(({ fixtureCode }) => fixtureCode)).toEqual([HULL_EVERTON]);
+  expect(before.card.map(({ fixtureId }) => fixtureId)).toEqual([HULL_EVERTON]);
 
   await nextSeasonLoads(league);
   await league.t.run((ctx) => ctx.db.insert("playerMatchStats", completeRecord(HULL_SCORER, NEXT_SEASON_MATCH, { minutes: 90 }, { season: TESTS_SEASON + 1 })));
@@ -183,7 +183,7 @@ test("S14.1: a finished league's gameweek keeps the version in force at its own 
 test("S07.2: a finished league's Home opens no matchday on next season's matches, while one still playing opens its own (#4499)", async () => {
   const league = await storedLeague();
   const clockAt = async (now: number) => (await actingAs(league.t, ANN)).query(api.home.homeClock.clockOf, { leagueId: league.leagueId, hour: clockHourOf(now) });
-  expect((await clockAt(LEAGUE_KICKOFF)).matches.map(({ fixtureCode }) => fixtureCode)).toEqual([HULL_EVERTON]);
+  expect((await clockAt(LEAGUE_KICKOFF)).matches.map(({ fixtureId }) => fixtureId)).toEqual([HULL_EVERTON]);
 
   await nextSeasonLoads(league);
   expect((await clockAt(NEXT_KICKOFF)).matches).toEqual([]);
@@ -196,7 +196,7 @@ const playerOfTheSeason = async ({ t, leagueId }: ScoresLeague) => {
   return t.run(async (ctx) => {
     const awards = await ctx.db.query("awards").collect();
     for (const award of awards) await ctx.db.delete("awards", award._id);
-    return awards.flatMap((award) => ("playerCode" in award ? [{ playerCode: award.playerCode, points: award.points }] : []));
+    return awards.flatMap((award) => ("playerId" in award ? [{ playerId: award.playerId, points: award.points }] : []));
   });
 };
 

@@ -16,8 +16,8 @@ const now = Date.now();
 const WOOD_SENT_AGO = 4 * DAY_MS;
 /** When the preview's report on Wood was written, the preview opened at `opened`, as a letter's link names it. */
 export const previewWoodReportAt = (opened: number) => opened - WOOD_SENT_AGO + DAY_MS;
-const reportOn = (playerCode: number, sentAt: number, text: string): ScoutTrip => ({
-  playerCode,
+const reportOn = (playerId: number, sentAt: number, text: string): ScoutTrip => ({
+  playerId,
   sentAt,
   dueAt: sentAt + DAY_MS,
   state: "reported",
@@ -25,7 +25,7 @@ const reportOn = (playerCode: number, sentAt: number, text: string): ScoutTrip =
 });
 
 const TRIPS: readonly ScoutTrip[] = [
-  { playerCode: SALAH, sentAt: now - 6 * HOUR_MS, dueAt: now + 18 * HOUR_MS, state: "out", report: null },
+  { playerId: SALAH, sentAt: now - 6 * HOUR_MS, dueAt: now + 18 * HOUR_MS, state: "out", report: null },
   reportOn(
     WOOD,
     now - WOOD_SENT_AGO,
@@ -55,28 +55,28 @@ const TRIPS: readonly ScoutTrip[] = [
 
 const MINE: MyScouts = {
   scouts: 3,
-  out: TRIPS.filter((trip) => trip.state === "out").map(({ playerCode, sentAt, dueAt }) => ({ playerCode, name: "Salah", sentAt, dueAt })),
-  reports: TRIPS.flatMap(({ playerCode, sentAt, report }) => (report === null ? [] : [{ playerCode, name: playerCode === WOOD ? "Wood" : "Palmer", sentAt, ...report }])),
+  out: TRIPS.filter((trip) => trip.state === "out").map(({ playerId, sentAt, dueAt }) => ({ playerId, name: "Salah", sentAt, dueAt })),
+  reports: TRIPS.flatMap(({ playerId, sentAt, report }) => (report === null ? [] : [{ playerId, name: playerId === WOOD ? "Wood" : "Palmer", sentAt, ...report }])),
   left: [],
 };
 
 const send = previewSays("no scout was sent");
 
-/** Made-up stars, half a star to five from his code and the role's place, for every role he plays. */
-const starsOf = ({ code, ownPositions }: PreviewPlayer) =>
+/** Made-up stars, half a star to five from his id and the role's place, for every role he plays. */
+const starsOf = ({ playerId, ownPositions }: PreviewPlayer) =>
   playableRatings(
     ownPositions,
-    ratedRoles(ownPositions).map(({ area, role }, index) => ({ area, role, stars: 0.5 + ((code * 7 + index * 3) % 10) / 2 })),
+    ratedRoles(ownPositions).map(({ area, role }, index) => ({ area, role, stars: 0.5 + ((playerId * 7 + index * 3) % 10) / 2 })),
   );
 
 /** A scouts seam over `players`. */
 export function previewScoutsOf(players: readonly PreviewPlayer[]): ScoutsSeam {
-  const scouted = new Set(TRIPS.filter((trip) => trip.report !== null).map(({ playerCode }) => playerCode));
-  const stars = new Map(players.filter(({ code, ownerTeamName }) => ownerTeamName === proLeague.teamName || scouted.has(code)).map((player) => [player.code, starsOf(player)]));
+  const scouted = new Set(TRIPS.filter((trip) => trip.report !== null).map(({ playerId }) => playerId));
+  const stars = new Map(players.filter(({ playerId, ownerTeamName }) => ownerTeamName === proLeague.teamName || scouted.has(playerId)).map((player) => [player.playerId, starsOf(player)]));
   return {
     useMyScouts: () => MINE,
-    useScoutsOn: (_leagueId, playerCode) => TRIPS.filter((trip) => trip.playerCode === playerCode),
-    useStarsOf: (_leagueId, playerCode) => stars.get(playerCode) ?? null,
+    useScoutsOn: (_leagueId, playerId) => TRIPS.filter((trip) => trip.playerId === playerId),
+    useStarsOf: (_leagueId, playerId) => stars.get(playerId) ?? null,
     useSendScout: () => send,
   };
 }

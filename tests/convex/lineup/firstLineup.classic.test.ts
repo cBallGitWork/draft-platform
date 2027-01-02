@@ -75,7 +75,7 @@ describe("a classic league's first eleven", () => {
     const rules = { ...RULES, mode: linesOf(positions) };
     const first = firstLineup(order, positions, rules);
     expect(lineupProblems(first, positions, rules)).toEqual([]);
-    expect(first.starters.map(({ playerCode }) => playerCode)).toEqual(expect.arrayContaining([9, 10, 11]));
+    expect(first.starters.map(({ playerId }) => playerId)).toEqual(expect.arrayContaining([9, 10, 11]));
   });
 
   test("S22.8, S05.49 no squad that can field eleven inside the line limits is set out short", () => {
@@ -118,7 +118,7 @@ const mostThatStart = (lines: readonly Line[], limits: ReturnType<typeof lineLim
 
 /** How many start in each line. */
 const startersByLine = (first: ReturnType<typeof firstLineup>, mode: LineupMode) =>
-  new Map(LINE_NAMES.map((line) => [line, first.starters.filter(({ playerCode }) => mode.classic && mode.lines.get(playerCode) === line).length]));
+  new Map(LINE_NAMES.map((line) => [line, first.starters.filter(({ playerId }) => mode.classic && mode.lines.get(playerId) === line).length]));
 
 describe("a classic squad that can't field eleven", () => {
   test("S22.8, S22.9, S05.49 a squad with no FWD, its attacking midfielders able to play up front, starts ten with only the FWD short, and saves as it is", () => {

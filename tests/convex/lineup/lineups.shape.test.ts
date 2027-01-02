@@ -56,7 +56,7 @@ beforeEach(async () => {
 async function leftShiftedBySite(): Promise<void> {
   await t.run(async (ctx) => {
     const row = (await ctx.db.query("lineups").collect()).find((each) => each.teamId === annsTeam)!;
-    await ctx.db.patch("lineups", row._id, { starters: SHIFTED.starters.map(({ playerCode, ...cell }) => ({ playerCode, ...heldCell(cell) })) });
+    await ctx.db.patch("lineups", row._id, { starters: SHIFTED.starters.map(({ playerId, ...cell }) => ({ playerId, ...heldCell(cell) })) });
   });
 }
 

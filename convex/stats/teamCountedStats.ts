@@ -1,4 +1,4 @@
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 import type { HeldMatch } from "../gameweekScorer/heldMatches";
 import { scoredByMatch, type TeamInGameweek } from "../gameweekScorer/teamGameweek";
 import { countedStats } from "./seasonStats";
@@ -17,11 +17,11 @@ export function countedTeamStats(scored: TeamInGameweek): Stats {
   const counted: Stats[] = [];
   for (const slot of [...scored.team.starters, ...scored.team.bench]) {
     if (!slot.counts) continue;
-    const matches = scored.matchesOf.get(slot.playerCode);
-    if (matches === undefined) throw new Error(`player ${slot.playerCode} has a slot but no matches in the gameweek`);
+    const matches = scored.matchesOf.get(slot.playerId);
+    if (matches === undefined) throw new Error(`player ${slot.playerId} has a slot but no matches in the gameweek`);
     for (const { match, counted: matchCounts } of scoredByMatch(slot, matches)) {
-      const record = match.records.get(slot.playerCode);
-      if (matchCounts && record !== undefined && !unreplacedIn(scored, slot.playerCode, match)) counted.push(countedStats(record));
+      const record = match.records.get(slot.playerId);
+      if (matchCounts && record !== undefined && !unreplacedIn(scored, slot.playerId, match)) counted.push(countedStats(record));
     }
   }
   return sumStats(counted);
@@ -30,6 +30,6 @@ export function countedTeamStats(scored: TeamInGameweek): Stats {
 /** Whether `match` adds nothing of his to the team's though his slot counts: he is a starter no sub
  *  could replace, whose slot scores nothing (spec/05, Auto-subs), and no commissioner overrode his
  *  points there, which still count (spec/14 `S14.2`). Home's live feed leaves his lines out too. */
-export function unreplacedIn({ autoSubs }: Pick<TeamInGameweek, "autoSubs">, playerCode: PlayerCode, match: HeldMatch): boolean {
-  return autoSubs.unfilled.includes(playerCode) && !match.overrides.has(playerCode);
+export function unreplacedIn({ autoSubs }: Pick<TeamInGameweek, "autoSubs">, playerId: PlayerId, match: HeldMatch): boolean {
+  return autoSubs.unfilled.includes(playerId) && !match.overrides.has(playerId);
 }

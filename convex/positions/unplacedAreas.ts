@@ -16,11 +16,11 @@ export const unplacedAreaRefusals = {
 /** Sets the area whose squad minimum a player with no positions counts towards, or clears it with
  *  null. The admin's alone. Refused for a player who has positions. */
 export const setUnplacedArea = mutation({
-  args: { code: v.number(), area: v.union(areaShape, v.null()) },
+  args: { playerId: v.number(), area: v.union(areaShape, v.null()) },
   returns: v.null(),
-  handler: async (ctx, { code, area }) => {
+  handler: async (ctx, { playerId, area }) => {
     await adminOf(ctx);
-    const row = await heldRow(ctx, code);
+    const row = await heldRow(ctx, playerId);
     if (area !== null && positionListFrom(row, await howPositionsCount(ctx, EVERY_LEAGUE)).length > 0) refuse(unplacedAreaRefusals.placed);
     await patchRow(ctx, row, { unplacedArea: area ?? undefined });
     return null;

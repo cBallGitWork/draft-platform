@@ -37,9 +37,9 @@ import {
  *  it is built (S12.64);
  *  down the right, the selected match's breakdown and his team's scout reports (#375). Whoever
  *  `runs` the league overrides a match's points from the breakdown (#32). */
-export function PlayerCardPage({ league, runs, playerCode, match, seam }: { league: LeagueSummary; runs: boolean; playerCode: number; match?: number; seam: PlayerCardSeam }) {
+export function PlayerCardPage({ league, runs, playerId, match, seam }: { league: LeagueSummary; runs: boolean; playerId: number; match?: number; seam: PlayerCardSeam }) {
   // Held across the minute's turn, so what is picked or half typed on his card isn't lost.
-  const card = useLastLoaded(seam.usePlayerCard(league.leagueId, playerCode, useMinute()), `${league.leagueId}/${playerCode}`);
+  const card = useLastLoaded(seam.usePlayerCard(league.leagueId, playerId, useMinute()), `${league.leagueId}/${playerId}`);
   if (card === undefined || card === null) {
     return (
       <PageSection title={PLAYER_TITLE}>
@@ -47,7 +47,7 @@ export function PlayerCardPage({ league, runs, playerCode, match, seam }: { leag
       </PageSection>
     );
   }
-  return <Card key={card.code} league={league} runs={runs} card={card} opensOn={match} seam={seam} />;
+  return <Card key={card.playerId} league={league} runs={runs} card={card} opensOn={match} seam={seam} />;
 }
 
 function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; runs: boolean; card: PlayerCard; opensOn: number | undefined; seam: PlayerCardSeam }) {
@@ -57,31 +57,31 @@ function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; ru
   const [picked, setPicked] = useState<number | null>(opensOn ?? null);
   // On a phone the match's breakdown sits under his list of matches, so a tap scrolls to it.
   const [column, reveal] = useRevealOnPhone<HTMLDivElement>();
-  const pick = (fixtureCode: number) => {
-    setPicked(fixtureCode);
+  const pick = (fixtureId: number) => {
+    setPicked(fixtureId);
     reveal();
   };
-  const selected = card.matches.find((match) => match.fixtureCode === picked) ?? card.matches[0];
+  const selected = card.matches.find((match) => match.fixtureId === picked) ?? card.matches[0];
   return (
     <div className="flex flex-col gap-2">
       <CardHead league={league} card={card} shown={pricedAt.shown} seam={seam} />
       <div className="grid items-start gap-2 lg:grid-cols-card">
         <div className="flex flex-col gap-2">
           <News card={card} />
-          {card.mode.showsStars && <Suits leagueId={league.leagueId} playerCode={card.code} seam={seam} />}
+          {card.mode.showsStars && <Suits leagueId={league.leagueId} playerId={card.playerId} seam={seam} />}
         </div>
         <div className="flex min-w-0 flex-col gap-2">
-          <Season card={card} pricedAt={pricedAt} selected={selected?.fixtureCode ?? null} select={pick} />
+          <Season card={card} pricedAt={pricedAt} selected={selected?.fixtureId ?? null} select={pick} />
           <NextFixtures card={card} leagueId={league.leagueId} />
         </div>
         <div ref={column} className="flex flex-col gap-2">
           {selected !== undefined && (
-            <MatchBreakdown match={selected} shown={pricedAt.shown} clubCode={card.club.code} leagueId={league.leagueId} playerCode={card.code} seam={seam}>
+            <MatchBreakdown match={selected} shown={pricedAt.shown} clubId={card.club.clubId} leagueId={league.leagueId} playerId={card.playerId} seam={seam}>
               {/* Keyed on the match, so the form opens afresh on each match pressed (#1535). */}
-              {runs && <OverridePoints key={selected.fixtureCode} leagueId={league.leagueId} card={card} selected={selected.fixtureCode} seam={seam} />}
+              {runs && <OverridePoints key={selected.fixtureId} leagueId={league.leagueId} card={card} selected={selected.fixtureId} seam={seam} />}
             </MatchBreakdown>
           )}
-          <ScoutReport leagueId={league.leagueId} playerCode={card.code} seam={seam} />
+          <ScoutReport leagueId={league.leagueId} playerId={card.playerId} seam={seam} />
         </div>
       </div>
     </div>
@@ -114,9 +114,9 @@ function NextFixtures({ card, leagueId }: { card: PlayerCard; leagueId: LeagueSu
       ) : (
         <ul className="flex gap-px p-3">
           {card.nextFixtures.map((fixture) => {
-            const opponent = opponentOf(fixture, card.club.code);
+            const opponent = opponentOf(fixture, card.club.clubId);
             return (
-              <li key={fixture.fixtureCode} className="flex min-w-0 grow basis-0 flex-col gap-1">
+              <li key={fixture.fixtureId} className="flex min-w-0 grow basis-0 flex-col gap-1">
                 <span className="text-soft">{fixture.gameweek === null ? noFigureWords : gameweekShort(fixture.gameweek)}</span>
                 {opponent === null ? (
                   <span role="img" aria-label={difficultyNotRatedWords} title={difficultyNotRatedWords} className={`py-1 text-center ${DIFFICULTY_CELL}`}>

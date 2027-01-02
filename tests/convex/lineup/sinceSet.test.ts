@@ -40,8 +40,8 @@ describe("S05.88 what Tactics says came in and dropped out while the manager was
   });
 
   test("the sub who took a dropped starter's slot, until the manager saves again", async () => {
-    await w.drop(ANN, centreMid.playerCode);
-    expect(await sinceSet()).toEqual({ cameIn: await namesOf(firstSub), droppedOut: await namesOf(centreMid.playerCode) });
+    await w.drop(ANN, centreMid.playerId);
+    expect(await sinceSet()).toEqual({ cameIn: await namesOf(firstSub), droppedOut: await namesOf(centreMid.playerId) });
 
     await annSavesAsItStands();
     expect(await sinceSet()).toEqual({ cameIn: [], droppedOut: [] });
@@ -49,19 +49,19 @@ describe("S05.88 what Tactics says came in and dropped out while the manager was
 
   test("every change since he last saved, read against his own eleven", async () => {
     await w.runWaivers();
-    await w.pickUp(ANN, SAKA, centreMid.playerCode);
+    await w.pickUp(ANN, SAKA, centreMid.playerId);
     await w.pickUp(ANN, PALMER, SAKA);
     // Saka came and went between his saves, so he is in neither.
-    expect(await sinceSet()).toEqual({ cameIn: await namesOf(PALMER), droppedOut: await namesOf(centreMid.playerCode) });
+    expect(await sinceSet()).toEqual({ cameIn: await namesOf(PALMER), droppedOut: await namesOf(centreMid.playerId) });
   });
 
   test("a starter gone with nobody to come in", async () => {
-    await w.drop(ANN, keeper.playerCode);
-    expect(await sinceSet()).toEqual({ cameIn: [], droppedOut: await namesOf(keeper.playerCode) });
+    await w.drop(ANN, keeper.playerId);
+    expect(await sinceSet()).toEqual({ cameIn: [], droppedOut: await namesOf(keeper.playerId) });
   });
 
   test("nobody once the manager saves with the gone starter's slot left empty (#4298)", async () => {
-    await w.drop(ANN, keeper.playerCode);
+    await w.drop(ANN, keeper.playerId);
     await annSavesAsItStands();
 
     expect(await sinceSet()).toEqual({ cameIn: [], droppedOut: [] });

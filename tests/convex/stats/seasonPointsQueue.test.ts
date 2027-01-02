@@ -39,15 +39,15 @@ beforeEach(async () => {
   league = await seasonPointsLeague();
 });
 
-const sakaPoints = async () => (await pointsListed(league)).get(SAKA.code);
+const sakaPoints = async () => (await pointsListed(league)).get(SAKA.playerId);
 const runQueued = () => everyJobRuns(league.t);
 const rowsKept = () => league.t.run(async (ctx) => (await ctx.db.query("playerSeasonPoints").collect()).length);
 
-const { state: _state, competition: _competition, season: _season, ...sakaGw3 } = record(SAKA.code, GW3.code, { minutes: 90, goals_scored: 4 });
+const { state: _state, competition: _competition, season: _season, ...sakaGw3 } = record(SAKA.playerId, GW3.fixtureId, { minutes: 90, goals_scored: 4 });
 /** A full-time read of GW3, and the re-pricing it queues: a live read re-prices nobody (#2006).
  *  Only the jobs due now run, so a complete match's lock waits and the next read still writes. */
 const writeAtFullTime = async (records: (typeof sakaGw3)[]) => {
-  await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, competition: PREMIER_LEAGUE, readAt: Date.now(), records });
+  await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureId: GW3.fixtureId, competition: PREMIER_LEAGUE, readAt: Date.now(), records });
   await clockRunsTo(league.t, Date.now());
 };
 
@@ -62,7 +62,7 @@ test("S14.39: a scoring fix re-prices the matches already played this gameweek, 
   await runQueued();
 
   expect(await sakaPoints()).not.toBe(before);
-  expect(await sakaPoints()).toBe(await cardTotalOf(league, SAKA.code));
+  expect(await sakaPoints()).toBe(await cardTotalOf(league, SAKA.playerId));
 });
 
 describe("kept as records are written", () => {
@@ -84,13 +84,13 @@ describe("kept as records are written", () => {
     await refresh(league);
     const before = (await sakaPoints())!;
 
-    await league.t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: GW3.code, competition: PREMIER_LEAGUE, readAt: Date.now(), minute: 45, records: [sakaGw3] });
+    await league.t.mutation(internal.stats.liveStats.upsertLive, { fixtureId: GW3.fixtureId, competition: PREMIER_LEAGUE, readAt: Date.now(), minute: 45, records: [sakaGw3] });
     await runQueued();
-    expect([await sakaPoints(), await cardTotalOf(league, SAKA.code)]).toEqual([before, before]);
+    expect([await sakaPoints(), await cardTotalOf(league, SAKA.playerId)]).toEqual([before, before]);
 
     await writeAtFullTime([sakaGw3]);
     const after = inTenths(before + at(sakaGw3.stats, "W"));
-    expect([await sakaPoints(), await cardTotalOf(league, SAKA.code)]).toEqual([after, after]);
+    expect([await sakaPoints(), await cardTotalOf(league, SAKA.playerId)]).toEqual([after, after]);
   });
 
   test("a correction re-prices it: a goal taken away comes off", async () => {
@@ -112,8 +112,8 @@ describe("kept as records are written", () => {
   });
 
   test("what counts as a change: counted stats or whether he played, never a record still waiting on a feed", () => {
-    const whole = completeRecord(SAKA.code, GW3.code, { minutes: 90 });
-    const waiting = completeRecord(SAKA.code, GW3.code, { minutes: 90 }, { arrived: false });
+    const whole = completeRecord(SAKA.playerId, GW3.fixtureId, { minutes: 90 });
+    const waiting = completeRecord(SAKA.playerId, GW3.fixtureId, { minutes: 90 }, { arrived: false });
     expect(changesSeasonPoints(undefined, whole)).toBe(true);
     expect(changesSeasonPoints(undefined, waiting)).toBe(false);
     expect(changesSeasonPoints(waiting, { ...waiting, stats: { minutes: 91 } })).toBe(false);
@@ -137,7 +137,7 @@ describe("kept as matches move", () => {
     await league.t.mutation(internal.football.matches.droppedRows.markDropped, {
       competition: PREMIER_LEAGUE,
       table: "fixtures",
-      sentKeys: [GW2.code, GW3.code],
+      sentKeys: [GW2.fixtureId, GW3.fixtureId],
       droppedAt: KICKOFF,
       paginationOpts: { cursor: null, numItems: 10 },
     });
@@ -190,7 +190,7 @@ test("a live-only deployment, its records all waiting on a feed, starts no rebui
 
   for (const goals of [1, 2, 3]) {
     await t.mutation(internal.stats.liveStats.upsertLive, {
-      fixtureCode: GW3.code,
+      fixtureId: GW3.fixtureId,
       competition: PREMIER_LEAGUE,
       readAt: Date.now(),
       minute: null,
@@ -211,7 +211,7 @@ test("a re-pricing of more players than a job takes is queued as several jobs", 
   await t.run((ctx) => queueRefresh(ctx, codes));
 
   const jobs = await pendingJobs(t, internal.stats.seasonPoints.refresh);
-  expect(jobs.map((job) => (job.args[0] as { playerCodes: number[] }).playerCodes)).toEqual([codes.slice(0, PLAYERS_PAGE), codes.slice(PLAYERS_PAGE)]);
+  expect(jobs.map((job) => (job.args[0] as { playerIds: number[] }).playerIds)).toEqual([codes.slice(0, PLAYERS_PAGE), codes.slice(PLAYERS_PAGE)]);
 });
 
 describe("a match move never stops the sync", () => {
@@ -221,16 +221,16 @@ describe("a match move never stops the sync", () => {
     const { t } = league;
     const logged = silenceConsoleError();
     await t.run(async (ctx) => {
-      for (let index = 0; index <= MATCH_RECORDS_MOST; index += 1) await ctx.db.insert("playerMatchStats", record(80_000 + index, GW2.code, { minutes: 1 }));
+      for (let index = 0; index <= MATCH_RECORDS_MOST; index += 1) await ctx.db.insert("playerMatchStats", record(80_000 + index, GW2.fixtureId, { minutes: 1 }));
     });
 
     await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...GW2, gameweek: null }] });
-    expect(await t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", GW2.code)).unique())!.gameweek)).toBeNull();
+    expect(await t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", GW2.fixtureId)).unique())!.gameweek)).toBeNull();
     expect(await pendingJobs(t, internal.stats.seasonPointsMoves.repriceMatch)).toHaveLength(1);
 
     await runQueued();
 
-    expect(logged).toHaveBeenCalledWith(expect.stringContaining(`match ${GW2.code}'s players' season points weren't re-priced; run ${POINTS_REBUILD_COMMAND}`));
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining(`match ${GW2.fixtureId}'s players' season points weren't re-priced; run ${POINTS_REBUILD_COMMAND}`));
     // Nobody was re-priced, so the match left still counts until a rebuild.
     expect(await sakaPoints()).toBe(inTenths(at(SAKA_GW1, "W") + at(SAKA_GW2, "W")));
   });
@@ -239,14 +239,14 @@ describe("a match move never stops the sync", () => {
     const { t } = league;
     const { droppedAt: _dropped, ...lastSeasonHeld } = LAST_SEASON;
     await t.run(async (ctx) => {
-      const held = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", LAST_SEASON.code)).unique())!;
+      const held = (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", LAST_SEASON.fixtureId)).unique())!;
       await ctx.db.replace("fixtures", held._id, lastSeasonHeld);
     });
 
     await t.mutation(internal.football.matches.droppedRows.markDropped, {
       competition: PREMIER_LEAGUE,
       table: "fixtures",
-      sentKeys: [GW1.code, GW2.code, GW3.code],
+      sentKeys: [GW1.fixtureId, GW2.fixtureId, GW3.fixtureId],
       droppedAt: KICKOFF,
       paginationOpts: { cursor: null, numItems: 10 },
     });

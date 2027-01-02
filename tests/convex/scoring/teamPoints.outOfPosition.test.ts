@@ -34,7 +34,7 @@ const TEAM = { instructions: ["both"], backLine: null };
 
 const scored = (stats: MatchStats, cell: Cell, positions: readonly Position[] | null, changes: Partial<TeamPointsInput> = {}) =>
   scoreTeam({
-    lineup: { starters: [{ playerCode: MAN, ...cell }], bench: [] },
+    lineup: { starters: [{ playerId: MAN, ...cell }], bench: [] },
     matches: new Map([[MAN, [{ record: stats, final: true }]]]),
     set: SET,
     doubleGameweekRule: "bothMatches",
@@ -58,7 +58,7 @@ describe("out of position", () => {
   });
 
   test("S06.21 he plays no role there, whatever the lineup gave him, neither its points nor its costs", () => {
-    const withARole = { lineup: { starters: [{ playerCode: MAN, ...LEFT_WING, role: "winger" }], bench: [] } };
+    const withARole = { lineup: { starters: [{ playerId: MAN, ...LEFT_WING, role: "winger" }], bench: [] } };
     const haaland = scored(TWO_GOALS_AND_A_CLEAN_SHEET, LEFT_WING, ["ST"], withARole);
     expect(haaland.role).toBeUndefined();
     expect(haaland.points).toBe(priceAt(TWO_GOALS_AND_A_CLEAN_SHEET, UP_FRONT));
@@ -94,18 +94,18 @@ describe("out of position", () => {
     ["Rice, a DM and CM, at wing back", ["CDM", "CM"], WING_BACK, IN_MIDFIELD],
     ["João Pedro, an AM and ST, on the wing", ["CAM", "ST"], LEFT_WING, BEHIND_THE_STRIKER],
   ])("S06.25 %s plays no role and scores as his own position", (_, positions, cell, own) => {
-    const man = scored(TWO_GOALS_AND_A_CLEAN_SHEET, cell, positions, { lineup: { starters: [{ playerCode: MAN, ...cell, role: "winger" }], bench: [] } });
+    const man = scored(TWO_GOALS_AND_A_CLEAN_SHEET, cell, positions, { lineup: { starters: [{ playerId: MAN, ...cell, role: "winger" }], bench: [] } });
     expect(man.role).toBeUndefined();
     expect(man.points).toBe(priceAt(TWO_GOALS_AND_A_CLEAN_SHEET, own));
   });
 
   test("S06.25 Palmer, an AM and W, is natural on the wing and keeps his role there", () => {
-    const withARole = { lineup: { starters: [{ playerCode: MAN, ...LEFT_WING, role: "winger" }], bench: [] } };
+    const withARole = { lineup: { starters: [{ playerId: MAN, ...LEFT_WING, role: "winger" }], bench: [] } };
     expect(scored(TWO_GOALS_AND_A_CLEAN_SHEET, LEFT_WING, ["CAM", "W"], withARole)).toMatchObject({ role: "winger", points: priceAt(TWO_GOALS_AND_A_CLEAN_SHEET, LEFT_WING) + 2 });
   });
 
   test("S06.6 a slot of nearly the same job is natural: a holding midfielder in central midfield keeps his role and the slot's points", () => {
-    const withARole = { lineup: { starters: [{ playerCode: MAN, ...IN_MIDFIELD, role: "attackingEight" }], bench: [] }, set: { ...SET, roles: [pricedRole("attackingEight", "goals_scored", 1)] } };
+    const withARole = { lineup: { starters: [{ playerId: MAN, ...IN_MIDFIELD, role: "attackingEight" }], bench: [] }, set: { ...SET, roles: [pricedRole("attackingEight", "goals_scored", 1)] } };
     const man = scored(TWO_GOALS_AND_A_CLEAN_SHEET, IN_MIDFIELD, ["CDM"], withARole);
     expect(man).toMatchObject({ role: "attackingEight", points: priceAt(TWO_GOALS_AND_A_CLEAN_SHEET, IN_MIDFIELD) + 2 });
     expect(man.pricedCells).toBeUndefined();

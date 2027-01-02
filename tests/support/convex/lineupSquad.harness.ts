@@ -22,20 +22,20 @@ import { filledLineup, presetNamed } from "./lineup.harness";
 export const NEXT = 9;
 /** Players the squad, waiver and trade tests assign, release and trade, by code alone: the codes
  *  of footballRows.harness's named players, so each name has one code. */
-export const [SAKA, RICE, PALMER] = [SAKA_ROW.code, RICE_ROW.code, PALMER_ROW.code];
+export const [SAKA, RICE, PALMER] = [SAKA_ROW.playerId, RICE_ROW.playerId, PALMER_ROW.playerId];
 
 export const { lineup: FOUR_FOUR_TWO } = filledLineup(presetNamed("4-4-2"));
 /** Each starter plays his own slot's position, so the squad's first lineup is this one (spec/05 `S05.89`). */
-export const STARTER_POSITIONS = new Map<number, Position[]>(FOUR_FOUR_TWO.starters.map((starter) => [starter.playerCode, [positionOfSlot(heldCell(starter))]]));
-export const STARTERS = FOUR_FOUR_TWO.starters.map(({ playerCode }) => playerCode);
+export const STARTER_POSITIONS = new Map<number, Position[]>(FOUR_FOUR_TWO.starters.map((starter) => [starter.playerId, [positionOfSlot(heldCell(starter))]]));
+export const STARTERS = FOUR_FOUR_TWO.starters.map(({ playerId }) => playerId);
 export const SQUAD = [...STARTERS, ...FOUR_FOUR_TWO.bench];
 /** Each 4-4-2 starter's line in a classic league, his slot's area's (spec/22 `S22.5`). */
-export const lineInFourFourTwo = (playerCode: number): Line => LINE_OF_AREA[heldCell(FOUR_FOUR_TWO.starters.find((starter) => starter.playerCode === playerCode)!).area];
+export const lineInFourFourTwo = (playerId: number): Line => LINE_OF_AREA[heldCell(FOUR_FOUR_TWO.starters.find((starter) => starter.playerId === playerId)!).area];
 /** `lineup` with each starter set on the line `lineOf` gives him, as a classic league's row holds
  *  it (spec/22 `S22.6`). */
-export const setOnLines = (lineup: Lineup, lineOf: (playerCode: number) => Line = lineInFourFourTwo): Lineup => ({
+export const setOnLines = (lineup: Lineup, lineOf: (playerId: number) => Line = lineInFourFourTwo): Lineup => ({
   ...lineup,
-  starters: lineup.starters.map((starter) => ({ ...starter, line: lineOf(starter.playerCode) })),
+  starters: lineup.starters.map((starter) => ({ ...starter, line: lineOf(starter.playerId) })),
 });
 /** The lineup with its bench reversed: another lineup of the same squad. */
 export const REVERSED_BENCH: Lineup = { ...FOUR_FOUR_TWO, bench: FOUR_FOUR_TWO.bench.toReversed() };
@@ -57,9 +57,9 @@ export const saved = (lineup: Lineup, fromGameweek: number | null) => ({
 /** The position of every player who starts in no slot. */
 export const BENCH_POSITION: Position = "CM";
 /** The club every test player is at. */
-const CLUB_CODE = 1;
+const CLUB_ID = 1;
 /** That club's row, for a test reading the Tactics tab, which names each player's club. */
-export const SQUAD_CLUB = { code: CLUB_CODE, name: "Arsenal", shortName: "ARS" };
+export const SQUAD_CLUB = { clubId: CLUB_ID, name: "Arsenal", shortName: "ARS" };
 /** Each test player is named for his code. */
 export const nameOf = (code: number) => `Player ${code}`;
 
@@ -68,7 +68,7 @@ export const holdPlayers = (t: TestConvex, codes: readonly number[]) =>
   t.run((ctx) =>
     insertPlayers(
       ctx,
-      codes.map((code) => ({ code, name: nameOf(code), fullName: nameOf(code), clubCode: CLUB_CODE, positions: [...(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION])] })),
+      codes.map((code) => ({ playerId: code, name: nameOf(code), fullName: nameOf(code), clubId: CLUB_ID, positions: [...(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION])] })),
     ),
   );
 
@@ -76,7 +76,7 @@ export const holdPlayers = (t: TestConvex, codes: readonly number[]) =>
 export const playOnlyIn = (t: TestConvex, codes: readonly number[], positions: readonly Position[]) =>
   t.run(async (ctx) => {
     for (const code of codes) {
-      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+      const row = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique())!;
       await ctx.db.patch("playerPositions", row._id, { set: [...positions] });
     }
   });
@@ -95,7 +95,7 @@ export const holdSquad = async (
 ) => {
   await holdPlayers(t, codes);
   await t.run(async (ctx) => {
-    for (const playerCode of codes) await ctx.db.insert("squadPlayers", { leagueId, teamId, playerCode });
+    for (const playerId of codes) await ctx.db.insert("squadPlayers", { leagueId, teamId, playerId });
     if (!withoutLineup) await pickFirstLineupAgain(ctx, leagueId, teamId);
   });
 };
@@ -131,7 +131,7 @@ export type LineupsLeague = Awaited<ReturnType<typeof lineupsLeague>>;
  *  keeps him out where it says (S06.16). */
 export const availabilityIs = (t: TestConvex, code: number, availability: Availability, availabilityReason = "", sidelineKind?: SidelineKind) =>
   t.run(async (ctx) => {
-    const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+    const player = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique())!;
     await ctx.db.patch("players", player._id, { availability, availabilityReason, sidelineKind });
   });
 
@@ -139,7 +139,7 @@ export const availabilityIs = (t: TestConvex, code: number, availability: Availa
  *  only marked dropped, his club and last flag kept (spec/12 `S12.4`). */
 export const leavesLeague = (t: TestConvex, code: number) =>
   t.run(async (ctx) => {
-    const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+    const player = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique())!;
     await ctx.db.patch("players", player._id, { droppedAt: Date.now() });
   });
 
@@ -148,7 +148,7 @@ export const leavesLeague = (t: TestConvex, code: number) =>
 export const breakHistory = (t: TestConvex, leagueId: Id<"leagues">, teamId: Id<"teams">) =>
   t.run(async (ctx) => {
     const { name } = (await ctx.db.get("teams", teamId))!;
-    const event = { kind: "playerAssigned", playerCode: FREE_AGENT, playerName: nameOf(FREE_AGENT), teamId, teamName: name } as const;
+    const event = { kind: "playerAssigned", playerId: FREE_AGENT, playerName: nameOf(FREE_AGENT), teamId, teamName: name } as const;
     return ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: COMMISSIONER, event });
   });
 
@@ -173,8 +173,8 @@ export const squadMoves = async (t: TestConvex, leagueId: Id<"leagues">, email: 
     if (minuteApart) vi.setSystemTime(Date.now() + MINUTE_MS);
   };
   return {
-    assign: async (playerCode: number, teamId: Id<"teams">) => (later(), person.mutation(api.squads.squads.assign, { leagueId, playerCode, teamId })),
-    move: async (playerCode: number, teamId: Id<"teams">) => (later(), person.mutation(api.squads.squads.move, { leagueId, playerCode, teamId })),
-    release: async (playerCode: number) => (later(), person.mutation(api.squads.squads.release, { leagueId, playerCode })),
+    assign: async (playerId: number, teamId: Id<"teams">) => (later(), person.mutation(api.squads.squads.assign, { leagueId, playerId, teamId })),
+    move: async (playerId: number, teamId: Id<"teams">) => (later(), person.mutation(api.squads.squads.move, { leagueId, playerId, teamId })),
+    release: async (playerId: number) => (later(), person.mutation(api.squads.squads.release, { leagueId, playerId })),
   };
 };

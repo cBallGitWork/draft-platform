@@ -21,7 +21,7 @@ import { clockRunsTo, elapse, expectRefused, silenceConsoleError, type TestConve
 const FULL_TIME = LEAGUE_KICKOFF + 2 * HOUR_MS;
 const GOALS_CLOSE = FULL_TIME + FIRST_PLATFORM_SETTINGS.dubiousGoalsLockHours * HOUR_MS;
 const { moveGoal, giveGoalBack, tickWinningGoal } = api.admin.matchStatEdits;
-const REBOUND = { fixtureCode: HULL_EVERTON, eventId: 502 };
+const REBOUND = { fixtureId: HULL_EVERTON, eventId: 502 };
 const SECOND = 506;
 
 let t: TestConvex;
@@ -38,8 +38,8 @@ const middleGoalUnsent = (raw: RawFixture) => void (raw.events = raw.events!.fil
 /** The full-time read ending 2-2, its equaliser never sent. */
 const lastGoalUnsent = (raw: RawFixture) => withScore(raw, raw.state_id!, 2, 2);
 
-const matchesTab = async () => (await asAdmin(t)).query(api.admin.matchStatReads.matchOf, { fixtureCode: HULL_EVERTON });
-const moveTo = async (playerCode: number) => (await asAdmin(t)).mutation(moveGoal, { ...REBOUND, playerCode });
+const matchesTab = async () => (await asAdmin(t)).query(api.admin.matchStatReads.matchOf, { fixtureId: HULL_EVERTON });
+const moveTo = async (playerId: number) => (await asAdmin(t)).mutation(moveGoal, { ...REBOUND, playerId });
 const winningGoals = () => t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).map(({ stats }) => stats.winning_goal ?? 0));
 
 test("S07.16, S07.18: a finished match with a middle goal never sent opens on the Matches tab, its goals listed and none the winner", async () => {
@@ -63,7 +63,7 @@ test("S07.16, S07.18: with a goal moved before full time, a match a middle goal 
 
   await (await asAdmin(t)).mutation(giveGoalBack, REBOUND);
   await elapse(t, 0);
-  const scorer = await t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).find(({ playerCode }) => playerCode === HULL_SCORER)!.stats);
+  const scorer = await t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).find(({ playerId }) => playerId === HULL_SCORER)!.stats);
   expect(scorer.goals_scored).toBe(2);
 
   await clockRunsTo(t, GOALS_CLOSE - MINUTE_MS);

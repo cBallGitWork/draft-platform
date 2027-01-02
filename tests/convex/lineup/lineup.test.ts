@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lineupProblems, namedCodes, withUnmovedSetAside, type Lineup, type LineupInForce, type LineupProblem, type Placement } from "../../../convex/lineup/lineup";
+import { lineupProblems, namedIds, withUnmovedSetAside, type Lineup, type LineupInForce, type LineupProblem, type Placement } from "../../../convex/lineup/lineup";
 import { standingProblems } from "../../../convex/lineup/standing";
 import { everyRoleOf } from "../../../convex/lineup/roles";
 import { fourFourTwo, KEEPER, LEFT_BACK, LEFT_CENTRE_BACK, LEFT_MIDFIELDER, OTHER_STRIKER, startersPositions as positions, STRIKER } from "../../support/convex/autoSubs.harness";
@@ -11,15 +11,15 @@ import type { Area, Lane } from "../../../convex/lineup/pitch";
 const RIGHT_BACK = 5;
 
 /** The 4-4-2 with one starter moved to another cell. */
-function moved(playerCode: number, area: string, lane: string): Lineup {
-  const move = (starter: Placement) => (starter.playerCode === playerCode ? { playerCode, area, lane } : starter);
+function moved(playerId: number, area: string, lane: string): Lineup {
+  const move = (starter: Placement) => (starter.playerId === playerId ? { playerId, area, lane } : starter);
   return { ...fourFourTwo, starters: fourFourTwo.starters.map(move) };
 }
 
 describe("where a player may stand", () => {
   test("a centre back fills a full back's cell on either flank", () => {
     const backFour = fourFourTwo.starters.filter((starter) => starter.area === "defence");
-    expect(backFour.map((back) => [back.lane, positions.get(back.playerCode)])).toEqual([
+    expect(backFour.map((back) => [back.lane, positions.get(back.playerId)])).toEqual([
       ["left", ["CB"]],
       ["leftCentre", ["CB"]],
       ["rightCentre", ["CB"]],
@@ -68,7 +68,7 @@ describe("where a player may stand", () => {
   test("S06.20 Evanilson, whose only position is ST, is refused everywhere but up front, in wide midfield and behind the striker alike; an AM and ST fills in on the wing", () => {
     const evanilson = withPositions(positions, LEFT_MIDFIELDER, ["ST"]);
     expect(lineupProblems(moved(LEFT_MIDFIELDER, "midfield", "left"), evanilson, openLimits())).toEqual([
-      { kind: "outsideHisAreas", playerCode: LEFT_MIDFIELDER, area: "midfield", lane: "left", positions: ["ST"] },
+      { kind: "outsideHisAreas", playerId: LEFT_MIDFIELDER, area: "midfield", lane: "left", positions: ["ST"] },
     ]);
     for (const lane of ["left", "centre"] as const) {
       expect(lineupProblems(moved(LEFT_MIDFIELDER, "attackingMidfield", lane), evanilson, openLimits())).toMatchObject([{ kind: "outsideHisAreas", positions: ["ST"] }]);
@@ -89,7 +89,7 @@ describe("where a player may stand", () => {
   test("S06.20 Saka at centre-back is refused: only a defender plays there", () => {
     const saka = withPositions(positions, LEFT_MIDFIELDER, ["W"]);
     expect(lineupProblems(moved(LEFT_MIDFIELDER, "defence", "centre"), saka, openLimits())).toEqual([
-      { kind: "outsideHisAreas", playerCode: LEFT_MIDFIELDER, area: "defence", lane: "centre", positions: ["W"] },
+      { kind: "outsideHisAreas", playerId: LEFT_MIDFIELDER, area: "defence", lane: "centre", positions: ["W"] },
     ]);
   });
 
@@ -97,7 +97,7 @@ describe("where a player may stand", () => {
     const strikerInGoal = withPositions(positions, KEEPER, ["ST"]);
 
     expect(lineupProblems(fourFourTwo, strikerInGoal, openLimits())).toEqual([
-      { kind: "outsideHisAreas", playerCode: KEEPER, area: "goalkeeper", lane: "centre", positions: ["ST"] },
+      { kind: "outsideHisAreas", playerId: KEEPER, area: "goalkeeper", lane: "centre", positions: ["ST"] },
     ]);
   });
 
@@ -106,7 +106,7 @@ describe("where a player may stand", () => {
     const lostDefence = withPositions(positions, LEFT_CENTRE_BACK, ["ST"]);
 
     expect(lineupProblems(fourFourTwo, lostDefence, exactlyFourInDefence)).toEqual([
-      { kind: "outsideHisAreas", playerCode: LEFT_CENTRE_BACK, area: "defence", lane: "leftCentre", positions: ["ST"] },
+      { kind: "outsideHisAreas", playerId: LEFT_CENTRE_BACK, area: "defence", lane: "leftCentre", positions: ["ST"] },
     ]);
   });
 
@@ -115,7 +115,7 @@ describe("where a player may stand", () => {
     unknown.delete(STRIKER);
 
     expect(lineupProblems(fourFourTwo, unknown, openLimits())).toEqual([
-      { kind: "positionsUnknown", playerCode: STRIKER },
+      { kind: "positionsUnknown", playerId: STRIKER },
     ]);
   });
 });
@@ -126,7 +126,7 @@ describe("the grid", () => {
     ["attack", "farRight"],
   ])("a starter in %s, %s is refused: no such cell", (area, lane) => {
     expect(lineupProblems(moved(STRIKER, area, lane), positions, openLimits())).toEqual([
-      { kind: "noSuchCell", playerCode: STRIKER, area, lane },
+      { kind: "noSuchCell", playerId: STRIKER, area, lane },
     ]);
   });
 
@@ -134,7 +134,7 @@ describe("the grid", () => {
     const shared = moved(OTHER_STRIKER, "attack", "leftCentre");
 
     expect(lineupProblems(shared, positions, openLimits())).toEqual([
-      { kind: "cellShared", area: "attack", lane: "leftCentre", playerCodes: [STRIKER, OTHER_STRIKER] },
+      { kind: "cellShared", area: "attack", lane: "leftCentre", playerIds: [STRIKER, OTHER_STRIKER] },
     ]);
   });
 });
@@ -144,7 +144,7 @@ describe("who is in the lineup", () => {
 
   test.each([
     ["ten", fourFourTwo.starters.slice(0, -1)],
-    ["twelve", [...fourFourTwo.starters, { playerCode: FIRST_SUB, area: "attack", lane: "centre" }]],
+    ["twelve", [...fourFourTwo.starters, { playerId: FIRST_SUB, area: "attack", lane: "centre" }]],
   ])("%s starters is the wrong number", (_, starters) => {
     const lineup: Lineup = { starters, bench: fourFourTwo.bench.filter((code) => code !== FIRST_SUB) };
     const firstSubStrikes = withPositions(positions, FIRST_SUB, ["ST"]);
@@ -157,19 +157,19 @@ describe("who is in the lineup", () => {
   test.each([
     ["a starter also on the bench", STRIKER],
     ["a sub on the bench twice", FIRST_SUB],
-  ])("%s is in the lineup twice", (_, playerCode) => {
-    const lineup = withBench([...fourFourTwo.bench, playerCode]);
+  ])("%s is in the lineup twice", (_, playerId) => {
+    const lineup = withBench([...fourFourTwo.bench, playerId]);
 
-    expect(lineupProblems(lineup, positions, openLimits())).toEqual([{ kind: "playerTwice", playerCode }]);
+    expect(lineupProblems(lineup, positions, openLimits())).toEqual([{ kind: "playerTwice", playerId }]);
   });
 
   test("a starter in two cells is in the lineup twice", () => {
     const twoCells: Lineup = {
       ...fourFourTwo,
-      starters: [...fourFourTwo.starters.slice(0, -1), { playerCode: STRIKER, area: "attack", lane: "centre" }],
+      starters: [...fourFourTwo.starters.slice(0, -1), { playerId: STRIKER, area: "attack", lane: "centre" }],
     };
 
-    expect(lineupProblems(twoCells, positions, openLimits())).toEqual([{ kind: "playerTwice", playerCode: STRIKER }]);
+    expect(lineupProblems(twoCells, positions, openLimits())).toEqual([{ kind: "playerTwice", playerId: STRIKER }]);
   });
 
   test("an empty bench is legal: its size isn't a rule", () => {
@@ -205,7 +205,7 @@ describe("the league's area limits", () => {
     const rules = openLimits({ defence: { minimum: 0, maximum: 3 }, goalkeeper: { minimum: 2, maximum: 2 } });
 
     expect(lineupProblems(lineup, positions, rules)).toEqual([
-      { kind: "cellShared", area: "attack", lane: "leftCentre", playerCodes: [STRIKER, OTHER_STRIKER] },
+      { kind: "cellShared", area: "attack", lane: "leftCentre", playerIds: [STRIKER, OTHER_STRIKER] },
       { kind: "belowMinimum", area: "goalkeeper", starterCount: 1, minimum: 2 },
       { kind: "aboveMaximum", area: "defence", starterCount: 4, maximum: 3 },
     ]);
@@ -225,19 +225,19 @@ describe("the league's area limits", () => {
 test("a lineup names its starters' codes in order, then the bench", () => {
   const lineup: Lineup = {
     starters: [
-      { playerCode: 7, area: "attack", lane: "centre" },
-      { playerCode: 3, area: "defence", lane: "left" },
+      { playerId: 7, area: "attack", lane: "centre" },
+      { playerId: 3, area: "defence", lane: "left" },
     ],
     bench: [9, 1],
   };
-  expect(namedCodes(lineup)).toStrictEqual([7, 3, 9, 1]);
+  expect(namedIds(lineup)).toStrictEqual([7, 3, 9, 1]);
 });
 
 describe("a save sets aside a starter who lost a position, left where he stood (#1589)", () => {
-  const strikerAt = fourFourTwo.starters.find(({ playerCode }) => playerCode === STRIKER)!;
+  const strikerAt = fourFourTwo.starters.find(({ playerId }) => playerId === STRIKER)!;
   const [firstRole, secondRole] = everyRoleOf({ area: strikerAt.area as Area, lane: strikerAt.lane as Lane });
-  const withRole = (role: string): Placement[] => fourFourTwo.starters.map((starter) => (starter.playerCode === STRIKER ? { ...starter, role } : starter));
-  const roleNotHis: LineupProblem = { kind: "roleNotHis", playerCode: STRIKER, role: firstRole.key, positions: ["CAM"] };
+  const withRole = (role: string): Placement[] => fourFourTwo.starters.map((starter) => (starter.playerId === STRIKER ? { ...starter, role } : starter));
+  const roleNotHis: LineupProblem = { kind: "roleNotHis", playerId: STRIKER, role: firstRole.key, positions: ["CAM"] };
   const GAMEWEEK = 9;
 
   test("in the cell and role he holds in the lineup in force, until a gameweek after one that kept him", () => {
@@ -254,7 +254,7 @@ describe("a save sets aside a starter who lost a position, left where he stood (
     const inForce = { fromGameweek: GAMEWEEK, starters: withRole(firstRole.key) };
     expect(withUnmovedSetAside([roleNotHis], withRole(secondRole.key), inForce, GAMEWEEK).problems).toEqual([roleNotHis]);
     expect(withUnmovedSetAside([roleNotHis], withRole(firstRole.key), null, GAMEWEEK).problems).toEqual([roleNotHis]);
-    const twice: LineupProblem = { kind: "playerTwice", playerCode: STRIKER };
+    const twice: LineupProblem = { kind: "playerTwice", playerId: STRIKER };
     expect(withUnmovedSetAside([twice], fourFourTwo.starters, { fromGameweek: GAMEWEEK, starters: fourFourTwo.starters }, GAMEWEEK).problems).toEqual([twice]);
   });
 });

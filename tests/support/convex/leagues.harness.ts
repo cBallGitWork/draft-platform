@@ -93,7 +93,7 @@ const HAND_PICKED = 990_001;
 export async function filledByHand(t: TestConvex, leagueId: Id<"leagues">): Promise<void> {
   await t.run(async (ctx) => {
     const team = (await ctx.db.query("teams").withIndex("by_leagueId_and_number", (q) => q.eq("leagueId", leagueId)).first())!;
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: team._id, playerCode: HAND_PICKED });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: team._id, playerId: HAND_PICKED });
   });
 }
 

@@ -4,7 +4,7 @@ import { GAMEWEEKS_MOST } from "../gameweeks/usedGameweeks";
 import { takeAllOrThrow } from "./cappedRead";
 import { inPremierLeague } from "./competitions";
 import { testModeOn } from "./e2eGate";
-import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
+import { fixtureById, heldFixturesSeason } from "../football/matches/fixtures";
 import { refuse } from "./leagueAccess";
 import { seasonStartYear } from "./time";
 
@@ -44,21 +44,21 @@ export function inOneOf(held: TestGameweeks, match: Match): boolean {
 }
 
 /** Whether the match is in a gameweek test mode has played or ended. */
-export async function inTestGameweek(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
+export async function inTestGameweek(ctx: QueryCtx, fixtureId: number): Promise<boolean> {
   const held = await testGameweeksHeld(ctx);
   if (held.size === 0) return false;
-  const match = await fixtureByCode(ctx, fixtureCode);
+  const match = await fixtureById(ctx, fixtureId);
   return match !== null && inOneOf(held, match);
 }
 
 /** A sync's Premier League `rows` with those gameweeks left as they are: a match in one keeps its
  *  kickoff, gameweek and round, and one the feed would put into one is in no gameweek. */
-export async function leavingTestGameweeks<Row extends Pick<Doc<"fixtures">, "code" | "gameweek" | "kickoff" | "round">>(ctx: QueryCtx, rows: Row[]): Promise<Row[]> {
+export async function leavingTestGameweeks<Row extends Pick<Doc<"fixtures">, "fixtureId" | "gameweek" | "kickoff" | "round">>(ctx: QueryCtx, rows: Row[]): Promise<Row[]> {
   const held = await testGameweeksHeld(ctx);
   if (held.size === 0) return rows;
   return Promise.all(
     rows.map(async (row) => {
-      const match = await fixtureByCode(ctx, row.code);
+      const match = await fixtureById(ctx, row.fixtureId);
       if (match !== null && inOneOf(held, match)) return { ...row, kickoff: match.kickoff, gameweek: match.gameweek, round: match.round };
       return inOneOf(held, row) ? { ...row, gameweek: null } : row;
     }),

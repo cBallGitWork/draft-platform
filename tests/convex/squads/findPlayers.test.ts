@@ -34,8 +34,8 @@ const searcher = async () => {
 describe("finding a player", () => {
   test("by name, with his team in this league, never one who has left", async () => {
     const commissioner = await searcher();
-    await commissioner.assign(SAKA.code, teams[0]);
-    expect(await commissioner.find("Saka")).toEqual([{ code: SAKA.code, name: "Saka", fullName: "Bukayo Saka", teamName: teamNumbered(1), released: false }]);
+    await commissioner.assign(SAKA.playerId, teams[0]);
+    expect(await commissioner.find("Saka")).toEqual([{ playerId: SAKA.playerId, name: "Saka", fullName: "Bukayo Saka", teamName: teamNumbered(1), released: false }]);
     expect(await commissioner.find("Gone")).toEqual([]);
     expect(await commissioner.find("  ")).toEqual([]);
   });
@@ -43,28 +43,28 @@ describe("finding a player", () => {
   test("S15.20 by his name folded to plain letters, short or full: Ødegaard is found by 'Odegaard', 'odeg' and 'Ødegaard'", async () => {
     const commissioner = await searcher();
     for (const text of ["Odegaard", "odeg", "Ødegaard", "Martin Odegaard"]) {
-      expect((await commissioner.find(text)).map((player) => player.code)).toEqual([ODEGAARD.code]);
+      expect((await commissioner.find(text)).map((player) => player.playerId)).toEqual([ODEGAARD.playerId]);
     }
   });
 
   test("S15.20 by the start of each word typed, whatever the hyphen or apostrophe: 'Dewsbury Hall' and O’Brien are found (#4508)", async () => {
     await t.run(async (ctx) => {
-      await ctx.db.insert("players", { code: 5101, name: "Dewsbury-Hall", fullName: "Kiernan Dewsbury-Hall", clubCode: ARSENAL.code });
-      await ctx.db.insert("players", { code: 5102, name: "O'Brien", fullName: "Jake O'Brien", clubCode: ARSENAL.code });
+      await ctx.db.insert("players", { playerId: 5101, name: "Dewsbury-Hall", fullName: "Kiernan Dewsbury-Hall", clubId: ARSENAL.clubId });
+      await ctx.db.insert("players", { playerId: 5102, name: "O'Brien", fullName: "Jake O'Brien", clubId: ARSENAL.clubId });
     });
     const commissioner = await searcher();
-    const found = async (text: string) => (await commissioner.find(text)).map((player) => player.code);
+    const found = async (text: string) => (await commissioner.find(text)).map((player) => player.playerId);
     for (const text of ["Dewsbury Hall", "Dewsbury-Hall", "Kiernan Hall"]) expect(await found(text)).toEqual([5101]);
     for (const text of ["O'Brien", "O’Brien"]) expect(await found(text)).toEqual([5102]);
   });
 
   test("S15.20 the best 20 matches, a whole name first, then a name starting so: 'Son' finds Son behind 21 Jasons", async () => {
     await t.run(async (ctx) => {
-      for (let n = 0; n < 21; n += 1) await ctx.db.insert("players", { code: 5200 + n, name: "Jason", fullName: `Jason Number${n}`, clubCode: ARSENAL.code });
-      await ctx.db.insert("players", { code: 5300, name: "Sonny", fullName: "Sonny Smith", clubCode: ARSENAL.code });
-      await ctx.db.insert("players", { code: 5301, name: "Son", fullName: "Heung-min Son", clubCode: ARSENAL.code });
+      for (let n = 0; n < 21; n += 1) await ctx.db.insert("players", { playerId: 5200 + n, name: "Jason", fullName: `Jason Number${n}`, clubId: ARSENAL.clubId });
+      await ctx.db.insert("players", { playerId: 5300, name: "Sonny", fullName: "Sonny Smith", clubId: ARSENAL.clubId });
+      await ctx.db.insert("players", { playerId: 5301, name: "Son", fullName: "Heung-min Son", clubId: ARSENAL.clubId });
     });
-    const found = (await (await searcher()).find("Son")).map((player) => player.code);
+    const found = (await (await searcher()).find("Son")).map((player) => player.playerId);
     expect(found).toHaveLength(20);
     expect(found.slice(0, 2)).toEqual([5301, 5300]);
   });
@@ -73,19 +73,19 @@ describe("finding a player", () => {
     const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Another league");
     const outsider = await addManager(t, otherLeague, ANN);
     await t.run(async (ctx) => {
-      await ctx.db.insert("squadPlayers", { leagueId, teamId: outsider, playerCode: SAKA.code });
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: outsider, playerId: SAKA.playerId });
     });
-    await expect((await searcher()).find("Saka")).rejects.toThrow(`player ${SAKA.code} is owned by team ${outsider}, which isn't in league ${leagueId}`);
+    await expect((await searcher()).find("Saka")).rejects.toThrow(`player ${SAKA.playerId} is owned by team ${outsider}, which isn't in league ${leagueId}`);
   });
 
   test("those who have left never crowd out one still here", async () => {
     await t.run(async (ctx) => {
       for (let i = 0; i < 30; i += 1) {
-        await ctx.db.insert("players", { code: 3000 + i, name: "Smith", fullName: `Gone Smith ${i}`, clubCode: ARSENAL.code, droppedAt: Date.now() });
+        await ctx.db.insert("players", { playerId: 3000 + i, name: "Smith", fullName: `Gone Smith ${i}`, clubId: ARSENAL.clubId, droppedAt: Date.now() });
       }
-      await ctx.db.insert("players", { code: 4000, name: "Smith", fullName: "Here Smith", clubCode: ARSENAL.code });
+      await ctx.db.insert("players", { playerId: 4000, name: "Smith", fullName: "Here Smith", clubId: ARSENAL.clubId });
     });
-    expect((await (await searcher()).find("Smith")).map((player) => player.code)).toEqual([4000]);
+    expect((await (await searcher()).find("Smith")).map((player) => player.playerId)).toEqual([4000]);
   });
 });
 
@@ -96,8 +96,8 @@ describe("S15.21: a man the commissioner releases", () => {
     w = await waiverLeague();
   });
   const commissioner = () => actingAs(w.t, COMMISSIONER);
-  const release = async () => (await commissioner()).mutation(api.squads.squads.release, { leagueId: w.leagueId, playerCode: RELEASED });
-  const found = async () => (await (await commissioner()).query(api.squads.squads.findPlayers, { leagueId: w.leagueId, text: nameOf(RELEASED) })).find(({ code }) => code === RELEASED);
+  const release = async () => (await commissioner()).mutation(api.squads.squads.release, { leagueId: w.leagueId, playerId: RELEASED });
+  const found = async () => (await (await commissioner()).query(api.squads.squads.findPlayers, { leagueId: w.leagueId, text: nameOf(RELEASED) })).find(({ playerId }) => playerId === RELEASED);
 
   test("S15.20 on a team reads as on that team, never released", async () => {
     expect(await found()).toMatchObject({ teamName: TEAM_1, released: false });

@@ -22,7 +22,7 @@ vi.mock("convex/react", async () =>
 const changes = () => renderHook(() => liveShortlist.useShortlistChanges()).result.current;
 
 test("it asks scouting/shortlist:mine with the league, and hands on what comes back", () => {
-  const list = [{ code: 1, onWaivers: null }];
+  const list = [{ playerId: 1, onWaivers: null }];
   convex.mine.mockReturnValue(list);
   expect(renderHook(() => liveShortlist.useShortlist(A_LEAGUE_ID)).result.current).toEqual(list);
   expect(convex.mine).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });
@@ -30,10 +30,10 @@ test("it asks scouting/shortlist:mine with the league, and hands on what comes b
 
 test("a shortlisted player on waivers gets the run that can first take him, as the list has it; someone running no team still has none", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
-  convex.mine.mockReturnValue([{ code: 1, onWaivers: { claimableFrom: 0 } }]);
+  convex.mine.mockReturnValue([{ playerId: 1, onWaivers: { claimableFrom: 0 } }]);
   convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
   const shortlist = () => renderHook(() => liveShortlist.useShortlist(A_LEAGUE_ID)).result.current;
-  expect(shortlist()).toEqual([{ code: 1, onWaivers: { firstRun: THURSDAYS_RUN } }]);
+  expect(shortlist()).toEqual([{ playerId: 1, onWaivers: { firstRun: THURSDAYS_RUN } }]);
   convex.mine.mockReturnValue(null);
   expect(shortlist()).toBeNull();
   vi.useRealTimers();
@@ -44,8 +44,8 @@ test("add and remove ask their mutations with the league and the player", async 
   convex.remove.mockResolvedValue(null);
   expect(await changes().add(A_LEAGUE_ID, 7)).toBeNull();
   expect(await changes().remove(A_LEAGUE_ID, 7)).toBeNull();
-  expect(convex.add).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerCode: 7 });
-  expect(convex.remove).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerCode: 7 });
+  expect(convex.add).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerId: 7 });
+  expect(convex.remove).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerId: 7 });
 });
 
 test("a refusal comes back as the server's words; any other failure is said plainly", async () => {

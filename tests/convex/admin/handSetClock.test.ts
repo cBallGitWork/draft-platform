@@ -23,12 +23,12 @@ beforeEach(async () => {
     await insertPlayers(ctx, [SAKA]);
     await ctx.db.insert("fixtures", GW1);
     await holdSiteScoring(ctx, { scoring: structuredClone(EXAMPLE_SET) as StoredScoringSet, kind: "fix" });
-    await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, GW1.code, { minutes: MINUTE }));
-    await ctx.db.insert("matchScores", { fixtureCode: GW1.code, state: "live", homeGoals: 0, awayGoals: 0, minutes: MINUTE, readBy: "live", readAt: GW1.kickoff, competition: PREMIER_LEAGUE });
+    await ctx.db.insert("playerMatchStats", completeRecord(SAKA.playerId, GW1.fixtureId, { minutes: MINUTE }));
+    await ctx.db.insert("matchScores", { fixtureId: GW1.fixtureId, state: "live", homeGoals: 0, awayGoals: 0, minutes: MINUTE, readBy: "live", readAt: GW1.kickoff, competition: PREMIER_LEAGUE });
   });
 });
 
-const setRed = async () => (await actingAs(t, ADMIN)).mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "red_cards", value: 1 }] });
+const setRed = async () => (await actingAs(t, ADMIN)).mutation(saveStats, { fixtureId: GW1.fixtureId, playerId: SAKA.playerId, figures: [{ stat: "red_cards", value: 1 }] });
 /** His figure's match clock, null where it keeps none (a run hands back no undefined). */
 const figureClock = () => t.run(async (ctx) => (await ctx.db.query("matchStatEdits").unique())?.minute ?? null);
 
@@ -40,7 +40,7 @@ test("S07.17 S10.24 a red card the admin sets while the match is played keeps th
 
 test("S07.17 S10.24 a red card he sets again after full time keeps no clock, so its line falls at the end of the match", async () => {
   await setRed();
-  await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode: GW1.code, competition: PREMIER_LEAGUE, state: "provisional", fullTimeAt: GW1.kickoff, lastReadAt: GW1.kickoff }));
+  await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureId: GW1.fixtureId, competition: PREMIER_LEAGUE, state: "provisional", fullTimeAt: GW1.kickoff, lastReadAt: GW1.kickoff }));
 
   await setRed();
 

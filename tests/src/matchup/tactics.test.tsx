@@ -17,7 +17,7 @@ import { openMatchup, tileOf } from "../../support/src/matchupScreen.harness";
 /** One match worth `rolePoints` from his role and `instructionPoints` from one instruction, counted
  *  unless `rest` says. */
 const match = (rolePoints: number, instructionPoints = 0, rest: Partial<MatchBreakdown> = {}): MatchBreakdown => ({
-  fixtureCode: 1,
+  fixtureId: 1,
   kickoff: null,
   home: "ARS",
   away: "CHE",
@@ -111,7 +111,7 @@ describe("who each sub came on for", () => {
   });
 
   it("S10.29: a sub who filled a slot saved empty says he came on, for nobody", async () => {
-    const filler = scoredMan("Nwaneri", [match(0)], { autoSub: { kind: "on", playerCode: 1, playerName: null } });
+    const filler = scoredMan("Nwaneri", [match(0)], { autoSub: { kind: "on", playerId: 1, playerName: null } });
     openMatchup({ matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [], [filler]), opponent }) });
     const side = within(await screen.findByRole("region", { name: "Team 1" }));
     expect(within(side.getByRole("button", { name: tileOf("Nwaneri") })).getByText(autoSubWords.on(null))).toBeTruthy();

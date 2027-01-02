@@ -62,10 +62,10 @@ test("while the matchday is open, the Vidiprinter holds only the lines that move
   const home = (await homeAt(league, LEAGUE_FULL_TIME_READ + HOUR_MS))!;
   // Not kick-off nor full time, which move no one, nor the booking of a man on the bench who never
   // came on, whose points don't count.
-  const men = [{ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) }];
+  const men = [{ playerId: HULL_SCORER, name: await nameOf(league, HULL_SCORER) }];
   expect(home.matchday).toEqual({
     gameweek: GAMEWEEK,
-    commentary: { kind: "read", lines: [{ key: `${HULL_EVERTON}:3`, fixtureCode: HULL_EVERTON, text: goal.text, points: `+${MIDFIELD_GOAL}`, men }], delayed: false },
+    commentary: { kind: "read", lines: [{ key: `${HULL_EVERTON}:3`, fixtureId: HULL_EVERTON, text: goal.text, points: `+${MIDFIELD_GOAL}`, men }], delayed: false },
   });
 });
 
@@ -74,13 +74,13 @@ test("S12.37: each line names its match and the men it is about, the same while 
   const name = await nameOf(league, HULL_SCORER);
   const linesNow = async () => {
     const { commentary } = (await homeAt(league, LEAGUE_FULL_TIME_READ + HOUR_MS))!.matchday!;
-    return commentary.kind === "read" ? commentary.lines.map(({ fixtureCode, men }) => ({ fixtureCode, men })) : null;
+    return commentary.kind === "read" ? commentary.lines.map(({ fixtureId, men }) => ({ fixtureId, men })) : null;
   };
-  const named = [{ fixtureCode: HULL_EVERTON, men: [{ playerCode: HULL_SCORER, name }] }];
+  const named = [{ fixtureId: HULL_EVERTON, men: [{ playerId: HULL_SCORER, name }] }];
   expect(await linesNow()).toEqual(named);
   await league.t.mutation(internal.table.liveScores.scoreLeague, { leagueId: league.leagueId, gameweeks: [GAMEWEEK] });
   const [row] = await league.t.run((ctx) => ctx.db.query("liveScores").collect());
-  expect(row.vidiprinter.kind === "read" && row.vidiprinter.lines.map(({ fixtureCode, men }) => ({ fixtureCode, men }))).toEqual(named);
+  expect(row.vidiprinter.kind === "read" && row.vidiprinter.lines.map(({ fixtureId, men }) => ({ fixtureId, men }))).toEqual(named);
   expect(await linesNow()).toEqual(named);
 });
 
@@ -109,7 +109,7 @@ test("S20.26: gameweeks played one after another in a day, as test mode plays th
   const [earlier, played] = [GAMEWEEK - 1, GAMEWEEK_MATCHES_MOST + 10];
   await league.t.run(async (ctx) => {
     for (let index = 0; index < played; index += 1)
-      await ctx.db.insert("fixtures", { code: MADE_UP_CODES + index, gameweek: earlier - (index % earlier), homeClubCode: HULL, awayClubCode: EVERTON, kickoff: LEAGUE_KICKOFF - HOUR_MS });
+      await ctx.db.insert("fixtures", { fixtureId: MADE_UP_CODES + index, gameweek: earlier - (index % earlier), homeClubId: HULL, awayClubId: EVERTON, kickoff: LEAGUE_KICKOFF - HOUR_MS });
   });
   expect((await homeAt(league, LEAGUE_FULL_TIME_READ))?.thisGameweek?.gameweek).toBe(GAMEWEEK);
 });
@@ -117,7 +117,7 @@ test("S20.26: gameweeks played one after another in a day, as test mode plays th
 test("spec/12 matchday mode: a day stays open from its early match to its late one, however long the gap, through clockOf (#4436)", async () => {
   const { league } = await leagueWithLines();
   // 23:00 the same UK day, so on its own its window would open only at 20:00.
-  await league.t.run((ctx) => ctx.db.insert("fixtures", { code: MADE_UP_CODES, gameweek: GAMEWEEK, homeClubCode: EVERTON, awayClubCode: HULL, kickoff: LEAGUE_KICKOFF + 8 * HOUR_MS }));
+  await league.t.run((ctx) => ctx.db.insert("fixtures", { fixtureId: MADE_UP_CODES, gameweek: GAMEWEEK, homeClubId: EVERTON, awayClubId: HULL, kickoff: LEAGUE_KICKOFF + 8 * HOUR_MS }));
   expect((await homeAt(league, LEAGUE_FULL_TIME_READ + 2 * HOUR_MS + 30 * MINUTE_MS))!.matchday?.gameweek).toBe(GAMEWEEK);
 });
 
@@ -131,20 +131,20 @@ test("S07.17 S14.2: a starter set to 0 minutes and booked, with no keeper to com
   await fullTimeRecords(league);
   await holdLines(league, [storedLine(2, "80' YELLOW Keeper", 80, "yellow card", [PHILLIPS]), storedLine(1, "KO HUL v EVE", 0, "start")]); // one-home-ok: the feed's event type, not words on screen
   await (await actingAs(league.t, ADMIN)).mutation(api.admin.matchStatEdits.saveStats, {
-    fixtureCode: HULL_EVERTON,
-    playerCode: PHILLIPS,
+    fixtureId: HULL_EVERTON,
+    playerId: PHILLIPS,
     figures: [{ stat: MINUTES_STAT, value: 0 }, { stat: "yellow_cards", value: 1 }],
   });
   const phillipsLines = async () => {
     const { commentary } = (await homeAt(league, LEAGUE_FULL_TIME_READ + HOUR_MS))!.matchday!;
     if (commentary.kind !== "read") throw new Error("the matchday's commentary wasn't read");
-    return commentary.lines.filter(({ men }) => men.some(({ playerCode }) => playerCode === PHILLIPS)).map(({ points }) => points);
+    return commentary.lines.filter(({ men }) => men.some(({ playerId }) => playerId === PHILLIPS)).map(({ points }) => points);
   };
   expect(slotOf((await annsScoredGame(league, GAMEWEEK)).team, PHILLIPS)).toMatchObject({ autoSub: { kind: "unreplaced" }, points: 0 });
   expect(await phillipsLines()).toEqual([]);
 
   await league.t.run((ctx) =>
-    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: PHILLIPS, points: 3, reason: "A save the feed missed", by: CAT, at: 0 }),
+    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureId: HULL_EVERTON, playerId: PHILLIPS, points: 3, reason: "A save the feed missed", by: CAT, at: 0 }),
   );
   expect(await phillipsLines()).toEqual([signedWords(-1)]);
 });

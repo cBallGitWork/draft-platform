@@ -67,8 +67,8 @@ describe("the auto-pick notice (S04.29)", () => {
 
   it("S04.29 his picks made at once: names the last one it made, which the board marks auto", async () => {
     const picks = [
-      { pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: 10, name: "Saka", clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } },
-      { pick: 2, teamId: YOUR_TEAM, auto: true, player: { code: 11, name: "Salah", clubShortName: "LIV", clubName: "Liverpool", position: "W" as const } },
+      { pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { playerId: 10, name: "Saka", clubShortName: "ARS", clubName: "Arsenal", position: "W" as const } },
+      { pick: 2, teamId: YOUR_TEAM, auto: true, player: { playerId: 11, name: "Salah", clubShortName: "LIV", clubName: "Liverpool", position: "W" as const } },
     ];
     openPickingRoom({ draft: liveDraft({ picksMade: 2 }), board: { ...emptyBoard, picks, yourAutoPick: { on: true, timeouts: 3, limit: 2 } } });
     await noticeSays({ kind: "atOnce", lastAutoSlot: "1.02" });

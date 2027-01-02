@@ -15,7 +15,7 @@ import { FOUR_FOUR_TWO, holdPlayers, holdSquad, NEXT, passNextDeadline, sent, SQ
 // out is swapped for the first bench player, in bench order, whose line keeps the lineup inside
 // the league's line limits, as an auto-sub comes on.
 
-const [OUT_DEFENDER] = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "defence").map(({ playerCode }) => playerCode);
+const [OUT_DEFENDER] = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "defence").map(({ playerId }) => playerId);
 /** First on the bench, but a second GK would pass GK's limit of exactly one. */
 const BENCH_KEEPER = FIRST_SUB;
 /** Next on the bench, a CM: a fifth CM is inside CM's limit of five. */
@@ -29,7 +29,7 @@ test("S22.11 an out defender is swapped for the first bench player whose line ke
   await ann.mutation(api.lineup.lineups.save, { leagueId, lineup: sent(FOUR_FOUR_TWO) });
   await ann.mutation(api.lineup.autoTeam.set, { leagueId, teamId: annsTeam, on: true });
   await t.run(async (ctx) => {
-    const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", OUT_DEFENDER)).unique())!;
+    const player = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", OUT_DEFENDER)).unique())!;
     await ctx.db.patch("players", player._id, { availability: "out" });
   });
 
@@ -38,7 +38,7 @@ test("S22.11 an out defender is swapped for the first bench player whose line ke
   await t.finishInProgressScheduledFunctions();
 
   const { starters, bench } = await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT));
-  const codes = starters.map(({ playerCode }) => playerCode);
+  const codes = starters.map(({ playerId }) => playerId);
   expect(codes).toContain(BENCH_MIDFIELDER);
   expect(codes).not.toContain(OUT_DEFENDER);
   expect(bench).toContain(BENCH_KEEPER);
@@ -50,7 +50,7 @@ test("S22.8, S22.9, S05.49 a squad drafted with no FWD starts ten, saves with it
   await elapse(t, 0);
   await holdSquad(t, leagueId, annsTeam, undefined, { withoutLineup: true });
   // Its strikers play up front by position, but their line is AM: the squad has no FWD.
-  const strikers = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "attack").map(({ playerCode }) => playerCode);
+  const strikers = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "attack").map(({ playerId }) => playerId);
   await t.run(async (ctx) => {
     await setLines(ctx, new Map(strikers.map((code) => [code, "AM"])));
     await pickFirstLineupAgain(ctx, leagueId, annsTeam);
@@ -69,7 +69,7 @@ test("S22.8, S22.9, S05.49 a squad drafted with no FWD starts ten, saves with it
 
   for (const gameweek of [NEXT, NEXT + 1]) {
     const { starters } = await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek));
-    expect(starters.map(({ playerCode }) => playerCode).toSorted(), `gameweek ${gameweek}`).toEqual(first.starters.map(({ playerCode }) => playerCode).toSorted());
+    expect(starters.map(({ playerId }) => playerId).toSorted(), `gameweek ${gameweek}`).toEqual(first.starters.map(({ playerId }) => playerId).toSorted());
   }
   expect((await lettersTo(t, ANN)).filter(({ subject }) => subject.startsWith("Away mode set"))).toEqual([]);
 });
@@ -96,9 +96,9 @@ const tenWithNoKeeper = async () => {
   const startersAfterDeadline = async () => {
     await passNextDeadline(t);
     await elapse(t, 0);
-    return (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT))).starters.map(({ playerCode }) => playerCode).toSorted();
+    return (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT))).starters.map(({ playerId }) => playerId).toSorted();
   };
-  return { t, leagueId, first, codes: first.starters.map(({ playerCode }) => playerCode), keeperSigned, startersAfterDeadline };
+  return { t, leagueId, first, codes: first.starters.map(({ playerId }) => playerId), keeperSigned, startersAfterDeadline };
 };
 
 test("S22.30 a classic ten saved with its bench reordered has a keeper signed later in goal at the deadline, though Tactics was never opened again", async () => {

@@ -29,7 +29,7 @@ const picks: BoardPick[] = Array.from({ length: 18 }, (_, index) => ({
   pick: index + 1,
   teamId: teamOfPick(index + 1),
   auto: index + 1 === 3,
-  player: { code: 500 + index + 1, name: `Player ${index + 1}`, wholeName: true, clubShortName: "ARS", clubName: "Arsenal", position: "CM" },
+  player: { playerId: 500 + index + 1, name: `Player ${index + 1}`, wholeName: true, clubShortName: "ARS", clubName: "Arsenal", position: "CM" },
 }));
 const draft: DraftState = { status: "over", startedAt: 0, rounds: ROUNDS, order, picksMade: 18 };
 const board: DraftBoard = { picks, yourTeamId: idOf(MY_TEAM_NAME), pickSeconds: 90, yourAutoPick: null, tradedPicks: [], maxPerClub: null, lastPickAt: 0, stillNeed: [], stillNeedForEleven: [] };
@@ -52,7 +52,7 @@ const SQUADS = [
   squad(8, [30, 3, 10, 7, 10, 41]),
   squad(9, [20, 2, 5, 3, 10, 30]),
 ];
-const listed = (pick: number, points: number, rank: number) => ({ pick, teamId: teamOfPick(pick), playerCode: 500 + pick, points, rank });
+const listed = (pick: number, points: number, rank: number) => ({ pick, teamId: teamOfPick(pick), playerId: 500 + pick, points, rank });
 const LISTS: Record<ReportSeason, Pick<DraftReport, "steals" | "tooEarly">> = {
   this: { steals: [listed(17, 40, 2), listed(16, 33, 4), listed(14, 30, 6)], tooEarly: [listed(1, 2, 18), listed(3, 3, 16), listed(2, 4, 14)] },
   last: { steals: [listed(18, 50, 1), listed(12, 29, 3), listed(15, 20, 8)], tooEarly: [listed(4, 1, 17), listed(5, 2, 15), listed(6, 3, 13)] },

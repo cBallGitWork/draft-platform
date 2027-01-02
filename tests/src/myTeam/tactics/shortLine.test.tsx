@@ -17,36 +17,36 @@ const WB = { area: "defensiveMidfield" as const, lane: "left" as const };
 // The 4-4-2's centre midfielders, who play the middle of midfield (S06.19), never wing back.
 const [cm, otherCm] = lineup.starters.filter(({ area, lane }) => area === "midfield" && lane !== "left" && lane !== "right");
 const nine = lineup.starters.filter((starter) => starter !== cm && starter !== otherCm);
-const members = (without: readonly number[]) => new Map(squad.filter(({ playerCode }) => !without.includes(playerCode)).map((member) => [member.playerCode, member]));
-/** Everyone but `without`, with `playerCode` an AM only: he fills in at CM, and is two rows from WB (S06.26). */
-const withAnAm = (playerCode: number, without: readonly number[] = []) => {
+const members = (without: readonly number[]) => new Map(squad.filter(({ playerId }) => !without.includes(playerId)).map((member) => [member.playerId, member]));
+/** Everyone but `without`, with `playerId` an AM only: he fills in at CM, and is two rows from WB (S06.26). */
+const withAnAm = (playerId: number, without: readonly number[] = []) => {
   const held = members(without);
-  return held.set(playerCode, { ...held.get(playerCode)!, positions: ["CAM"] });
+  return held.set(playerId, { ...held.get(playerId)!, positions: ["CAM"] });
 };
 const cellOf = ({ area, lane }: { area: typeof DM.area | (typeof cm)["area"]; lane: typeof DM.lane | (typeof cm)["lane"] }) => ({ area, lane });
 
 describe("the line in place of Leave it", () => {
   it("S05.99 names each slot nobody can play, two men short", () => {
     const draft = { ...lineup, starters: nine, bench: [] };
-    expect(leaveItLine(LEAVE_IT, draft, members([cm.playerCode, otherCm.playerCode]), FIRST_RULES, [...nine, DM, cellOf(cm)], null)).toBe("Two men short: nobody can play DM or CM."); // one-home-ok: pins the exact words a manager reads
+    expect(leaveItLine(LEAVE_IT, draft, members([cm.playerId, otherCm.playerId]), FIRST_RULES, [...nine, DM, cellOf(cm)], null)).toBe("Two men short: nobody can play DM or CM."); // one-home-ok: pins the exact words a manager reads
   });
 
   it("S05.99 a slot a bench man could fill says no nobody can play, only how many short", () => {
-    const ten = { ...lineup, starters: [...nine, otherCm], bench: [cm.playerCode] };
+    const ten = { ...lineup, starters: [...nine, otherCm], bench: [cm.playerId] };
     expect(leaveItLine(LEAVE_IT, ten, members([]), FIRST_RULES, [...ten.starters, cellOf(cm)], null)).toBe("A man short."); // one-home-ok: pins the exact words a manager reads
   });
 
   it("S05.108 a slot a bench man may only fill in at says no nobody can play either", () => {
     // Rudoni's case: an AM on the bench, and a man short at CM.
-    const ten = { ...lineup, starters: [...nine, otherCm], bench: [cm.playerCode] };
-    expect(leaveItLine(LEAVE_IT, ten, withAnAm(cm.playerCode), FIRST_RULES, [...ten.starters, cellOf(cm)], null)).toBe("A man short."); // one-home-ok: pins the exact words a manager reads
+    const ten = { ...lineup, starters: [...nine, otherCm], bench: [cm.playerId] };
+    expect(leaveItLine(LEAVE_IT, ten, withAnAm(cm.playerId), FIRST_RULES, [...ten.starters, cellOf(cm)], null)).toBe("A man short."); // one-home-ok: pins the exact words a manager reads
   });
 
   it("S05.99 says the count once where the toolbar's alert says it", () => {
-    const draft = { ...lineup, starters: nine, bench: [otherCm.playerCode] };
+    const draft = { ...lineup, starters: nine, bench: [otherCm.playerId] };
     const slots = [...nine, WB, cellOf(otherCm)];
-    expect(leaveItLine(LEAVE_IT, draft, withAnAm(otherCm.playerCode, [cm.playerCode]), FIRST_RULES, slots, "Two men short")).toBe("Nobody can play WB."); // one-home-ok: pins the exact words a manager reads
-    expect(leaveItLine(LEAVE_IT, { ...draft, starters: [...nine, cm], bench: [otherCm.playerCode] }, members([]), FIRST_RULES, [...nine, cm, cellOf(otherCm)], menShortWords(1))).toBeNull();
+    expect(leaveItLine(LEAVE_IT, draft, withAnAm(otherCm.playerId, [cm.playerId]), FIRST_RULES, slots, "Two men short")).toBe("Nobody can play WB."); // one-home-ok: pins the exact words a manager reads
+    expect(leaveItLine(LEAVE_IT, { ...draft, starters: [...nine, cm], bench: [otherCm.playerId] }, members([]), FIRST_RULES, [...nine, cm, cellOf(otherCm)], menShortWords(1))).toBeNull();
   });
 
   it("S05.99 S05.91 is Leave it with eleven, and nothing while Away mode says nothing", () => {
@@ -59,9 +59,9 @@ describe("on the Tactics tab", () => {
   const opened = () => screen.findByRole("table", { name: selectionTableLabel });
 
   it("S05.99 nine starting with nobody for DM or CM names both slots, and no Leave it shows", async () => {
-    const without = [cm.playerCode, otherCm.playerCode];
+    const without = [cm.playerId, otherCm.playerId];
     openTacticsTab({
-      tactics: { ...IN_A_442.tactics, squad: squad.filter(({ playerCode }) => !without.includes(playerCode)), lineup: { ...lineup, starters: nine, bench: [], vacated: [{ ...DM, playerCode: otherCm.playerCode }, cm] } },
+      tactics: { ...IN_A_442.tactics, squad: squad.filter(({ playerId }) => !without.includes(playerId)), lineup: { ...lineup, starters: nine, bench: [], vacated: [{ ...DM, playerId: otherCm.playerId }, cm] } },
     });
     await opened();
     expect(screen.getByText("Two men short: nobody can play DM or CM.")).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
@@ -76,7 +76,7 @@ describe("on the Tactics tab", () => {
   });
 
   it("S05.99 a slot a bench man could fill says no nobody can play", async () => {
-    openTacticsTab({ tactics: { ...IN_A_442.tactics, lineup: { ...lineup, starters: [...nine, otherCm], bench: [cm.playerCode], vacated: [cm] } } });
+    openTacticsTab({ tactics: { ...IN_A_442.tactics, lineup: { ...lineup, starters: [...nine, otherCm], bench: [cm.playerId], vacated: [cm] } } });
     await opened();
     expect(screen.queryByText(/nobody can play/i)).toBeNull();
     expect(screen.queryByText(LEAVE_IT)).toBeNull();

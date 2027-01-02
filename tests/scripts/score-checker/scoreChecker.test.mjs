@@ -16,7 +16,7 @@ function fakeConvex(score) {
       const leagues = [{ _id: "l1", name: "Sunday League", competition: PREMIER_LEAGUE }, { _id: "l2", name: "Cup League" }];
       return { leagues, siteScoring, abandonedMatches, gameweekStarts: [{ competition: PREMIER_LEAGUE, season: 2026, gameweek: GAMEWEEK, ...start }] };
     }
-    if (query.includes("deadlineStars")) return { ...week, names: week.records.map(({ playerCode }) => [playerCode, `Man ${playerCode}`]) };
+    if (query.includes("deadlineStars")) return { ...week, names: week.records.map(({ playerId }) => [playerId, `Man ${playerId}`]) };
     const drafted = query.includes('"l1"');
     return {
       ...league,

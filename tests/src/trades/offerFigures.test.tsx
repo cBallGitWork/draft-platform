@@ -33,10 +33,10 @@ import {
 } from "../../support/src/trades.harness";
 
 const OFFER_FIGURES: PlayerFigures[] = [
-  { code: SAKA.code, seasonPoints: 88, form: [2, 11, null, 7, 4] },
-  { code: PALMER.code, seasonPoints: 102, form: [9, 1, 6, 12, 3] },
-  { code: RICE.code, seasonPoints: 54, form: [5, 5, 2, 0, 8] },
-  { code: JAMES.code, seasonPoints: null, form: [null, 1] },
+  { playerId: SAKA.playerId, seasonPoints: 88, form: [2, 11, null, 7, 4] },
+  { playerId: PALMER.playerId, seasonPoints: 102, form: [9, 1, 6, 12, 3] },
+  { playerId: RICE.playerId, seasonPoints: 54, form: [5, 5, 2, 0, 8] },
+  { playerId: JAMES.playerId, seasonPoints: null, form: [null, 1] },
 ];
 const openOffers = (trades: TradesData) => openApp(TRADES_PATH, manager, { trades });
 const withOffers = (offers: TradesView["offers"]): TradesView => ({ ...quietTrades, offers });
@@ -86,7 +86,7 @@ describe("an opened offer's figures (S08.53)", () => {
   });
 
   it("S08.53: a man who has left the squad since shows a dash, not an error", async () => {
-    openOffers({ view: withOffers([screenOffer()]), figures: OFFER_FIGURES.filter(({ code }) => code !== PALMER.code) });
+    openOffers({ view: withOffers([screenOffer()]), figures: OFFER_FIGURES.filter(({ playerId }) => playerId !== PALMER.playerId) });
     const palmer = await sideRowOf(offerToYouTitle("Team 2"), youGetWords, PALMER.name);
     expect(within(palmer).getByTitle(noPointsWords).textContent).toBe("–");
     expect(within(palmer).queryByRole("list")).toBeNull();
@@ -114,9 +114,9 @@ describe("an opened offer's figures (S08.53)", () => {
   });
 
   it.each<[string, PlayerFigures[]]>([
-    ["no gameweek has finished", [{ code: PALMER.code, seasonPoints: null, form: [] }]],
-    ["one gameweek has finished", [{ code: PALMER.code, seasonPoints: 9, form: [9] }]],
-    ["five have", [{ code: PALMER.code, seasonPoints: 31, form: [9, 1, 6, 12, 3] }]],
+    ["no gameweek has finished", [{ playerId: PALMER.playerId, seasonPoints: null, form: [] }]],
+    ["one gameweek has finished", [{ playerId: PALMER.playerId, seasonPoints: 9, form: [9] }]],
+    ["five have", [{ playerId: PALMER.playerId, seasonPoints: 31, form: [9, 1, 6, 12, 3] }]],
     ["he has left the squad", []],
   ])("S12.112: his form takes the room it was given while loading when %s", async (_, figures) => {
     const title = offerToYouTitle("Team 2");

@@ -26,13 +26,13 @@ beforeEach(async () => {
 });
 
 /** A player rated a poacher in `area` on `matches` matches, with these totals in `season`. */
-const hold = (playerCode: number, stats: Record<string, number>, { matches = LEAST_MATCHES_RATED, area = "attack" as "attack" | "defence", season = SEASON } = {}) =>
+const hold = (playerId: number, stats: Record<string, number>, { matches = LEAST_MATCHES_RATED, area = "attack" as "attack" | "defence", season = SEASON } = {}) =>
   t.run(async (ctx) => {
-    await ctx.db.insert("playerRoleStars", { playerCode, matches, ratings: [{ area, role: "poacher", perMatch: 1, stars: 3 }] });
-    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season, playerCode, stats });
+    await ctx.db.insert("playerRoleStars", { playerId, matches, ratings: [{ area, role: "poacher", perMatch: 1, stars: 3 }] });
+    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season, playerId, stats });
   });
 
-const seasonAs = async (email: string) => (await actingAs(t, email)).query(api.lineup.roleSeason.inArea, { leagueId, playerCode: HIM, area: "attack" });
+const seasonAs = async (email: string) => (await actingAs(t, email)).query(api.lineup.roleSeason.inArea, { leagueId, playerId: HIM, area: "attack" });
 const goals = roleStatName("goals_scored");
 const handBalls = roleStatName("hand_ball");
 

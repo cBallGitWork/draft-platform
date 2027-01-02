@@ -15,13 +15,13 @@ export function ClubLink({
   className,
   children,
 }: {
-  club: { code: number; name: string; shortName: string };
+  club: { clubId: number; name: string; shortName: string };
   leagueId?: Id<"leagues">;
   className?: string;
   children?: ReactNode;
 }) {
   return (
-    <Link to={clubPath(club.code)} search={(leagueId === undefined ? {} : { league: leagueId }) satisfies ClubSearch} className={`inline-flex min-h-tap min-w-tap items-center lg:min-h-0 lg:min-w-0${className === undefined ? "" : ` ${className}`}`}>
+    <Link to={clubPath(club.clubId)} search={(leagueId === undefined ? {} : { league: leagueId }) satisfies ClubSearch} className={`inline-flex min-h-tap min-w-tap items-center lg:min-h-0 lg:min-w-0${className === undefined ? "" : ` ${className}`}`}>
       {children ?? <ClubName club={club} />}
     </Link>
   );

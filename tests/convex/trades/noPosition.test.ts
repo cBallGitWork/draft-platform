@@ -17,7 +17,7 @@ beforeEach(async () => {
 
 const squadShown = async (email: string, teamId: TradeLeague["bobsTeam"]) => {
   const { teams } = await tradesOf(await actingAs(w.t, email), w.leagueId);
-  return teams.find((team) => team.teamId === teamId)!.players.map(({ code }) => code);
+  return teams.find((team) => team.teamId === teamId)!.players.map(({ playerId }) => playerId);
 };
 
 describe("a player with no position (S08.37)", () => {
@@ -25,7 +25,7 @@ describe("a player with no position (S08.37)", () => {
     await w.losesPosition(SAKA);
     expect(await squadShown(ANN, w.bobsTeam)).toEqual([PALMER]);
     expect(await squadShown(BOB, w.bobsTeam)).toEqual([PALMER]);
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
   });
 
   test("S08.37: can't be offered, on either side", async () => {
@@ -40,7 +40,7 @@ describe("a player with no position (S08.37)", () => {
     await w.losesPosition(SAKA);
     await expectRefused(w.accept(BOB, offerId), offerRefusals.noPosition(nameOf(SAKA)));
     expect((await w.offers())[0].review).toBeUndefined();
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
   });
 
   test("S08.37: can't be put in a counter", async () => {

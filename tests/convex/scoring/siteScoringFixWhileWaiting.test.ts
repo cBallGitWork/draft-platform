@@ -144,7 +144,7 @@ test("S14.26 S14.48: a kickoff brought forward past the fix never puts the patch
   // The gameweek's match moved to before the fix was made, as one moved in from the gameweek under way is.
   await t.mutation(internal.football.matches.footballRows.upsertFixtures, {
     competition: PREMIER_LEAGUE,
-    rows: [{ code: PATCHED, gameweek: PATCHED, homeClubCode: 1, awayClubCode: 2, kickoff: TODAY + HOUR_MS }],
+    rows: [{ fixtureId: PATCHED, gameweek: PATCHED, homeClubId: 1, awayClubId: 2, kickoff: TODAY + HOUR_MS }],
   });
 
   expect((await viewAs(ADMIN)).versions.map(({ kind }) => kind)).toEqual(["fix", "patch"]);

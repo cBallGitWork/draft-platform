@@ -14,22 +14,22 @@ export type Moving = {
   selected: number | null;
   /** A click, a tap or Enter on a player: opens his panel and picks him up, or on the player in
    *  hand, puts him down and closes it. */
-  onSelect(playerCode: number): void;
+  onSelect(playerId: number): void;
   /** A drag starting: picks him up, whoever was. */
-  onGrab(playerCode: number): void;
+  onGrab(playerId: number): void;
   /** Swapped with the player, on the pitch or the bench: a lit one tapped. */
-  onSwap(playerCode: number): void;
+  onSwap(playerId: number): void;
   /** The player picked up dropped on a cell of the pitch, on a player in the Selection table, or on
    *  the bench's plate: swapped where he may be, the refusal said where not. */
   onDrop(target: DropTarget): void;
   onDragEnd(): void;
 };
 
-/** Every drag carries the player's code, as some browsers start no drag without data. */
-export function startDrag(event: DragEvent, playerCode: number, moving: Moving) {
-  event.dataTransfer.setData("text/plain", String(playerCode));
+/** Every drag carries the player's id, as some browsers start no drag without data. */
+export function startDrag(event: DragEvent, playerId: number, moving: Moving) {
+  event.dataTransfer.setData("text/plain", String(playerId));
   event.dataTransfer.effectAllowed = "move";
-  moving.onGrab(playerCode);
+  moving.onGrab(playerId);
 }
 
 /** What lets a drop land, while `takes` holds: the browser takes none unless the drag over it is

@@ -14,7 +14,7 @@ import { columnHeadWords, commentaryColumnWords, commentaryDelayedWords, fullTim
  *  and the man whose breakdown is open, whose lines are marked. */
 export interface VidiprinterTeams {
   names: readonly string[];
-  marked: { playerCode: number; name: string } | null;
+  marked: { playerId: number; name: string } | null;
 }
 
 /** A club a line may write by its three letters, and its name. */
@@ -121,7 +121,7 @@ type LineOf = Extract<MatchupCommentary | HomeCommentary | TeamsCommentary, { ki
 /** One line: on the matchup, its figure in each team's column and, when it is about the tapped man,
  *  his cyan edge; elsewhere, its one figure, and on league home each man it names a link. */
 function Line({ line, teams, minutes, clubs, leagueId }: { line: LineOf; teams: VidiprinterTeams | undefined; minutes: boolean; clubs: readonly LineClub[]; leagueId: Id<"leagues"> | undefined }) {
-  const marked = teams?.marked != null && "about" in line && line.about.includes(teams.marked.playerCode) ? teams.marked : null;
+  const marked = teams?.marked != null && "about" in line && line.about.includes(teams.marked.playerId) ? teams.marked : null;
   // The matchup and the match page give each line's minute its own column; on league home it leads the line.
   const minuteApart = teams !== undefined || minutes;
   const { minute, rest } = minuteApart ? splitMinute(line.text) : { minute: null, rest: line.text };
@@ -136,7 +136,7 @@ function Line({ line, teams, minutes, clubs, leagueId }: { line: LineOf; teams: 
       )}
       <span className="grow">
         {leagueId !== undefined && "men" in line ? (
-          <NamedWords text={rest} men={line.men} leagueId={leagueId} fixtureCode={line.fixtureCode} />
+          <NamedWords text={rest} men={line.men} leagueId={leagueId} fixtureId={line.fixtureId} />
         ) : minuteApart && line.points !== null ? (
           <PricedWords text={rest} points={line.points} />
         ) : teams !== undefined ? (
@@ -223,13 +223,13 @@ function ClubWords({ text, clubs }: { text: string; clubs: readonly LineClub[] }
 }
 
 /** A line's words with each man it names a link to his player card on its match (S12.37). */
-function NamedWords({ text, men, leagueId, fixtureCode }: { text: string; men: readonly NamedMan[]; leagueId: Id<"leagues">; fixtureCode: number }) {
+function NamedWords({ text, men, leagueId, fixtureId }: { text: string; men: readonly NamedMan[]; leagueId: Id<"leagues">; fixtureId: number }) {
   return wordsWith(
     text,
     men.map((man) => ({
       word: man.name,
       drawn: (
-        <Link key={man.playerCode} {...playerCardOnMatch(leagueId, man.playerCode, fixtureCode)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
+        <Link key={man.playerId} {...playerCardOnMatch(leagueId, man.playerId, fixtureId)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
           {man.name}
         </Link>
       ),

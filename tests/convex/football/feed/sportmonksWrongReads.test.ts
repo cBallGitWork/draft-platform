@@ -132,7 +132,7 @@ test("S05.46: a match the admin marks abandoned himself stays marked, however th
   const { t } = await readLeague();
   await tickReads(t, minutesIn(20), liveRead());
   vi.setSystemTime(minutesIn(31));
-  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
   await elapse(t, 0);
 
   await tickReads(t, minutesIn(40), liveRead());

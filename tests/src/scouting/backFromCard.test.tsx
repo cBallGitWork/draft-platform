@@ -25,7 +25,7 @@ const replacePath = (code: number, position: "CDM") => {
 
 const EVERYONE = 40;
 const nameAt = (place: number) => `P${String(place).padStart(2, "0")}`;
-const PLAYERS = Array.from({ length: EVERYONE }, (_, at) => ({ ...RICE, code: at + 1, name: nameAt(at + 1), fullName: `${nameAt(at + 1)} in full`, points: EVERYONE - at }));
+const PLAYERS = Array.from({ length: EVERYONE }, (_, at) => ({ ...RICE, playerId: at + 1, name: nameAt(at + 1), fullName: `${nameAt(at + 1)} in full`, points: EVERYONE - at }));
 const combobox = (name: string) => screen.getByRole<HTMLSelectElement>("combobox", { name });
 const nameBox = () => screen.getByLabelText<HTMLInputElement>(nameLabel);
 
@@ -93,7 +93,7 @@ describe("a switch to another league in the top bar", () => {
   }
 
   it("S16.1: opens the other league's Scouting as new, neither the position Replace him gave nor the own stat kept (#4629)", async () => {
-    const app = openApp(replacePath(RICE.code, "CDM"), inTwo, { scouting });
+    const app = openApp(replacePath(RICE.playerId, "CDM"), inTwo, { scouting });
     await waitFor(() => expect(combobox(positionLabel).value).toBe("CDM"));
     await userEvent.selectOptions(combobox(statLabel), OWN.stat);
 
@@ -111,15 +111,15 @@ describe("a switch to another league in the top bar", () => {
     await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
 
     app.becomes(inOther);
-    await waitFor(() => expect(app.path()).toBe(playerCardPath(other.leagueId, RICE.code)));
+    await waitFor(() => expect(app.path()).toBe(playerCardPath(other.leagueId, RICE.playerId)));
     app.back();
 
     await expectOpening();
   });
 
   // Collins is in both leagues' squads, so a Replace him kept from the old league would pick him.
-  const SQUAD = [{ playerCode: 11, playerName: "Collins" }];
-  const signing = { ...scouting, actions: new Map<number, CardAction>([[RICE.code, { kind: "pickUp", squad: SQUAD, full: true }]]) };
+  const SQUAD = [{ playerId: 11, playerName: "Collins" }];
+  const signing = { ...scouting, actions: new Map<number, CardAction>([[RICE.playerId, { kind: "pickUp", squad: SQUAD, full: true }]]) };
   /** Rice's card from his row, then Back to Scouting, with him selected and who goes shown. */
   async function backFromRiceAndSelect(app: ReturnType<typeof openApp>) {
     await userEvent.click(await screen.findByRole("link", { name: RICE.name }));
@@ -148,7 +148,7 @@ describe("a switch to another league in the top bar", () => {
     await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
 
     app.becomes(inOther);
-    await waitFor(() => expect(app.path()).toBe(playerCardPath(other.leagueId, RICE.code)));
+    await waitFor(() => expect(app.path()).toBe(playerCardPath(other.leagueId, RICE.playerId)));
     app.back();
 
     await waitFor(() => expect(app.search()).toBe(""));

@@ -11,9 +11,9 @@ import { checkedOnce, type ScoringRule, type ScoringSet } from "../scoring/scori
 import { siteScoringInGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { logFailure } from "../shared/errors";
-import { fixtureByCode } from "../football/matches/fixtures";
+import { fixtureById } from "../football/matches/fixtures";
 import { groupedBy } from "../shared/groupedBy";
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 import { EVENT_STATS, isWhole, MINUTES_STAT, type PlayerMatchRecord } from "../stats/matchRecords";
 
 // The threshold lines' moments (spec/10, The commentary; #44, #835): "~58' Rice: 3 key passes,
@@ -159,56 +159,56 @@ export const FULL_TIME = "fullTime";
  *  them, none when it showed none (#871). */
 export async function storeThresholdSteps(
   ctx: MutationCtx,
-  fixtureCode: number,
+  fixtureId: number,
   at: number | null | typeof FULL_TIME,
   records: readonly PlayerMatchRecord[],
-  held: ReadonlyMap<PlayerCode, Doc<"playerMatchStats">>,
+  held: ReadonlyMap<PlayerId, Doc<"playerMatchStats">>,
 ): Promise<SideMatchOutcome> {
   let steps: Doc<"thresholdStepReads">["steps"];
   try {
-    const fixture = await fixtureByCode(ctx, fixtureCode);
+    const fixture = await fixtureById(ctx, fixtureId);
     // A match not held, or with no gameweek, has no set to price by; the records' own write says so.
-    if (fixture === null || fixture.gameweek === null) return { fixtureCode, ok: true };
+    if (fixture === null || fixture.gameweek === null) return { fixtureId, ok: true };
     const set = await siteScoringInGameweek(ctx, fixture.gameweek);
     checkedOnce(set);
     steps = records
       .filter((record) => isWhole(record))
       .flatMap((record) =>
-        stepsUnderEither(held.get(record.playerCode)?.stats ?? {}, record.stats, set).map((step) => ({
-          playerCode: record.playerCode,
+        stepsUnderEither(held.get(record.playerId)?.stats ?? {}, record.stats, set).map((step) => ({
+          playerId: record.playerId,
           ...step,
           minutes: statIn(record.stats, MINUTES_STAT),
-          minutesBefore: statIn(held.get(record.playerCode)?.stats ?? {}, MINUTES_STAT),
+          minutesBefore: statIn(held.get(record.playerId)?.stats ?? {}, MINUTES_STAT),
         })),
       );
   } catch (error) {
-    return { fixtureCode, ok: false, error: logFailure(`match ${fixtureCode}'s threshold steps weren't stored`, error) };
+    return { fixtureId, ok: false, error: logFailure(`match ${fixtureId}'s threshold steps weren't stored`, error) };
   }
   const when = at === FULL_TIME ? { minute: null, fullTime: true as const } : { minute: at };
   for (let start = 0; start < steps.length; start += THRESHOLD_STEPS_A_ROW) {
-    await ctx.db.insert("thresholdStepReads", { fixtureCode, ...when, steps: steps.slice(start, start + THRESHOLD_STEPS_A_ROW) });
+    await ctx.db.insert("thresholdStepReads", { fixtureId, ...when, steps: steps.slice(start, start + THRESHOLD_STEPS_A_ROW) });
   }
-  return { fixtureCode, ok: true };
+  return { fixtureId, ok: true };
 }
 
 /** One match's stored step rows, oldest first. */
-function stepReadsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"thresholdStepReads">[]> {
+function stepReadsOf(ctx: QueryCtx, fixtureId: number): Promise<Doc<"thresholdStepReads">[]> {
   return takeAllOrThrow(
-    ctx.db.query("thresholdStepReads").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode)),
+    ctx.db.query("thresholdStepReads").withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId)),
     THRESHOLD_STEP_READS_MOST,
-    `Match ${fixtureCode} holds more than ${THRESHOLD_STEP_READS_MOST} reads' threshold steps, so some would be left out`,
+    `Match ${fixtureId} holds more than ${THRESHOLD_STEP_READS_MOST} reads' threshold steps, so some would be left out`,
   );
 }
 
 /** One match's stored steps, oldest first. */
-export async function thresholdStepsOf(ctx: QueryCtx, fixtureCode: number): Promise<StoredStep[]> {
-  return (await stepReadsOf(ctx, fixtureCode)).flatMap(({ minute, fullTime, steps }) =>
+export async function thresholdStepsOf(ctx: QueryCtx, fixtureId: number): Promise<StoredStep[]> {
+  return (await stepReadsOf(ctx, fixtureId)).flatMap(({ minute, fullTime, steps }) =>
     steps.map((step) => ({ ...step, minute, ...(fullTime && { fullTime }) })),
   );
 }
 
 /** Deletes a match's stored steps: it is to be replayed, and its first game's points lines go with
  *  it (match/abandonedMatches.ts, S05.7). */
-export async function dropThresholdSteps(ctx: MutationCtx, fixtureCode: number): Promise<void> {
-  for (const read of await stepReadsOf(ctx, fixtureCode)) await ctx.db.delete("thresholdStepReads", read._id);
+export async function dropThresholdSteps(ctx: MutationCtx, fixtureId: number): Promise<void> {
+  for (const read of await stepReadsOf(ctx, fixtureId)) await ctx.db.delete("thresholdStepReads", read._id);
 }

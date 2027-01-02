@@ -8,20 +8,20 @@ import { PL_GAMEWEEKS } from "../convex/footballRows.harness";
 import { serverStore } from "./serverStore";
 
 export { ARSENAL, CHELSEA } from "../convex/footballRows.harness";
-export const FOREST = { code: 17, name: "Nottingham Forest", shortName: "NFO" };
-export const SPURS = { code: 6, name: "Spurs", shortName: "TOT" };
+export const FOREST = { clubId: 17, name: "Nottingham Forest", shortName: "NFO" };
+export const SPURS = { clubId: 6, name: "Spurs", shortName: "TOT" };
 
 type Score = NonNullable<GameweekMatch["score"]>;
 
 /** A match between `home` and `away` at `kickoff`, with no score read yet unless `score` says. */
 export const plMatch = (
-  fixtureCode: number,
+  fixtureId: number,
   home: GameweekMatch["home"],
   away: GameweekMatch["away"],
   kickoff: number | null,
   score: Partial<Score> | null = null,
 ): GameweekMatch => ({
-  fixtureCode,
+  fixtureId,
   kickoff,
   home,
   away,

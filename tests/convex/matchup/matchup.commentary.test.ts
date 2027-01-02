@@ -48,11 +48,11 @@ test("the commentary is the match's stored lines, the goal priced for its scorer
   // The kick-off line names both lineups' men in the match, the scorer among them.
   expect(commentary.lines[2].text).toMatch(/^KO HUL v EVE: /);
   expect(commentary.lines[2].text).toContain(scorer);
-  expect(commentary.lines[2].about).toEqual(expect.arrayContaining([HULL_SCORER, EVERTON_STARTERS[0].playerCode]));
+  expect(commentary.lines[2].about).toEqual(expect.arrayContaining([HULL_SCORER, EVERTON_STARTERS[0].playerId]));
   expect(commentary.lines[1].points).toBe(`+${MIDFIELD_GOAL}`);
   expect(commentary.lines[0].text).toMatch(/^FT HUL 1–2 EVE: /);
   expect(commentary.lines[0].text).toContain(`${scorer} ${scorerSlot.points}`);
-  const evertonKeeper = EVERTON_STARTERS[0].playerCode;
+  const evertonKeeper = EVERTON_STARTERS[0].playerId;
   expect(commentary.lines[0].text).toContain(`${await nameOf(league, evertonKeeper)} ${slotOf(opponent, evertonKeeper).points}`);
   // Phillips, Hull's unused keeper, didn't play, so isn't listed.
   expect(commentary.lines[0].text).not.toContain(await nameOf(league, PHILLIPS));
@@ -96,7 +96,7 @@ test("spec/10:94 a line naming a man on a lineup's bench shows his points in his
   const booked = storedLine(1, "80' YELLOW Bench", 80, "yellow card", [benchMan]); // one-home-ok: the feed's event type, not words on screen
   await holdLines(league, [booked]);
   const { commentary, team } = await annsScoredGame(league, GAMEWEEK);
-  expect(lineupOf(team).bench.map((slot) => slot.playerCode)).toContain(benchMan);
+  expect(lineupOf(team).bench.map((slot) => slot.playerId)).toContain(benchMan);
   const line = { key: `${HULL_EVERTON}:1`, text: booked.text, points: "−1", about: [benchMan], columns: ["−1", null] };
   expect(commentary).toEqual({ kind: "read", lines: [line], delayed: false });
   // Hull's score still counts only the men whose points count: the booking takes nothing off it.
@@ -165,7 +165,7 @@ test("S22.19 in a classic league a goal is priced by the scorer's line, not the 
 
 /** Hull v Everton's merged records, Hull's scorer having played `minutes`. */
 const scorerAt = (minutes: number) =>
-  mergedHullEverton().map((record) => (record.playerCode === HULL_SCORER ? { ...record, stats: { ...record.stats, minutes } } : record));
+  mergedHullEverton().map((record) => (record.playerId === HULL_SCORER ? { ...record, stats: { ...record.stats, minutes } } : record));
 
 /** The matchup's commentary lines, each with its points where it has any. */
 async function commentaryLines(league: ScoresLeague) {
@@ -199,7 +199,7 @@ test("S10.24 a correction before the lock that moves his points is a step; a ful
   await fullTimeRecords(league, scorerAt(59));
   const rows = await league.t.run((ctx) => ctx.db.query("thresholdStepReads").collect());
   expect(rows.at(-1)).toMatchObject({ minute: null, fullTime: true });
-  expect(rows.at(-1)?.steps).toContainEqual({ playerCode: HULL_SCORER, stat: "minutes", from: 61, to: 59, minutes: 59, minutesBefore: 61 });
+  expect(rows.at(-1)?.steps).toContainEqual({ playerId: HULL_SCORER, stat: "minutes", from: 61, to: 59, minutes: 59, minutesBefore: 61 });
 });
 
 // A full-time read cut off for him, or leaving him out, keeps his last read (S10.12), so it moves
@@ -209,8 +209,8 @@ test("S10.12 a full-time read cut off for him, or leaving him out, stores no thr
   await liveRecords(league, scorerAt(61), 61);
   const stepReads = () => league.t.run((ctx) => ctx.db.query("thresholdStepReads").collect());
   const live = await stepReads();
-  const cutOff = scorerAt(61).map((record) => (record.playerCode === HULL_SCORER ? { ...record, arrived: false, stats: {} } : record));
+  const cutOff = scorerAt(61).map((record) => (record.playerId === HULL_SCORER ? { ...record, arrived: false, stats: {} } : record));
   await fullTimeRecords(league, cutOff);
-  await fullTimeRecords(league, scorerAt(61).filter(({ playerCode }) => playerCode !== HULL_SCORER));
+  await fullTimeRecords(league, scorerAt(61).filter(({ playerId }) => playerId !== HULL_SCORER));
   expect(await stepReads()).toEqual(live);
 });

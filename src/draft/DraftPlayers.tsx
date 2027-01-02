@@ -59,7 +59,7 @@ import {
 /** The list asks Scouting for every player, by name, and keeps those nobody has drafted, free
  *  agents or, once the draft is over, on waivers (#4512); the tab, Find and the column heads work
  *  on them here, as the figures they sort by are the draft room's own. */
-const EVERYONE: PlayersFilters = { availability: "all", position: null, clubCode: null };
+const EVERYONE: PlayersFilters = { availability: "all", position: null, clubId: null };
 const BY_NAME: PlayersSort = { by: "name", descending: false };
 
 type Column = "positions" | RoomSortColumn;
@@ -90,7 +90,7 @@ const STATS_ID = "draft-players-stats";
 /** The list's tab, Find, sort and stat as he left them for a player's card (keptView.tsx). */
 type KeptList = SortAndStat<RoomSortColumn> & { position: LeaguePosition | null; find: string };
 
-/** Why each greyed-out player can't be taken, by his code. */
+/** Why each greyed-out player can't be taken, by his id. */
 export type WhyNot = ReadonlyMap<number, GreyedPlayer["reason"]>;
 
 export function DraftPlayers({
@@ -109,14 +109,14 @@ export function DraftPlayers({
   leagueId: Id<"leagues">;
   usePlayersList: DraftSeam["usePlayersList"];
   figures: RoomFigures | undefined;
-  /** Every man out or doubtful, by his code. */
+  /** Every man out or doubtful, by his id. */
   flags: ReadonlyMap<number, HisFlag>;
   /** Whether the draft has started, so the count is of those left. */
   started: boolean;
   whyNot: WhyNot;
   /** What the reader's squad must still draft. */
   needs: StillNeeds;
-  /** The reader's queue, by code, first choice first. */
+  /** The reader's queue, by id, first choice first. */
   queue: readonly number[];
   selected: ListedPlayer | null;
   select: (player: RoomPlayer) => void;
@@ -174,14 +174,14 @@ export function DraftPlayers({
             <tbody>
               {players.map((player) => (
                 <PlayerRow
-                  key={player.code}
+                  key={player.playerId}
                   player={player}
-                  flag={flags.get(player.code)}
+                  flag={flags.get(player.playerId)}
                   shown={shown}
-                  whyNot={whyNot.get(player.code)}
+                  whyNot={whyNot.get(player.playerId)}
                   needs={needs}
-                  queuePlace={queuePlace.get(player.code)}
-                  current={selected?.code === player.code}
+                  queuePlace={queuePlace.get(player.playerId)}
+                  current={selected?.playerId === player.playerId}
                   select={select}
                 />
               ))}

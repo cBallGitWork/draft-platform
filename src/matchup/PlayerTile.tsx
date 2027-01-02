@@ -71,7 +71,7 @@ function ShirtMarks({ marks, small }: { marks: Marks; small: boolean }) {
 }
 
 /** Which man's breakdown is open, if any, and opening another's. */
-export type Picking = { picked: number | null; pick(playerCode: number): void };
+export type Picking = { picked: number | null; pick(playerId: number): void };
 
 /** All a tile says, read out: "Delap, ST Poacher, 5, Finished FT", then whether his points count
  *  and what the auto-subs did with him. */
@@ -101,8 +101,8 @@ export const figureInk = (counting: boolean, overridden: boolean) => (!counting 
  *  a hyphen, as its tile is wide enough for a long surname (#4529). `className` is the tile's place
  *  in its pitch cell or bench row. */
 export function PlayerTile({ man, plateName, picking, strip, className }: { man: TileMan; plateName: string; picking: Picking; strip: boolean; className: string }) {
-  const { playerCode, name, area, clubCode, number, points, counts, overridden, status, autoSub, place, role, line } = man;
-  const picked = picking.picked === playerCode;
+  const { playerId, name, area, clubId, number, points, counts, overridden, status, autoSub, place, role, line } = man;
+  const picked = picking.picked === playerId;
   const wentOff = autoSub?.kind === "off";
   const colours = place === null ? null : chipColoursOf(place.label);
   const badge = strip || wentOff ? (wentOff ? offWords : badgeText(status)) : null;
@@ -123,7 +123,7 @@ export function PlayerTile({ man, plateName, picking, strip, className }: { man:
         type="button"
         aria-label={tileButtonLabel(shown, name)}
         aria-expanded={picked}
-        onClick={() => picking.pick(playerCode)}
+        onClick={() => picking.pick(playerId)}
         className={`relative flex w-tile max-w-full min-w-0 flex-col ${picked ? "outline-2 outline-fact" : ""}`}
       >
         {/* A space between each bit of text, so none runs into the next as one word (WCAG 2.5.3). The
@@ -134,7 +134,7 @@ export function PlayerTile({ man, plateName, picking, strip, className }: { man:
             <span className={`absolute top-0 left-0 z-10 bg-name-plate px-1 text-small ${wentOff ? "text-event" : status.kind === "playing" ? "font-semibold text-derived" : "text-muted"}`}>{badge}</span>
           )}{" "}
           <span className={strip ? undefined : "opacity-55"}>
-            <Shirt number={number} clubCode={clubCode} goalkeeper={area === "goalkeeper"} size={strip ? "size-shirt lg:size-shirt-tile" : "size-shirt"} />
+            <Shirt number={number} clubId={clubId} goalkeeper={area === "goalkeeper"} size={strip ? "size-shirt lg:size-shirt-tile" : "size-shirt"} />
           </span>{" "}
           <span className={`absolute top-0 right-0 bg-name-plate px-1 text-center font-bold ${strip ? "min-w-6.5 text-lead lg:leading-6" : ""} ${figureInk(counts && points !== null, overridden)}`}>{figure}</span>
           <ShirtMarks marks={marksOn(man)} small={!strip} />

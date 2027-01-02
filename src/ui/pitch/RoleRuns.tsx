@@ -21,7 +21,7 @@ const pointsOf = (points: readonly PitchPoint[]) => points.map(({ x, y }) => `${
 
 /** A starter as a run needs him: where he stands, in which role: none given is the slot's first, and
  *  null a man out of position, who takes none and so has no run (spec/06 `S06.20`). */
-type RunningStarter = Cell & { playerCode: number; role?: string | null };
+type RunningStarter = Cell & { playerId: number; role?: string | null };
 
 /** `starters` are who stands where in which role, the Tactics pitch's or a matchup side's; `runs`
  *  are the roles' runs in the site's scoring set; `rows` are how the pitch's rows share its length;
@@ -46,11 +46,11 @@ export function RoleRuns({
         if (starter.role === null) return null;
         const { key } = roleIn(starter, starter.role);
         const run = runs.find(({ role }) => role === key);
-        const shows = runShows(starter.playerCode === tapped, switchedOn);
+        const shows = runShows(starter.playerId === tapped, switchedOn);
         if (run === undefined || shows === null) return null;
         const path = runPath(run, starter, rows);
         return (
-          <g key={starter.playerCode} {...{ [RUN_MARK]: starter.playerCode }} className={shows}>
+          <g key={starter.playerId} {...{ [RUN_MARK]: starter.playerId }} className={shows}>
             <polyline points={pointsOf(path)} {...RUN_LINE} />
             <polygon points={pointsOf(arrowheadOf(path))} className="fill-fact" />
           </g>

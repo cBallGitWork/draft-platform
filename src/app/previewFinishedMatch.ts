@@ -101,25 +101,25 @@ function otherPointsOf({ points, categories, overridden }: Priced): OtherPoints 
 }
 
 function finishedMatch(match: GameweekMatch, gameweek: number): MatchPageData {
-  const { fixtureCode, home, away, score } = match;
+  const { fixtureId, home, away, score } = match;
   const [homeGoals, awayGoals] = [score?.homeGoals ?? 0, score?.awayGoals ?? 0];
   const clubs = { home, away };
   const listed = SIDES.flatMap((side) => SHEETS[side].map(([name, position, line, place]) => ({ name, position, line, place, side })));
   const carded = listed.flatMap(({ name, side }) => {
-    const player = previewPlayers.find((each) => each.name === name && each.club.code === clubs[side].code);
-    return player === undefined ? [] : [{ name, side, player, card: previewSeasonOf(player.code).matches.find((each) => each.gameweek === gameweek) ?? null }];
+    const player = previewPlayers.find((each) => each.name === name && each.club.clubId === clubs[side].clubId);
+    return player === undefined ? [] : [{ name, side, player, card: previewSeasonOf(player.playerId).matches.find((each) => each.gameweek === gameweek) ?? null }];
   });
   const cardOf = (name: string) => carded.find((each) => each.name === name);
-  const codeOf = (name: string) => cardOf(name)?.player.code ?? FIRST_MADE_UP_CODE + listed.findIndex((man) => man.name === name);
+  const codeOf = (name: string) => cardOf(name)?.player.playerId ?? FIRST_MADE_UP_CODE + listed.findIndex((man) => man.name === name);
 
   // Its goals: the cards' scorers at the matchup's minutes, the rest the made-up scorers'; each
   // assist the cards' first, then the made-up ones, never the scorer's own.
-  const scorerMen: Man[] = carded.map(({ player }) => ({ code: player.code, name: player.name, clubCode: player.club.code, number: null, area: areasOf(player.ownPositions)[0]!, position: player.ownPositions[0] ?? null, cell: null, line: previewLineOf(player.ownPositions) }));
+  const scorerMen: Man[] = carded.map(({ player }) => ({ playerId: player.playerId, name: player.name, clubId: player.club.clubId, number: null, area: areasOf(player.ownPositions)[0]!, position: player.ownPositions[0] ?? null, cell: null, line: previewLineOf(player.ownPositions) }));
   const scorersLeft = { home: [...MADE_UP_SCORERS.home], away: [...MADE_UP_SCORERS.away] };
   const assistersOf = (side: Side) => [...carded.flatMap(({ name, card, side: his }) => (his === side ? Array.from({ length: card?.stats?.[ASSISTS] ?? 0 }, () => name) : [])), ...MADE_UP_ASSISTERS[side]];
   const assistersLeft = { home: assistersOf("home"), away: assistersOf("away") };
   const goals = goalsOf({ ...match, fullTime: [homeGoals, awayGoals] }, scorerMen, (man) => cardOf(man.name)?.card?.stats?.[GOALS] ?? 0).map(({ minute, club, scorer }) => {
-    const side: Side = club.code === home.code ? "home" : "away";
+    const side: Side = club.clubId === home.clubId ? "home" : "away";
     const name = scorer?.name ?? scorersLeft[side].shift()!;
     const at = assistersLeft[side].findIndex((each) => each !== name);
     return { minute, side, name, assister: at === -1 ? null : assistersLeft[side].splice(at, 1)[0]! };
@@ -136,7 +136,7 @@ function finishedMatch(match: GameweekMatch, gameweek: number): MatchPageData {
     const withCard = cardOf(man.name);
     if (withCard !== undefined) {
       const { card, player } = withCard;
-      return card === null ? null : { record: card.stats ?? {}, points: previewSeasonOf(player.code).pointsIn(gameweek), categories: card.points[0]!.categories, overridden: card.override !== null };
+      return card === null ? null : { record: card.stats ?? {}, points: previewSeasonOf(player.playerId).pointsIn(gameweek), categories: card.points[0]!.categories, overridden: card.override !== null };
     }
     const minutes = minutesOf(man);
     if (minutes === 0) return null;
@@ -151,7 +151,7 @@ function finishedMatch(match: GameweekMatch, gameweek: number): MatchPageData {
     const owner = player?.ownerTeamName ?? null;
     const started = man.line !== undefined;
     return {
-      playerCode: codeOf(man.name),
+      playerId: codeOf(man.name),
       name: man.name,
       clubNumber: index + 1,
       position: man.position,
@@ -176,38 +176,38 @@ function finishedMatch(match: GameweekMatch, gameweek: number): MatchPageData {
   const header = { home: home.shortName, away: away.shortName };
   const atHalfTime = (side: Side) => goals.filter((goal) => goal.side === side && goal.minute <= HALF_MINUTES).length;
   const said: Omit<StoredCommentary["lines"][number], "sourceId">[] = [
-    { text: kickOffWords(header), minute: 0, type: FEED_TYPE.start, playerCodes: [] },
+    { text: kickOffWords(header), minute: 0, type: FEED_TYPE.start, playerIds: [] },
     ...goals.map(({ minute, name, assister }) => ({
       text: `${minuteOf(minute, null)} GOAL ${name}${assister === null ? "" : `, assist ${assister}`}`,
       minute,
       type: FEED_TYPE.goal,
-      playerCodes: [codeOf(name), ...(assister === null ? [] : [codeOf(assister)])],
+      playerIds: [codeOf(name), ...(assister === null ? [] : [codeOf(assister)])],
     })),
-    ...YELLOWS.map(([minute, name]) => ({ text: `${minuteOf(minute, null)} YELLOW ${name}`, minute, type: FEED_TYPE.yellowCard, playerCodes: [codeOf(name)] })),
-    ...SUBS.map(([on, off]) => ({ text: `${minuteOf(offAt(off), null)} SUB ${on} on, ${off} off`, minute: offAt(off), type: FEED_TYPE.substitution, playerCodes: [codeOf(on), codeOf(off)] })),
+    ...YELLOWS.map(([minute, name]) => ({ text: `${minuteOf(minute, null)} YELLOW ${name}`, minute, type: FEED_TYPE.yellowCard, playerIds: [codeOf(name)] })),
+    ...SUBS.map(([on, off]) => ({ text: `${minuteOf(offAt(off), null)} SUB ${on} on, ${off} off`, minute: offAt(off), type: FEED_TYPE.substitution, playerIds: [codeOf(on), codeOf(off)] })),
     {
       text: halfTimeWords({ minute: HALF_MINUTES, addedMinute: 2, type: FEED_TYPE.end1 }, { ...header, homeGoals: atHalfTime("home"), awayGoals: atHalfTime("away") }),
       minute: HALF_MINUTES,
       addedMinute: 2,
       type: FEED_TYPE.end1,
-      playerCodes: [],
+      playerIds: [],
     },
-    { text: fullTimeWords({ ...header, homeGoals, awayGoals }), minute: 90, addedMinute: 5, type: FEED_TYPE.matchEnds, playerCodes: [] },
+    { text: fullTimeWords({ ...header, homeGoals, awayGoals }), minute: 90, addedMinute: 5, type: FEED_TYPE.matchEnds, playerIds: [] },
   ];
   const lines = said.map((line, index) => ({ ...line, sourceId: index })).toSorted((one, other) => (other.minute ?? 0) - (one.minute ?? 0) || (other.addedMinute ?? 0) - (one.addedMinute ?? 0));
-  const label = `Match ${fixtureCode}`;
+  const label = `Match ${fixtureId}`;
   const subs = subsOf(lines, label);
-  const sheetMen = men.map((man) => ({ ...man, sub: subs.get(man.playerCode) ?? NO_SUB })).toSorted(bySheetOrder);
+  const sheetMen = men.map((man) => ({ ...man, sub: subs.get(man.playerId) ?? NO_SUB })).toSorted(bySheetOrder);
 
   // What a line is worth to the owned men it names, each his points for the stat it moves.
   const worth = (code: number, stat: string) => {
-    const man = sheetMen.find((each) => each.playerCode === code);
-    const category = carded.find(({ player }) => player.code === code)?.card?.points[0]!.categories.find((each) => each.stat === stat);
+    const man = sheetMen.find((each) => each.playerId === code);
+    const category = carded.find(({ player }) => player.playerId === code)?.card?.points[0]!.categories.find((each) => each.stat === stat);
     return man?.ownerTeamName == null || category?.points == null || category.why.actions === 0 ? [] : [{ name: man.name, points: category.points / category.why.actions }];
   };
-  const pointsOfLine = ({ type, playerCodes = [] }: (typeof lines)[number]) => {
+  const pointsOfLine = ({ type, playerIds = [] }: (typeof lines)[number]) => {
     const stats = type === FEED_TYPE.goal ? [GOALS, ASSISTS] : type === FEED_TYPE.yellowCard ? [YELLOW_CARDS] : [];
-    const priced = stats.flatMap((stat, index) => (playerCodes[index] == null ? [] : worth(playerCodes[index]!, stat)));
+    const priced = stats.flatMap((stat, index) => (playerIds[index] == null ? [] : worth(playerIds[index]!, stat)));
     if (priced.length === 0) return null;
     return priced.length === 1 ? signedWords(priced[0]!.points) : priced.map(({ name, points }) => `${name} ${signedWords(points)}`).join(", ");
   };
@@ -220,25 +220,25 @@ function finishedMatch(match: GameweekMatch, gameweek: number): MatchPageData {
 
   return {
     ...previewMatch,
-    fixtureCode,
+    fixtureId,
     gameweek,
     kickoff: match.kickoff,
     home,
     away,
     score,
     men: sheetMen,
-    scorers: scorersOf(lines, new Map(sheetMen.map((man) => [man.playerCode, man])), label),
+    scorers: scorersOf(lines, new Map(sheetMen.map((man) => [man.playerId, man])), label),
     // Its gameweek is still under way, so its points are provisional.
     provisional: true,
     teamStats: { home: sideStats("home"), away: sideStats("away") },
-    commentary: { kind: "read", lines: lines.map((line) => ({ key: `${fixtureCode}:${line.sourceId}`, text: line.text, points: pointsOfLine(line) })), delayed: false },
+    commentary: { kind: "read", lines: lines.map((line) => ({ key: `${fixtureId}:${line.sourceId}`, text: line.text, points: pointsOfLine(line) })), delayed: false },
   };
 }
 
 const FULL_TIME = previewCompetition.useGameweekMatches(previewGameweek)!.find(({ score }) => score?.state === "fullTime")!;
 const FINISHED = finishedMatch(FULL_TIME, previewGameweek);
 /** Football's match pages, the current gameweek's finished match in full. */
-export const previewMatchPage: CompetitionSeam["useMatch"] = (leagueId, now, fixtureCode) => {
-  const page = previewCompetition.useMatch(leagueId, now, fixtureCode);
-  return fixtureCode === FINISHED.fixtureCode ? FINISHED : page;
+export const previewMatchPage: CompetitionSeam["useMatch"] = (leagueId, now, fixtureId) => {
+  const page = previewCompetition.useMatch(leagueId, now, fixtureId);
+  return fixtureId === FINISHED.fixtureId ? FINISHED : page;
 };

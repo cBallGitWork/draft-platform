@@ -57,9 +57,9 @@ import {
  *  players in the league's numbers (`S18.8`), or the Fixtures tab, its matches this season, each
  *  opening its match page (`S18.9`); and beside either, its next match as an opponent card and its
  *  top scorers. No difficulty colours. */
-export function ClubPage({ league, seam, clubCode }: { league: LeagueSummary; seam: CompetitionSeam; clubCode: number }) {
-  const page = seam.useClub(league.leagueId, clubCode);
-  const squad = seam.useClubSquad(league.leagueId, clubCode);
+export function ClubPage({ league, seam, clubId }: { league: LeagueSummary; seam: CompetitionSeam; clubId: number }) {
+  const page = seam.useClub(league.leagueId, clubId);
+  const squad = seam.useClubSquad(league.leagueId, clubId);
   const [tab, choose] = useState<ClubTab>("squad");
   const nameId = useId();
   if (page === undefined || page === null) {
@@ -95,7 +95,7 @@ function ClubPlate({ nameId, page: { club, position, points, form }, children }:
           <span aria-hidden="true">{previousGlyph}</span>
           {FOOTBALL_TITLE}
         </Link>
-        <ClubMark code={club.code} size="heading" />
+        <ClubMark clubId={club.clubId} size="heading" />
         <div>
           <h1 id={nameId} className="text-title display-face">
             {club.name}
@@ -152,14 +152,14 @@ function NextMatch({ leagueId, next }: { leagueId: LeagueSummary["leagueId"]; ne
       ) : (
         <div className={PANEL_BODY}>
           <div className="flex items-center gap-2">
-            <ClubMark code={next.opponent.code} size="panel" />
+            <ClubMark clubId={next.opponent.clubId} size="panel" />
             <div>
               <p className="text-lead font-semibold">
                 <ClubLink club={next.opponent} leagueId={leagueId} /> {venueWords(next.atHome)}
               </p>
               <p className="text-soft">
                 {next.gameweek !== null && `${gameweekShort(next.gameweek)}, `}
-                <Link to={matchPath(next.fixtureCode)} className="inline-flex min-h-tap items-center text-soft lg:min-h-0">
+                <Link to={matchPath(next.fixtureId)} className="inline-flex min-h-tap items-center text-soft lg:min-h-0">
                   {kickoffDayWords(next.kickoff)}
                 </Link>
                 , <span className="text-derived">{daysAwayWords(next.kickoff, now)}</span>
@@ -201,13 +201,13 @@ function ClubFixtures({ leagueId, club, next, fixtures }: { leagueId: LeagueSumm
           <ColumnHeads columns={clubFixtureColumns} classOf={(column) => `py-0.5 ${FIXTURE_CELLS[column]}`} />
           <tbody>
             {fixtures.map((fixture) => {
-              const isNext = fixture.fixtureCode === next?.fixtureCode;
+              const isNext = fixture.fixtureId === next?.fixtureId;
               return (
-                <tr key={fixture.fixtureCode} aria-current={isNext || undefined} className={`text-soft lg:h-row ${isNext ? "border-t-2 border-group-rule bg-row-lit" : "border-t border-panel-rule"}`}>
+                <tr key={fixture.fixtureId} aria-current={isNext || undefined} className={`text-soft lg:h-row ${isNext ? "border-t-2 border-group-rule bg-row-lit" : "border-t border-panel-rule"}`}>
                   <td className={`${FIXTURE_CELLS.gameweek} ${isNext ? "font-semibold text-fact" : ""}`}>{fixture.gameweek === null ? "" : gameweekShort(fixture.gameweek)}</td>
                   <td className={FIXTURE_CELLS.date}>{fixture.kickoff === null ? <ToBeConfirmed /> : dayWords(fixture.kickoff)}</td>
                   <th scope="row" className={`${FIXTURE_CELLS.opponent} font-semibold`}>
-                    <ClubMark code={fixture.opponent.code} />
+                    <ClubMark clubId={fixture.opponent.clubId} />
                     <ClubLink club={fixture.opponent} leagueId={leagueId} />
                   </th>
                   <td className={FIXTURE_CELLS.venue}>
@@ -248,7 +248,7 @@ function FixtureResult({ club, fixture, isNext }: { club: ClubPageData["club"]; 
   return (
     <>
       <Link
-        to={matchPath(fixture.fixtureCode)}
+        to={matchPath(fixture.fixtureId)}
         aria-label={matchLinkLabel(home.name, away.name, goalsWords(fixture.score))}
         className={`inline-flex min-h-tap min-w-tap items-center gap-2 lg:min-h-0 lg:min-w-0 ${goals === null ? "text-soft" : ""}`}
       >

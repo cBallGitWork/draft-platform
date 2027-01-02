@@ -19,7 +19,7 @@ import { closeOffersOfTeam } from "../trades/tradeClose";
 import { draftIsLive } from "../draft/draftRow";
 import { standingProblems, withLinesStoodOn } from "./standing";
 import { autoTeamLineup, sameLineup, withGaps, type AutoTeamLineup } from "./autoTeamLineup";
-import { namedCodes } from "./lineup";
+import { namedIds } from "./lineup";
 import { heldCell } from "./pitch";
 import { classicGapsFilled, gapFillable, onlyEmptySlots } from "./emptySlots";
 import { lineupsInGameweek, type HeldLineup } from "./lineups";
@@ -126,14 +126,14 @@ async function runTeam(
   const byPerson = switched !== undefined && !lapsed;
   const noManager = team.managerEmail === undefined;
   const from = byPerson || noManager ? left : held;
-  const squad = namedCodes(from);
+  const squad = namedIds(from);
   // Who left the squad stands in his slot again for auto-subs, so his line is read too.
-  const { positions, mode: lineupMode } = await lineupPlayersIn(ctx, league._id, rules, [...squad, ...from.vacated.map(({ playerCode }) => playerCode)]);
+  const { positions, mode: lineupMode } = await lineupPlayersIn(ctx, league._id, rules, [...squad, ...from.vacated.map(({ playerId }) => playerId)]);
   const rulesInMode = { ...rules, mode: lineupMode };
   const problems = standingProblems(from, positions, rulesInMode);
   // An empty slot the first lineup left is never illegal (`S05.49`); one its manager saved empty, as
   // nobody fitted it, is until a man on the bench can fill it (#4203). One left since it was saved is.
-  const gapsSaved = from.vacated.every(({ playerCode }) => from.savedGaps?.includes(playerCode) === true);
+  const gapsSaved = from.vacated.every(({ playerId }) => from.savedGaps?.includes(playerId) === true);
   const gapsIllegal = from.vacated.length > 0 && (!gapsSaved || gapFillable(from, positions, rulesInMode, rules.presets, from.vacated.map(heldCell)));
   // A classic lineup short of eleven takes a man signed since who fits, at the deadline (`S22.30`).
   // A team with no lineup row at all has no lineup to start short, so it is left as it was.
@@ -143,13 +143,13 @@ async function runTeam(
   let lineup: AutoTeamLineup | null = null;
   if (played && (byPerson || noManager || illegal)) {
     const outs = new Set<number>();
-    for (const playerCode of squad) {
-      const playing = await availabilityOf(ctx, playerCode);
+    for (const playerId of squad) {
+      const playing = await availabilityOf(ctx, playerId);
       // One the football data has lost is out, as scoring takes him not to have played (spec/05, #810).
-      if (playing === null || playing.availability === "out") outs.add(playerCode);
+      if (playing === null || playing.availability === "out") outs.add(playerId);
     }
     const starsOf = await starsLookupIn(ctx, squad, mode);
-    const set = autoTeamLineup(from, positions, (playerCode) => outs.has(playerCode), rulesInMode, starsOf);
+    const set = autoTeamLineup(from, positions, (playerId) => outs.has(playerId), rulesInMode, starsOf);
     if (!sameLineup(set, held)) lineup = set;
   }
 

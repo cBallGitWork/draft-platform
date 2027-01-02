@@ -16,7 +16,7 @@ import { liveDraft, type DraftData } from "./draft.harness";
 import { manager, openApp } from "./shell.harness";
 
 export const roomListed = (code: number, name: string, ownerTeamName: string | null = null, club = ARSENAL, positions: ListedPlayer["positions"] = ["W"]): ListedPlayer => ({
-  code,
+  playerId: code,
   name,
   fullName: name,
   club,
@@ -39,7 +39,7 @@ export const PICKING_PLAYERS = [SAKA, RICE, ODEGAARD, PALMER];
 
 /** Before a season starts the overview is last season's, so his games last season are its own. */
 export const figure = (code: number, rank: number, lastSeasonPoints: number | null, appearances = 30, lastSeasonGames: number | null = appearances): RoomFigure => ({
-  code,
+  playerId: code,
   rank,
   lastSeasonPoints,
   overview: { appearances, goals: 5, assists: 4, cleanSheets: 0 },
@@ -47,7 +47,7 @@ export const figure = (code: number, rank: number, lastSeasonPoints: number | nu
 });
 /** Palmer the site's best, then Saka, then Rice, a newcomer; 2025's points. */
 export const FIGURES: RoomFigures = {
-  players: [figure(SAKA.code, 2, 180, 36), figure(RICE.code, 3, null), figure(ODEGAARD.code, 4, 140), figure(PALMER.code, 1, 220)],
+  players: [figure(SAKA.playerId, 2, 180, 36), figure(RICE.playerId, 3, null), figure(ODEGAARD.playerId, 4, 140), figure(PALMER.playerId, 1, 220)],
   lastSeason: 2025,
   thisSeason: null,
   statsSeason: 2025,

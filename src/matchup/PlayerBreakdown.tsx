@@ -61,11 +61,11 @@ export function PlayerBreakdown({ leagueId, slot, teamName, version, close }: { 
       {slot.breakdown.length === 0 ? (
         <PanelNote>{noMatchBreakdownWords}</PanelNote>
       ) : (
-        slot.breakdown.map((match) => <MatchTable key={match.fixtureCode} match={match} clubCode={slot.clubCode} saidWhy={replacedBy !== null} />)
+        slot.breakdown.map((match) => <MatchTable key={match.fixtureId} match={match} clubId={slot.clubId} saidWhy={replacedBy !== null} />)
       )}
       <div className="flex items-center justify-between gap-2 px-3">
         <span className="text-muted">{priced && scoredUnderWords(version)}</span>
-        <MoreLink to={playerCardPath(leagueId, slot.playerCode)} className="lg:min-h-filter">
+        <MoreLink to={playerCardPath(leagueId, slot.playerId)} className="lg:min-h-filter">
           {playerCardWords}
         </MoreLink>
       </div>
@@ -78,15 +78,15 @@ const PART_INKS = { score: "font-bold text-figure", clock: "font-semibold text-d
 /** One match: his club's mark, then its clubs, score and clock, opening its page, and his points
  *  there; then a row for each thing that made them, or the league's override in their place. `saidWhy`
  *  once the panel's top line has said he didn't play, so no row says it again. */
-function MatchTable({ match, clubCode, saidWhy }: { match: MatchBreakdown; clubCode: number | null; saidWhy: boolean }) {
-  const { fixtureCode, points, counted, categories, role, instructions = [], override } = match;
+function MatchTable({ match, clubId, saidWhy }: { match: MatchBreakdown; clubId: number | null; saidWhy: boolean }) {
+  const { fixtureId, points, counted, categories, role, instructions = [], override } = match;
   const figure = counted ? "font-bold text-figure" : "";
   const shownLines = categories.filter(isShownLine);
   return (
     <section className={counted ? "" : "text-muted"}>
       <p className="flex items-center justify-between gap-2 border-b border-panel-rule px-3 lg:h-filter">
-        <Link to={matchPath(fixtureCode)} className="flex min-h-tap items-center gap-1 text-inherit lg:min-h-0">
-          {clubCode !== null && <ClubMark code={clubCode} />}
+        <Link to={matchPath(fixtureId)} className="flex min-h-tap items-center gap-1 text-inherit lg:min-h-0">
+          {clubId !== null && <ClubMark clubId={clubId} />}
           <MatchParts match={match} inks={counted ? PART_INKS : undefined} />
         </Link>
         <span className={points === null ? "" : figure} title={points === null ? notArrivedWords : undefined}>

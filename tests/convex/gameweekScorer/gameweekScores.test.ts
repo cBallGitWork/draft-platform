@@ -81,7 +81,7 @@ test("live points move as the records arrive, provisional until the match locks,
   const league = await scoresLeague();
   // At an hour in, Hull's goal not yet scored: the match isn't over, so Phillips still stands in goal.
   const beforeTheGoal = RECORDS.map((record) =>
-    record.playerCode === HULL_SCORER ? { ...record, stats: { ...record.stats, goals_scored: 0 } } : record,
+    record.playerId === HULL_SCORER ? { ...record, stats: { ...record.stats, goals_scored: 0 } } : record,
   );
   await liveRecords(league, beforeTheGoal);
   const live = await gameweek6(league);
@@ -191,7 +191,7 @@ test("a starter released after the deadline still scores for his team in that ga
   const league = await scoresLeague();
   await fullTimeRecords(league);
   await lockMatch(league);
-  await (await actingAs(league.t, COMMISSIONER)).mutation(api.squads.squads.release, { leagueId: league.leagueId, playerCode: HULL_SCORER });
+  await (await actingAs(league.t, COMMISSIONER)).mutation(api.squads.squads.release, { leagueId: league.leagueId, playerId: HULL_SCORER });
 
   const { ann } = await gameweek6(league);
   expect(ann).toMatchObject({ points: HULL_POINTS, provisional: false });
@@ -199,12 +199,12 @@ test("a starter released after the deadline still scores for his team in that ga
 
 test("another league passing its later deadline with a position change leaves this league's scored gameweek as it was (#895)", async () => {
   const league = await scoresLeague();
-  const centreBack = HULL_STARTERS.find(({ area, lane }) => area === "defence" && lane === "centre")!.playerCode;
+  const centreBack = HULL_STARTERS.find(({ area, lane }) => area === "defence" && lane === "centre")!.playerId;
   const dayAfterDeadline = Math.ceil(DEADLINE / DAY_MS);
   // Six starts at centre back long ago, then six at right back after this league's deadline.
   const starts = [...played(...times(CENTRE_BACK, 6)), ...startsFrom(dayAfterDeadline, ...times(RIGHT_BACK, 6))];
   const other = await league.t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", centreBack)).unique())!;
+    const row = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", centreBack)).unique())!;
     await ctx.db.patch("playerPositions", row._id, { starts, approved: ["CB"], set: [] });
     const otherId = await ctx.db.insert("leagues", { name: "Other", maxTeams: 4, commissionerEmail: COMMISSIONER });
     await ctx.db.insert("passedDeadlines", { leagueId: otherId, gameweek: GAMEWEEK - 1, deadline: 7 * DAY_MS, recordedAt: 7 * DAY_MS });

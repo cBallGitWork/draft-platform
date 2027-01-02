@@ -5,7 +5,7 @@ import type { LeagueEvent } from "../schema";
 import { MOST_IN_SQUAD, MOST_TEAMS } from "../leagues/leagueLimits";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
-import { playerByCode } from "../football/clubs/players";
+import { playerById } from "../football/clubs/players";
 
 // A player's place in a league's squads: one home for the read squads, squad numbers, the player
 // card and the shortlist each make. It also holds a team's squad now (`squadOf`) and as it stood
@@ -14,10 +14,10 @@ import { playerByCode } from "../football/clubs/players";
 
 /** The player's row in the squad of the team that holds him in this league, or null while he is a
  *  free agent. */
-export function placeOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number) {
+export function placeOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerId: number) {
   return ctx.db
     .query("squadPlayers")
-    .withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode))
+    .withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId).eq("playerId", playerId))
     .unique();
 }
 
@@ -27,28 +27,28 @@ export const LEAGUE_SQUAD_ROWS_MOST = MOST_TEAMS * MOST_IN_SQUAD;
 /** Every squad row in the league, read in one range rather than a `placeOf` per player (#1532). */
 export function squadRowsIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Doc<"squadPlayers">[]> {
   return takeAllOrThrow(
-    ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId)),
+    ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId)),
     LEAGUE_SQUAD_ROWS_MOST,
     `League ${leagueId} holds more than ${LEAGUE_SQUAD_ROWS_MOST} squad rows, so who is held can't be read`,
   );
 }
 
-/** The codes of every player a team in this league holds: what the draft reads its undrafted
+/** The ids of every player a team in this league holds: what the draft reads its undrafted
  *  players from. */
-export async function heldCodesIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Set<number>> {
-  return new Set((await squadRowsIn(ctx, leagueId)).map(({ playerCode }) => playerCode));
+export async function heldIdsIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Set<number>> {
+  return new Set((await squadRowsIn(ctx, leagueId)).map(({ playerId }) => playerId));
 }
 
 /** Who owns a player in this league: the league's teams read once, then a lookup per player giving
  *  the team that holds him, or null while he is a free agent. A squad row naming a team outside the
  *  league throws: the squads are broken. */
-export async function ownerOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<(playerCode: number) => Promise<Doc<"teams"> | null>> {
+export async function ownerOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<(playerId: number) => Promise<Doc<"teams"> | null>> {
   const teams = new Map((await teamsOf(ctx, leagueId)).map((team) => [team._id, team]));
-  return async (playerCode) => {
-    const owned = await placeOf(ctx, leagueId, playerCode);
+  return async (playerId) => {
+    const owned = await placeOf(ctx, leagueId, playerId);
     if (owned === null) return null;
     const team = teams.get(owned.teamId);
-    if (team === undefined) throw new Error(`player ${playerCode} is owned by team ${owned.teamId}, which isn't in league ${leagueId}`);
+    if (team === undefined) throw new Error(`player ${playerId} is owned by team ${owned.teamId}, which isn't in league ${leagueId}`);
     return team;
   };
 }
@@ -97,25 +97,25 @@ export function squadOf(ctx: QueryCtx, teamId: Id<"teams">) {
 
 /** Whether any team in the league holds a player. */
 export async function anyoneHeld(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
-  return (await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId)).first()) !== null;
+  return (await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId)).first()) !== null;
 }
 
-/** The squad's player codes, in the order they joined it. */
-export async function squadCodes(ctx: QueryCtx, teamId: Id<"teams">): Promise<number[]> {
-  return (await squadOf(ctx, teamId)).map(({ playerCode }) => playerCode);
+/** The squad's player ids, in the order they joined it. */
+export async function squadIds(ctx: QueryCtx, teamId: Id<"teams">): Promise<number[]> {
+  return (await squadOf(ctx, teamId)).map(({ playerId }) => playerId);
 }
 
-/** The codes of a squad's players the football sync doesn't hold: data gone wrong, which a screen
+/** The ids of a squad's players the football sync doesn't hold: data gone wrong, which a screen
  *  shows as rows of their own after the others, never hiding them (Craig, 31 Oct 2026, #323). */
-export const unheldCodes = v.array(v.number());
+export const unheldIds = v.array(v.number());
 
 /** Squad rows split by whether the football sync holds each one's player: the held with their
- *  player, in the rows' order, and the codes of the rest. */
+ *  player, in the rows' order, and the ids of the rest. */
 export async function heldOrNot(ctx: QueryCtx, rows: readonly Doc<"squadPlayers">[]) {
-  const read = await Promise.all(rows.map(async (row) => ({ row, player: await playerByCode(ctx, row.playerCode) })));
+  const read = await Promise.all(rows.map(async (row) => ({ row, player: await playerById(ctx, row.playerId) })));
   return {
     held: read.flatMap(({ row, player }) => (player === null ? [] : [{ row, player }])),
-    unheld: read.flatMap(({ row, player }) => (player === null ? [row.playerCode] : [])),
+    unheld: read.flatMap(({ row, player }) => (player === null ? [row.playerId] : [])),
   };
 }
 
@@ -163,28 +163,28 @@ export function squadMovesFrom(ctx: QueryCtx, leagueId: Id<"leagues">, earliest:
 /** A squad move that doesn't fit the squad it changed, so the team's squad before it can't be read. */
 export class BrokenSquadHistory extends Error {}
 
-/** The team's player codes as its squad stood before `movesSince`: today's squad with each of them
+/** The team's player ids as its squad stood before `movesSince`: today's squad with each of them
  *  undone, newest first, in the order they joined it (spec/05 The deadline: it locks the whole
  *  lineup, and men who join sit in the order they joined). One who has left since goes back to
  *  the place his last joining gave him, never behind those who stayed (#4794). A move that doesn't fit the squad it undoes (one who joined but
  *  isn't there, one who left but is) throws `BrokenSquadHistory`. */
 export async function squadAt(ctx: QueryCtx, teamId: Id<"teams">, movesSince: SquadMovesSince): Promise<number[]> {
-  let stayed = await squadCodes(ctx, teamId);
+  let stayed = await squadIds(ctx, teamId);
   let leftSince: number[] = [];
   for (const { _id, event } of movesSince) {
     // Only these kinds were read; any other is a bug in the read.
     if (!isSquadMove(event)) throw new Error(`League event ${_id} is a ${event.kind}, not a squad move`);
-    const { playerCode } = event;
-    const held = stayed.includes(playerCode) || leftSince.includes(playerCode);
+    const { playerId } = event;
+    const held = stayed.includes(playerId) || leftSince.includes(playerId);
     if (!isLeaving(event.kind) && event.teamId === teamId) {
-      if (!held) throw new BrokenSquadHistory(`League event ${_id} put player ${playerCode} on team ${teamId}, but he isn't in its squad after it`);
-      stayed = stayed.filter((code) => code !== playerCode);
-      leftSince = leftSince.filter((code) => code !== playerCode);
+      if (!held) throw new BrokenSquadHistory(`League event ${_id} put player ${playerId} on team ${teamId}, but he isn't in its squad after it`);
+      stayed = stayed.filter((code) => code !== playerId);
+      leftSince = leftSince.filter((code) => code !== playerId);
     }
     const leftHere = isLeaving(event.kind) ? event.teamId === teamId : movedOff(event, teamId);
     if (leftHere) {
-      if (held) throw new BrokenSquadHistory(`League event ${_id} took player ${playerCode} off team ${teamId}, but he is in its squad after it`);
-      leftSince = [playerCode, ...leftSince];
+      if (held) throw new BrokenSquadHistory(`League event ${_id} took player ${playerId} off team ${teamId}, but he is in its squad after it`);
+      leftSince = [playerId, ...leftSince];
     }
   }
   if (leftSince.length === 0) return stayed;
@@ -215,8 +215,8 @@ async function lastJoinedBefore(ctx: QueryCtx, teamId: Id<"teams">, since: Reado
   const last = new Map<number, Filed>();
   for (const join of joinsOfEachKind.flat().toSorted(newestFirst)) {
     const { _id, event } = join;
-    if (since.has(_id) || !isSquadMove(event) || last.has(event.playerCode)) continue;
-    last.set(event.playerCode, join);
+    if (since.has(_id) || !isSquadMove(event) || last.has(event.playerId)) continue;
+    last.set(event.playerId, join);
   }
   return last;
 }

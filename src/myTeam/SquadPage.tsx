@@ -72,20 +72,20 @@ function SquadBody({ league, seam, dropAction }: { league: LeagueSummary; seam: 
     );
   }
   // A player who left the squad since his row was tapped takes his panel with him.
-  const picked = squad.players.find((player) => player.code === selected) ?? null;
+  const picked = squad.players.find((player) => player.playerId === selected) ?? null;
   const mailWidget = <MailWidget mail={mail} />;
   return (
     <div className="mt-2 flex flex-wrap items-start gap-2">
       <div className="flex min-w-0 grow-3 basis-squad-table flex-col gap-2">
-        <SquadPanel squad={squad} tactics={tactics} selected={picked?.code ?? null} onSelect={select} />
+        <SquadPanel squad={squad} tactics={tactics} selected={picked?.playerId ?? null} onSelect={select} />
         {picked !== null && mailWidget}
       </div>
       <div ref={column} className="flex min-w-0 grow basis-widgets flex-col gap-2 lg:grow-0">
         {/* A number refused as his panel closed (#4169); his own panel says it while open. */}
-        <Problem problem={numbering.problemBesides(picked?.code ?? null)} />
-        {picked !== null && <SquadPlayerPanel key={picked.code} leagueId={league.leagueId} player={picked} scoresRoles={squad.mode.scoresRoles} tactics={tactics} numbers={numbers} numbering={numbering} lastGameweek={lastGameweek} dropAction={dropAction} onClose={() => setSelected(null)} />}
+        <Problem problem={numbering.problemBesides(picked?.playerId ?? null)} />
+        {picked !== null && <SquadPlayerPanel key={picked.playerId} leagueId={league.leagueId} player={picked} scoresRoles={squad.mode.scoresRoles} tactics={tactics} numbers={numbers} numbering={numbering} lastGameweek={lastGameweek} dropAction={dropAction} onClose={() => setSelected(null)} />}
         {/* No eleven to show, nor a way to set one, until the draft is done (S05.106). */}
-        {tactics?.kind !== "stillToDraft" && <YourEleven tactics={tactics} players={new Map(squad.players.map((player) => [player.code, player]))} selected={picked?.code ?? null} />}
+        {tactics?.kind !== "stillToDraft" && <YourEleven tactics={tactics} players={new Map(squad.players.map((player) => [player.playerId, player]))} selected={picked?.playerId ?? null} />}
         {picked === null && mailWidget}
       </div>
     </div>
@@ -95,10 +95,10 @@ function SquadBody({ league, seam, dropAction }: { league: LeagueSummary; seam: 
 /** Each player's position marks, as Tactics shows them (Craig, 6 Nov 2026, on #23): flagged, and
  *  out of position in the lineup the next save is for. None while no lineup is open to set, nor in a classic
  *  league, whose limits are by position alone (spec/22 `S22.8`). */
-function marksByCode(tactics: Tactics | undefined): ReadonlyMap<number, readonly PositionMark[]> {
+function marksById(tactics: Tactics | undefined): ReadonlyMap<number, readonly PositionMark[]> {
   if (tactics?.kind !== "open" || tactics.mode.classic) return new Map();
-  const cellOf = new Map(tactics.lineup.starters.map((starter) => [starter.playerCode, starter]));
-  return new Map(tactics.squad.map((member) => [member.playerCode, positionMarksOf(member, cellOf.get(member.playerCode) ?? null)]));
+  const cellOf = new Map(tactics.lineup.starters.map((starter) => [starter.playerId, starter]));
+  return new Map(tactics.squad.map((member) => [member.playerId, positionMarksOf(member, cellOf.get(member.playerId) ?? null)]));
 }
 
 /** The table's panel: its plate holds the view picker and how full the squad is. Its
@@ -107,9 +107,9 @@ function marksByCode(tactics: Tactics | undefined): ReadonlyMap<number, readonly
 function SquadPanel({ squad, tactics, selected, onSelect }: { squad: TeamSquad; tactics: Tactics | undefined; selected: number | null; onSelect(code: number): void }) {
   const [view, setView] = useState<SquadView>("stats");
   const titleId = useId();
-  const starting = useMemo(() => (tactics?.kind === "open" ? new Set(tactics.lineup.starters.map(({ playerCode }) => playerCode)) : null), [tactics]);
+  const starting = useMemo(() => (tactics?.kind === "open" ? new Set(tactics.lineup.starters.map(({ playerId }) => playerId)) : null), [tactics]);
   const rows = useMemo(() => squadOrder(squad.players, starting ?? new Set()), [squad.players, starting]);
-  const marks = useMemo(() => marksByCode(tactics), [tactics]);
+  const marks = useMemo(() => marksById(tactics), [tactics]);
   return (
     <section aria-labelledby={titleId} className="bg-panel">
       <div className="flex flex-wrap items-center justify-between gap-x-3 bg-plate pl-3 shadow-bevel-plate lg:min-h-subtab">

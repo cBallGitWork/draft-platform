@@ -118,11 +118,11 @@ async function measure() {
       }
     }
     console.error("Drafted; beginning the gameweek");
-    const { gameweek, fixtureCodes } = await run("e2e/liveReads:beginGameweek");
+    const { gameweek, fixtureIds } = await run("e2e/liveReads:beginGameweek");
     let { cursor } = await logSince(0);
-    const lines = [`Gameweek ${gameweek}, ${fixtureCodes.length} matches; ${LEAGUE_SIZES.length} leagues of ${LEAGUE_SIZES.join(", ")} teams; a month is ${LIVE_MINUTES_PER_MONTH} live minutes`];
+    const lines = [`Gameweek ${gameweek}, ${fixtureIds.length} matches; ${LEAGUE_SIZES.length} leagues of ${LEAGUE_SIZES.join(", ")} teams; a month is ${LIVE_MINUTES_PER_MONTH} live minutes`];
     for (const played of [EARLY, MOST]) {
-      await run("e2e/liveReads:playLive", { fixtureCodes: fixtureCodes.slice(0, played) });
+      await run("e2e/liveReads:playLive", { fixtureIds: fixtureIds.slice(0, played) });
       const read = await minute(cursor, gameweek, leagues[0]);
       cursor = read.cursor;
       lines.push(figureLine(`${played} matches on, one league:`, read.one), figureLine(`${played} matches on, ${LEAGUE_SIZES.length} leagues:`, read.all));

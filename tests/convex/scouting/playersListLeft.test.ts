@@ -21,16 +21,16 @@ beforeEach(async () => {
     await insertPlayers(ctx, [SAKA, RICE, PALMER]);
     // Saka, still in the Premier League, is Ann's; Palmer, who will be sold abroad, is Bob's; Rice,
     // who will be released, is on the league's waivers.
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerCode: SAKA.code });
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: PALMER.code });
-    await ctx.db.insert("waiverPlayers", { leagueId, playerCode: RICE.code, claimableFrom: Date.now() });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: SAKA.playerId });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: PALMER.playerId });
+    await ctx.db.insert("waiverPlayers", { leagueId, playerId: RICE.playerId, claimableFrom: Date.now() });
   });
 });
 
 /** Palmer moves to another competition's club and the feed drops Rice, both still held where they were. */
 const bothLeave = () =>
   t.run(async (ctx) => {
-    const [palmer, rice] = await Promise.all([PALMER, RICE].map(({ code }) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique()));
+    const [palmer, rice] = await Promise.all([PALMER, RICE].map(({ playerId }) => ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", playerId)).unique()));
     await ctx.db.patch("players", palmer!._id, { competition: SCOTTISH });
     await ctx.db.patch("players", rice!._id, { droppedAt: Date.now() });
   });

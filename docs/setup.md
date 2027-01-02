@@ -77,7 +77,7 @@ returns it to Sportmonks' own total.
 The admin moves a match to another gameweek on his dashboard's Move a match panel, which also
 lists his moves. From the command line he moves it by the match's `code`, the same way, and `"gameweek":null` clears the move, back to the gameweek its kickoff
 makes; it answers with any deadline warnings, and `gameweeks/matchMoves:log` lists his moves:
-`npx convex run gameweeks/matchMoves:move '{"fixtureCode":121,"gameweek":15}' --identity '{"subject":"<admin's _id>|cli"}'`.
+`npx convex run gameweeks/matchMoves:move '{"fixtureId":121,"gameweek":15}' --identity '{"subject":"<admin's _id>|cli"}'`.
 
 To see the screens without signing in, add `?preview=` to the address: `manager` (in two leagues),
 `commissioner` (running them), `newcomer` (in none), `admin` (seeing every league) or `visitor`

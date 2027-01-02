@@ -26,8 +26,8 @@ export const GAMEWEEK = 6;
 export const HULL = 88;
 export const EVERTON = 11;
 /** Both clubs' rows, as the six-hourly read holds them. */
-export const HULL_CITY: Club = { code: HULL, name: "Hull City", shortName: "HUL" };
-export const EVERTON_CLUB: Club = { code: EVERTON, name: "Everton", shortName: "EVE" };
+export const HULL_CITY: Club = { clubId: HULL, name: "Hull City", shortName: "HUL" };
+export const EVERTON_CLUB: Club = { clubId: EVERTON, name: "Everton", shortName: "EVE" };
 
 export const HULL_EVERTON = MATCH.hullEverton.code;
 /** Hull's second match of a double gameweek, against a club neither team fields. */
@@ -66,11 +66,11 @@ export async function withHullEverton() {
   await premierLeagueAlone(t);
   await t.run(async (ctx) => {
     await ctx.db.insert("fixtures", {
-      code: HULL_EVERTON,
+      fixtureId: HULL_EVERTON,
       competition: PREMIER_LEAGUE,
       gameweek: GAMEWEEK,
-      homeClubCode: HULL,
-      awayClubCode: EVERTON,
+      homeClubId: HULL,
+      awayClubId: EVERTON,
       kickoff: KICKOFF,
     });
     await insertClubs(ctx, [HULL_CITY, EVERTON_CLUB]);
@@ -96,7 +96,7 @@ export async function heldMatch(t: TestConvex) {
     status: await ctx.db.query("matchStatsStatus").unique(),
     lateCorrections: await ctx.db.query("lateStatCorrections").collect(),
   }));
-  return { ...held, records: new Map(held.records.map((row) => [row.playerCode, row] as const)) };
+  return { ...held, records: new Map(held.records.map((row) => [row.playerId, row] as const)) };
 }
 
 /** Hull v Everton's records as the pure mapper gives them from `payloads`. */

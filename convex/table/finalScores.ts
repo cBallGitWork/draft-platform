@@ -83,11 +83,11 @@ async function storeFinal(ctx: MutationCtx, league: Doc<"leagues">): Promise<num
   // A gameweek that can't be scored emails the admin, at most once a day in the league (S15.15).
   await emailFailures(ctx, "gameweekScoring", league, unscored.map(({ gameweek, reason }) => `Gameweek ${gameweek}: ${reason}`), storedAt);
   const firstStored: number[] = [];
-  for (const { gameweek, teamIds: worked, fixtureCodes, replace } of finalUnstored) {
+  for (const { gameweek, teamIds: worked, fixtureIds, replace } of finalUnstored) {
     if (replace && !(await dropGameweek(ctx, league._id, gameweek)) && !(await scoresWereDropped(ctx, league._id, gameweek))) firstStored.push(gameweek);
     for (const teamId of worked) {
       const { points } = scores.get(gameweek)!.get(teamId)!;
-      await ctx.db.insert("finalScores", { leagueId: league._id, gameweek, teamId, points, fixtureCodes, storedAt });
+      await ctx.db.insert("finalScores", { leagueId: league._id, gameweek, teamId, points, fixtureIds, storedAt });
     }
   }
   const stored = finalUnstored.map(({ gameweek }) => gameweek);

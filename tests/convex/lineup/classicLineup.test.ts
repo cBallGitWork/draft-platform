@@ -42,7 +42,7 @@ describe("a classic league's lineup", () => {
     expect(problemsOf(classic([]))).toEqual([]);
     // Two starters in one cell and a role a cell doesn't offer: classic has neither.
     const { lineup, mode } = classic([]);
-    const sameCell = { ...lineup, starters: lineup.starters.map((starter, index) => (index === 10 ? { ...lineup.starters[9], playerCode: 11, role: "poacher" } : starter)) };
+    const sameCell = { ...lineup, starters: lineup.starters.map((starter, index) => (index === 10 ? { ...lineup.starters[9], playerId: 11, role: "poacher" } : starter)) };
     expect(lineupProblems(sameCell, NO_POSITIONS, { ...openLimits(), mode })).toEqual([]);
   });
 
@@ -51,7 +51,7 @@ describe("a classic league's lineup", () => {
     const ten = { ...lineup, starters: lineup.starters.slice(0, 10) };
     expect(lineupProblems(ten, NO_POSITIONS, { ...openLimits(), mode })).toContainEqual({ kind: "wrongStarterCount", starterCount: 10 });
     const noLine = { ...mode, lines: new Map([...mode.lines].filter(([code]) => code !== STRIKER)) };
-    expect(lineupProblems(lineup, NO_POSITIONS, { ...openLimits(), mode: noLine })).toEqual([{ kind: "lineUnknown", playerCode: STRIKER }]);
+    expect(lineupProblems(lineup, NO_POSITIONS, { ...openLimits(), mode: noLine })).toEqual([{ kind: "lineUnknown", playerId: STRIKER }]);
   });
 
   test("S22.9 the limits start at GK exactly 1, DEF 3 to 5, CM 1 to 5, AM 0 to 4, FWD 1 to 3", () => {
@@ -151,8 +151,8 @@ describe("a classic league's auto-subs", () => {
 
     test("S05.5 a striker who left the squad is covered by the striker behind the bench keeper", () => {
       const { lineup, mode } = keeperThenStriker();
-      const held = { ...lineup, starters: lineup.starters.filter(({ playerCode }) => playerCode !== STRIKER) };
-      const vacated = lineup.starters.filter(({ playerCode }) => playerCode === STRIKER);
+      const held = { ...lineup, starters: lineup.starters.filter(({ playerId }) => playerId !== STRIKER) };
+      const vacated = lineup.starters.filter(({ playerId }) => playerId === STRIKER);
       expect(cameOn(autoSubs(held, NO_POSITIONS, plays(held, []), { ...openLimits(), mode }, vacated))).toEqual([[STRIKER, SECOND]]);
     });
 

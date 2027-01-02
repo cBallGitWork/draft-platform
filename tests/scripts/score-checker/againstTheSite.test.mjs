@@ -87,7 +87,7 @@ test("S22.9 a classic league brings on the same men", () => {
   for (let round = 0; round < 200; round++) {
     const lineOf = new Map();
     const signed = (line) => lineOf.set(lineOf.size + 1, line).size;
-    const slots = FIRST_PRESETS[0].cells.map((cell) => ({ ...cell, playerCode: signed(LINES.find((line) => LINE_CELL[line].area === cell.area) ?? "CM") }));
+    const slots = FIRST_PRESETS[0].cells.map((cell) => ({ ...cell, playerId: signed(LINES.find((line) => LINE_CELL[line].area === cell.area) ?? "CM") }));
     const bench = Array.from({ length: 5 }, () => signed(random() < 0.1 ? null : pick(LINES)));
     const playing = new Set([...lineOf.keys()].filter(() => random() < 0.75));
     const plays = new Map([...lineOf.keys()].map((code) => [code, playing.has(code) ? "played" : "didNotPlay"]));
@@ -95,7 +95,7 @@ test("S22.9 a classic league brings on the same men", () => {
     const { substitutions } = autoSubs({ starters: slots, bench }, new Map([...lineOf.keys()].map((code) => [code, []])), plays, { areaLimits: {}, mode }, [], () => []);
     const men = new Map([...lineOf].map(([code, line]) => [code, { positions: [], ...(line && { line }) }]));
     const eleven = afterAutoSubs({ slots, bench, men, stars: new Map(), played: (code) => playing.has(code), limits: FIRST_LINE_LIMITS, classic: true });
-    const cameOn = eleven.flatMap((place) => (place.cameOn ? [place.playerCode] : []));
+    const cameOn = eleven.flatMap((place) => (place.cameOn ? [place.playerId] : []));
     expect(cameOn.toSorted()).toEqual(substitutions.map(({ on }) => on).toSorted());
   }
 });
@@ -105,19 +105,19 @@ test("S22.11 a man gone from a classic side counts in his own line, not his slot
   // sixth defender can't come on for him.
   const lines = ["GK", "DEF", "DEF", "DEF", "CM", "CM", "DEF", "AM", "CM", "DEF", "FWD", "DEF"];
   const lineOf = new Map(lines.map((line, at) => [at + 1, line]));
-  const slots = FIRST_PRESETS[0].cells.map((cell, at) => ({ ...cell, playerCode: at + 1 }));
+  const slots = FIRST_PRESETS[0].cells.map((cell, at) => ({ ...cell, playerId: at + 1 }));
   const [gone, bench] = [5, [12]];
   expect(slots[gone - 1].area).toBe("defence");
   const plays = new Map([...lineOf.keys()].map((code) => [code, "played"]));
   const mode = { classic: true, lines: lineOf, lineLimits: FIRST_LINE_LIMITS };
-  const isHim = ({ playerCode }) => playerCode === gone;
+  const isHim = ({ playerId }) => playerId === gone;
   const noPositions = new Map([...lineOf.keys()].map((code) => [code, []]));
   const site = autoSubs({ starters: slots.filter((slot) => !isHim(slot)), bench }, noPositions, plays, { areaLimits: {}, mode }, slots.filter(isHim), () => []);
   expect(site.unfilled).toEqual([gone]);
 
   const men = new Map([...lineOf].filter(([code]) => code !== gone).map(([code, line]) => [code, { positions: [], line }]));
   const eleven = afterAutoSubs({ slots, bench, men, stars: new Map(), played: () => true, limits: FIRST_LINE_LIMITS, classic: true, leftLines: new Map([[gone, "CM"]]) });
-  expect(eleven.filter(({ playerCode }) => playerCode === null)).toHaveLength(1);
+  expect(eleven.filter(({ playerId }) => playerId === null)).toHaveLength(1);
   expect(eleven.some(({ cameOn }) => cameOn)).toBe(false);
 });
 

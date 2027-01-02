@@ -3,7 +3,7 @@
 **Contents:** [The picture](#the-picture) · [Approved](#approved) · [The Football Manager idea](#the-football-manager-idea) ·
 [Interaction notes](#interaction-notes) · [Placeholders](#placeholders) · [The four calls](#the-four-calls) · [Canvas](#canvas)
 
-Route: `/leagues/$leagueId/players/$playerCode`, checked on
+Route: `/leagues/$leagueId/players/$playerId`, checked on
 `/leagues/preview-pro-league/players/1?preview=manager`.
 
 1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the

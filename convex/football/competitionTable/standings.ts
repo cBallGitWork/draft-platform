@@ -7,7 +7,7 @@ import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { currentFixtures, isPostponedFixture } from "../matches/fixtures";
 import { matchOver } from "../../gameweeks/gameweekEnd";
 import { adminOf, callerEmail } from "../../shared/leagueAccess";
-import { clubsByCode, CURRENT_CLUBS_MOST } from "../clubs/players";
+import { clubsById, CURRENT_CLUBS_MOST } from "../clubs/players";
 import { isPlaying, scoreOf } from "../matches/matchScores";
 import { seasonPointsOverrides } from "./clubPointsOverrides";
 
@@ -59,7 +59,7 @@ export type ScoredFixture = { fixture: Doc<"fixtures">; score: Doc<"matchScores"
  *  gameweek is read from, and what a club's page reads its matches from (clubPage.ts). */
 export async function scoredFixtures(ctx: QueryCtx, competition = PREMIER_LEAGUE): Promise<ScoredFixture[]> {
   const fixtures = await currentFixtures(ctx, undefined, undefined, competition);
-  const scores = await Promise.all(fixtures.map(({ code }) => scoreOf(ctx, code)));
+  const scores = await Promise.all(fixtures.map(({ fixtureId }) => scoreOf(ctx, fixtureId)));
   return fixtures.map((fixture, index) => ({ fixture, score: scores[index] }));
 }
 
@@ -110,7 +110,7 @@ async function latestStandings(ctx: QueryCtx, competition: number): Promise<{ se
 }
 
 /** A Premier League club's points: Sportmonks' own total, and the total the admin set over it. */
-const clubPointsRow = v.object({ clubCode: v.number(), sportmonks: v.number(), setTo: v.union(v.number(), v.null()) });
+const clubPointsRow = v.object({ clubId: v.number(), sportmonks: v.number(), setTo: v.union(v.number(), v.null()) });
 export type ClubPoints = Infer<typeof clubPointsRow>;
 
 /** For the admin's Clubs tab (#3991): each club in the Premier League's table as last held, with
@@ -123,7 +123,7 @@ export const clubPoints = query({
     const latest = await latestStandings(ctx, PREMIER_LEAGUE);
     if (latest === null) return [];
     const overrides = await seasonPointsOverrides(ctx, latest.season);
-    return latest.held.map(({ clubId, points }) => ({ clubCode: clubId, sportmonks: points, setTo: overrides.get(clubId) ?? null }));
+    return latest.held.map(({ clubId, points }) => ({ clubId, sportmonks: points, setTo: overrides.get(clubId) ?? null }));
   },
 });
 
@@ -137,7 +137,7 @@ export async function standingsOf(ctx: QueryCtx, competition: number, live: Tabl
   if (latest === null) return { rows: [], provisional: false, liveGameweek };
   const { season, held } = latest;
   const overrides = competition === PREMIER_LEAGUE ? await seasonPointsOverrides(ctx, season) : new Map<number, number>();
-  const clubOf = clubsByCode(ctx);
+  const clubOf = clubsById(ctx);
   // A club with no start for the live gameweek starts where it is held: its start is stamped from
   // its held place and points by the gameweek's first live rewrite (sportmonksStandings.ts), so
   // until that rewrite they still are the ones the gameweek began with. A total the admin set

@@ -22,18 +22,18 @@ const positionsByArea: Record<Cell["area"], Position[]> = {
   attack: ["ST"],
 };
 /** Eleven on Keegan's 4-4-2, the last, in the poacher's slot, a number 10 only. */
-const IN_KEEGANS_SHAPE: EditedLineup = { starters: keegans.cells.map(({ area, lane }, index) => ({ playerCode: index + 1, area, lane })), bench: [] };
+const IN_KEEGANS_SHAPE: EditedLineup = { starters: keegans.cells.map(({ area, lane }, index) => ({ playerId: index + 1, area, lane })), bench: [] };
 const NUMBER_TEN = keegans.cells.length;
 const poachersSlot = keegans.cells[NUMBER_TEN - 1];
 const rules = {
-  positionsOf: (playerCode: number): Position[] =>
-    playerCode === NUMBER_TEN ? ["CAM"] : positionsByArea[IN_KEEGANS_SHAPE.starters.find((starter) => starter.playerCode === playerCode)!.area],
+  positionsOf: (playerId: number): Position[] =>
+    playerId === NUMBER_TEN ? ["CAM"] : positionsByArea[IN_KEEGANS_SHAPE.starters.find((starter) => starter.playerId === playerId)!.area],
 };
 const noStars = () => [];
 
 describe("picking a classic", () => {
   it("puts every starter who may take it on his slot's role", () => {
-    const strikers = { positionsOf: (playerCode: number) => (playerCode === NUMBER_TEN ? (["ST"] as Position[]) : rules.positionsOf(playerCode)) };
+    const strikers = { positionsOf: (playerId: number) => (playerId === NUMBER_TEN ? (["ST"] as Position[]) : rules.positionsOf(playerId)) };
     const lineup = onClassicFormation(IN_KEEGANS_SHAPE, keegans, strikers, noStars);
     for (const slot of keegans.cells) expect(lineup.starters.find((starter) => sameCell(starter, slot))?.role).toBe(slot.role);
     expect(formationNameOf(lineup, FIRST_PRESETS, FIRST_CLASSIC_FORMATIONS)).toBe(keegans.name);
@@ -42,7 +42,7 @@ describe("picking a classic", () => {
   it("starts a number 10 on a striker's slot on a role he may take, never its poacher, and the formation reads custom", () => {
     expect(poachersSlot.role).toBe("poacher");
     const lineup = onClassicFormation(IN_KEEGANS_SHAPE, keegans, rules, noStars);
-    const numberTen = lineup.starters.find((starter) => starter.playerCode === NUMBER_TEN)!;
+    const numberTen = lineup.starters.find((starter) => starter.playerId === NUMBER_TEN)!;
     expect(sameCell(numberTen, poachersSlot)).toBe(true);
     const role = roleIn(numberTen, numberTen.role).key;
     expect(role).not.toBe("poacher");

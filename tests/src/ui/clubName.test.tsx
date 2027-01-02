@@ -14,7 +14,7 @@ const halvesOf = (container: HTMLElement) =>
 
 describe("a club's mark", () => {
   it("S12.36: is a drawn square in the club's two colours, first then second, with no image, hidden from screen readers", () => {
-    const { container } = render(<ClubMark code={ARSENAL_CODE} />);
+    const { container } = render(<ClubMark clubId={ARSENAL_CODE} />);
     expect(container.querySelector("img")).toBeNull();
     const square = container.querySelector<HTMLElement>('[data-club-mark="drawn"]')!;
     expect(square.getAttribute("aria-hidden")).toBe("true");
@@ -23,13 +23,13 @@ describe("a club's mark", () => {
   });
 
   it("S12.36: keeps a one-pixel rim in the plate's rule colour, so a white mark shows on a white plate or row", () => {
-    const { container } = render(<ClubMark code={999} />);
+    const { container } = render(<ClubMark clubId={999} />);
     const square = container.querySelector<HTMLElement>('[data-club-mark="drawn"]')!;
     expect(square.className.split(" ")).toEqual(expect.arrayContaining(["outline", "outline-plate-rule", "-outline-offset-1"]));
   });
 
   it("S12.36: draws a club with no colours held in white, so every code still has a mark", () => {
-    const { container } = render(<ClubMark code={999} />);
+    const { container } = render(<ClubMark clubId={999} />);
     expect(halvesOf(container)).toEqual(["#FFFFFF", "#FFFFFF"].map(styledColour));
   });
 });

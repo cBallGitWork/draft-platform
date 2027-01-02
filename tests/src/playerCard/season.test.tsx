@@ -199,7 +199,7 @@ describe("this season", () => {
 describe("his points and his season's total (S12.110, S12.111)", () => {
   const second = {
     ...AT_W,
-    fixtureCode: 21,
+    fixtureId: 21,
     gameweek: 4,
     minutes: 70,
     stats: { minutes: 70, goals_scored: 2, expected_goals: 0.2, touches: 30 },
@@ -234,7 +234,7 @@ describe("his points and his season's total (S12.110, S12.111)", () => {
   });
 
   it("S12.111: leaves out a match still being played and one not yet in, and takes the league's override", async () => {
-    const live = { ...second, fixtureCode: 22, gameweek: 5, live: true, provisional: true };
+    const live = { ...second, fixtureId: 22, gameweek: 5, live: true, provisional: true };
     const notIn = { ...NOT_ARRIVED, points: [NOT_ARRIVED.points[1]] };
     openOn([live, notIn, { ...first, override: { points: 20, reason: "A goal the feed gave someone else" } }]);
     expect(totalIn((await seasonOf()).season)).toEqual(["90", "1", "1", "0", "20"]);
@@ -248,8 +248,8 @@ describe("his points and his season's total (S12.110, S12.111)", () => {
 
 describe("the game log (#1027)", () => {
   it("names each match from his club's side, at home or away, and one from before he moved by both clubs", async () => {
-    const away = { ...PRICED, fixtureCode: 5, gameweek: 4, home: CHELSEA, away: ARSENAL };
-    const elsewhere = { ...PRICED, fixtureCode: 6, gameweek: 1, home: CHELSEA, away: COVENTRY };
+    const away = { ...PRICED, fixtureId: 5, gameweek: 4, home: CHELSEA, away: ARSENAL };
+    const elsewhere = { ...PRICED, fixtureId: 6, gameweek: 1, home: CHELSEA, away: COVENTRY };
     openCard(SAKA, { cards: [{ ...SAKA, matches: [away, PRICED, elsewhere] }] });
     const { season } = await seasonOf();
 
@@ -289,8 +289,8 @@ describe("the game log (#1027)", () => {
   });
 
   it("a postponed match keeps its row by its gameweek, saying so and naming the side he'd have met (#1496)", async () => {
-    const postponed = { fixtureCode: 70, gameweek: 3, kickoff: null, home: CHELSEA, away: ARSENAL };
-    const later = { ...PRICED, fixtureCode: 8, gameweek: 4 };
+    const postponed = { fixtureId: 70, gameweek: 3, kickoff: null, home: CHELSEA, away: ARSENAL };
+    const later = { ...PRICED, fixtureId: 8, gameweek: 4 };
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [later, AT_W], postponed: [postponed] }] });
     const { season } = await seasonOf();
 
@@ -300,7 +300,7 @@ describe("the game log (#1027)", () => {
   });
 
   it("a gameweek his club had no match in keeps its row in its place, saying so (spec/12; #4164)", async () => {
-    const later = { ...PRICED, fixtureCode: 8, gameweek: 4 };
+    const later = { ...PRICED, fixtureId: 8, gameweek: 4 };
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [later, { ...AT_W, gameweek: 2 }], noMatch: [3] }] });
     const { season } = await seasonOf();
 
@@ -310,8 +310,8 @@ describe("the game log (#1027)", () => {
   });
 
   it("a match moved to a later gameweek he played it in keeps its postponed row in its own, each row keyed apart (spec/12; #4164)", async () => {
-    const replayed = { ...PRICED, fixtureCode: 8, gameweek: 4 };
-    const postponed = { fixtureCode: 8, gameweek: 3, kickoff: Date.parse("2026-09-12T14:00:00Z"), home: CHELSEA, away: ARSENAL };
+    const replayed = { ...PRICED, fixtureId: 8, gameweek: 4 };
+    const postponed = { fixtureId: 8, gameweek: 3, kickoff: Date.parse("2026-09-12T14:00:00Z"), home: CHELSEA, away: ARSENAL };
     const card = { ...AT_ONE, matches: [replayed, AT_W], postponed: [postponed] };
     openCard(AT_ONE, { cards: [card] });
     const { season } = await seasonOf();
@@ -324,7 +324,7 @@ describe("the game log (#1027)", () => {
   });
 
   it("a postponed match from before he moved, his club on neither side, says only that it was postponed (#1496)", async () => {
-    const postponed = { fixtureCode: 70, gameweek: 3, kickoff: null, home: CHELSEA, away: COVENTRY };
+    const postponed = { fixtureId: 70, gameweek: 3, kickoff: null, home: CHELSEA, away: COVENTRY };
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [AT_W], postponed: [postponed] }] });
     const { season } = await seasonOf();
 
@@ -334,7 +334,7 @@ describe("the game log (#1027)", () => {
   });
 
   it("the newest match is selected as the card opens, and selecting another shows its breakdown instead", async () => {
-    const newest = { ...PRICED, fixtureCode: 8, gameweek: 3, home: CHELSEA, away: ARSENAL };
+    const newest = { ...PRICED, fixtureId: 8, gameweek: 3, home: CHELSEA, away: ARSENAL };
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [newest, AT_W] }] });
     const newestButton = await screen.findByRole("button", { name: meetingRead(CHELSEA, false) });
     expect(newestButton.getAttribute("aria-pressed")).toBe("true");
@@ -347,8 +347,8 @@ describe("the game log (#1027)", () => {
   });
 
   it("S12.37: a link naming one of his matches, as league home's names do, opens the card on that match's breakdown", async () => {
-    const newest = { ...PRICED, fixtureCode: 8, gameweek: 3, home: CHELSEA, away: ARSENAL };
-    openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [newest, AT_W] }] }, AT_W.fixtureCode);
+    const newest = { ...PRICED, fixtureId: 8, gameweek: 3, home: CHELSEA, away: ARSENAL };
+    openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [newest, AT_W] }] }, AT_W.fixtureId);
     expect((await screen.findByRole("button", { name: PRICED_OPPONENT_READ })).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("region", { name: `GW2, ${PRICED_OPPONENT_READ} 2–1` })).toBeTruthy();
   });

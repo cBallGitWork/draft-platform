@@ -5,7 +5,7 @@ import { matchStatsState } from "../schema";
 import { competitionOnly } from "../shared/competitions";
 import { EARLIEST_FULL_TIME_MS, stillPlaying } from "../football/matches/matchScores";
 import { DAY_MS, HOUR_MS, seasonStartAt, WEEK_MS } from "../shared/time";
-import { CURRENT_FIXTURES_MOST, currentFixtures, fixtureByCode } from "../football/matches/fixtures";
+import { CURRENT_FIXTURES_MOST, currentFixtures, fixtureById } from "../football/matches/fixtures";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { dueMatch, type DueMatch } from "../football/feed/dueMatches";
 import { rescoreEveryLive } from "../shared/liveRescore";
@@ -59,33 +59,33 @@ export const due = internalQuery({
   handler: async (ctx, { now, competition }) => {
     const fullTimeBy = now - EARLIEST_FULL_TIME_MS;
     const candidates = new Map<number, Doc<"fixtures">>();
-    for (const fixtureCode of [...(await statusesDue(ctx, now, competition)).map((status) => status.fixtureCode), ...(await abandonedPlaying(ctx))]) {
+    for (const fixtureId of [...(await statusesDue(ctx, now, competition)).map((status) => status.fixtureId), ...(await abandonedPlaying(ctx))]) {
       // Only the current season's (#214): a dropped match is passed over.
-      const fixture = await fixtureByCode(ctx, fixtureCode, competition);
-      if (fixture !== null && fixture.droppedAt === undefined) candidates.set(fixtureCode, fixture);
+      const fixture = await fixtureById(ctx, fixtureId, competition);
+      if (fixture !== null && fixture.droppedAt === undefined) candidates.set(fixtureId, fixture);
     }
     // The next run reads from the oldest kickoff here with no status row, or a lookback ago.
     let unseenFrom = now - UNSEEN_LOOKBACK_MS;
     const stored = await storedUnseenFrom(ctx, competition);
     for (const fixture of await currentFixtures(ctx, fullTimeBy, stored, competition)) {
-      if (fixture.kickoff === null || (await statusOf(ctx, fixture.code)) !== null) continue;
+      if (fixture.kickoff === null || (await statusOf(ctx, fixture.fixtureId)) !== null) continue;
       unseenFrom = Math.min(unseenFrom, fixture.kickoff);
-      candidates.set(fixture.code, fixture);
+      candidates.set(fixture.fixtureId, fixture);
     }
     const found: (DueMatch & { kickoff: number; triedAt: number })[] = [];
     const testPlayed = await testGameweeksHeld(ctx);
     for (const match of candidates.values()) {
-      const { code, gameweek, kickoff } = match;
+      const { fixtureId, gameweek, kickoff } = match;
       if (gameweek === null || kickoff === null || kickoff > fullTimeBy || inOneOf(testPlayed, match)) continue;
       // A match marked abandoned counts as never played: nothing is read for it once its score ends (#904).
-      if ((await isAbandoned(ctx, code)) && !(await stillPlaying(ctx, code))) continue;
-      const triedAt = (await triedOf(ctx, code))?.triedAt ?? Number.NEGATIVE_INFINITY;
-      found.push({ fixtureCode: code, gameweek, kickoff, triedAt });
+      if ((await isAbandoned(ctx, fixtureId)) && !(await stillPlaying(ctx, fixtureId))) continue;
+      const triedAt = (await triedOf(ctx, fixtureId))?.triedAt ?? Number.NEGATIVE_INFINITY;
+      found.push({ fixtureId, gameweek, kickoff, triedAt });
     }
     const matches = found
       .sort((a, b) => a.triedAt - b.triedAt || a.kickoff - b.kickoff)
       .slice(0, MATCHES_PER_RUN)
-      .map(({ fixtureCode, gameweek }) => ({ fixtureCode, gameweek }));
+      .map(({ fixtureId, gameweek }) => ({ fixtureId, gameweek }));
     return { matches, unseenFrom, unseenMoved: stored === undefined || unseenFrom - stored >= UNSEEN_MOVE_STEP_MS };
   },
 });
@@ -94,7 +94,7 @@ export const due = internalQuery({
  *  Uncapped: a few marks a season. */
 async function abandonedPlaying(ctx: QueryCtx): Promise<number[]> {
   const playing: number[] = [];
-  for await (const { fixtureCode } of ctx.db.query("abandonedMatches")) if (await stillPlaying(ctx, fixtureCode)) playing.push(fixtureCode);
+  for await (const { fixtureId } of ctx.db.query("abandonedMatches")) if (await stillPlaying(ctx, fixtureId)) playing.push(fixtureId);
   return playing;
 }
 
@@ -135,9 +135,9 @@ async function storedUnseenFrom(ctx: QueryCtx, competition: number): Promise<num
  *  Each live tick writes its men's stats again, their records taken back out of the season totals,
  *  and its full time is the read that sees it (#4825). One locked stays locked, as one marked
  *  abandoned is held. */
-export async function playingAgain(ctx: MutationCtx, fixtureCode: number): Promise<void> {
-  const status = await statusOf(ctx, fixtureCode);
-  if (status === null || status.state === "locked" || !(await stillPlaying(ctx, fixtureCode))) return;
+export async function playingAgain(ctx: MutationCtx, fixtureId: number): Promise<void> {
+  const status = await statusOf(ctx, fixtureId);
+  if (status === null || status.state === "locked" || !(await stillPlaying(ctx, fixtureId))) return;
   await ctx.db.delete("matchStatsStatus", status._id);
   await rescoreEveryLive(ctx);
 }
@@ -150,14 +150,14 @@ export async function playingAgain(ctx: MutationCtx, fixtureCode: number): Promi
  *  same movement a second line (#4308). One over whose mark went on `beforeFullTime` loses its steps
  *  too: they are the live reads' up to the mark, and the read after it, finding nobody held, takes
  *  none of them back (#4406). One marked after full time keeps them: they are the whole match's. */
-export async function reopenForRead(ctx: MutationCtx, fixtureCode: number, beforeFullTime: boolean): Promise<void> {
-  const status = await statusOf(ctx, fixtureCode);
-  if (status !== null && (await stillPlaying(ctx, fixtureCode))) {
+export async function reopenForRead(ctx: MutationCtx, fixtureId: number, beforeFullTime: boolean): Promise<void> {
+  const status = await statusOf(ctx, fixtureId);
+  if (status !== null && (await stillPlaying(ctx, fixtureId))) {
     await ctx.db.delete("matchStatsStatus", status._id);
-    await dropThresholdSteps(ctx, fixtureCode);
+    await dropThresholdSteps(ctx, fixtureId);
   } else if (status !== null) {
     await ctx.db.patch("matchStatsStatus", status._id, { state: "provisional", completeAt: undefined, lockedAt: undefined, lastReadAt: 0 });
-    if (beforeFullTime) await dropThresholdSteps(ctx, fixtureCode);
+    if (beforeFullTime) await dropThresholdSteps(ctx, fixtureId);
   }
   await rescoreEveryLive(ctx);
 }

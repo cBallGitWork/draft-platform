@@ -7,9 +7,9 @@ import type { LeagueRules } from "../rules/leagueRulesShape";
 import { saveGameweekOf, type SaveGameweek } from "../gameweeks/saveGameweek";
 import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { GAMEWEEKS_MOST } from "../gameweeks/usedGameweeks";
-import { squadAt, squadCodes, squadMovesSince, type MovesSinceOf, type SquadMovesSince } from "../squads/squadPlace";
+import { squadAt, squadIds, squadMovesSince, type MovesSinceOf, type SquadMovesSince } from "../squads/squadPlace";
 import { placementShape } from "../schema";
-import { namedCodes, reconciled } from "./lineup";
+import { namedIds, reconciled } from "./lineup";
 import { cellsOnPitch, gapsSaved } from "./emptySlots";
 import { linesAsLeft, withLinesSet } from "./standing";
 import { firstLineup, keptOnBenchOf, withDroppedRoles } from "./firstLineup";
@@ -88,7 +88,7 @@ export async function lineupsInGameweek(
     const found = await rowInForce(ctx, leagueId, teamId, gameweek);
     const row = found === null ? null : rowRead(found);
     let squad: number[];
-    if (deadline === null) squad = await squadCodes(ctx, teamId);
+    if (deadline === null) squad = await squadIds(ctx, teamId);
     else {
       movesSince ??= movesSinceOf(deadline);
       squad = await squadAt(ctx, teamId, await movesSince);
@@ -143,12 +143,12 @@ export const save = mutation({
     if (!classic && !lawful(cells)) refuse(lineupRefusals.notAFormation);
     const empty = cellsOnPitch(lineup.empty ?? []) ?? refuse(lineupRefusals.notAFormation);
     // checkedSquad saw the lineup name the whole squad, so a starter of the row it doesn't is gone.
-    const gaps = gapsSaved(cells, namedCodes(lineup), existing?.starters ?? [], empty, { presets: rules.presets, classic, lawful });
+    const gaps = gapsSaved(cells, namedIds(lineup), existing?.starters ?? [], empty, { presets: rules.presets, classic, lawful });
     checkInstructions(lineup, [...cells, ...gaps], rules);
     const starters = await withRolesFixed(ctx, lineup.starters, positions, rules);
     checkClassic(lineup.classic, starters, rules);
     // A starter kept on a line he has left stays set on it; the rest are set on their line today.
-    const set = withLinesSet(linesAsLeft(starters, existing?.starters ?? [], (playerCode) => keptOutOfPosition.includes(playerCode)), mode);
+    const set = withLinesSet(linesAsLeft(starters, existing?.starters ?? [], (playerId) => keptOutOfPosition.includes(playerId)), mode);
     // The manager's own from here: no squad change picks it again.
     await writeRowFor(ctx, leagueId, team._id, fromGameweek, existing, () => ({
       starters: [...set, ...gaps],
@@ -158,7 +158,7 @@ export const save = mutation({
       keptOutOfPosition: keptOutOfPosition.length > 0 ? keptOutOfPosition : undefined,
       firstLineup: undefined,
       managersEleven: undefined,
-      savedGaps: gaps.length > 0 ? gaps.map(({ playerCode }) => playerCode) : undefined,
+      savedGaps: gaps.length > 0 ? gaps.map(({ playerId }) => playerId) : undefined,
       subsShape: classic ? undefined : subsShapeAfter(existing, rules.presets),
       asLeft: undefined,
     }), basedOn?.tab);
@@ -190,7 +190,7 @@ async function writeFirstLineup(
   row: Doc<"lineups"> | null,
 ): Promise<void> {
   const held = row?.firstLineup === true ? row : null;
-  const squad = await squadCodes(ctx, teamId);
+  const squad = await squadIds(ctx, teamId);
   const rules = season.inGameweek(fromGameweek);
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, squad);
   const keptOnBench = held === null ? new Set<number>() : keptOnBenchOf(held, squad, positions);

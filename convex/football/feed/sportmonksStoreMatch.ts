@@ -32,14 +32,14 @@ import { syncTeamStats } from "./sportmonksTeamStats";
 export async function storeMatch(
   ctx: ActionCtx,
   competition: number,
-  fixtureCode: number,
+  fixtureId: number,
   read: RawFixture[],
   readAt: number,
 ): Promise<{ score: ScoreRead; teamStats: SideMatchOutcome | null; records: (() => PlayerMatchRecord[]) | null; goalsShort: () => string | null }> {
-  const raw = read.find((match) => match.id === fixtureCode);
-  if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
+  const raw = read.find((match) => match.id === fixtureId);
+  if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureId}`);
   const called = inPremierLeague({ competition }) ? calledNeverPlayed(raw.state_id) : null;
-  const mark = called === null ? null : await ctx.runMutation(internal.match.abandonedMatches.calledByFeed, { fixtureCode, called });
+  const mark = called === null ? null : await ctx.runMutation(internal.match.abandonedMatches.calledByFeed, { fixtureId, called });
   const match = mapSportmonksMatch(raw);
   const unknown = unknownMen(raw);
   if (unknown !== null) console.warn(unknown);
@@ -66,7 +66,7 @@ export async function storeMatch(
     // One not yet kicked off, or marked never played, keeps what it holds of both.
     const counts = mark !== "marked" && score.state !== "upcoming";
     await writeCommentary(ctx, match, { score, ruledAssists, counts, readAt });
-    teamStats = counts ? await syncTeamStats(ctx, raw) : { fixtureCode, ok: true };
+    teamStats = counts ? await syncTeamStats(ctx, raw) : { fixtureId, ok: true };
   }
   // As one still being played: no result, and an awarded score needn't be what its goals come to.
   const readScore: ScoreRead = kept ? { ...score, state: "live" } : score;
@@ -75,7 +75,7 @@ export async function storeMatch(
   // At full time a man held as played whom the lineups no longer name has his stats worked out too (S07.16).
   const unnamed =
     !kept && score.state === "fullTime"
-      ? await ctx.runQuery(internal.stats.matchStats.unnamedPlayed, { fixtureCode, named: men.map(({ playerId }) => playerId) })
+      ? await ctx.runQuery(internal.stats.matchStats.unnamedPlayed, { fixtureId, named: men.map(({ playerId }) => playerId) })
       : [];
   const records = () => {
     const { home, away } = sides(raw);
@@ -101,13 +101,13 @@ async function writeCommentary(
   { events, comments, nameById }: SportmonksMatch,
   { score, ruledAssists, counts, readAt }: { score: ScoreRead; ruledAssists: RuledAssist[]; counts: boolean; readAt: number },
 ): Promise<void> {
-  const { fixtureCode } = score;
-  await syncCommentary(ctx, fixtureCode, readAt, async (clubs) => {
+  const { fixtureId } = score;
+  await syncCommentary(ctx, fixtureId, readAt, async (clubs) => {
     if (!counts) return { lines: null, delayed: null };
     const said = commentLines(comments, nameById);
-    if (said.unread.length > 0) console.warn(`match ${fixtureCode}'s commentary leaves out ${said.unread.length} lines worded a new way: ${said.unread.join(" | ")}`);
+    if (said.unread.length > 0) console.warn(`match ${fixtureId}'s commentary leaves out ${said.unread.length} lines worded a new way: ${said.unread.join(" | ")}`);
     // A read sent with no text commentary takes away none that is held (spec/10 `S10.12`).
-    const lines = comments.length > 0 ? said.lines : heldCommentLines(await ctx.runQuery(internal.football.matches.matchCommentary.linesHeldFor, { fixtureCode }));
+    const lines = comments.length > 0 ? said.lines : heldCommentLines(await ctx.runQuery(internal.football.matches.matchCommentary.linesHeldFor, { fixtureId }));
     return sportmonksCommentaryRead({ events, comments: lines, score, clubs, nameById, ruledAssists });
   });
 }
@@ -142,8 +142,8 @@ export async function writePlayerStats(
   { competition, score, records, goalsShort, readAt }: { competition: number; score: ScoreRead; records: PlayerMatchRecord[]; goalsShort: boolean; readAt: number },
 ): Promise<SideMatchOutcome | null> {
   if (score.state === "upcoming") return null;
-  const { fixtureCode, minutes: minute } = score;
-  const read = { fixtureCode, competition, readAt, records };
+  const { fixtureId, minutes: minute } = score;
+  const read = { fixtureId, competition, readAt, records };
   if (score.state === "fullTime") {
     await ctx.runMutation(internal.stats.matchStats.upsertMatch, { ...read, goalsShort });
     return null;

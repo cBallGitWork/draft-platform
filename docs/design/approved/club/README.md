@@ -1,6 +1,6 @@
 # Football: a club's page
 
-Route: `/premier-league/club/$clubCode`, checked on `/premier-league/club/$clubCode?preview=manager`.
+Route: `/premier-league/club/$clubId`, checked on `/premier-league/club/$clubId?preview=manager`.
 For #1935.
 
 1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the

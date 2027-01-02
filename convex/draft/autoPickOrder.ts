@@ -11,16 +11,16 @@
 // I/O. Which players are free and legal is the caller's to check,
 // walking this order (draftPicks.ts `autoPick`).
 
-/** A player auto-pick may take: his FPL code and the name the site shows. */
+/** A player auto-pick may take: his id and the name the site shows. */
 export interface AutoPickPlayer {
-  code: number;
+  playerId: number;
   name: string;
 }
 
 export interface AutoPickLists {
-  /** The team's queue, by FPL code, first choice first. */
+  /** The team's queue, by player id, first choice first. */
   queue: readonly number[];
-  /** The team's do-not-draft list, by FPL code. */
+  /** The team's do-not-draft list, by player id. */
   doNotDraft: readonly number[];
 }
 
@@ -35,7 +35,7 @@ export interface AutoPickNeeds {
 const NO_NEEDS: AutoPickNeeds = { fill: new Set(), thirdKeepers: new Set() };
 
 /** `players` in the order auto-pick tries them for a team: everyone off its do-not-draft list,
- *  then everyone on it, each part queue first, then the admin's `rankedCodes` (best first, or empty
+ *  then everyone on it, each part queue first, then the admin's `rankedIds` (best first, or empty
  *  while none is uploaded), then by `points` last season and newcomers by name, with the `injured`
  *  outside the queue after the rest of their part, in that same order (S04.46). After the queue,
  *  those who fill a place the squad is short of go first in each part, and a third keeper outside
@@ -43,12 +43,12 @@ const NO_NEEDS: AutoPickNeeds = { fill: new Set(), thirdKeepers: new Set() };
 export function autoPickOrder(
   players: readonly AutoPickPlayer[],
   { queue, doNotDraft }: AutoPickLists,
-  rankedCodes: readonly number[],
+  rankedIds: readonly number[],
   points: ReadonlyMap<number, number>,
   injured: readonly number[] = [],
   { fill, thirdKeepers }: AutoPickNeeds = NO_NEEDS,
 ): number[] {
-  const byCode = new Map(players.map((player) => [player.code, player]));
+  const byCode = new Map(players.map((player) => [player.playerId, player]));
   const ordered: number[] = [];
   const placed = new Set<number>();
   const place = (code: number) => {
@@ -58,7 +58,7 @@ export function autoPickOrder(
     }
   };
   queue.forEach(place);
-  rankedCodes.forEach(place);
+  rankedIds.forEach(place);
   fallbackRanking(players, points).forEach(place);
   const shunned = new Set(doNotDraft);
   const queued = new Set(queue);
@@ -75,23 +75,23 @@ export function autoPickOrder(
  *  opening run of players in the queue or the admin's ranking. Points only order the players
  *  outside both, so this is the same for any `points`, and a pick found in it needs no points read
  *  (#4991). */
-export function autoPickHead(players: readonly AutoPickPlayer[], lists: AutoPickLists, rankedCodes: readonly number[], injured: readonly number[] = [], needs: AutoPickNeeds = NO_NEEDS): number[] {
-  const listed = new Set([...lists.queue, ...rankedCodes]);
-  const order = autoPickOrder(players, lists, rankedCodes, new Map(), injured, needs);
+export function autoPickHead(players: readonly AutoPickPlayer[], lists: AutoPickLists, rankedIds: readonly number[], injured: readonly number[] = [], needs: AutoPickNeeds = NO_NEEDS): number[] {
+  const listed = new Set([...lists.queue, ...rankedIds]);
+  const order = autoPickOrder(players, lists, rankedIds, new Map(), injured, needs);
   const end = order.findIndex((code) => !listed.has(code));
   return end === -1 ? order : order.slice(0, end);
 }
 
-/** The ranking auto-pick falls back on, by FPL code: `players` by last season's points
+/** The ranking auto-pick falls back on, by player id: `players` by last season's points
  *  (stats/lastSeason.ts), high to low, level players A to Z by name, then newcomers, missing from
  *  `points`, A to Z. */
 export function fallbackRanking(players: readonly AutoPickPlayer[], points: ReadonlyMap<number, number>): number[] {
-  return [...players].sort((one, other) => byPoints(one, other, points)).map(({ code }) => code);
+  return [...players].sort((one, other) => byPoints(one, other, points)).map(({ playerId }) => playerId);
 }
 
 /** Last season's points high to low, level players A to Z by name, newcomers after all, A to Z. */
 function byPoints(one: AutoPickPlayer, other: AutoPickPlayer, points: ReadonlyMap<number, number>): number {
-  const [mine, theirs] = [points.get(one.code), points.get(other.code)];
+  const [mine, theirs] = [points.get(one.playerId), points.get(other.playerId)];
   if (mine !== theirs) {
     if (mine === undefined) return 1;
     if (theirs === undefined) return -1;

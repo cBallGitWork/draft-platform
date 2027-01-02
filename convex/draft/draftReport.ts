@@ -68,7 +68,7 @@ const reportSquad = v.object({
 
 /** A steal or a pick too early: its pick number, the team that made it, the player, his points and
  *  his rank for points among the drafted players who have any (ties share the higher place). */
-const listedPick = v.object({ pick: v.number(), teamId: v.id("teams"), playerCode: v.number(), points: v.number(), rank: v.number() });
+const listedPick = v.object({ pick: v.number(), teamId: v.id("teams"), playerId: v.number(), points: v.number(), rank: v.number() });
 
 const draftReport = v.object({
   /** The season the tab opens on (S04.71), and the one these figures are for. */
@@ -93,7 +93,7 @@ const draftReport = v.object({
 export interface WeighedPick {
   pick: number;
   teamId: Id<"teams">;
-  playerCode: number;
+  playerId: number;
   positions: readonly Position[];
   points: number | null;
 }
@@ -138,7 +138,7 @@ export function draftReportOf(teamIds: readonly Id<"teams">[], picks: readonly W
   // A player with no points is in neither list (S04.71).
   const priced = picks.filter((each): each is WeighedPick & { points: number } => each.points !== null);
   const everyPoints = priced.map((each) => each.points);
-  const ranked = priced.map(({ pick, teamId, playerCode, points }) => ({ pick, teamId, playerCode, points, rank: rankAmong(points, everyPoints) }));
+  const ranked = priced.map(({ pick, teamId, playerId, points }) => ({ pick, teamId, playerId, points, rank: rankAmong(points, everyPoints) }));
   const widest = (gap: (each: (typeof ranked)[number]) => number) =>
     ranked
       .filter((each) => gap(each) > 0)
@@ -155,13 +155,13 @@ async function weighedPicks(ctx: QueryCtx, leagueId: Id<"leagues">, season: numb
     DRAFT_PICKS_MOST,
     `League ${leagueId}'s draft holds more than ${DRAFT_PICKS_MOST} picks, so its report would leave some out`,
   );
-  const sums = season === null ? new Map() : await sumsIn(ctx, season, rows.map(({ playerCode }) => playerCode));
+  const sums = season === null ? new Map() : await sumsIn(ctx, season, rows.map(({ playerId }) => playerId));
   const lineOf = await cardLinesIn(ctx, leagueId);
   return Promise.all(
-    rows.map(async ({ pick, teamId, playerCode, positions }) => {
-      const at = pricedAtOf(positions, await lineOf(playerCode));
-      const row = sums.get(playerCode);
-      return { pick, teamId, playerCode, positions, points: at === null || row === undefined ? null : sumAt(row, at) };
+    rows.map(async ({ pick, teamId, playerId, positions }) => {
+      const at = pricedAtOf(positions, await lineOf(playerId));
+      const row = sums.get(playerId);
+      return { pick, teamId, playerId, positions, points: at === null || row === undefined ? null : sumAt(row, at) };
     }),
   );
 }

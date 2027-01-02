@@ -5,13 +5,13 @@ import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { HOUR_MS } from "../../../convex/shared/time";
 
 const records = mergedHullEverton();
-const recordOf = (code: number, from = records) => from.find((record) => record.playerCode === code)!;
+const recordOf = (code: number, from = records) => from.find((record) => record.playerId === code)!;
 
 // S07.4
 test("every man either sheet names has a record, keyed on his and the match's ids", () => {
   expect(records).toHaveLength(40);
-  expect(records.every((record) => record.fixtureCode === HULL_EVERTON)).toBe(true);
-  expect(new Set(records.map((record) => record.playerCode)).size).toBe(40);
+  expect(records.every((record) => record.fixtureId === HULL_EVERTON)).toBe(true);
+  expect(new Set(records.map((record) => record.playerId)).size).toBe(40);
 });
 
 test("a man's record holds the stats Sportmonks sent of him, under the names the site keeps them by", () => {

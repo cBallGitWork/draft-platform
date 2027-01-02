@@ -40,7 +40,7 @@ test.describe("on a phone, a sliding table keeps its points, or whose row it is,
 
   test("S12.14: the first match's points on a player card", async ({ page }) => {
     const palmer = previewPlayers.find((player) => player.name === "Palmer")!;
-    await page.goto(previewUrl(playerCardPath(proLeague.leagueId, palmer.code), "manager"));
+    await page.goto(previewUrl(playerCardPath(proLeague.leagueId, palmer.playerId), "manager"));
     const table = page.getByRole("region", { name: SEASON_TITLE }).getByRole("table");
     await slidingBox(table);
     const points = table.locator("tbody tr").filter({ has: page.getByRole("button") }).first().locator("td").last();
@@ -49,7 +49,7 @@ test.describe("on a phone, a sliding table keeps its points, or whose row it is,
   });
 
   test("S10.8 S12.14: a man's points in a match's Player stats, both ways", async ({ page }) => {
-    await page.goto(previewUrl(matchPath(previewMatch.fixtureCode), "manager"));
+    await page.goto(previewUrl(matchPath(previewMatch.fixtureId), "manager"));
     await page.getByRole("button", { name: matchTabWords.playerStats }).click();
     const table = page.getByRole("table", { name: playerStatsLabel(previewMatch.home.name) });
     const points = table.locator("tbody tr").first().locator("td").last();
@@ -114,7 +114,7 @@ test.describe("on a phone, a sliding table keeps its points, or whose row it is,
 
   // #4842: a club's Squad tab slides its figures, Minutes last, under the player's name.
   test("S18.8 S12.14: the first player's name on a club's Squad, its minutes slid right across", async ({ page }) => {
-    await page.goto(previewUrl(clubPath(ARSENAL.code), "manager"));
+    await page.goto(previewUrl(clubPath(ARSENAL.clubId), "manager"));
     const table = page.getByRole("region", { name: clubTabWords.squad, exact: true }).getByRole("table");
     const box = await slidingBox(table);
     await box.evaluate((each) => each.scrollTo({ left: each.scrollWidth }));

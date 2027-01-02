@@ -65,7 +65,7 @@ export function arrowheadOf(path: readonly PitchPoint[]): PitchPoint[] {
   ];
 }
 
-/** The attribute marking a run's drawing with its player's code, for the tests to find it. */
+/** The attribute marking a run's drawing with its player's id, for the tests to find it. */
 export const RUN_MARK = "data-run";
 
 /** Who sees a run (spec/05 Runs): on the desk every run while the switch shows them, on a phone

@@ -146,7 +146,7 @@ describe("nothing sends him to Tactics before then", () => {
     const league = await leagueWithAnn();
     await league.annDrafts(A.raya, A.saka);
     await league.t.run(async (ctx) => {
-      const saka = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", A.saka)).unique())!;
+      const saka = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", A.saka)).unique())!;
       await ctx.db.patch("players", saka._id, { droppedAt: Date.now() });
     });
     return league;

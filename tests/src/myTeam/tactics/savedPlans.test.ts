@@ -21,9 +21,9 @@ const positionsByArea: Record<Cell["area"], Position[]> = {
   attack: ["ST"],
 };
 /** Eleven in the 4-4-2, each on his slot's first role, and two on the bench. */
-const IN_A_442: EditedLineup = { starters: FOUR_FOUR_TWO.cells.map((cell, index) => ({ playerCode: index + 1, ...cell })), bench: [12, 13] };
-const areaOf = new Map(IN_A_442.starters.map(({ playerCode, area }) => [playerCode, area]));
-const rules = { positionsOf: (playerCode: number) => [...(positionsByArea[areaOf.get(playerCode) ?? "midfield"] ?? []), "CM" as Position] };
+const IN_A_442: EditedLineup = { starters: FOUR_FOUR_TWO.cells.map((cell, index) => ({ playerId: index + 1, ...cell })), bench: [12, 13] };
+const areaOf = new Map(IN_A_442.starters.map(({ playerId, area }) => [playerId, area]));
+const rules = { positionsOf: (playerId: number) => [...(positionsByArea[areaOf.get(playerId) ?? "midfield"] ?? []), "CM" as Position] };
 const noStars = () => [];
 /** The 4-3-3 with each slot on the last role it offers: none a slot's first. */
 const PRESS: Plan = { name: "Press", slots: FOUR_THREE_THREE.cells.map((cell) => ({ ...cell, role: rolesOfSlot(cell, FOUR_THREE_THREE.cells).at(-1)!.key })) };
@@ -33,7 +33,7 @@ describe("saving a plan", () => {
   it("keeps each starter's cell and the role he plays, a slot's first where none is given, never players", () => {
     const slots = planSlotsOf(IN_A_442);
     expect(slots).toEqual(FOUR_FOUR_TWO.cells.map((cell) => ({ ...cell, role: DEFAULT_ROLES[positionOfSlot(cell)][0].key })));
-    expect(slots.some((slot) => "playerCode" in slot)).toBe(false);
+    expect(slots.some((slot) => "playerId" in slot)).toBe(false);
   });
 });
 
@@ -62,8 +62,8 @@ describe("loading a plan", () => {
     const loaded = loadedPlan(IN_A_442, PRESS, FIRST_PRESETS, rules, noStars)!;
     const asThePreset = reshaped(IN_A_442, FOUR_THREE_THREE.cells, rules, noStars);
     expect(loaded.preset.name).toBe(FOUR_THREE_THREE.name);
-    expect(loaded.lineup.starters.map(({ playerCode, area, lane }) => ({ playerCode, area, lane }))).toEqual(
-      asThePreset.starters.map(({ playerCode, area, lane }) => ({ playerCode, area, lane })),
+    expect(loaded.lineup.starters.map(({ playerId, area, lane }) => ({ playerId, area, lane }))).toEqual(
+      asThePreset.starters.map(({ playerId, area, lane }) => ({ playerId, area, lane })),
     );
     expect(loaded.lineup.bench).toEqual(asThePreset.bench);
     for (const slot of PRESS.slots) expect(roleAt(loaded.lineup, slot)).toBe(slot.role);
@@ -73,7 +73,7 @@ describe("loading a plan", () => {
   it("a move after loading changes only the lineup: the plan stays as saved", () => {
     const saved = structuredClone(PRESS);
     const loaded = loadedPlan(IN_A_442, PRESS, FIRST_PRESETS, rules, noStars)!;
-    swapped(loaded.lineup, loaded.lineup.starters[1].playerCode, loaded.lineup.bench[0] ?? loaded.lineup.starters[2].playerCode, noStars, rules.positionsOf);
+    swapped(loaded.lineup, loaded.lineup.starters[1].playerId, loaded.lineup.bench[0] ?? loaded.lineup.starters[2].playerId, noStars, rules.positionsOf);
     expect(PRESS).toEqual(saved);
   });
 

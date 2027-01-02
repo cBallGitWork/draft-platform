@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { LeaguePositionsNow } from "../positions/playerLines";
 import { clubRecord, leaguePosition } from "../schema";
-import { hasLeft, playerByCode, type Clubs } from "../football/clubs/players";
+import { hasLeft, playerById, type Clubs } from "../football/clubs/players";
 import { flagOf, playerFlagShape } from "../shared/playerAvailability";
 import { pickName, unheldTradedWords } from "./tradeWords";
 
@@ -14,7 +14,7 @@ import { pickName, unheldTradedWords } from "./tradeWords";
 
 /** A player as a list of past moves names him (squads/teamTransactions.ts, home/leagueNews.ts). */
 export const movedPlayer = v.object({
-  code: v.number(),
+  playerId: v.number(),
   name: v.string(),
   /** His main position now; null while no feed has named one. */
   position: v.union(leaguePosition, v.null()),
@@ -41,21 +41,21 @@ export function teamNameIn(teams: readonly Doc<"teams">[], teamId: Id<"teams">, 
 
 /** A player as a list of past moves names him; null for one the football sync doesn't hold. */
 export async function movedShown(ctx: QueryCtx, code: number, positionsOf: LeaguePositionsNow, clubOf: Clubs): Promise<Infer<typeof movedPlayer> | null> {
-  const player = await playerByCode(ctx, code);
+  const player = await playerById(ctx, code);
   return player === null ? null : named(player, positionsOf, clubOf);
 }
 
 /** A player as the Trades screen shows him; null for one the football sync doesn't hold. */
 export async function shownPlayer(ctx: QueryCtx, code: number, positionsOf: LeaguePositionsNow, clubOf: Clubs): Promise<TradedPlayer | null> {
-  const player = await playerByCode(ctx, code);
+  const player = await playerById(ctx, code);
   return player === null ? null : { ...(await named(player, positionsOf, clubOf)), flag: await flagOf(ctx, player) };
 }
 
 const named = async (player: Doc<"players">, positionsOf: LeaguePositionsNow, clubOf: Clubs) => ({
-  code: player.code,
+  playerId: player.playerId,
   name: player.name,
-  position: (await positionsOf(player.code))[0] ?? null,
-  club: await clubOf(player.clubCode),
+  position: (await positionsOf(player.playerId))[0] ?? null,
+  club: await clubOf(player.clubId),
   gone: hasLeft(player),
 });
 

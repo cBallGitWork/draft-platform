@@ -14,7 +14,7 @@ import { checkAgainAt, forgetChecks, leaguesDue, NEVER_DUE } from "../leagues/le
 import { tellShortlistersCleared } from "../scouting/shortlist";
 import { orTell } from "../shared/errors";
 import { groupedBy } from "../shared/groupedBy";
-import { hasLeft, playerByCode } from "../football/clubs/players";
+import { hasLeft, playerById } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { limitsReader } from "../squads/squads";
 import { squadRulesAt } from "../shared/squadRulesNow";
@@ -51,8 +51,8 @@ type Queues = Map<Id<"teams">, Doc<"waiverClaims">[]>;
  *  One for a player no longer on waivers at all, taken by the commissioner say, fails as another
  *  team's, or quietly if its own team holds him. */
 async function claimQueues(ctx: QueryCtx, run: Run, onWaivers: readonly Doc<"waiverPlayers">[]): Promise<Queues> {
-  const waiting = new Set(onWaivers.filter(({ claimableFrom }) => claimableFrom > run.at).map(({ playerCode }) => playerCode));
-  const claims = (await leagueClaims(ctx, run.league._id)).filter(({ playerCode }) => !waiting.has(playerCode));
+  const waiting = new Set(onWaivers.filter(({ claimableFrom }) => claimableFrom > run.at).map(({ playerId }) => playerId));
+  const claims = (await leagueClaims(ctx, run.league._id)).filter(({ playerId }) => !waiting.has(playerId));
   return groupedBy(claims, ({ teamId }) => teamId);
 }
 
@@ -86,7 +86,7 @@ async function playClaims(
       if (tried.won) {
         winners = wonBy(winners, team);
         order = withWinnersLast(order, [team]);
-        const swap = claim.dropCode === null ? [] : [{ signed: claim.playerCode, dropped: claim.dropCode }];
+        const swap = claim.dropPlayerId === null ? [] : [{ signed: claim.playerId, dropped: claim.dropPlayerId }];
         wonNow.set(team, [...(wonNow.get(team) ?? []), ...swap]);
         break;
       }
@@ -148,11 +148,11 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
     deadlines,
     now,
     at,
-    claimable: new Map(due.map((row) => [row.playerCode, row])),
+    claimable: new Map(due.map((row) => [row.playerId, row])),
     held: heldAmong(offers),
     offers: new Set(offers),
     squads: new Map(),
-    playerOf: readOnce((code: number) => playerByCode(ctx, code)),
+    playerOf: readOnce((code: number) => playerById(ctx, code)),
     nameOf: readOnce((code: number) => claimedName(ctx, code)),
     positioned: await positionedIn(ctx, leagueId),
   };

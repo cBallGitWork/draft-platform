@@ -22,13 +22,13 @@ const [firstSub, secondSub] = FOUR_FOUR_TWO.bench;
 async function annSavesWithAKeeperFree(classic: boolean) {
   const w = await waiverLeague(false, classic);
   await w.t.run(async (ctx) => {
-    await insertPlayers(ctx, [{ code: NEW_KEEPER, name: nameOf(NEW_KEEPER), fullName: nameOf(NEW_KEEPER), clubCode: SQUAD_CLUB.code, positions: ["GK"] }]);
+    await insertPlayers(ctx, [{ playerId: NEW_KEEPER, name: nameOf(NEW_KEEPER), fullName: nameOf(NEW_KEEPER), clubId: SQUAD_CLUB.clubId, positions: ["GK"] }]);
     if (classic) await setLines(ctx);
   });
   await (await actingAs(w.t, ANN)).mutation(api.lineup.lineups.save, { leagueId: w.leagueId, lineup: sent(FOUR_FOUR_TWO) });
   const inGoal = async () => {
     const { starters, vacated } = await w.t.run((ctx) => lineupInGameweek(ctx, w.leagueId, w.annsTeam, NEXT));
-    return { inGoal: starters.find(({ area }) => area === "goalkeeper")?.playerCode, vacated };
+    return { inGoal: starters.find(({ area }) => area === "goalkeeper")?.playerId, vacated };
   };
   return { w, inGoal };
 }
@@ -38,7 +38,7 @@ describe.each([false, true])("classic %s", (classic) => {
     const { w, inGoal } = await annSavesWithAKeeperFree(classic);
     await w.runWaivers();
     await w.pickUp(ANN, NEW_KEEPER, ANNS_FIRST_DROP);
-    await w.drop(ANN, keeperSlot.playerCode);
+    await w.drop(ANN, keeperSlot.playerId);
 
     expect(await inGoal()).toEqual({ inGoal: NEW_KEEPER, vacated: [] });
   });
@@ -49,10 +49,10 @@ describe.each([false, true])("classic %s", (classic) => {
     await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null } }));
     await w.onWaivers([NEW_KEEPER, SAKA]);
     await w.claim(ANN, NEW_KEEPER, ANNS_FIRST_DROP);
-    await w.claim(ANN, SAKA, keeperSlot.playerCode);
+    await w.claim(ANN, SAKA, keeperSlot.playerId);
     await w.runWaivers();
 
-    expect(await w.squadCodes(w.annsTeam)).toEqual(expect.arrayContaining([NEW_KEEPER, SAKA]));
+    expect(await w.squadIds(w.annsTeam)).toEqual(expect.arrayContaining([NEW_KEEPER, SAKA]));
     expect(await inGoal()).toEqual({ inGoal: NEW_KEEPER, vacated: [] });
   });
 
@@ -66,7 +66,7 @@ describe.each([false, true])("classic %s", (classic) => {
     await w.runWaivers();
     await w.pickUp(ANN, NEW_KEEPER, ANNS_FIRST_DROP);
     await w.onWaivers([SAKA, ...laterWins]);
-    await w.claim(ANN, SAKA, keeperSlot.playerCode);
+    await w.claim(ANN, SAKA, keeperSlot.playerId);
     for (const [index, won] of laterWins.entries()) await w.claim(ANN, won, [ANNS_SECOND_DROP, secondSub][index]);
     await w.runWaivers();
 
@@ -81,14 +81,14 @@ describe.each([false, true])("classic %s", (classic) => {
       const { w, inGoal } = await annSavesWithAKeeperFree(classic);
       await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null } }));
       await w.onWaivers([NEW_KEEPER, SAKA]);
-      const bids = [() => w.claim(ANN, NEW_KEEPER, centreMid.playerCode), () => w.claim(ANN, SAKA, keeperSlot.playerCode)];
+      const bids = [() => w.claim(ANN, NEW_KEEPER, centreMid.playerId), () => w.claim(ANN, SAKA, keeperSlot.playerId)];
       for (const bid of keepersFirst ? bids : bids.toReversed()) await bid();
       await w.runWaivers();
 
       const { starters } = await w.t.run((ctx) => lineupInGameweek(ctx, w.leagueId, w.annsTeam, NEXT));
       expect(await inGoal()).toEqual({ inGoal: NEW_KEEPER, vacated: [] });
       expect(starters).toHaveLength(11);
-      expect(starters.map(({ playerCode }) => playerCode)).toContain(firstSub);
+      expect(starters.map(({ playerId }) => playerId)).toContain(firstSub);
     },
   );
 });
@@ -100,17 +100,17 @@ test.each([false, true])(
     const { w } = await annSavesWithAKeeperFree(false);
     const striker = FOUR_FOUR_TWO.starters.find(({ area }) => area === "attack")!;
     await w.t.run(async (ctx) => {
-      const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", SAKA)).unique();
+      const row = await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", SAKA)).unique();
       await ctx.db.patch("playerPositions", row!._id, { set: ["ST", "CM"] });
     });
     await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null } }));
     await w.onWaivers([RICE, SAKA]);
-    const bids = [() => w.claim(ANN, RICE, striker.playerCode), () => w.claim(ANN, SAKA, centreMid.playerCode)];
+    const bids = [() => w.claim(ANN, RICE, striker.playerId), () => w.claim(ANN, SAKA, centreMid.playerId)];
     for (const bid of strikersFirst ? bids : bids.toReversed()) await bid();
     await w.runWaivers();
 
     const { starters, bench } = await w.t.run((ctx) => lineupInGameweek(ctx, w.leagueId, w.annsTeam, NEXT));
-    expect(starters.find(({ playerCode }) => playerCode === SAKA)).toMatchObject({ area: centreMid.area, lane: centreMid.lane });
+    expect(starters.find(({ playerId }) => playerId === SAKA)).toMatchObject({ area: centreMid.area, lane: centreMid.lane });
     expect(bench).toContain(RICE);
   },
 );

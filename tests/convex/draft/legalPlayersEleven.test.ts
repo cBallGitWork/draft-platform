@@ -11,7 +11,7 @@ import { HELD_FIRST_RULES, NO_AREA_MINIMUMS } from "../../support/convex/leagueR
 // can meet it with one central midfielder and field only ten.
 
 /** One of `count` alike, at a club of their own, playing `position`. */
-const many = (count: number, position: Position): DraftPlayer[] => Array.from({ length: count }, () => ({ clubCode: 1, areas: areasOf([position]), positions: [position] }));
+const many = (count: number, position: Position): DraftPlayer[] => Array.from({ length: count }, () => ({ clubId: 1, areas: areasOf([position]), positions: [position] }));
 const [GK, CB, FB, CM, W, ST, WB] = (["GK", "CB", "FB", "CM", "W", "ST", "WB"] as const).map((position) => many(1, position)[0]);
 /** Ten of every position undrafted, enough for any finish. */
 const EVERY_KIND = POSITIONS.flatMap((position) => many(10, position));
@@ -55,7 +55,7 @@ describe("an eleven in one of the league's formations", () => {
   test("S04.74: the only man left who plays both places a squad is short of isn't counted on while another team may take him", () => {
     // A defender short of the minimum and a central midfielder short of the eleven, with two picks.
     const squad = [...many(2, "GK"), ...many(2, "CB"), ...many(2, "FB"), CM, ...many(4, "W"), ...many(3, "ST")];
-    const both: DraftPlayer = { clubCode: 1, areas: areasOf(["CB", "CM"]), positions: ["CB", "CM"] };
+    const both: DraftPlayer = { clubId: 1, areas: areasOf(["CB", "CM"]), positions: ["CB", "CM"] };
     const legal = (left: number, others: DraftPlayer[][]) => mayPick(squad, 2, { ...rules, minimumByArea: { ...rules.minimumByArea, midfield: 1 } }, [...EVERY_KIND, ...Array.from({ length: left }, () => both)], others, formations);
     expect(legal(1, [])(W)).toBe(true);
     expect(legal(1, [[]])(W)).toBe(false);

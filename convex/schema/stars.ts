@@ -9,10 +9,10 @@ export const starsTables = {
    *  every player under every role. How many matches he is rated on, and for each role in each area
    *  he plays, his points per match under it and his stars. */
   playerRoleStars: defineTable({
-    playerCode: v.number(),
+    playerId: v.number(),
     matches: v.number(),
     ratings: v.array(roleStarsShape.extend({ perMatch: v.number() })),
-  }).index("by_playerCode", ["playerCode"]),
+  }).index("by_playerId", ["playerId"]),
   /** Each bench player's stars as they stood at a league's deadline for a gameweek (Craig, 1 Nov
    *  2026; stars/deadlineStars.ts): what picks the role of an auto-sub who comes on in his own area,
    *  so scoring the gameweek again never moves it. One row a league, gameweek and team; only his
@@ -29,9 +29,9 @@ export const starsTables = {
     gameweek: v.number(),
     teamId: v.id("teams"),
     outOfPosition: v.optional(v.literal(true)),
-    bench: v.array(v.object({ playerCode: v.number(), stars: v.array(roleStarsShape) })),
+    bench: v.array(v.object({ playerId: v.number(), stars: v.array(roleStarsShape) })),
     players: v.optional(
-      v.array(v.object({ playerCode: v.number(), clubCode: v.union(v.number(), v.null()), positions: v.array(position), line: v.optional(line), number: v.optional(v.union(v.number(), v.null())) })),
+      v.array(v.object({ playerId: v.number(), clubId: v.union(v.number(), v.null()), positions: v.array(position), line: v.optional(line), number: v.optional(v.union(v.number(), v.null())) })),
     ),
   }).index("by_leagueId_and_gameweek_and_teamId", ["leagueId", "gameweek", "teamId"]),
 };

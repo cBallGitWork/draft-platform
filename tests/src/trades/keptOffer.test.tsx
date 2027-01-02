@@ -72,7 +72,7 @@ describe("a half-made offer", () => {
   });
 
   it("from a player card's trade link: cleared, it starts with him asked for again; half-made, it comes back (S08.21; Craig, 9 Nov 2026, #4302)", async () => {
-    const asked = `${TRADES_NEW_PATH}?team=${THEIR_TEAM}&player=${PALMER.code}`;
+    const asked = `${TRADES_NEW_PATH}?team=${THEIR_TEAM}&player=${PALMER.playerId}`;
     const app = openApp(asked, manager, { trades: {} });
     expect((await tickOf("Team 2", PALMER.name)).checked).toBe(true);
 

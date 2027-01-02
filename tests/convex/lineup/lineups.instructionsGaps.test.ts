@@ -35,9 +35,9 @@ const ANY_SHAPE: InstructionPair = { attacking: "playOutFromTheBack", defensive:
 const squadShortIn = async (preset: Preset, empty: readonly Cell[]) => {
   const { lineup } = filledLineup(preset);
   const starters = lineup.starters.filter((starter) => !empty.some((cell) => sameCell(cell, starter)));
-  const bench = [...lineup.bench, ...lineup.starters.filter((starter) => !starters.includes(starter)).map(({ playerCode }) => playerCode)];
-  await holdSquad(t, leagueId, annsTeam, [...starters.map(({ playerCode }) => playerCode), ...bench]);
-  for (const starter of starters) await playOnlyIn(t, [starter.playerCode], [positionOfSlot(heldCell(starter))]);
+  const bench = [...lineup.bench, ...lineup.starters.filter((starter) => !starters.includes(starter)).map(({ playerId }) => playerId)];
+  await holdSquad(t, leagueId, annsTeam, [...starters.map(({ playerId }) => playerId), ...bench]);
+  for (const starter of starters) await playOnlyIn(t, [starter.playerId], [positionOfSlot(heldCell(starter))]);
   await playOnlyIn(t, bench, []);
   const ann = await actingAs(t, ANN);
   return (instructions: InstructionPair) =>

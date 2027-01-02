@@ -6,7 +6,7 @@ import { clubRecord, scoreReader, scoreRead, type matchState, type scoreWrites }
 import { LIVE_WINDOW_MS } from "../feed/dueMatches";
 import { byKickoff, gameweekFixtures } from "./fixtures";
 import { callerEmail } from "../../shared/leagueAccess";
-import { clubByCode, clubOf } from "../clubs/players";
+import { clubById, clubOf } from "../clubs/players";
 import { inBatches } from "../../shared/syncRuns";
 import { inTestGameweek } from "../../shared/testGameweeks";
 import { MINUTE_MS } from "../../shared/time";
@@ -61,32 +61,32 @@ export const upsertScores = internalMutation({
 type SentScore = ScoreRead & ReadFrom;
 
 /** The match's newest score, or null until a read has given one. */
-export function scoreOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchScores"> | null> {
+export function scoreOf(ctx: QueryCtx, fixtureId: number): Promise<Doc<"matchScores"> | null> {
   return ctx.db
     .query("matchScores")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
 }
 
 /** Whether the match's held score is one still being played. */
-export async function stillPlaying(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
-  const score = await scoreOf(ctx, fixtureCode);
+export async function stillPlaying(ctx: QueryCtx, fixtureId: number): Promise<boolean> {
+  const score = await scoreOf(ctx, fixtureId);
   return score !== null && isPlaying(score.state);
 }
 
 /** One of the feed's reads over the match's held score (`writeScore`); false when it changed nothing,
  *  as in a gameweek test mode has finished, which no real score reaches (S20.47). */
 export async function upsertScore(ctx: MutationCtx, read: SentScore): Promise<boolean> {
-  return (await inTestGameweek(ctx, read.fixtureCode)) ? false : await writeScore(ctx, read);
+  return (await inTestGameweek(ctx, read.fixtureId)) ? false : await writeScore(ctx, read);
 }
 
 /** One read over the match's held score, by the rule above; false when it changed nothing. A match
  *  being played keeps its held minute when the read has none, as Sportmonks' six-hourly read, asking
  *  for no periods, never has (#1546). */
 export async function writeScore(ctx: MutationCtx, read: SentScore): Promise<boolean> {
-  const held = await scoreOf(ctx, read.fixtureCode);
+  const held = await scoreOf(ctx, read.fixtureId);
   if (held === null) {
-    const seenEnding = read.state === "fullTime" && (await longOverBy(ctx, read.fixtureCode, read.readAt)) === null;
+    const seenEnding = read.state === "fullTime" && (await longOverBy(ctx, read.fixtureId, read.readAt)) === null;
     await ctx.db.insert("matchScores", { ...read, fullTimeAt: seenEnding ? read.readAt : undefined });
     return true;
   }
@@ -101,8 +101,8 @@ export async function writeScore(ctx: MutationCtx, read: SentScore): Promise<boo
 
 /** The match's held score put back to one not yet played, whichever read wrote it: it is to be
  *  replayed (match/abandonedMatches.ts, S05.7), and `wins` keeps the other read from moving it back. */
-export async function resetScore(ctx: MutationCtx, fixtureCode: number): Promise<void> {
-  const held = await scoreOf(ctx, fixtureCode);
+export async function resetScore(ctx: MutationCtx, fixtureId: number): Promise<void> {
+  const held = await scoreOf(ctx, fixtureId);
   if (held === null) return;
   await ctx.db.patch("matchScores", held._id, { state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, stoppage: undefined, fullTimeAt: undefined });
 }
@@ -112,17 +112,17 @@ export const EARLIEST_FULL_TIME_MS = 105 * MINUTE_MS;
 
 /** Whether a read at `readAt` is too soon after the match's kickoff for it to be at full time: one
  *  saying so is wrong, and the match is still being played (#4825). */
-export async function tooSoonForFullTime(ctx: QueryCtx, fixtureCode: number, readAt: number): Promise<boolean> {
-  const kickoff = await kickoffOf(ctx, fixtureCode);
+export async function tooSoonForFullTime(ctx: QueryCtx, fixtureId: number, readAt: number): Promise<boolean> {
+  const kickoff = await kickoffOf(ctx, fixtureId);
   return kickoff !== null && readAt < kickoff + EARLIEST_FULL_TIME_MS;
 }
 
 /** The match's kickoff, null with none. Of any competition, where football/matches/fixtures.ts's
  *  reads are the Premier League's alone. */
-async function kickoffOf(ctx: QueryCtx, fixtureCode: number): Promise<number | null> {
+async function kickoffOf(ctx: QueryCtx, fixtureId: number): Promise<number | null> {
   const match = await ctx.db
     .query("fixtures")
-    .withIndex("by_code", (q) => q.eq("code", fixtureCode))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
   return match?.kickoff ?? null;
 }
@@ -131,8 +131,8 @@ async function kickoffOf(ctx: QueryCtx, fixtureCode: number): Promise<number | n
  *  latest; null for any other. First read at full time then, as a season's first load reads every
  *  match played, the read says nothing of when it ended, and a gameweek long over would seem to
  *  have ended at the load (S20.39), and its matches' windows to have just begun (matchStats.ts). */
-export async function longOverBy(ctx: QueryCtx, fixtureCode: number, readAt: number): Promise<number | null> {
-  const kickoff = await kickoffOf(ctx, fixtureCode);
+export async function longOverBy(ctx: QueryCtx, fixtureId: number, readAt: number): Promise<number | null> {
+  const kickoff = await kickoffOf(ctx, fixtureId);
   return kickoff !== null && kickoff < readAt - LIVE_WINDOW_MS ? kickoff + LIVE_WINDOW_MS : null;
 }
 
@@ -160,13 +160,13 @@ function sameScore(sent: ScoreRead, held: ScoreRead): boolean {
 }
 
 const gameweekMatch = v.object({
-  fixtureCode: v.number(),
+  fixtureId: v.number(),
   /** Null while the match has no kickoff time. */
   kickoff: v.union(v.number(), v.null()),
   home: clubRecord,
   away: clubRecord,
   /** Null until a read has given its score. */
-  score: v.union(scoreRead.omit("fixtureCode"), v.null()),
+  score: v.union(scoreRead.omit("fixtureId"), v.null()),
 });
 
 /** A gameweek's matches the feed still sends, in kickoff order (those with no time last), each with
@@ -179,13 +179,13 @@ export const ofGameweek = query({
     const fixtures = await gameweekFixtures(ctx, gameweek, "they would be cut short");
     const inOrder = byKickoff(fixtures);
     return Promise.all(
-      inOrder.map(async ({ code, kickoff, homeClubCode, awayClubCode }) => {
-        const held = await scoreOf(ctx, code);
+      inOrder.map(async ({ fixtureId, kickoff, homeClubId, awayClubId }) => {
+        const held = await scoreOf(ctx, fixtureId);
         return {
-          fixtureCode: code,
+          fixtureId,
           kickoff,
-          home: clubOf(await clubByCode(ctx, homeClubCode)),
-          away: clubOf(await clubByCode(ctx, awayClubCode)),
+          home: clubOf(await clubById(ctx, homeClubId)),
+          away: clubOf(await clubById(ctx, awayClubId)),
           score: held === null ? null : scoreOnly(held),
         };
       }),
@@ -194,7 +194,7 @@ export const ofGameweek = query({
 });
 
 /** The held row less which read gave it, when, its competition and Convex's own fields: as a screen shows it. */
-export function scoreOnly({ _id, _creationTime, fixtureCode, readBy, readAt, fullTimeAt, competition, ...score }: Doc<"matchScores">) {
+export function scoreOnly({ _id, _creationTime, fixtureId, readBy, readAt, fullTimeAt, competition, ...score }: Doc<"matchScores">) {
   return score;
 }
 

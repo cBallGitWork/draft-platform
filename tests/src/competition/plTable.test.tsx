@@ -76,7 +76,7 @@ describe("the Premier League table", () => {
     openSection({ standings });
     const clubs = within(await tablePanel()).getAllByRole("rowheader");
     expect(clubs.map((club) => (markOf(club)?.firstElementChild as HTMLElement | null)?.style.backgroundColor)).toEqual(
-      [ARSENAL, CHELSEA, SPURS, FOREST].map(({ code }) => styledColour(CLUB_COLOURS[code].primary)),
+      [ARSENAL, CHELSEA, SPURS, FOREST].map(({ clubId }) => styledColour(CLUB_COLOURS[clubId].primary)),
     );
     expect(clubs.flatMap((club) => [...club.querySelectorAll("img")])).toEqual([]);
     expect(clubs[0].firstElementChild).toBe(markOf(clubs[0]));
@@ -120,7 +120,7 @@ describe("the Premier League table", () => {
   });
 
   it("draws the competition's lines under its European places and above relegation, each saying what it marks (S18.5)", async () => {
-    const clubs = Array.from({ length: 20 }, (_, index) => ({ code: 100 + index, name: `Club ${index + 1}`, shortName: `C${index + 1}` }));
+    const clubs = Array.from({ length: 20 }, (_, index) => ({ clubId: 100 + index, name: `Club ${index + 1}`, shortName: `C${index + 1}` }));
     openSection({ standings: { rows: clubs.map((club, index) => standingsRow(index + 1, club)), provisional: false, liveGameweek: null } });
     const rows = within(await tablePanel()).getAllByRole("row").slice(1);
     const lines = rows.flatMap((row, index) => (row.title === "" ? [] : [[index + 1, row.title]]));

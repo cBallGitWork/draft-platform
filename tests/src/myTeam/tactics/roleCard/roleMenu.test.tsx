@@ -31,7 +31,7 @@ describe("the role menu (S05.45)", () => {
     expect(roleMenu(SALIBA.name)).toBeNull();
     expect(document.activeElement).toBe(roleButton(SALIBA.name));
     const [, sent] = app.myTeam.lineupChanges.save.mock.lastCall!;
-    expect(sent.starters.find(({ playerCode }) => playerCode === SALIBA.playerCode)?.role).toBe("ballPlayingDefender");
+    expect(sent.starters.find(({ playerId }) => playerId === SALIBA.playerId)?.role).toBe("ballPlayingDefender");
   });
 
   it("S05.45: a tap on him on the pitch opens his panel, never the menu", async () => {

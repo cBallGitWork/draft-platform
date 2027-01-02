@@ -46,7 +46,7 @@ describe("a manager's pick and his clock's auto-pick at the same moment", () => 
 
     const [only, ...more] = await firstPicks();
     expect(more).toEqual([]);
-    expect(only).toMatchObject({ teamId: teams[0], playerCode: THIRD });
+    expect(only).toMatchObject({ teamId: teams[0], playerId: THIRD });
     expect(only.auto).toBeUndefined();
     expect(await timeouts()).toEqual([]);
   });
@@ -57,7 +57,7 @@ describe("a manager's pick and his clock's auto-pick at the same moment", () => 
 
     const [only, ...more] = await firstPicks();
     expect(more).toEqual([]);
-    expect(only).toMatchObject({ teamId: teams[0], playerCode: FIRST, auto: true });
+    expect(only).toMatchObject({ teamId: teams[0], playerId: FIRST, auto: true });
     expect(await timeouts()).toEqual([expect.objectContaining({ teamId: teams[0] })]);
   });
 });
@@ -100,7 +100,7 @@ describe("a pick that arrives after its turn (S04.20)", () => {
     await pick(ANN, THIRD, 1);
     await expectRefused(pick(ANN, THIRD, 1), pickRefusals.tooLateOwn(midfielder(THIRD).name));
 
-    expect(await firstPicks()).toEqual([expect.objectContaining({ teamId: teams[0], playerCode: THIRD })]);
+    expect(await firstPicks()).toEqual([expect.objectContaining({ teamId: teams[0], playerId: THIRD })]);
     expect(await read()).toMatchObject({ onTheClock: { pick: 2, teamId: teams[1] } });
   });
 
@@ -108,7 +108,7 @@ describe("a pick that arrives after its turn (S04.20)", () => {
     await autoPickFirst();
     await expectRefused(pick(ANN, THIRD, 1), pickRefusals.tooLateAuto(midfielder(FIRST).name));
 
-    const picked = await t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerCode }) => playerCode));
+    const picked = await t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerId }) => playerId));
     expect(picked).toEqual([FIRST]);
   });
 

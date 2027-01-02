@@ -13,7 +13,7 @@ import { openMatchup } from "../../support/src/matchupScreen.harness";
 
 const NONE: MatchMarks = { goals: 0, assists: 0, yellowCards: 0, redCards: 0 };
 const match = (marks: Partial<MatchMarks> | null, counted = true): MatchBreakdown => ({
-  fixtureCode: 1,
+  fixtureId: 1,
   kickoff: null,
   home: "ARS",
   away: "CHE",

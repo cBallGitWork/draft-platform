@@ -28,7 +28,7 @@ it.each([
   ["a free agent", RICE],
   ["his own man", SAKA],
 ])("S08.1: before the league's draft is over, %s says free agency waits for it, with no Sign, Bid or Drop", async (_, player) => {
-  openCard(player, withAction(player.code, { kind: "notDrafted" }));
+  openCard(player, withAction(player.playerId, { kind: "notDrafted" }));
   expect((await screen.findByText(notDraftedWords)).textContent).toBe("Signings, bids and drops open once the draft is over."); // one-home-ok: pins the whole line a manager reads
   for (const name of [pickUpWords, claimWords, dropWords]) expect(screen.queryByRole("button", { name })).toBeNull();
   expect(screen.queryByText(signLockedWords)).toBeNull();
@@ -36,7 +36,7 @@ it.each([
 });
 
 it("S08.38: a player nobody drafted, still waiting to go on waivers, says bids aren't open yet, with no button to sign or bid", async () => {
-  openCard(RICE, withAction(RICE.code, { kind: "held" }));
+  openCard(RICE, withAction(RICE.playerId, { kind: "held" }));
   expect(await screen.findByText(undraftedHeldWords(RICE.name))).toBeTruthy();
   for (const name of [pickUpWords, claimWords]) expect(screen.queryByRole("button", { name })).toBeNull();
   expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
@@ -46,7 +46,7 @@ describe("S08.14: from the deadline until the gameweek's last match is over (#45
   const BID: Extract<CardAction, { kind: "claim" }> = { kind: "claim", firstRun: FIRST_RUN, squad: SQUAD, full: false, ...REVERSE, shut: true };
 
   it("a player up for bids says bids are closed, with no Bid and nobody to name", async () => {
-    openCard(RICE, withAction(RICE.code, BID));
+    openCard(RICE, withAction(RICE.playerId, BID));
     expect((await screen.findByText(bidsLockedWords)).textContent).toBe("Bids are closed from the deadline until the gameweek's last match is over."); // one-home-ok: pins the whole line a manager reads
     expect(screen.queryByRole("button", { name: claimWords })).toBeNull();
     expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
@@ -54,36 +54,36 @@ describe("S08.14: from the deadline until the gameweek's last match is over (#45
   });
 
   it("a free agent says signing opens when bids next settle, with no Sign and nobody to name", async () => {
-    openCard(RICE, withAction(RICE.code, { kind: "pickUp", squad: SQUAD, full: true, shut: true }));
+    openCard(RICE, withAction(RICE.playerId, { kind: "pickUp", squad: SQUAD, full: true, shut: true }));
     expect((await screen.findByText(signLockedWords)).textContent).toBe("Free agents can't be signed from the deadline until bids next settle."); // one-home-ok: pins the whole line a manager reads
     expect(screen.queryByRole("button", { name: pickUpWords })).toBeNull();
     expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
   });
 
   it("his own man says he can't be dropped, with no Drop to ask", async () => {
-    openCard(SAKA, withAction(SAKA.code, { kind: "drop", goes: "waivers", shut: true }));
+    openCard(SAKA, withAction(SAKA.playerId, { kind: "drop", goes: "waivers", shut: true }));
     expect(await screen.findByText(dropLockedWords)).toBeTruthy();
     expect(screen.queryByRole("button", { name: dropWords })).toBeNull();
     expect(screen.queryByText(confirmDropWords(SAKA.name))).toBeNull();
   });
 
   it("a bid already in still shows, and Withdraw takes it back", async () => {
-    const app = openCard(RICE, withAction(RICE.code, { ...BID, bids: [{ claimId: A_CLAIM_ID, dropName: null }] }));
+    const app = openCard(RICE, withAction(RICE.playerId, { ...BID, bids: [{ claimId: A_CLAIM_ID, dropName: null }] }));
     expect(await screen.findByText(bidInWords(FIRST_RUN))).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: withdrawWords }));
     expect(app.playerCard.waiverChanges.withdraw).toHaveBeenCalledWith(league.leagueId, A_CLAIM_ID);
   });
 
   it("Bid and Drop come back by themselves once the last match is over", async () => {
-    const app = openCard(RICE, withAction(RICE.code, BID));
+    const app = openCard(RICE, withAction(RICE.playerId, BID));
     await screen.findByText(bidsLockedWords);
-    app.playerCard.showActions(new Map([[RICE.code, { ...BID, shut: false }]]));
+    app.playerCard.showActions(new Map([[RICE.playerId, { ...BID, shut: false }]]));
     expect(await screen.findByRole("button", { name: claimWords })).toBeTruthy();
     expect(screen.queryByText(bidsLockedWords)).toBeNull();
 
-    app.playerCard.showActions(new Map([[RICE.code, { kind: "drop", goes: "waivers", shut: true }]]));
+    app.playerCard.showActions(new Map([[RICE.playerId, { kind: "drop", goes: "waivers", shut: true }]]));
     await screen.findByText(dropLockedWords);
-    app.playerCard.showActions(new Map([[RICE.code, { kind: "drop", goes: "waivers", shut: false }]]));
+    app.playerCard.showActions(new Map([[RICE.playerId, { kind: "drop", goes: "waivers", shut: false }]]));
     expect(await screen.findByRole("button", { name: dropWords })).toBeTruthy();
   });
 });

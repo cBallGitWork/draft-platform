@@ -35,7 +35,7 @@ export type PreviewPlayer = ListedPlayer & { ownPositions: readonly Position[] }
 
 /** A preview player as the players list sends him: no figures yet, and on no waivers. */
 export const previewListedPlayer = (code: number, name: string, fullName: string, club: ListedPlayer["club"], positions: readonly Position[], ownerTeamName: string | null = null): PreviewPlayer => ({
-  code,
+  playerId: code,
   name,
   fullName,
   club,
@@ -71,8 +71,8 @@ const FULL_NAMES: Record<string, string> = {
 /** The preview manager's men: My team's squad (../myTeam/tactics/preview.ts), his own team's, by
  *  code, so Saka is his first winger (#2450). */
 const MINE = previewSquad
-  .map(({ playerCode, name, clubShortName, positions }) => player(playerCode, name, FULL_NAMES[name] ?? name, clubOf(clubShortName), positions, proLeague.teamName))
-  .toSorted((one, other) => one.code - other.code);
+  .map(({ playerId, name, clubShortName, positions }) => player(playerId, name, FULL_NAMES[name] ?? name, clubOf(clubShortName), positions, proLeague.teamName))
+  .toSorted((one, other) => one.playerId - other.playerId);
 
 type Man = readonly [number, string, string, readonly Position[]];
 /** The preview manager's opponent this gameweek (previewOpponent): the matchup plays these fifteen,
@@ -158,18 +158,18 @@ export const previewPlayers: readonly PreviewPlayer[] = [
 ];
 
 /** A player's totals over a period, as the list, the comparison and the per-90 panel add them up. */
-export type PreviewTotalsOf = (period: Period, player: Pick<ListedPlayer, "code" | "positions">) => Stats;
+export type PreviewTotalsOf = (period: Period, player: Pick<ListedPlayer, "playerId" | "positions">) => Stats;
 /** How many gameweeks each period adds up. */
 const PERIOD_WEEKS: Record<Period, number> = { season: 9, last6: 6, last4: 4 };
 /** The draft room's made-up totals over a period, from his code: a keeper saves, the rest score and
  *  set up by their code. Scouting's own men add up their cards' matches instead (#4244,
  *  src/app/previewScoutingBeside.ts). */
-const madeUpTotals: PreviewTotalsOf = (period, { code, positions }): Stats => {
+const madeUpTotals: PreviewTotalsOf = (period, { playerId, positions }): Stats => {
   const share = (value: number) => Math.round((value * PERIOD_WEEKS[period]) / 9);
-  const minutes = share(500 + ((code * 37) % 310));
-  if (positions.includes("GK")) return { saves: share(12 + (code % 11)), clean_sheets: share(code % 4), minutes };
-  const goals = share((code * 3) % 7);
-  return { goals_scored: goals, assists: share((code * 2) % 5), minutes, expected_goals: Math.round(goals * 90 + (code % 9) * 10) / 100 };
+  const minutes = share(500 + ((playerId * 37) % 310));
+  if (positions.includes("GK")) return { saves: share(12 + (playerId % 11)), clean_sheets: share(playerId % 4), minutes };
+  const goals = share((playerId * 3) % 7);
+  return { goals_scored: goals, assists: share((playerId * 2) % 5), minutes, expected_goals: Math.round(goals * 90 + (playerId % 9) * 10) / 100 };
 };
 /** The gameweeks each period counts in the preview, the one under way the last; the season all. */
 export const PREVIEW_PERIOD_GAMEWEEKS: Record<Period, number[]> = { season: [], last4: [6, 7, 8, 9], last6: [4, 5, 6, 7, 8, 9] };
@@ -180,7 +180,7 @@ const PREVIEW_SET = {
   wholePointsOnly: false,
   ownStats: [{ stat: `${OWN_STAT_PREFIX}goal_involvements`, name: "Goal involvements", shortCode: "GI", parts: [{ stat: "goals_scored", weight: 1 }, { stat: "assists", weight: 1 }] }],
 };
-const previewPlayer = (playerCode: number) => previewPlayers.find(({ code }) => code === playerCode)!;
+const previewPlayer = (playerId: number) => previewPlayers.find(({ playerId: code }) => code === playerId)!;
 /** A preview player as the per-90 figures weigh him over `period` (per90Figures.ts). */
 const weigher = (period: Period, totalsOf: PreviewTotalsOf) => (player: ListedPlayer) => ({ area: mainArea(player.positions), totals: withOwnStats(totalsOf(period, player), PREVIEW_SET) });
 
@@ -189,12 +189,12 @@ const weigher = (period: Period, totalsOf: PreviewTotalsOf) => (player: ListedPl
 const SHORTLISTED = [3, 6];
 export const previewShortlist = previewShortlistOf(previewPlayers, SHORTLISTED);
 export const previewScouts = previewScoutsOf(previewPlayers);
-setPreviewShortlisted(previewPlayers.filter(({ code }) => SHORTLISTED.includes(code)));
+setPreviewShortlisted(previewPlayers.filter(({ playerId }) => SHORTLISTED.includes(playerId)));
 setPreviewPlayers(previewPlayers);
 
 /** "Add to queue" on a shortlisted player: into the preview's draft queue (../draft/previewLists.ts). */
-const addToQueue = previewSaves(async (_leagueId: unknown, playerCode: number) => {
-  listInPreview([listedFromScouting(previewPlayers.find(({ code }) => code === playerCode)!)]);
+const addToQueue = previewSaves(async (_leagueId: unknown, playerId: number) => {
+  listInPreview([listedFromScouting(previewPlayers.find(({ playerId: code }) => code === playerId)!)]);
   return null;
 });
 
@@ -225,17 +225,17 @@ export const previewPlayersListOf =
   (_leagueId, filters, sort, stat, period = DEFAULT_PERIOD, keep) => {
     const rows = players.map((player) => {
       const totals = totalsOf(period, player);
-      return { ...player, seasonPoints: pointsOf(player.code, "season"), points: pointsOf(player.code, period), figures: listFigures(totals), stat: shownStat(withOwnStats(totals, PREVIEW_SET), stat) };
+      return { ...player, seasonPoints: pointsOf(player.playerId, "season"), points: pointsOf(player.playerId, period), figures: listFigures(totals), stat: shownStat(withOwnStats(totals, PREVIEW_SET), stat) };
     });
     return {
-      clubs: [...new Map(players.map(({ club }) => [club.code, club])).values()],
+      clubs: [...new Map(players.map(({ club }) => [club.clubId, club])).values()],
       ownStats: PREVIEW_SET.ownStats.map(({ stat, name, shortCode }) => ({ stat, name, shortCode })),
       scored: scoredStats(FIRST_SCORING),
       players: listOf(rows, filters, sort),
       pointsSeason: null,
       periodGameweeks: PREVIEW_PERIOD_GAMEWEEKS[period],
       mode: previewGameMode,
-      ...(keep === undefined ? {} : { kept: rows.find(({ code }) => code === keep) ?? null }),
+      ...(keep === undefined ? {} : { kept: rows.find(({ playerId }) => playerId === keep) ?? null }),
     };
   };
 
@@ -251,7 +251,7 @@ export const previewFiguresOf = (totalsOf: PreviewTotalsOf): Pick<ScoutingSeam, 
       return { ...previewPlayer(code), minutes: totalOf(totals, MINUTES_STAT), figures };
     });
   },
-  usePer90: (_leagueId, playerCode, stat, period) => per90PanelOf(weigher(period, totalsOf)(previewPlayer(playerCode)), previewPlayers.map(weigher(period, totalsOf)), stat),
+  usePer90: (_leagueId, playerId, stat, period) => per90PanelOf(weigher(period, totalsOf)(previewPlayer(playerId)), previewPlayers.map(weigher(period, totalsOf)), stat),
 });
 
 /** Scouting's own part of the preview; the app adds the player card's pickup and claim, whose
@@ -267,9 +267,9 @@ export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePe
   useDraftNotOver: () => false,
   useKeepPer90: () => {},
   // The preview manager's player at the same main position, as the server picks him with no lineup to read.
-  useYourPlayer: (_leagueId, playerCode) => {
-    const main = cardOpensAt(previewPlayer(playerCode).positions);
-    const yours = previewPlayers.find((each) => each.ownerTeamName === proLeague.teamName && each.code !== playerCode && main !== null && cardOpensAt(each.positions) === main);
-    return { player: yours === undefined || main === null ? null : { position: main, code: yours.code, name: yours.name }, squadFull: false };
+  useYourPlayer: (_leagueId, playerId) => {
+    const main = cardOpensAt(previewPlayer(playerId).positions);
+    const yours = previewPlayers.find((each) => each.ownerTeamName === proLeague.teamName && each.playerId !== playerId && main !== null && cardOpensAt(each.positions) === main);
+    return { player: yours === undefined || main === null ? null : { position: main, playerId: yours.playerId, name: yours.name }, squadFull: false };
   },
 };

@@ -14,7 +14,7 @@ import { siteScoringAt, siteScoringByGameweek } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../shared/competitions";
-import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
+import { fixtureById, heldFixturesSeason } from "../football/matches/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import { readOnce } from "../shared/readOnce";
 import { matchRecordOf } from "./matchRecordReads";
@@ -88,27 +88,27 @@ export const matchPointsAt = (record: Doc<"playerMatchStats">, set: StoredScorin
  *  match still live is left for its full time to count, as his card leaves it (#4632). Only
  *  that season's row is read, so a match that left the feed or moved comes off at the next refresh,
  *  and last season's rows are left as they were. */
-async function refreshSeasonPoints(ctx: MutationCtx, playerCodes: Iterable<number>): Promise<void> {
-  const codes = [...new Set(playerCodes)];
+async function refreshSeasonPoints(ctx: MutationCtx, playerIds: Iterable<number>): Promise<void> {
+  const codes = [...new Set(playerIds)];
   const season = await heldFixturesSeason(ctx);
   if (codes.length === 0 || season === null) return;
   const setIn = await siteScoringByGameweek(ctx);
-  const fixtureOf = readOnce((code: number) => fixtureByCode(ctx, code));
+  const fixtureOf = readOnce((code: number) => fixtureById(ctx, code));
   const live = liveReader(ctx);
-  for (const playerCode of codes) {
-    const inSeason = await notLive(await seasonRecords(ctx, playerCode, season, fixtureOf), live);
-    const row = await seasonRowOf(ctx, "playerSeasonPoints", season, playerCode);
+  for (const playerId of codes) {
+    const inSeason = await notLive(await seasonRecords(ctx, playerId, season, fixtureOf), live);
+    const row = await seasonRowOf(ctx, "playerSeasonPoints", season, playerId);
     if (!inSeason.some(({ record }) => isWhole(record))) {
       if (row !== null) await ctx.db.delete("playerSeasonPoints", row._id);
       continue;
     }
-    await keepRow(ctx, row, { season, playerCode }, inSeason.map(({ record, gameweek }) => ({ stats: statsIfWhole(record), set: setIn(gameweek) })));
+    await keepRow(ctx, row, { season, playerId }, inSeason.map(({ record, gameweek }) => ({ stats: statsIfWhole(record), set: setIn(gameweek) })));
   }
 }
 
 /** `records` less those of a match still live. */
 async function notLive<Each extends { record: Doc<"playerMatchStats"> }>(records: Each[], live: LiveReader): Promise<Each[]> {
-  const each = await Promise.all(records.map(async (one) => ((await live(one.record.fixtureCode)) ? [] : [one])));
+  const each = await Promise.all(records.map(async (one) => ((await live(one.record.fixtureId)) ? [] : [one])));
   return each.flat();
 }
 
@@ -117,10 +117,10 @@ async function notLive<Each extends { record: Doc<"playerMatchStats"> }>(records
 async function keepRow(
   ctx: MutationCtx,
   row: Doc<"playerSeasonPoints"> | null,
-  { season, playerCode }: { season: number; playerCode: number },
+  { season, playerId }: { season: number; playerId: number },
   matches: { stats: Record<string, number> | null; set: StoredScoringSet }[],
 ): Promise<void> {
-  const kept = { competition: PREMIER_LEAGUE, season, playerCode, points: pointsAtEveryPosition(matches), lines: pointsAtEveryLine(matches.map(({ stats }) => stats)) };
+  const kept = { competition: PREMIER_LEAGUE, season, playerId, points: pointsAtEveryPosition(matches), lines: pointsAtEveryLine(matches.map(({ stats }) => stats)) };
   if (row === null) await ctx.db.insert("playerSeasonPoints", kept);
   else await ctx.db.replace("playerSeasonPoints", row._id, kept);
 }
@@ -128,12 +128,12 @@ async function keepRow(
 /** One player's row for a past season set afresh under `set`, whichever gameweek each match was in:
  *  every match he played there counts, though the feed has dropped them all, which `seasonRecords`
  *  leaves out. One named that season who never played is on 0, and one with no record in it has no row. */
-async function pricePast(ctx: MutationCtx, season: number, playerCode: number, set: StoredScoringSet): Promise<void> {
-  const records = await playerRecords(ctx, playerCode, season, "points");
-  const row = await seasonRowOf(ctx, "playerSeasonPoints", season, playerCode);
+async function pricePast(ctx: MutationCtx, season: number, playerId: number, set: StoredScoringSet): Promise<void> {
+  const records = await playerRecords(ctx, playerId, season, "points");
+  const row = await seasonRowOf(ctx, "playerSeasonPoints", season, playerId);
   if (records.length > 0) {
     const played = records.filter((record) => record.played !== false);
-    await keepRow(ctx, row, { season, playerCode }, played.map((record) => ({ stats: statsIfWhole(record), set })));
+    await keepRow(ctx, row, { season, playerId }, played.map((record) => ({ stats: statsIfWhole(record), set })));
   } else if (row !== null) await ctx.db.delete("playerSeasonPoints", row._id);
 }
 
@@ -144,7 +144,7 @@ export async function lastPricedSeason(ctx: QueryCtx, before?: number): Promise<
   const until = before ?? (await heldFixturesSeason(ctx));
   const newest = await ctx.db
     .query("playerSeasonPoints")
-    .withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).lt("season", until ?? Infinity))
+    .withIndex("by_competition_and_season_and_playerId", (q) => q.eq("competition", PREMIER_LEAGUE).lt("season", until ?? Infinity))
     .order("desc")
     .first();
   return newest?.season ?? null;
@@ -155,11 +155,11 @@ export async function seasonPriced(ctx: QueryCtx, season: number): Promise<boole
   return (await seasonRows(ctx, season).first()) !== null;
 }
 
-/** A player's season points, by his code, his positions now and, in a classic league, his line now
+/** A player's season points, by his id, his positions now and, in a classic league, his line now
  *  (positions/playerLines.ts `cardLinesIn`), which then prices him in their place. */
-export type SeasonPointsOf = (playerCode: number, positions: readonly Position[], line: SeasonLine) => number | null;
+export type SeasonPointsOf = (playerId: number, positions: readonly Position[], line: SeasonLine) => number | null;
 
-/** Each player's season points in the league: a reader taking his code, his positions now and his
+/** Each player's season points in the league: a reader taking his id, his positions now and his
  *  line, which gives the sum of his card's matches this season at `pricedAtOf`, overrides in, to
  *  tenths as the table keeps them, or null ("—") while none of his matches is priced or
  *  overridden. `only` reads just those players' rows; without it, every player's, as the list
@@ -174,10 +174,10 @@ export async function seasonPointsIn(
   if (season === null) return () => null;
   const sums = await sumsIn(ctx, season, only);
   const overrides = await overridesIn(ctx, leagueId, season, only);
-  return (playerCode, positions, line) => {
+  return (playerId, positions, line) => {
     const at = pricedAtOf(positions, line);
-    const his = overrides.get(playerCode) ?? [];
-    const row = sums.get(playerCode);
+    const his = overrides.get(playerId) ?? [];
+    const row = sums.get(playerId);
     if (at === null || (row === undefined && his.length === 0)) return null;
     const base = row === undefined ? 0 : sumAt(row, at);
     if (base === null) return null;
@@ -187,7 +187,7 @@ export async function seasonPointsIn(
 
 /** Every player's Premier League points row for `season`. */
 const seasonRows = (ctx: QueryCtx, season: number) =>
-  ctx.db.query("playerSeasonPoints").withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).eq("season", season));
+  ctx.db.query("playerSeasonPoints").withIndex("by_competition_and_season_and_playerId", (q) => q.eq("competition", PREMIER_LEAGUE).eq("season", season));
 
 /** The season's rows, by player: every player's, or only these. */
 export async function sumsIn(ctx: QueryCtx, season: number, only?: readonly number[]): Promise<Map<number, Doc<"playerSeasonPoints">>> {
@@ -199,7 +199,7 @@ export async function sumsIn(ctx: QueryCtx, season: number, only?: readonly numb
           `More than ${SEASON_PLAYERS_MOST} players have season points for the ${season} season, so they would be cut short`,
         )
       : (await Promise.all(only.map((code) => seasonRowOf(ctx, "playerSeasonPoints", season, code)))).filter((row) => row !== null);
-  return new Map(rows.map((row) => [row.playerCode, row]));
+  return new Map(rows.map((row) => [row.playerId, row]));
 }
 
 /** One override this season: its points, and what his record there gives at a position or line. */
@@ -211,42 +211,42 @@ async function overridesIn(ctx: QueryCtx, leagueId: Id<"leagues">, season: numbe
   const rows = await leagueOverrides(ctx, leagueId, only);
   if (rows.length === 0) return new Map();
   const setIn = await siteScoringByGameweek(ctx);
-  const fixtureOf = readOnce((code: number) => fixtureByCode(ctx, code));
+  const fixtureOf = readOnce((code: number) => fixtureById(ctx, code));
   const live = liveReader(ctx);
   const counted = (await Promise.all(rows.map((row) => heldOverride(ctx, row, season, setIn, fixtureOf, live)))).filter((each) => each !== null);
-  return groupedBy(counted, ({ playerCode }) => playerCode);
+  return groupedBy(counted, ({ playerId }) => playerId);
 }
 
 /** The league's overrides of every season, read whole: every player's, or only these. */
 export async function leagueOverrides(ctx: QueryCtx, leagueId: Id<"leagues">, only: readonly number[] | undefined): Promise<Doc<"pointsOverrides">[]> {
   const held = await takeAllOrThrow(
-    ctx.db.query("pointsOverrides").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId)),
+    ctx.db.query("pointsOverrides").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId)),
     LEAGUE_OVERRIDES_MOST,
     `League ${leagueId} holds more than ${LEAGUE_OVERRIDES_MOST} overrides, so season points would be cut short`,
   );
   if (only === undefined) return held;
   const wanted = new Set(only);
-  return held.filter((row) => wanted.has(row.playerCode));
+  return held.filter((row) => wanted.has(row.playerId));
 }
 
 /** The override as it counts this season, or null for a match his card doesn't list this season or
  *  one still live, which no season total counts until full time (#4632). */
 async function heldOverride(ctx: QueryCtx, override: Doc<"pointsOverrides">, season: number, setIn: SetIn, fixtureOf: FixtureReader, live: LiveReader) {
-  const { fixtureCode, playerCode, points } = override;
-  const fixture = await fixtureOf(fixtureCode);
-  if (fixture === null || !isPlayedThisSeason(fixture) || seasonOfFixture(fixture) !== season || (await live(fixtureCode))) return null;
-  const record = await matchRecordOf(ctx, fixtureCode, playerCode);
+  const { fixtureId, playerId, points } = override;
+  const fixture = await fixtureOf(fixtureId);
+  if (fixture === null || !isPlayedThisSeason(fixture) || seasonOfFixture(fixture) !== season || (await live(fixtureId))) return null;
+  const record = await matchRecordOf(ctx, fixtureId, playerId);
   if (record === null || record.played === false) return null;
   const set = setIn(fixture.gameweek);
-  return { playerCode, points, pricedAt: (at: PricedAt) => matchPointsAt(record, set, at) };
+  return { playerId, points, pricedAt: (at: PricedAt) => matchPointsAt(record, set, at) };
 }
 
 /** Sets these players' rows afresh, PLAYERS_PAGE at most: queued by seasonPointsQueue.ts. */
 export const refresh = internalMutation({
-  args: { playerCodes: v.array(v.number()) },
+  args: { playerIds: v.array(v.number()) },
   returns: v.null(),
-  handler: async (ctx, { playerCodes }) => {
-    await refreshSeasonPoints(ctx, playerCodes);
+  handler: async (ctx, { playerIds }) => {
+    await refreshSeasonPoints(ctx, playerIds);
     return null;
   },
 });
@@ -260,7 +260,7 @@ export const rebuild = internalMutation({
   args: { cursor: v.union(v.string(), v.null()) },
   returns: v.null(),
   handler: async (ctx, { cursor }) => {
-    await eachPlayerPage(ctx, cursor, (playerCodes) => refreshSeasonPoints(ctx, playerCodes), internal.stats.seasonPoints.rebuild);
+    await eachPlayerPage(ctx, cursor, (playerIds) => refreshSeasonPoints(ctx, playerIds), internal.stats.seasonPoints.rebuild);
     return null;
   },
 });
@@ -276,8 +276,8 @@ export const rebuildPast = internalMutation({
     const held = await heldFixturesSeason(ctx);
     if (season === undefined || (held !== null && season >= held)) throw new Error(`${season ?? "No season"} isn't a past season, so its points aren't priced as one`);
     const set = await siteScoringAt(ctx, Date.now());
-    const pricePage = async (playerCodes: number[]) => {
-      for (const playerCode of playerCodes) await pricePast(ctx, season, playerCode, set);
+    const pricePage = async (playerIds: number[]) => {
+      for (const playerId of playerIds) await pricePast(ctx, season, playerId, set);
     };
     await eachPlayerPage(ctx, cursor, pricePage, internal.stats.seasonPoints.rebuildPast, season);
     return null;

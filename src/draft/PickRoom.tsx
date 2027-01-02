@@ -93,7 +93,7 @@ function shortOfMidfielders(board: DraftBoard): boolean {
  *  up, for the Undo after the reader's own pick (#1458). */
 function selectedNow(selected: ListedPlayer, draft: DraftState, board: DraftBoard): ListedPlayer {
   if (selected.ownerTeamName !== null) return selected;
-  const teamId = board.picks.find(({ player }) => player?.code === selected.code)?.teamId;
+  const teamId = board.picks.find(({ player }) => player?.playerId === selected.playerId)?.teamId;
   const team = draft.order.find((each) => each.teamId === teamId);
   return team === undefined ? selected : { ...selected, ownerTeamName: team.name };
 }
@@ -130,10 +130,10 @@ export function PickRoom({
   // Each pick made here, his own or the commissioner's Pick for, empties Find, whose name has gone (#4526).
   const [picksMade, setPicksMade] = useState(0);
   const picked = () => setPicksMade((made) => made + 1);
-  const whyNot: WhyNot = useMemo(() => new Map((greyed ?? []).map(({ code, reason }) => [code, reason])), [greyed]);
+  const whyNot: WhyNot = useMemo(() => new Map((greyed ?? []).map(({ playerId, reason }) => [playerId, reason])), [greyed]);
   // Numbered over the men still to be had, as the queue panel numbers them (#5030).
-  const queue = useMemo(() => (lists?.queue ?? []).filter((player) => !outOfReach(player)).map(({ code }) => code), [lists]);
-  const figureOf = useMemo(() => new Map((figures?.players ?? []).map((figure) => [figure.code, figure])), [figures]);
+  const queue = useMemo(() => (lists?.queue ?? []).filter((player) => !outOfReach(player)).map(({ playerId }) => playerId), [lists]);
+  const figureOf = useMemo(() => new Map((figures?.players ?? []).map((figure) => [figure.playerId, figure])), [figures]);
   return (
     <div className={`flex flex-wrap items-start gap-2 lg:flex-nowrap${selected === null ? "" : ` ${UNDER_PHONE_SHEET}`}`}>
       <DraftPlayers
@@ -153,16 +153,16 @@ export function PickRoom({
         {selected !== null && (
           <div className={`${PHONE_SHEET} ${PINNED_PANEL}`}>
             <PickPanel
-              key={selected.code}
+              key={selected.playerId}
               leagueId={leagueId}
               player={selected}
-              flag={flags.get(selected.code)}
-              figure={figureOf.get(selected.code) ?? null}
+              flag={flags.get(selected.playerId)}
+              figure={figureOf.get(selected.playerId) ?? null}
               lastSeason={figures?.lastSeason ?? null}
               thisSeason={figures?.thisSeason ?? null}
               statsSeason={figures?.statsSeason ?? null}
               squad={yourSquad(board, selected)}
-              whyNot={whyNot.get(selected.code)}
+              whyNot={whyNot.get(selected.playerId)}
               needs={board}
               turn={yourTurn(draft, board, onTheClock)}
               undo={yourUndo(draft, board)}

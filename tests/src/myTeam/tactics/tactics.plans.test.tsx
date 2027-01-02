@@ -113,13 +113,13 @@ describe("loading a plan", () => {
     await userEvent.click(window.getByRole("button", { name: applyWords }));
     const [, saved] = app.myTeam.lineupChanges.save.mock.calls.at(-1)!;
     // Every player stays, starting in a slot of the 4-3-3 or on the bench, each slot on the plan's role.
-    expect([...saved.starters.map(({ playerCode }) => playerCode), ...saved.bench].toSorted((one, other) => one - other)).toEqual(
-      startersOf().map(({ playerCode }) => playerCode),
+    expect([...saved.starters.map(({ playerId }) => playerId), ...saved.bench].toSorted((one, other) => one - other)).toEqual(
+      startersOf().map(({ playerId }) => playerId),
     );
     expect(saved.starters.length).toBeGreaterThan(0);
     // One out of position takes no role (S06.20).
-    const positionsOf = (playerCode: number) => IN_A_442.tactics.squad.find((each) => each.playerCode === playerCode)!.positions;
-    const inARole = saved.starters.filter((starter) => !isOutOfPosition(positionsOf(starter.playerCode), starter));
+    const positionsOf = (playerId: number) => IN_A_442.tactics.squad.find((each) => each.playerId === playerId)!.positions;
+    const inARole = saved.starters.filter((starter) => !isOutOfPosition(positionsOf(starter.playerId), starter));
     expect(inARole.length).toBeGreaterThan(0);
     for (const starter of inARole) expect(starter.role).toBe(PRESS.slots.find((slot) => sameCell(slot, starter))!.role);
     // A plan saved before the instructions holds none: the pitch's own stay, as on a formation change.
@@ -135,7 +135,7 @@ describe("loading a plan", () => {
     await userEvent.selectOptions(instructionPicker("defensive"), "getStuckIn");
     const teamNow = () => {
       const { starters, bench, instructions } = app.myTeam.lineupChanges.save.mock.lastCall![1];
-      return { starters: starters.toSorted((one, other) => one.playerCode - other.playerCode), bench, instructions };
+      return { starters: starters.toSorted((one, other) => one.playerId - other.playerId), bench, instructions };
     };
     const before = teamNow();
     await pickFormation("Press");
@@ -148,7 +148,7 @@ describe("loading a plan", () => {
   it("S05.85 S05.90 going back to the formation he loaded it over brings back his roles for the next formation too", async () => {
     const eights = planOn("Eights", "4-1-4-1", (cell) => (rolesOfSlot(cell, presetCells("4-1-4-1")).some(({ key }) => key === "attackingEight") ? "attackingEight" : undefined));
     const app = await openedPitch({ ...IN_A_442, plans: [eights] });
-    const roleOf7 = () => app.myTeam.lineupChanges.save.mock.lastCall![1].starters.find(({ playerCode }) => playerCode === 7)?.role;
+    const roleOf7 = () => app.myTeam.lineupChanges.save.mock.lastCall![1].starters.find(({ playerId }) => playerId === 7)?.role;
     await pickRole("Player 7", "Ball-winner");
     await pickFormation("Eights");
     expect(roleOf7()).toBe("attackingEight");

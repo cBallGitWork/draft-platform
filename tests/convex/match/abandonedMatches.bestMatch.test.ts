@@ -19,7 +19,7 @@ const SENT_OFF = { minutes: 20, [RED_CARDS]: 1 };
 test("S05.6 S03.14 best match: an abandoned match is never his best, so his red card in his other match counts, and the gameweek goes final", async () => {
   const league = await doubleGameweekLeague("bestMatch", SENT_OFF);
   fakeClaude();
-  await (await actingAs(league.t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+  await (await actingAs(league.t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
   await clockRunsTo(league.t, Date.now());
 
   const scorer = slotOf((await annsScoredGame(league)).team, HULL_SCORER);

@@ -39,7 +39,7 @@ describe("the Period picker", () => {
   });
 
   it("his panel's minutes and per 90, and Compare, follow it", async () => {
-    const app = await openOnAll({ ...HELD, totals: { [SAKA.code]: { minutes: 450, goals_scored: 3 }, [PALMER.code]: { minutes: 300 } } });
+    const app = await openOnAll({ ...HELD, totals: { [SAKA.playerId]: { minutes: 450, goals_scored: 3 }, [PALMER.playerId]: { minutes: 300 } } });
     await choosePeriod(periodWords.last4);
     await userEvent.click(rowOf("Saka"));
     const panel = screen.getByRole("region", { name: /^W/ });
@@ -48,6 +48,6 @@ describe("the Period picker", () => {
     expect(app.scouting.usePer90.mock.lastCall![3]).toBe("last4");
     await userEvent.click(within(panel).getByRole("button", { name: compareWithAnotherWords }));
     await userEvent.click(rowOf("Palmer"));
-    expect(app.scouting.useComparison.mock.lastCall).toEqual([league.leagueId, [SAKA.code, PALMER.code], null, "last4"]);
+    expect(app.scouting.useComparison.mock.lastCall).toEqual([league.leagueId, [SAKA.playerId, PALMER.playerId], null, "last4"]);
   });
 });

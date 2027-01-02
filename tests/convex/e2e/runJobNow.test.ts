@@ -99,7 +99,7 @@ test("S20.17 S08.42: ending the league's reviews makes a trade nobody stopped, a
 
   await w.t.mutation(internal.e2e.runJobNow.endTradeReviews, { leagueId: w.leagueId });
   expect((await w.offers()).map(({ _id }) => _id)).not.toContain(offerId);
-  expect(await w.squadCodes(w.annsTeam)).toContain(SAKA);
+  expect(await w.squadIds(w.annsTeam)).toContain(SAKA);
   expect(await pendingJobs(w.t, internal.trades.tradeReview.finish)).toEqual([]);
 });
 
@@ -109,7 +109,7 @@ test("S20.17 S08.4: ending the league's reviews stops a trade most voted against
   await w.against(CAT, offerId);
 
   await w.t.mutation(internal.e2e.runJobNow.endTradeReviews, { leagueId: w.leagueId });
-  expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
-  expect(await w.squadCodes(w.annsTeam)).not.toContain(SAKA);
+  expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
+  expect(await w.squadIds(w.annsTeam)).not.toContain(SAKA);
   expect(await w.subjectsTo(ANN)).toContain(`The trade between ${TEAM_1} and ${TEAM_2} was stopped`);
 });

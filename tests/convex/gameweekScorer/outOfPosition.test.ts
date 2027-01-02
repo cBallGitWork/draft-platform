@@ -12,12 +12,12 @@ import { recordedLineOf } from "../../support/convex/teamPoints.harness";
 // The whole way from the lineup to a manager's screen (spec/06 `S06.21`): Hull's goalscorer, in Ann's
 // midfield, is a striker by his positions, so he scores as one from the deadline that knew the rule.
 
-const STANDS_AT: Cell = heldCell(HULL_STARTERS.find(({ playerCode }) => playerCode === HULL_SCORER)!);
+const STANDS_AT: Cell = heldCell(HULL_STARTERS.find(({ playerId }) => playerId === HULL_SCORER)!);
 const pointsAt = (cell: Cell) => scoreMatch(recordedLineOf(HULL_SCORER), FIRST_SCORING, cell).total;
 
-const playsOnly = ({ t }: ScoresLeague, playerCode: number, positions: Position[]) =>
+const playsOnly = ({ t }: ScoresLeague, playerId: number, positions: Position[]) =>
   t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerPositions").collect()).find((each) => each.code === playerCode)!;
+    const row = (await ctx.db.query("playerPositions").collect()).find((each) => each.playerId === playerId)!;
     await ctx.db.patch("playerPositions", row._id, { set: positions });
   });
 const scorersSlot = async (league: ScoresLeague) => slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_SCORER);

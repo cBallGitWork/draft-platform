@@ -3,10 +3,10 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { refuse } from "../shared/leagueAccess";
 import type { LeagueRules } from "../rules/leagueRulesShape";
-import { squadCodes } from "../squads/squadPlace";
+import { squadIds } from "../squads/squadPlace";
 import { lostPlayerName, playerNameOf } from "../football/clubs/players";
 import { line } from "../schema";
-import { namedCodes, withUnmovedSetAside, type LineupMode, type PlayerPositions } from "./lineup";
+import { namedIds, withUnmovedSetAside, type LineupMode, type PlayerPositions } from "./lineup";
 import { emptySlotsNamed, saveProblems } from "./emptySlots";
 import { withMovedLinesSetAside } from "./standing";
 import { lineupPlayersIn } from "../shared/lineupPlayers";
@@ -28,7 +28,7 @@ import { pairRefusalWords } from "./instructionsWords";
 export const sentLineup = v.object({
   /** A starter's `line` is the one the lineup loaded holds, sent back unread: the saved row's are
    *  the server's own (standing.ts `linesAsLeft`). */
-  starters: v.array(v.object({ playerCode: v.number(), area: v.string(), lane: v.string(), role: v.optional(v.string()), line: v.optional(line) })),
+  starters: v.array(v.object({ playerId: v.number(), area: v.string(), lane: v.string(), role: v.optional(v.string()), line: v.optional(line) })),
   bench: v.array(v.number()),
   /** The slots of its shape it leaves empty, as the Tactics tab shows them: kept while nobody fits
    *  them, with any the tab doesn't know of (emptySlots.ts `gapsSaved`; `S05.94`). */
@@ -42,13 +42,13 @@ export const sentLineup = v.object({
 });
 
 type SentLineup = Infer<typeof sentLineup>;
-type NameOf = (playerCode: number) => string;
+type NameOf = (playerId: number) => string;
 
 /** Players' names by code, for the refusals. */
-async function namesOf(ctx: QueryCtx, playerCodes: Iterable<number>): Promise<Map<number, string>> {
+async function namesOf(ctx: QueryCtx, playerIds: Iterable<number>): Promise<Map<number, string>> {
   const names = new Map<number, string>();
-  for (const playerCode of playerCodes) {
-    names.set(playerCode, await playerNameOf(ctx, playerCode));
+  for (const playerId of playerIds) {
+    names.set(playerId, await playerNameOf(ctx, playerId));
   }
   return names;
 }
@@ -56,13 +56,13 @@ async function namesOf(ctx: QueryCtx, playerCodes: Iterable<number>): Promise<Ma
 /** Refused if the lineup names a player outside the squad, or leaves a squad player out. Returns
  *  each player's name, for the refusals after it. */
 export async function checkedSquad(ctx: QueryCtx, teamId: Id<"teams">, lineup: SentLineup): Promise<NameOf> {
-  const squad = await squadCodes(ctx, teamId);
-  const named = namedCodes(lineup);
+  const squad = await squadIds(ctx, teamId);
+  const named = namedIds(lineup);
   const names = await namesOf(ctx, new Set([...squad, ...named]));
-  const nameOf = (playerCode: number) => names.get(playerCode) ?? lostPlayerName(playerCode);
-  const outsiders = [...new Set(named.filter((playerCode) => !squad.includes(playerCode)))];
+  const nameOf = (playerId: number) => names.get(playerId) ?? lostPlayerName(playerId);
+  const outsiders = [...new Set(named.filter((playerId) => !squad.includes(playerId)))];
   if (outsiders.length > 0) refuse(lineupRefusals.notInSquad(outsiders.map(nameOf)));
-  const leftOut = squad.filter((playerCode) => !named.includes(playerCode));
+  const leftOut = squad.filter((playerId) => !named.includes(playerId));
   if (leftOut.length > 0) refuse(lineupRefusals.leftOut(leftOut.map(nameOf)));
   return nameOf;
 }
@@ -80,7 +80,7 @@ export async function checkedPositions(
   nameOf: NameOf,
 ): Promise<{ kept: number[]; positions: PlayerPositions; mode: LineupMode }> {
   // The lineup in force's starters too, whose lines say how far out it is now (`S22.6`).
-  const codes = [...new Set([...namedCodes(lineup), ...(existing?.starters ?? []).map(({ playerCode }) => playerCode)])];
+  const codes = [...new Set([...namedIds(lineup), ...(existing?.starters ?? []).map(({ playerId }) => playerId)])];
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, codes);
   // A slot nobody on the bench can fill stays empty and saves (spec/05 `S05.49`, `S05.94`; #4114).
   const unmoved = withUnmovedSetAside(saveProblems(lineup, positions, { ...rules, mode }, rules.presets, emptySlotsNamed(lineup.empty, existing?.starters)), lineup.starters, existing, fromGameweek);
@@ -103,8 +103,8 @@ export function checkInstructions(lineup: SentLineup, shape: readonly Cell[], ru
  *  removed from the set is saved on the role he'd get dropped into his slot on, his best-star one
  *  (spec/05 `S05.53`; #841, #2299). */
 export async function withRolesFixed(ctx: QueryCtx, starters: SentLineup["starters"], positions: PlayerPositions, rules: LeagueRules) {
-  const placed = starters.map(({ playerCode, role, ...cell }) => ({ playerCode, ...heldCell(cell), ...(role !== undefined && { role }) }));
-  const onCut = placed.filter(onCutRole).map(({ playerCode }) => playerCode);
+  const placed = starters.map(({ playerId, role, ...cell }) => ({ playerId, ...heldCell(cell), ...(role !== undefined && { role }) }));
+  const onCut = placed.filter(onCutRole).map(({ playerId }) => playerId);
   return withCutRolesDropped(placed, positions, await starsLookupIn(ctx, onCut, gameModeOf(rules)));
 }
 

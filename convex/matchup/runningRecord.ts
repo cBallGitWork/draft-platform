@@ -6,7 +6,7 @@
 import { scoredRecord, scoredRoleTotal } from "../scoring/scoring";
 import type { ScoringSet } from "../scoring/scoringSet";
 import type { MatchStats } from "../scoring/values";
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 import { MINUTES_STAT } from "../stats/matchRecords";
 import type { Moved } from "./instructionLines";
 import { NO_MINUTES } from "./thresholdSteps";
@@ -26,7 +26,7 @@ export function inPricingOrder(steps: readonly StoredStep[]): OrderedStep[] {
   steps.forEach((step, index) => {
     const run = runs.at(-1);
     const first = run?.[0].step;
-    const sameRead = first !== undefined && first.playerCode === step.playerCode && first.minute === step.minute && first.minutes === step.minutes;
+    const sameRead = first !== undefined && first.playerId === step.playerId && first.minute === step.minute && first.minutes === step.minutes;
     if (sameRead) run!.push({ step, index });
     else runs.push([{ step, index }]);
   });
@@ -38,13 +38,13 @@ export function inPricingOrder(steps: readonly StoredStep[]): OrderedStep[] {
  *  whole record worked out as the set scores it, own stats included, each stat a step moves put
  *  back to its first step's before; each step then moves its stat, and his minutes, on it. */
 export function runningRecords(steps: readonly StoredStep[], set: ScoringSet) {
-  const firstFrom = new Map<PlayerCode, Record<string, number>>();
-  for (const { playerCode, stat, from } of steps) {
-    const his = firstFrom.get(playerCode) ?? {};
-    firstFrom.set(playerCode, { [stat]: from, ...his });
+  const firstFrom = new Map<PlayerId, Record<string, number>>();
+  for (const { playerId, stat, from } of steps) {
+    const his = firstFrom.get(playerId) ?? {};
+    firstFrom.set(playerId, { [stat]: from, ...his });
   }
-  const running = new Map<PlayerCode, MatchStats>();
-  const startOf = (playerCode: PlayerCode, stats: MatchStats): MatchStats => ({ ...scoredRecord(stats, set), ...firstFrom.get(playerCode) });
+  const running = new Map<PlayerId, MatchStats>();
+  const startOf = (playerId: PlayerId, stats: MatchStats): MatchStats => ({ ...scoredRecord(stats, set), ...firstFrom.get(playerId) });
   return {
     /** His record before and after `step`, moving his running record on; null while his whole
      *  record (`stats`) isn't in. Only a minutes step moves his minutes: his read's minutes step,
@@ -53,11 +53,11 @@ export function runningRecords(steps: readonly StoredStep[], set: ScoringSet) {
      *  minutes before were kept, he had no minutes. */
     step(step: StoredStep, stats: MatchStats | null): Moved | null {
       if (stats === null) return null;
-      const record = running.get(step.playerCode) ?? startOf(step.playerCode, stats);
+      const record = running.get(step.playerId) ?? startOf(step.playerId, stats);
       const minutesBefore = step.stat === MINUTES_STAT ? step.from : step.minutesBefore === undefined && step.from === step.to ? NO_MINUTES : step.minutes;
       const before = { ...record, [MINUTES_STAT]: minutesBefore, [step.stat]: step.from };
       const after = { ...record, [MINUTES_STAT]: step.minutes, [step.stat]: step.to };
-      running.set(step.playerCode, after);
+      running.set(step.playerId, after);
       return { before, after };
     },
   };

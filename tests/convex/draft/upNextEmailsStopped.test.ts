@@ -22,7 +22,7 @@ let leagueId: Id<"leagues">;
 let sent: SentEmail[];
 
 const MIDS = [101, 102, 103, 104].map((code) => midfielder(code));
-const [A1] = MIDS.map(({ code }) => code);
+const [A1] = MIDS.map(({ playerId }) => playerId);
 /** The league letter's subject, which tells no time. */
 const STOPPED = upNextEmailsStoppedLetter(0, String).subject;
 const OVER_10_MINUTES = UP_NEXT_EMAIL_OVER_MS / SECOND_MS + 1;

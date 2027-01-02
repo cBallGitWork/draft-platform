@@ -14,7 +14,7 @@ import { recordedOpening } from "../../../support/recorded/season.payloads";
 // he set, and a club with none waits in the dashboard's queue, drawn white.
 
 /** Promoted, with no row in clubColours.ts. */
-const WREXHAM: Club = { code: 999, name: "Wrexham", shortName: "WRX" };
+const WREXHAM: Club = { clubId: 999, name: "Wrexham", shortName: "WRX" };
 const BLACK_AND_GOLD = { primary: "#000000", secondary: "#FFD700", pattern: "stripes" as const };
 
 const seedOf = (code: number) => {
@@ -48,12 +48,12 @@ describe("seeding", () => {
   test("seeding again leaves the admin's colours as he set them, and gives a club with none in the file none", async () => {
     const t = await heldClubs([ARSENAL, CHELSEA, WREXHAM]);
     expect(await t.mutation(internal.football.clubs.clubKits.seedHeldClubs, {})).toBe(2);
-    await (await actingAs(t, ADMIN)).mutation(api.football.clubs.clubKits.set, { code: ARSENAL.code, ...BLACK_AND_GOLD });
+    await (await actingAs(t, ADMIN)).mutation(api.football.clubs.clubKits.set, { clubId: ARSENAL.clubId, ...BLACK_AND_GOLD });
 
     expect(await t.mutation(internal.football.clubs.clubKits.seedHeldClubs, {})).toBe(0);
-    expect(await shirtColours(t, ARSENAL.code)).toEqual(BLACK_AND_GOLD);
-    expect(await shirtColours(t, CHELSEA.code)).toEqual(seedOf(CHELSEA.code));
-    expect(await shirtColours(t, WREXHAM.code)).toEqual(UNSET_COLOURS);
+    expect(await shirtColours(t, ARSENAL.clubId)).toEqual(BLACK_AND_GOLD);
+    expect(await shirtColours(t, CHELSEA.clubId)).toEqual(seedOf(CHELSEA.clubId));
+    expect(await shirtColours(t, WREXHAM.clubId)).toEqual(UNSET_COLOURS);
   });
 });
 
@@ -62,24 +62,24 @@ describe("the admin's colours", () => {
     const t = await heldClubs([ARSENAL, WREXHAM]);
     await t.mutation(internal.football.clubs.clubKits.seedHeldClubs, {});
     const admin = await actingAs(t, ADMIN);
-    await admin.mutation(api.football.clubs.clubKits.set, { code: ARSENAL.code, ...BLACK_AND_GOLD });
-    await admin.mutation(api.football.clubs.clubKits.set, { code: WREXHAM.code, primary: "#D71920", secondary: "#FFFFFF", pattern: "plain" });
+    await admin.mutation(api.football.clubs.clubKits.set, { clubId: ARSENAL.clubId, ...BLACK_AND_GOLD });
+    await admin.mutation(api.football.clubs.clubKits.set, { clubId: WREXHAM.clubId, primary: "#D71920", secondary: "#FFFFFF", pattern: "plain" });
 
-    expect(await shirtColours(t, ARSENAL.code)).toEqual(BLACK_AND_GOLD);
-    expect(await shirtColours(t, WREXHAM.code)).toEqual({ primary: "#D71920", secondary: "#FFFFFF", pattern: "plain" });
+    expect(await shirtColours(t, ARSENAL.clubId)).toEqual(BLACK_AND_GOLD);
+    expect(await shirtColours(t, WREXHAM.clubId)).toEqual({ primary: "#D71920", secondary: "#FFFFFF", pattern: "plain" });
   });
 
   test("only the admin may set them", async () => {
     const t = await heldClubs([ARSENAL]);
-    await expectRefused((await actingAs(t, MANAGERS[0])).mutation(api.football.clubs.clubKits.set, { code: ARSENAL.code, ...BLACK_AND_GOLD }), refusals.notAdmin);
-    expect(await shirtColours(t, ARSENAL.code)).toEqual(UNSET_COLOURS);
+    await expectRefused((await actingAs(t, MANAGERS[0])).mutation(api.football.clubs.clubKits.set, { clubId: ARSENAL.clubId, ...BLACK_AND_GOLD }), refusals.notAdmin);
+    expect(await shirtColours(t, ARSENAL.clubId)).toEqual(UNSET_COLOURS);
   });
 
   test("a colour that isn't one, or a club not held, is refused", async () => {
     const t = await heldClubs([ARSENAL]);
     const admin = await actingAs(t, ADMIN);
-    await expectRefused(admin.mutation(api.football.clubs.clubKits.set, { code: ARSENAL.code, ...BLACK_AND_GOLD, primary: "red" }), clubColourRefusals.notAColour);
-    await expectRefused(admin.mutation(api.football.clubs.clubKits.set, { code: WREXHAM.code, ...BLACK_AND_GOLD }), clubColourRefusals.noSuchClub);
+    await expectRefused(admin.mutation(api.football.clubs.clubKits.set, { clubId: ARSENAL.clubId, ...BLACK_AND_GOLD, primary: "red" }), clubColourRefusals.notAColour);
+    await expectRefused(admin.mutation(api.football.clubs.clubKits.set, { clubId: WREXHAM.clubId, ...BLACK_AND_GOLD }), clubColourRefusals.noSuchClub);
   });
 
   test("someone signed out reads no colours", async () => {
@@ -97,9 +97,9 @@ describe("the queue", () => {
     const { clubs } = await (await actingAs(t, ADMIN)).query(api.positions.playerPositions.queue, {});
 
     expect(clubs).toEqual([
-      { code: ARSENAL.code, name: ARSENAL.name, colours: seedOf(ARSENAL.code) },
-      { code: WREXHAM.code, name: WREXHAM.name, colours: null },
+      { clubId: ARSENAL.clubId, name: ARSENAL.name, colours: seedOf(ARSENAL.clubId) },
+      { clubId: WREXHAM.clubId, name: WREXHAM.name, colours: null },
     ]);
-    expect(await shirtColours(t, WREXHAM.code)).toEqual(UNSET_COLOURS);
+    expect(await shirtColours(t, WREXHAM.clubId)).toEqual(UNSET_COLOURS);
   });
 });

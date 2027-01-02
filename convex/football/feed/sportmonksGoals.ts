@@ -30,7 +30,7 @@ export class GoalWithoutScore extends Error {}
  *  goals where the later one's score (by minute, then extra minute) repeats or goes back on the earlier's, the earlier was struck
  *  off, so it is the one left out (#4756). */
 export function goalsRead(match: Pick<SportmonksMatchRead, "score" | "events">): { goals: Goal[]; short: string | null } {
-  const { fixtureCode, state, homeGoals, awayGoals } = match.score;
+  const { fixtureId, state, homeGoals, awayGoals } = match.score;
   const fullTime = state === "fullTime";
   const scored = match.events.filter((event) => GOAL_TYPES.has(event.typeId));
   let unfit = false;
@@ -42,7 +42,7 @@ export function goalsRead(match: Pick<SportmonksMatchRead, "score" | "events">):
   const parsed = scored.flatMap((event) => {
     const found = /^(\d+)-(\d+)$/.exec(event.result ?? "");
     if (found === null) {
-      misfit(`${SPORTMONKS} sent goal ${event.id} in match ${fixtureCode} with result ${JSON.stringify(event.result)}`, event.result === null ? GoalWithoutScore : Error);
+      misfit(`${SPORTMONKS} sent goal ${event.id} in match ${fixtureId} with result ${JSON.stringify(event.result)}`, event.result === null ? GoalWithoutScore : Error);
       return [];
     }
     return [{ event, home: Number(found[1]), away: Number(found[2]) }];
@@ -57,7 +57,7 @@ export function goalsRead(match: Pick<SportmonksMatchRead, "score" | "events">):
     });
   const standing = parsed.filter((goal) => {
     if (!struckOff(goal)) return true;
-    misfit(`${SPORTMONKS} sent goal ${goal.event.id} in match ${fixtureCode} as ${goal.event.result}, a later goal repeating or going back on it`);
+    misfit(`${SPORTMONKS} sent goal ${goal.event.id} in match ${fixtureId} as ${goal.event.result}, a later goal repeating or going back on it`);
     return false;
   });
   // By the score itself: two goals in one minute can come in either order.
@@ -72,7 +72,7 @@ export function goalsRead(match: Pick<SportmonksMatchRead, "score" | "events">):
     const side = on(byHome) && byAway === 0 ? "home" : on(byAway) && byHome === 0 ? "away" : null;
     const past = fullTime && (nextHome > homeGoals! || nextAway > awayGoals!);
     if (past || (side === null && !jumped)) {
-      misfit(`${SPORTMONKS} sent goal ${event.id} in match ${fixtureCode} as ${event.result} after ${home}-${away}`);
+      misfit(`${SPORTMONKS} sent goal ${event.id} in match ${fixtureId} as ${event.result} after ${home}-${away}`);
       continue;
     }
     if (side !== null) goals.push({ ...sentGoal(event), side, minute: event.minute });
@@ -81,7 +81,7 @@ export function goalsRead(match: Pick<SportmonksMatchRead, "score" | "events">):
   }
   if (!fullTime) return { goals, short: null };
   const short = unfit || missed || home < homeGoals! || away < awayGoals!;
-  return { goals, short: short ? `${SPORTMONKS} sent ${scored.length} goals for match ${fixtureCode}, its score ${homeGoals}-${awayGoals}` : null };
+  return { goals, short: short ? `${SPORTMONKS} sent ${scored.length} goals for match ${fixtureId}, its score ${homeGoals}-${awayGoals}` : null };
 }
 
 /** The match's goals in the order the score went (`goalsRead`). */

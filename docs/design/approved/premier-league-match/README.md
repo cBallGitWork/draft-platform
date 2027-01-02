@@ -1,6 +1,6 @@
 # Football: the match page
 
-Route: `/premier-league/match/$fixtureCode`, checked on `/premier-league/match/$fixtureCode?preview=manager`.
+Route: `/premier-league/match/$fixtureId`, checked on `/premier-league/match/$fixtureId?preview=manager`.
 For #1032.
 
 1 Jan 2027: the bars above the page's rows now follow the "Fewer rows" drawing, <https://claude.ai/artifact/XHnTVDFdaBAkhrnxCh6yaB>, over the

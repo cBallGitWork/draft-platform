@@ -53,7 +53,7 @@ const ROW_CONTROL = "min-h-tap min-w-tap lg:min-h-row lg:min-w-row";
  *  keeping their saved places: right after the live man shown above it, or right before the live man
  *  shown first. The server counts `place` over the saved queue (convex/draft/draftLists.ts, move). */
 function savedPlace(queue: readonly Listed[], code: number, shown: number): number {
-  const others = queue.filter((player) => player.code !== code);
+  const others = queue.filter((player) => player.playerId !== code);
   const live = others.filter((player) => !outOfReach(player));
   if (live.length === 0) return 1;
   if (shown <= 1) return others.indexOf(live[0]) + 1;
@@ -74,7 +74,7 @@ export function QueuePanel({ leagueId, seam, flags }: { leagueId: Id<"leagues">;
     setAdded(null);
     void change.run(make);
   };
-  const remove = (player: Listed, list: DraftList) => run(() => changes.remove(leagueId, player.code, list));
+  const remove = (player: Listed, list: DraftList) => run(() => changes.remove(leagueId, player.playerId, list));
   const moveTo = (code: number, shown: number) => run(() => changes.move(leagueId, code, savedPlace(lists?.queue ?? [], code, shown)));
   const live = lists?.queue.filter((player) => !outOfReach(player)) ?? [];
   const shownQueue = [...live, ...(lists?.queue.filter(outOfReach) ?? [])];
@@ -99,22 +99,22 @@ export function QueuePanel({ leagueId, seam, flags }: { leagueId: Id<"leagues">;
             <ol aria-label={queueListLabel}>
               {shownQueue.map((player, index) => (
                 <QueueRow
-                  key={player.code}
+                  key={player.playerId}
                   player={player}
-                  flag={flags.get(player.code)}
+                  flag={flags.get(player.playerId)}
                   place={index + 1}
                   last={index === live.length - 1}
                   busy={change.busy}
-                  held={held === player.code}
-                  onDragStart={() => setDragging(player.code)}
+                  held={held === player.playerId}
+                  onDragStart={() => setDragging(player.playerId)}
                   onDragEnd={() => setDragging(null)}
                   onDrop={() => {
-                    if (dragging !== null && dragging !== player.code) moveTo(dragging, Math.min(index + 1, live.length));
+                    if (dragging !== null && dragging !== player.playerId) moveTo(dragging, Math.min(index + 1, live.length));
                     setDragging(null);
                   }}
                   onMove={(place) => {
-                    setHeld(player.code);
-                    moveTo(player.code, place);
+                    setHeld(player.playerId);
+                    moveTo(player.playerId, place);
                   }}
                   onLetGo={() => setHeld(null)}
                   onRemove={() => remove(player, "queue")}
@@ -187,7 +187,7 @@ function QueueRow({
   };
   const startDrag = (event: DragEvent) => {
     event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", String(player.code));
+    event.dataTransfer.setData("text/plain", String(player.playerId));
     onDragStart();
   };
   const keyMove = (event: KeyboardEvent) => {
@@ -282,8 +282,8 @@ function DoNotDraft({
       {players.length > 0 && (
         <ul aria-label={doNotDraftListLabel}>
           {players.map((player) => (
-            <li key={player.code} className="flex items-center gap-2 border-t border-panel-rule pr-1 pl-12">
-              <ListedName player={player} flag={flags.get(player.code)} quiet />
+            <li key={player.playerId} className="flex items-center gap-2 border-t border-panel-rule pr-1 pl-12">
+              <ListedName player={player} flag={flags.get(player.playerId)} quiet />
               <TakeOff name={player.name} list="doNotDraft" busy={busy} onRemove={() => onRemove(player)} />
             </li>
           ))}

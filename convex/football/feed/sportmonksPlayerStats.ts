@@ -126,14 +126,14 @@ function concededWhileOn(match: SportmonksMatchRead, sideOf: ReadonlyMap<number,
  *  neither side, or a stat type sent twice for one man, throws. */
 export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRecord[] {
   const { score, homeTeamId, awayTeamId } = match;
-  const { fixtureCode } = score;
+  const { fixtureId } = score;
   const subs = match.events.filter((event) => event.typeId === SM_EVENT_TYPE.substitution);
   const cameOn = new Set(subs.map((event) => event.playerId));
   const wentOff = new Set(subs.map((event) => event.relatedPlayerId));
   const { goals, short } = goalsRead(match);
   const fullTime = score.state === "fullTime";
   const men = [...match.men, ...(fullTime ? unnamedMen(match.unnamed ?? [], [homeTeamId, awayTeamId], cameOn) : [])];
-  const heldPlaceOf = new Map((match.unnamed ?? []).map((man) => [man.playerCode, man.formationPlace]));
+  const heldPlaceOf = new Map((match.unnamed ?? []).map((man) => [man.playerId, man.formationPlace]));
   const winner = !fullTime || score.homeGoals === score.awayGoals ? null : score.homeGoals! > score.awayGoals! ? "home" : "away";
   // With a goal missing, which one put the winners in front for good can't be told (#4446).
   const winnersGoal = winner === null || short !== null ? null : winningGoal(goals, winner);
@@ -142,7 +142,7 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
   const sideOf = new Map(
     men.map((man): [number, Goal["side"]] => {
       const side = man.teamId === homeTeamId ? "home" : man.teamId === awayTeamId ? "away" : null;
-      if (side === null) throw new Error(`${SPORTMONKS} put player ${man.playerId} in match ${fixtureCode} for team ${man.teamId}, neither side`);
+      if (side === null) throw new Error(`${SPORTMONKS} put player ${man.playerId} in match ${fixtureId} for team ${man.teamId}, neither side`);
       return [man.playerId, side];
     }),
   );
@@ -154,7 +154,7 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
   return men.map((man) => {
     const side = sideOf.get(man.playerId)!;
     const played = man.started || cameOn.has(man.playerId);
-    const sentOfHim = sentStats(man, fixtureCode);
+    const sentOfHim = sentStats(man, fixtureId);
     const stats = played ? sentOfHim : {};
     const workedOut = played && fullTime && man.stats.length === 0 ? toldByEvents(man, match.events, { ruledAssists: ruledAssists.get(man.playerId) ?? 0, conceded: concededOn.get(man.playerId) ?? 0 }) : null;
     if (played) {
@@ -188,9 +188,9 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
     const arrived = man.stats.length > 0 && !substitutionLost;
     const formationPlace = placeOf.get(man.playerId) ?? heldPlaceOf.get(man.playerId);
     return {
-      playerCode: man.playerId,
-      fixtureCode,
-      clubCode: man.teamId,
+      playerId: man.playerId,
+      fixtureId,
+      clubId: man.teamId,
       started: man.started,
       played,
       arrived,
@@ -218,11 +218,11 @@ function placesOf(starters: readonly SportmonksMan[]): Map<number, FormationPlac
 
 /** The catalogue stats a man's `lineups.details` fill; a type the catalogue has no stat for is not
  *  one we keep (a match rating). */
-function sentStats(man: SportmonksMan, fixtureCode: number): Record<string, number> {
+function sentStats(man: SportmonksMan, fixtureId: number): Record<string, number> {
   const stats: Record<string, number> = {};
   const seen = new Set<number>();
   for (const { typeId, value } of man.stats) {
-    if (seen.has(typeId)) throw new Error(`${SPORTMONKS} sent stat ${typeId} twice for player ${man.playerId} in match ${fixtureCode}`);
+    if (seen.has(typeId)) throw new Error(`${SPORTMONKS} sent stat ${typeId} twice for player ${man.playerId} in match ${fixtureId}`);
     seen.add(typeId);
     for (const stat of STATS_BY_TYPE.get(typeId) ?? []) stats[stat] = value;
   }

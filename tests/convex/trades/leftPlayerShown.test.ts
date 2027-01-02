@@ -19,11 +19,11 @@ test("S12.4: the trades read says a man has left, in his squad and in an offer n
 
   const { teams, offers } = await tradesOf(await actingAs(w.t, BOB), w.leagueId);
   const bobs = teams.find((team) => team.teamId === w.bobsTeam)!.players;
-  expect(bobs.map(({ code, gone }) => ({ code, gone }))).toEqual(
-    expect.arrayContaining([{ code: SAKA, gone: true }, { code: PALMER, gone: false }]),
+  expect(bobs.map(({ playerId, gone }) => ({ playerId, gone }))).toEqual(
+    expect.arrayContaining([{ playerId: SAKA, gone: true }, { playerId: PALMER, gone: false }]),
   );
   expect(offers[0].gives.map(({ gone }) => gone)).toEqual([false]);
-  expect(offers[0].gets.map(({ code, gone }) => ({ code, gone }))).toEqual([{ code: SAKA, gone: true }]);
+  expect(offers[0].gets.map(({ playerId, gone }) => ({ playerId, gone }))).toEqual([{ playerId: SAKA, gone: true }]);
 });
 
 test("S08.55: the trades read says who is injured or a doubt, in a squad and in an offer, the admin's word over the feed's", async () => {
@@ -33,8 +33,8 @@ test("S08.55: the trades read says who is injured or a doubt, in a squad and in 
 
   const { teams, offers } = await tradesOf(await actingAs(w.t, BOB), w.leagueId);
   const bobs = teams.find((team) => team.teamId === w.bobsTeam)!.players;
-  expect(bobs.map(({ code, flag }) => ({ code, availability: flag.availability }))).toEqual(
-    expect.arrayContaining([{ code: SAKA, availability: "out" }, { code: PALMER, availability: "available" }]),
+  expect(bobs.map(({ playerId, flag }) => ({ playerId, availability: flag.availability }))).toEqual(
+    expect.arrayContaining([{ playerId: SAKA, availability: "out" }, { playerId: PALMER, availability: "available" }]),
   );
   expect(offers[0].gets.map(({ flag }) => flag)).toEqual([expect.objectContaining({ availability: "out", sidelineKind: "injury" })]);
   expect(offers[0].gives.map(({ flag }) => flag.availability)).toEqual(["doubtful"]);

@@ -16,7 +16,7 @@ import { minimumsFilled } from "./areaMinimums";
 export const squadLimit = v.union(
   v.object({
     kind: v.literal("size"),
-    /** Every player held, by code: the players the football sync no longer holds count too, in
+    /** Every player held, by id: the players the football sync no longer holds count too, in
      *  `count`, but have no name to show. */
     players: v.array(v.number()),
     count: v.number(),
@@ -32,7 +32,7 @@ type Club = Infer<typeof clubRecord>;
 /** A held player as the limits read him: `minimumAreas`, when given, are the areas whose minimums
  *  he can fill in place of those his positions play (the admin's area for a player no feed has
  *  placed, spec/06 `S06.1`). */
-export type LimitPlayer = { code: number; positions: readonly Position[]; club: Club; minimumAreas?: readonly Area[] };
+export type LimitPlayer = { playerId: number; positions: readonly Position[]; club: Club; minimumAreas?: readonly Area[] };
 
 const minimumAreasOf = ({ positions, minimumAreas }: LimitPlayer): readonly Area[] => minimumAreas ?? areasOf(positions);
 
@@ -41,7 +41,7 @@ const minimumAreasOf = ({ positions, minimumAreas }: LimitPlayer): readonly Area
 export function squadLimits(players: readonly LimitPlayer[], unheld: number, squad: LeagueRules["squad"] | null): SquadLimit[] {
   if (squad === null) return [];
   const { size, minimumByArea, maxPerClub } = squad;
-  const codes = players.map(({ code }) => code);
+  const codes = players.map(({ playerId }) => playerId);
   return [
     ...(size === null ? [] : [{ kind: "size" as const, players: codes, count: players.length + unheld, ...size }]),
     ...(minimumByArea === null ? [] : areaLimits(players, minimumByArea)),
@@ -57,7 +57,7 @@ function areaLimits(players: readonly LimitPlayer[], minimums: Readonly<Record<A
   return AREAS.filter((area) => minimums[area] > 0).map((area) => ({
     kind: "area" as const,
     area,
-    players: players.filter((_, index) => named[index] === area).map(({ code }) => code),
+    players: players.filter((_, index) => named[index] === area).map(({ playerId }) => playerId),
     minimum: minimums[area],
   }));
 }
@@ -65,9 +65,9 @@ function areaLimits(players: readonly LimitPlayer[], minimums: Readonly<Record<A
 /** One row for each club the squad holds a player from, most players first, then by club short name. */
 function clubLimits(players: readonly LimitPlayer[], maximum: number): SquadLimit[] {
   const byClub = new Map<number, { club: Club; players: number[] }>();
-  for (const { code, club } of players) {
-    const held = byClub.get(club.code) ?? { club, players: [] };
-    byClub.set(club.code, { club, players: [...held.players, code] });
+  for (const { playerId, club } of players) {
+    const held = byClub.get(club.clubId) ?? { club, players: [] };
+    byClub.set(club.clubId, { club, players: [...held.players, playerId] });
   }
   return [...byClub.values()]
     .sort((one, other) => other.players.length - one.players.length || one.club.shortName.localeCompare(other.club.shortName))

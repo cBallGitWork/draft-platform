@@ -50,7 +50,7 @@ async function start(ctx: MutationCtx, gameweek: number, how: Pick<Run, "how" | 
   await beginNow(ctx, gameweek, now);
   const season = await heldFixturesSeason(ctx);
   if (season === null) throw new Error(`Gameweek ${gameweek} has begun with no season held`);
-  await schedule(ctx, await ctx.db.insert("testGameweeks", { season, gameweek, ...how, state: "playing", fixtureCodes: [], startedAt: now, movedAt: now }));
+  await schedule(ctx, await ctx.db.insert("testGameweeks", { season, gameweek, ...how, state: "playing", fixtureIds: [], startedAt: now, movedAt: now }));
   return gameweek;
 }
 
