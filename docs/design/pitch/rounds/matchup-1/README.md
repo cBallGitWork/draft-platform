@@ -45,6 +45,17 @@ The work was meant to move to Craig's Mac, but this session ran in the cloud aga
 - On PC, Two halves and Flash are one layout in two paints (a score column on the left, one pitch with a half each): a choice between them is a choice of look.
 - The scroll redraws are still not drawn and Fireteam is still not run. No agent was started: the go-ahead question for the two designers was refused by the ask hook (`guard_ask.py`) as a phone-layout detail under "focus on desktop for now, mobile can wait" (1 Nov 2026), though this page's sheet says "Phone leads" (1 Jan 2027). It was put to Craig in chat as what should be drawn before he picks.
 
+## 2 Jan, later: scroll versions, two disruptors and a second panel
+
+Craig: "Yes do it all, more the merrier"; "get two more designs in from people who don't follow the rules but want to solve the problems still, a disruptor"; "For phones the scores do seem a little too big/taking up screen space"; and of the ten to share, "Maybe the top 10 from the rankings from our team".
+
+- `two-halves-fm-screen-v4-scroll` and `flash-retro-v4-scroll`: a full pitch per team on the phone, yours then his, and a smaller score (Two halves 166px to 76px, header 344px to 211px; Flash 128px to 68px, header 263px to 158px). PC unchanged.
+- `the-hole-disruptor` and `seven-behind-disruptor`: two `pitch-outsider` designers given only `disruptors-problems.md` (the eight problems the round ran into), the sample data and the tests. Both dropped the pitch and led with the gap, as the first outsider did. "7 behind" works out figures the data does not state ("27 min left", the gap at earlier stages): check against "nothing invented" before it goes further.
+- All four re-shot clean at 390 and 1440 and clean on the design lint.
+- `panel-2.md`: the second panel's order over all sixteen pages. Top ten: Flash a half each, Two halves scrolling, Two halves with tabs, Flash with tabs, Two halves a half each, "7 behind", The Halfway Line, Gantry, Flash first go, Flash scrolling. Seven of the ten are versions of two designs.
+- `share/`: the script and list behind the pictures made for Craig to share.
+- Still not done: Fireteam on what is missing, the director on the later pages, a sceptic on the second panel, Craig's pick.
+
 ## Notes on the method (its first run)
 
 - Usage: a designer's pass was 57,000 to 84,000 tokens and about five minutes; a redraw 90,000 to 135,000; the director's cull 148,000; a reviewer about 53,000; the sceptic 57,000. The plan's remaining allowance can't be read from a cloud session.
@@ -54,3 +65,4 @@ The work was meant to move to Craig's Mac, but this session ran in the cloud aga
 - Today's page has no phone picture, which the reviewers counted against it.
 - The director's card check earned its place (it sent two of four cards back). The director and the panel disagreed on two pages (Flash and the Skyline). Craig's own reactions changed the pages more than either.
 - With shirts and a half each, the two redraws became one layout in two paints: the difference test would call them twins.
+- The second panel: a reviewer over 18 pages was about 75,000 tokens and two minutes; a disruptor 55,000 to 63,000; a scroll redraw 127,000 to 152,000 (the designers' earlier work is carried along). The disruptors could see two of Craig's chat lines, the same leak as before.

@@ -56,6 +56,7 @@ look file, never here.
 | 2 Jan 2027 | "Yes do it all, more the merrier" | the question: scroll-down phone versions of both Two halves and Flash, or none | Matchup's round | stands | both scroll versions drawn |
 | 2 Jan 2027 | "Our research from Claude said not too many rules, we have some, keep those with t designs we have, and get two more designs in from people who don't follow the rules but want to solve the problems still, a disruptor" | the six pages he is choosing between | Matchup's round: the pages drawn keep the rules; two disruptors get the problems and no rules | stands | two disruptors drawn |
 | 2 Jan 2027 | "For phones the scores do seem a little too big/taking up screen space" | the six pages' phone pictures | Matchup on a phone | stands | the scroll versions' header; the merge |
+| 2 Jan 2027 | "I thought we said 10 designs from our research" / "Maybe the top 10 from the rankings from our team" | the pages sent to him, and the folder to share | Matchup's round: which ten go out | stands | the second panel ranked all sixteen; the top ten are the share pack |
 
 ## What we heard, by round
 
