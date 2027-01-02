@@ -5,10 +5,9 @@
     "league": "The Sunday Lot",
     "gameweek": 9,
     "status": "live",
-    "you": { "team": "Saka Potatoes", "manager": "Sam", "points": 71, "tablePlace": 4 },
-    "them": { "team": "Kroos Control", "manager": "Kroosy", "points": 78, "tablePlace": 2 },
-    "line": "7 behind. You've 2 to play, they've 4",
-    "justHappened": "Haaland scores at Brighton. Saka Potatoes were 13 behind, now 7"
+    "you": { "team": "Saka Potatoes", "toPlay": 2, "manager": "Sam", "points": 71, "tablePlace": 4 },
+    "them": { "team": "Kroos Control", "toPlay": 4, "manager": "Kroosy", "points": 78, "tablePlace": 2 },
+    "justHappened": "Haaland scores at Brighton"
   },
   "matches": [
     { "day": "Friday", "kickOff": "8pm", "home": "Brentford", "away": "Liverpool", "state": "full time", "score": "1-2" },
@@ -30,10 +29,10 @@
       { "name": "Gabriel", "club": "Arsenal", "position": "defence", "state": "finished", "points": 12, "marks": ["goal"] },
       { "name": "Van Dijk", "club": "Liverpool", "position": "defence", "state": "finished", "points": 6, "marks": [] },
       { "name": "Muñoz", "club": "Crystal Palace", "position": "defence", "state": "playing", "points": 4, "marks": ["yellow card"] },
-      { "name": "Guimarães", "club": "Newcastle", "position": "midfield", "state": "to play", "fixture": "Coventry City away, Sunday 2pm", "points": null, "marks": [] },
+      { "name": "Guimarães", "club": "Newcastle", "position": "midfield", "state": "to play", "opponent": "Coventry City", "venue": "away", "day": "Sunday", "points": null, "marks": [] },
       { "name": "Rice", "club": "Arsenal", "position": "midfield", "state": "finished", "points": 9, "marks": ["assist"] },
       { "name": "Rogers", "club": "Aston Villa", "position": "midfield", "state": "taken off, 58 minutes", "points": 3, "marks": [] },
-      { "name": "Palmer", "club": "Chelsea", "position": "midfield", "state": "to play", "fixture": "Man Utd at home, Saturday 5.30pm", "points": null, "marks": [] },
+      { "name": "Palmer", "club": "Chelsea", "position": "midfield", "state": "to play", "opponent": "Man Utd", "venue": "home", "day": "Saturday", "points": null, "marks": [] },
       { "name": "Saka", "club": "Arsenal", "position": "midfield", "state": "finished", "points": 14, "marks": ["goal", "assist"] },
       { "name": "Haaland", "club": "Man City", "position": "attack", "state": "playing", "points": 11, "marks": ["goal"] }
     ],
@@ -49,13 +48,13 @@
   "them": {
     "shape": "3-4-3",
     "starters": [
-      { "name": "Sánchez", "club": "Chelsea", "position": "goalkeeper", "state": "to play", "fixture": "Man Utd at home, Saturday 5.30pm", "points": null, "marks": [] },
+      { "name": "Sánchez", "club": "Chelsea", "position": "goalkeeper", "state": "to play", "opponent": "Man Utd", "venue": "home", "day": "Saturday", "points": null, "marks": [] },
       { "name": "Konaté", "club": "Liverpool", "position": "defence", "state": "finished", "points": 5, "marks": [] },
-      { "name": "Cucurella", "club": "Chelsea", "position": "defence", "state": "to play", "fixture": "Man Utd at home, Saturday 5.30pm", "points": null, "marks": [] },
+      { "name": "Cucurella", "club": "Chelsea", "position": "defence", "state": "to play", "opponent": "Man Utd", "venue": "home", "day": "Saturday", "points": null, "marks": [] },
       { "name": "Saliba", "club": "Arsenal", "position": "defence", "state": "finished", "points": 6, "marks": [] },
       { "name": "Mac Allister", "club": "Liverpool", "position": "midfield", "state": "finished", "points": 10, "marks": ["assist"] },
-      { "name": "Enzo Fernández", "club": "Chelsea", "position": "midfield", "state": "to play", "fixture": "Man Utd at home, Saturday 5.30pm", "points": null, "marks": [] },
-      { "name": "Bruno Fernandes", "club": "Man Utd", "position": "midfield", "state": "to play", "fixture": "Chelsea away, Saturday 5.30pm", "points": null, "marks": [] },
+      { "name": "Enzo Fernández", "club": "Chelsea", "position": "midfield", "state": "to play", "opponent": "Man Utd", "venue": "home", "day": "Saturday", "points": null, "marks": [] },
+      { "name": "Bruno Fernandes", "club": "Man Utd", "position": "midfield", "state": "to play", "opponent": "Chelsea", "venue": "away", "day": "Saturday", "points": null, "marks": [] },
       { "name": "Ødegaard", "club": "Arsenal", "position": "midfield", "state": "finished", "points": 12, "marks": ["assist"] },
       { "name": "Ekitiké", "club": "Liverpool", "position": "attack", "state": "finished", "points": 18, "marks": ["goal", "goal"] },
       { "name": "Mateta", "club": "Crystal Palace", "position": "attack", "state": "playing", "points": 13, "marks": ["goal"] },

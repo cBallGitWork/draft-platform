@@ -31,7 +31,7 @@ look file, never here.
 | 1 Jan 2027 | "but its still a similar layout to the old flawed designs we created" | the grey Menu and Matchup A/B layouts | Matchup | stands | "Must not be" on Matchup's sheet |
 | 1 Jan 2027 | "i feel liike im getting low effot work" | the same layouts | how pages are designed | stands | `/pitch` replaced the old loop |
 | 1 Jan 2027 | "pitch view is a core part, look at the likes of draft fantasy and other fantasy sites" | Matchup's first ranked list | Matchup | stands | third on the sheet, the body of the page |
-| 1 Jan 2027 | "Score, who's left, pitch" and "Phone leads" | Matchup's page sheet | Matchup | stands | Matchup's round |
+| 1 Jan 2027 | "Score, who's left, pitch" and "Phone leads" | Matchup's page sheet | Matchup | "Phone leads" stands; the order was replaced on 2 Jan 2027 (the score, the pitch, what just happened, the other scores) | Matchup's round |
 | 1 Jan 2027 | "im open to other designs"; "a desinger (another one) should acgively ignore my "preferences" as i might be wrong, im not a designer after all" | the design flow | every full round | stands | the outsider |
 | 1 Jan 2027 | "what about one designer has the rules?" | the design flow | every full round | stands | the rule-keeper |
 | 1 Jan 2027 | "such shit americansim" | the heading "How he scored" | the whole site's words | stands | reads "Points from" |
@@ -46,6 +46,15 @@ look file, never here.
 | 1 Jan 2027 | "Graphs suck, players play different times" | Sofascore | Matchup | stands | no momentum graphs |
 | 1 Jan 2027 | "Old ux" | CM 01/02's match screen | Matchup | stands | CM as a homage, never its layout |
 | 1 Jan 2027 | "Boring" | FM26's line-up graphic | Matchup | stands | the match-screen card takes FM26's match day, not this |
+| 2 Jan 2027 | "i dont need "7 behind" people can count" | Matchup's sheet and cards | Matchup | stands | off the sheet and the sample data; the built page loses it when the new one is built |
+| 2 Jan 2027 | ""yoube 2 to play they have 4" long sentence for basic info, thats calude "show youre working"" | the line by the score on Matchup's sheet | Matchup | stands | off the sheet; no sentence where the page already shows it |
+| 2 Jan 2027 | "use the site voice we decided om" | Matchup's sheet and cards | the words on every page a round draws | stands | every designer is handed the voice sheet |
+| 2 Jan 2027 | "dont ahve "still to play" lists, the pitch does that" | Matchup's sheet and cards | Matchup | stands | second on the sheet is now the pitch; no card has a who-is-left list or panel |
+| 2 Jan 2027 | "show the opponent the player has, more important than a time (and games take place over multipele days in a week" | Matchup's sheet | Matchup: a man yet to play | stands | the sheet and the sample data give each man his opponent, not a kick-off |
+| 2 Jan 2027 | "open to more designs", then "Five is enough" | Matchup's four cards, then five with "Through the games" | Matchup's round | stands | five cards; "Faces first" stays out |
+| 2 Jan 2027 | "Yes, a bare figure" | the FPL players' ask for "2 to play" under each score | Matchup | stands | on the sheet, first with the score; spec/10 at build time |
+| 2 Jan 2027 | "Yes, on the shirt" | the FPL players' ask for injury and doubt marks before the deadline | Matchup, before the deadline | stands | on the sheet; spec/10 at build time |
+| 2 Jan 2027 | "take the out bottom coupke of designs ranked by playtesters" | Matchup's round, before anything was drawn | Matchup's round | stands | Fireteam ranks the drawings; the bottom two go before he sees them (Claude's reading of "playtesters": Fireteam) |
 
 ## What we heard, by round
 
@@ -57,7 +66,7 @@ look file, never here.
 4. Nothing that reads as a template for every sport, and no graphs.
 5. Three directions go to the designers: On the telly, The proper pitch, The manager's match screen. Faces first is left out.
 
-His correction: none yet.
+His correction, 2 Jan 2027: no gap line or counting sentence by the score, no list of who is still to play (the pitch shows it), a man yet to play shows his opponent and not a time, the site's voice on every word, more designs, and the playtesters' bottom two taken out.
 
 ## From playtests
 
@@ -68,3 +77,7 @@ His correction: none yet.
 | 1 Jan 2027 | Fireteam | all eight asked for a big score and my men against theirs side by side | Matchup |
 | 1 Jan 2027 | Fireteam | liked most: his companion app's full-time matchup and Sleeper (25 points each), then ESPN fantasy (19) | Matchup |
 | 1 Jan 2027 | Fireteam's playtests | six of eight called "Points from" the best thing on the page; the empty feed, the movement arrows and the scoring version line were clutter | Matchup |
+| 1 Jan 2027 | Fireteam, gameweek 18 | matchday feel 5 to 6: "It looks like football, but nothing happens at you"; all wanted who is still to come, named under the score, and goal marks on the shirts | Matchup |
+| 1 Jan 2027 | Fireteam's matchday ideas | favourites were a goal that lands (a full-screen goal, a roar, a vidiprinter) or a line naming who is left; in the way were the empty middle, arrows, role labels, a small score, "5 to play" in tiny writing | Matchup |
+| 1 Jan 2027 | Fireteam, gameweek 19 | "Nobody else to play" read as over while men were still on (all eight); new lines land halfway down the feed (four); who a sub came on for (four) | Matchup |
+| 1 Jan 2027 | Fireteam, after the result | the result read as "only the numbers" (Kez 3, then 4); wanted by how much and why, points left on the bench, stars of the gameweek | Matchup |
