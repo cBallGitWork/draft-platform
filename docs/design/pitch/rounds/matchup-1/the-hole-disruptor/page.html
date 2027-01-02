@@ -1,0 +1,116 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Saka Potatoes v Kroos Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..100,200..900&display=swap" rel="stylesheet"><style>
+*{box-sizing:border-box;margin:0}
+:root{--ink:#14161c;--mine:#1746ff;--minepale:#c9d5ff;--his:#14161c;--hispale:#cfd3da;--hot:#ff5a1f;--page:#f1f3f6;--u:7px}
+body{background:var(--page);color:var(--ink);font:500 14px/1 "Mona Sans",Arial,sans-serif;font-stretch:80%;font-variant-numeric:lining-nums}
+main{width:min(100%,520px);margin:auto;padding:0 8px 4px}
+i,em{font-style:normal}
+.top{display:flex;justify-content:space-between;align-items:center;height:28px;padding:0 2px}
+.top b{font-weight:700}
+.top .live{display:flex;align-items:center;gap:6px;font-weight:700}
+.top .live:before{content:"";width:9px;height:9px;background:var(--hot)}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.side header{height:51px;display:grid;grid-template-columns:1fr auto;align-content:start;column-gap:6px;padding:2px 2px 0}
+h2{font-size:15px;line-height:1.05;font-weight:800;min-height:31px;align-self:start}
+.you h2{color:var(--mine)}
+output{font-size:32px;line-height:30px;font-weight:800;font-stretch:75%;letter-spacing:-.02em;grid-row:1;grid-column:2}
+.you output{color:var(--mine)}
+header p{grid-column:1/-1;white-space:nowrap}
+header p b{font-weight:800}
+.stack,.band{display:flex;flex-direction:column}
+.band{justify-content:flex-end}
+.sun{height:25px;margin-bottom:3px}.sat{height:100px}
+.man{display:flex;align-items:center;gap:6px;padding:0 8px;min-width:0;white-space:nowrap;overflow:hidden}
+.man b{font-weight:750;font-size:15px}
+.man i{margin-left:auto;font-weight:800;font-size:17px}
+.man .why{opacity:.85}
+.open{height:25px;border:1.5px solid;background:#fff;margin-top:-1px}
+.open span{margin-left:auto}
+.you .open{color:var(--mine)}
+.none{height:25px;display:flex;align-items:center;padding:0 8px;color:#5c6270}
+.gap,.on,.done{height:calc(var(--p)*var(--u));flex:none}
+.on,.done{border-bottom:1.5px solid var(--page)}
+.gap{background:var(--hot);display:flex;align-items:center;gap:8px;padding:0 8px}
+.gap strong{font-size:56px;line-height:49px;font-weight:900;font-stretch:80%}
+.gap span{font-size:25px;font-weight:800;display:flex;flex-direction:column;gap:3px}
+.gap small{font-size:14px;font-weight:600}
+.on{color:#fff}.you .on{background:var(--mine)}.them .on{background:var(--his)}
+.you .done{background:var(--minepale)}.them .done{background:var(--hispale)}
+.split{padding:0;gap:0;align-items:stretch}
+.who{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 8px}
+.who b{font-size:18px}.who i{margin:0;font-size:30px;font-stretch:75%}
+.parts{width:84px;display:flex;flex-direction:column}
+.part{height:calc(var(--p)*var(--u));flex:0 1 auto;padding:0 8px;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:space-between;gap:4px 2px;border-left:1.5px solid var(--page)}
+.part em{font-weight:800}
+.goal{border-bottom:1.5px solid var(--page)}
+.rest{background:repeating-linear-gradient(135deg,#ffffff00 0 5px,#ffffff26 5px 7px)}
+.fresh .goal{background:#fff;color:var(--mine)}
+.fresh .goal strong{width:100%;font-weight:800;color:var(--ink)}
+.league{margin-top:5px}
+.league h3{display:none}
+.pair{display:grid;grid-template-columns:1fr auto;gap:8px;height:20px;align-items:center;border-top:1px solid #c6cbd4;padding:0 2px}
+.t{display:flex;gap:6px;white-space:nowrap;font-size:13px;align-items:center}
+.t b{font-weight:800;font-size:14px}.t.up{font-weight:700}.t.down{color:#5c6270}
+.pair .t+.t{flex-direction:row-reverse}
+.pair{grid-template-columns:auto auto;justify-content:space-between}
+@media(min-width:1180px){
+:root{--u:13px}
+body{font-size:16px}
+main{width:1376px;padding:0 0 20px}
+.top{height:48px;padding:0}
+.duel{grid-template-columns:1fr;gap:0}
+.side header{height:58px;display:flex;align-items:baseline;gap:12px;padding:6px 0 0}
+h2{font-size:24px;min-height:0;order:2;align-self:auto}output{font-size:48px;line-height:1;order:1}header p{order:3}
+.stack{flex-direction:row-reverse;justify-content:flex-end;height:232px;align-items:stretch}
+.band{width:172px;height:auto;justify-content:flex-start;margin:0}
+.sun{margin-left:6px;height:auto}.sat{margin-left:6px;height:auto}
+.open,.none{height:58px;padding:0 10px}.open{margin-top:0}.open+.open{margin-top:-1.5px;height:59.5px}
+.open b,.open span{font-size:15px}
+.gap,.on,.done{height:auto;width:calc(var(--p)*var(--u))}
+.on,.done{border:0;border-right:2px solid var(--page)}
+.man.on:not(.split),.done{flex-direction:column;align-items:flex-start;padding:12px 7px;gap:6px}
+.man.on:not(.split) b,.done b{font-size:17px}
+.man.slim.slim:not(.split){padding:12px 5px}.man.slim.slim:not(.split) b{font-size:15px}.done[style="--p:3"].slim.slim{padding:12px 3px}.done[style="--p:3"].slim.slim:not(.split) b{font-size:13px;font-stretch:75%;letter-spacing:-.02em}.done[style="--p:3"] .why{font-size:12px}
+.man .why{white-space:normal;line-height:1.1}
+.man i{margin:auto 0 0;font-size:28px;font-stretch:75%}
+.split{flex-direction:column}.who{padding:12px 9px;justify-content:flex-start;gap:8px}.who b{font-size:24px}.who i{font-size:56px;margin:0}
+.parts{width:auto;height:76px;flex-direction:row-reverse}
+.part{height:auto;width:calc(var(--p)*var(--u));flex:0 1 auto;border:0;border-top:2px solid var(--page);flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:center;padding:0 7px;gap:5px}
+.goal{border-left:2px solid var(--page)}
+.fresh .goal strong{white-space:nowrap}
+.gap{flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:0}
+.gap strong{font-size:172px;line-height:132px;font-stretch:75%;letter-spacing:0;margin-left:-2px}
+.gap span{align-items:center;font-size:25px;gap:5px}.gap small{font-size:16px}
+.league{margin-top:20px}
+.league h3{display:block;font-size:17px;font-weight:800;margin-bottom:8px}
+.pair{display:block;height:auto;border:0;padding:0;margin-bottom:7px}
+.t,.pair .t+.t{flex-direction:row;justify-content:space-between;width:calc(var(--p)*var(--u));height:22px;padding:0 8px;background:#dde1e8;margin-bottom:1px;font-size:15px}
+.t b{font-size:16px}.t.up{background:#aab2c0}.t.down{color:#3d4350}
+}</style></head><body><main>
+<div class="top"><span><b>The Sunday Lot</b>, gameweek 9</span><span class="live">Live, 63 min</span></div>
+<div class="duel"><section class="side you">
+<header><h2>Saka Potatoes</h2><p><b>6 still in it:</b> 4 on, 2 to come</p><output>71</output></header>
+<div class="stack"><div class="band sun"><div class="man open"><b>Guimarães</b><span>Sun 2pm</span></div></div><div class="band sat"><div class="man open"><b>Palmer</b><span>5.30pm</span></div></div>
+<div class="gap" style="--p:7"><strong>7</strong><span>behind<small>was 13</small></span></div>
+<div class="man on split fresh" style="--p:11"><div class="who"><b>Haaland</b><i>11</i></div><div class="parts"><div class="part goal" style="--p:6"><span>Goal 62′</span><em>+6</em><strong>1 min ago</strong></div><div class="part rest" style="--p:5"><span>other</span><em>+5</em></div></div></div>
+<div class="man on slim" style="--p:4"><b>Muñoz</b><span class="why">yellow −1</span><i>4</i></div>
+<div class="man on" style="--p:7"><b>Gvardiol</b><i>7</i></div>
+<div class="man on slim" style="--p:5"><b>Pickford</b><i>5</i></div>
+<div class="man done slim" style="--p:3"><b>Rogers</b><span class="why">off 58′</span><i>3</i></div>
+<div class="man done" style="--p:14"><b>Saka</b><span class="why">goal, assist</span><i>14</i></div>
+<div class="man done" style="--p:12"><b>Gabriel</b><span class="why">goal</span><i>12</i></div>
+<div class="man done" style="--p:9"><b>Rice</b><span class="why">assist</span><i>9</i></div>
+<div class="man done" style="--p:6"><b>Van Dijk</b><i>6</i></div></div></section><section class="side them">
+<header><h2>Kroos Control</h2><p><b>6 still in it:</b> 2 on, 4 to come</p><output>78</output></header>
+<div class="stack"><div class="band sun"><div class="none">No one on Sunday</div></div><div class="band sat"><div class="man open"><b>Sánchez</b><span>5.30pm</span></div><div class="man open"><b>Cucurella</b><span>5.30pm</span></div><div class="man open"><b>Enzo Fernández</b><span>5.30pm</span></div><div class="man open"><b>Bruno Fernandes</b><span>5.30pm</span></div></div>
+
+<div class="man on split" style="--p:14"><div class="who"><b>Bowen</b><i>14</i></div><div class="parts"><div class="part goal" style="--p:6"><span>Goal 52′</span><em>+6</em></div><div class="part rest" style="--p:8"><span>other</span><em>+8</em></div></div></div>
+<div class="man on split" style="--p:13"><div class="who"><b>Mateta</b><i>13</i></div><div class="parts"><div class="part goal" style="--p:6"><span>Goal 23′</span><em>+6</em></div><div class="part rest" style="--p:7"><span>other</span><em>+7</em></div></div></div>
+<div class="man done" style="--p:12"><b>Ødegaard</b><span class="why">assist</span><i>12</i></div>
+<div class="man done" style="--p:6"><b>Saliba</b><i>6</i></div>
+<div class="man done" style="--p:18"><b>Ekitiké</b><span class="why">2 goals</span><i>18</i></div>
+<div class="man done" style="--p:10"><b>Mac Allister</b><span class="why">assist</span><i>10</i></div>
+<div class="man done slim" style="--p:5"><b>Konaté</b><i>5</i></div></div></section></div>
+<section class="league"><h3>The rest of the league, same scale</h3><div class="pair"><div class="t up" style="--p:64"><span>Lingard Franca</span><b>64</b></div><div class="t down" style="--p:59"><span>Neville Wears Prada</span><b>59</b></div></div><div class="pair"><div class="t up" style="--p:88"><span>Wolverhampton Wanderers Reserves</span><b>88</b></div><div class="t down" style="--p:41"><span>Haaland Oates</span><b>41</b></div></div><div class="pair"><div class="t " style="--p:52"><span>Dinamo Kiev Leave</span><b>52</b></div><div class="t " style="--p:52"><span>Expected Toulouse</span><b>52</b></div></div><div class="pair"><div class="t up" style="--p:70"><span>Murder on Zidane's Floor</span><b>70</b></div><div class="t down" style="--p:63"><span>League average</span><b>63</b></div></div></section>
+</main></body></html>

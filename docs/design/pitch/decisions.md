@@ -53,6 +53,9 @@ look file, never here.
 | 2 Jan 2027 | "You can have a vidiprinter on some" | the round's pages | Matchup | stands | Flash's earlier events |
 | 2 Jan 2027 | "Shirts instead of cards?"; asked for which page, "Prob all" | Interlocked's plates and Flash's boxes | Matchup: every man on the pitch is a shirt | stands | both were redrawn with shirts |
 | 2 Jan 2027 | "None seem to use the tab system for each team"; "Could have some with halves"; "And it's either tabs or we let users scroll down for each team" | the redraws with a half each on one pitch | Matchup on a phone: the sides share the pitch by tabs or by scrolling, a team at a time | stands | tab versions drawn; scroll versions next |
+| 2 Jan 2027 | "Yes do it all, more the merrier" | the question: scroll-down phone versions of both Two halves and Flash, or none | Matchup's round | stands | both scroll versions drawn |
+| 2 Jan 2027 | "Our research from Claude said not too many rules, we have some, keep those with t designs we have, and get two more designs in from people who don't follow the rules but want to solve the problems still, a disruptor" | the six pages he is choosing between | Matchup's round: the pages drawn keep the rules; two disruptors get the problems and no rules | stands | two disruptors drawn |
+| 2 Jan 2027 | "For phones the scores do seem a little too big/taking up screen space" | the six pages' phone pictures | Matchup on a phone | stands | the scroll versions' header; the merge |
 
 ## What we heard, by round
 
