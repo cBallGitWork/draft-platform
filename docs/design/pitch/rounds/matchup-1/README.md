@@ -43,6 +43,7 @@ The work was meant to move to Craig's Mac, but this session ran in the cloud aga
 - The refiner's phone page is already a scroll version: a full pitch for Saka Potatoes, then one for Kroos Control. It is the only one of the six that is.
 - The Halfway Line's phone page is a half each on one pitch with the score between them, which his 2 Jan words call neither tabs nor scrolling. Its goal is a bubble pointing at Haaland's shirt with no minute on it; his words ask for a fact already on the page, with its minute. Both are for the merge if he picks it.
 - On PC, Two halves and Flash are one layout in two paints (a score column on the left, one pitch with a half each): a choice between them is a choice of look.
+- The scroll redraws are still not drawn and Fireteam is still not run. No agent was started: the go-ahead question for the two designers was refused by the ask hook (`guard_ask.py`) as a phone-layout detail under "focus on desktop for now, mobile can wait" (1 Nov 2026), though this page's sheet says "Phone leads" (1 Jan 2027). It was put to Craig in chat as what should be drawn before he picks.
 
 ## Notes on the method (its first run)
 
