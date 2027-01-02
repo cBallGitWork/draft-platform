@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { MatchBreakdown, TeamsCommentary } from "../../../convex/matchup/matchupShape";
 import {
+  benchPointsWords,
   closeBreakdownLabel,
   commentaryColumnWords,
   commentaryDelayedWords,
@@ -117,6 +118,23 @@ describe("the vidiprinter", () => {
     expect(vidiprinterLines()).toEqual(["FT HUL 1–0 EVE: Coyle 6", "45' HT HUL 0–0 EVE", "KO HUL v EVE: Coyle"]);
     await userEvent.click(within(list).getAllByText(HULL.shortName)[0]);
     expect(screen.getByRole("tooltip").textContent).toBe(HULL.name);
+  });
+
+  it("S10.37: a goal ends with its match and the score it made, its clubs' letters giving their names", async () => {
+    const lines = [commentaryLine("1", "52' GOAL Coyle, assist Phillips", { points: "Coyle +5, Phillips +3", columns: ["+8", null], score: "HUL 1–0 EVE" })];
+    openMatchup({ matchup: scored({ kind: "read", lines, delayed: false }) });
+    await screen.findByRole("list", { name: VIDIPRINTER_TITLE });
+    expect(vidiprinterLines()).toEqual(["52' GOAL Coyle +5, assist Phillips +3. HUL 1–0 EVETeam 1 +8"]);
+  });
+
+  it("S10.38: a bench man's points say they are the bench's, and his team's column stays empty", async () => {
+    const lines = [
+      commentaryLine("2", "~61' Hall: 3 key passes", { points: "+1", bench: ["Hall"] }),
+      commentaryLine("1", "52' GOAL Coyle, assist Hall", { points: "Coyle +5, Hall +3", columns: ["+5", null], bench: ["Hall"] }),
+    ];
+    openMatchup({ matchup: scored({ kind: "read", lines, delayed: false }) });
+    await screen.findByRole("list", { name: VIDIPRINTER_TITLE });
+    expect(vidiprinterLines()).toEqual([`~61' Hall: 3 key passes, +1 ${benchPointsWords}`, `52' GOAL Coyle +5, assist Hall +3 ${benchPointsWords}Team 1 +5`]);
   });
 
   it("marks the tapped man's lines with the cyan edge until his breakdown closes", async () => {

@@ -243,6 +243,18 @@ test("S10.4: two matches at half-time give two half-time lines, each naming its 
   expect(read({ home: "CHE", away: "EVE" }, [])).toEqual(["46' Second half CHE 0–0 EVE", "45+3' HT CHE 0–0 EVE"]);
 });
 
+test("S10.37: a goal's line carries its match and the score it made, an own goal the side's it went to, and one sent with no score none", () => {
+  const events = [
+    event({ id: 1, typeId: SM_EVENT_TYPE.goal, minute: 10, result: "1-0" }),
+    event({ id: 2, typeId: SM_EVENT_TYPE.ownGoal, minute: 50, result: "1-1" }),
+    event({ id: 3, typeId: SM_EVENT_TYPE.yellowCard, minute: 55, result: "1-1" }),
+    event({ id: 4, typeId: SM_EVENT_TYPE.goal, minute: 60, result: null }),
+  ];
+  const lines = readOf(oldFirm(), { events, clubs: { home: "ARS", away: "WOL" } }).lines!;
+  const scoreOf = (id: number) => lines.find((line) => line.sourceId === id)!.score;
+  expect([1, 2, 3, 4].map(scoreOf)).toEqual(["ARS 1–0 WOL", "ARS 1–1 WOL", undefined, undefined]);
+});
+
 test("S24.15: a goal's line names the ruled assister as its second man, so his points show on it", () => {
   const match = oldFirm();
   const lines = readOf(match, { ruledAssists: [{ eventId: 502, assisterId: SM.mcCowan, rule: ASSIST_RULE.rebound, settled: false }] }).lines!;

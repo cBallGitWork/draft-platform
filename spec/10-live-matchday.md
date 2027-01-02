@@ -135,6 +135,14 @@ commentary` (16 Oct 2026).
 - A goal, an assist, a card or an own goal shows the points it moves, for every player, owned or
   not, bench included (Craig, 31 Oct 2026: "yes the main ones"; an own goal "same as red card
   etc").
+- On the matchup's feed a goal ends with its match and the score it made: "62' GOAL Saka +4, assist
+  Ødegaard +3. ARS 2–1 CHE" (Craig, 2 Jan 2027: "Add the score", on Fireteam's pub run, where six of
+  eight couldn't tell which match a goal was in). A goal sent with no score yet, while VAR checks it,
+  shows none until it has one. `S10.37`
+- On the matchup's feed a bench man's points say so, "GOAL Saka +4 (bench)", and his team's column
+  stays empty, as the column holds only what moves the team's score (Craig, 2 Jan 2027: "Say he's on
+  the bench"; it replaces "show his points" in the column, 1 Dec 2026, #2856). Once he comes on, his
+  points show in the column. `S10.38`
 - A threshold line when a player's running total reaches a point where he earns more under the league's rules: "~58'
   Rice: 3 key passes, +1". The "~" because it's when the totals showed it, not when it happened.
   For every player, owned or not (31 Oct 2026).

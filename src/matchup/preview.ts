@@ -211,15 +211,17 @@ const menIn = (match: ReplayMatch, at: GameweekAt) =>
  *  none (#2466). */
 function commentaryAt(at: GameweekAt, sides: readonly MatchupSide[]) {
   const counting = sides.map((side) => (side.kind === "team" ? new Set([...side.lineup.starters, ...side.lineup.bench].filter((slot) => slot.counts).map((slot) => slot.playerId)) : new Set<number>()));
+  const benched = new Set(sides.flatMap((side) => (side.kind === "team" ? side.lineup.bench.filter((slot) => !slot.counts).map((slot) => slot.playerId) : [])));
   const priced = (scorer: number | null) => {
     const goalWorth = scorer === null ? null : previewCardGoalWorth(previewCardMatchIn(scorer, at.gameweek, true));
     const worth = goalWorth === null ? null : signedWords(goalWorth);
-    return { points: worth, columns: counting.map((counts) => (scorer !== null && counts.has(scorer) ? worth : null)) };
+    const bench = worth === null ? [] : EVERY_MAN.filter(({ playerId }) => playerId === scorer && benched.has(playerId)).map(({ name }) => name);
+    return { points: worth, columns: counting.map((counts) => (scorer !== null && counts.has(scorer) ? worth : null)), bench };
   };
   const lines = at.played
     .flatMap((match) =>
       linesOf(match, at.goalsIn(match), menIn(match, at))
-        .map(({ minute, text, about, scorer }, index) => ({ minute, when: at.when(match, minute), line: { key: `${match.fixtureId}-${index}`, fixtureId: match.fixtureId, text, about, ...priced(scorer) } }))
+        .map(({ minute, text, about, scorer, score = null }, index) => ({ minute, when: at.when(match, minute), line: { key: `${match.fixtureId}-${index}`, fixtureId: match.fixtureId, text, about, score, ...priced(scorer) } }))
         .filter(({ minute }) => minute <= at.playedIn(match)),
     )
     .sort((one, other) => other.when - one.when)
@@ -284,7 +286,7 @@ function matchupAt(clock: Clock, gameweek: number): Matchup {
 export function previewMatchdayLines(gameweek: number): HomeCommentary {
   const { commentary } = gameAt({ kind: "now" }, gameweek);
   const named = (about: readonly number[]) => EVERY_MAN.filter(({ playerId }) => about.includes(playerId)).map(({ playerId, name }) => ({ playerId, name }));
-  const lines = commentary.lines.map(({ columns, about, ...line }) => ({ ...line, points: columns.some((column) => column !== null) ? line.points : null, men: named(about) }));
+  const lines = commentary.lines.map(({ columns, about, score: _score, bench: _bench, ...line }) => ({ ...line, points: columns.some((column) => column !== null) ? line.points : null, men: named(about) }));
   return { ...commentary, lines };
 }
 

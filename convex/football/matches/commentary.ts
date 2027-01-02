@@ -30,6 +30,8 @@ export interface WrittenLine {
   playerIds: (number | null)[];
   /** How a goal's ruled assist stands (spec/24 `S24.18`), on a goal sent with no assister. */
   ruled?: Infer<typeof ruledLine>;
+  /** A goal's match and the score it made, "ARS 2–1 CHE" (`S10.37`). */
+  score?: string;
 }
 
 /** How a goal's assist the site ruled reads, on its line, the match page's scorers and his card alike
@@ -123,8 +125,8 @@ export const isKickOff = ({ type, minute }: { type?: string; minute?: number | n
  *  Palmer". The matchup adds its own lineups' men to it, as to the full-time line's. */
 export const withKickOffMen = (match: string, names: readonly string[]): string => (names.length === 0 ? match : `${match}: ${names.join(", ")}`);
 
-/** "ARS 2–1 CHE": the match and its score, as the full-time line and the half-time ones name it. */
-const matchScoreWords = (header: MatchHeader): string => `${header.home} ${header.homeGoals}${SCORE_DASH}${header.awayGoals} ${header.away}`;
+/** "ARS 2–1 CHE": the match and its score, as the full-time line, the half-time ones and a goal name it. */
+export const matchScoreWords = (header: MatchHeader): string => `${header.home} ${header.homeGoals}${SCORE_DASH}${header.awayGoals} ${header.away}`;
 
 /** "FT ARS 2–1 CHE": the score alone. Each league scores its own way (#421), so the points are the
  *  matchup's to add (withFullTimePoints). */

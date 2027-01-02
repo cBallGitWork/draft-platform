@@ -47,7 +47,7 @@ export const storedLine = (sourceId: number, text: string, minute: number | null
 export const STREAM_BEHIND_SINCE_KICKOFF = { reason: STREAM_BEHIND, since: LEAGUE_KICKOFF } as const;
 
 /** Hull v Everton's commentary as just these `lines`, newest first, not delayed unless `delayed`. */
-export const holdLines = ({ t }: ScoresLeague, lines: ReturnType<typeof storedLine>[], delayed: Doc<"matchCommentary">["delayed"] = null) =>
+export const holdLines = ({ t }: ScoresLeague, lines: (ReturnType<typeof storedLine> & { score?: string })[], delayed: Doc<"matchCommentary">["delayed"] = null) =>
   t.run(async (ctx) => {
     await ctx.db.insert("matchCommentary", { fixtureId: HULL_EVERTON, delayed });
     await writeChunks(ctx, HULL_EVERTON, [], lines);

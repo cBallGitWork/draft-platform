@@ -8,7 +8,7 @@ import { listSeparator } from "../shared/words";
 import { ClubShort } from "../ui/ClubName";
 import { GuideTerm } from "../ui/GuideTerm";
 import { Panel, PanelNote, Status } from "../ui/Panel";
-import { columnHeadWords, commentaryColumnWords, commentaryDelayedWords, fullTimeMen, markedLineLabel, minuteColumnWords, pointsByMan, splitMinute, unreadCommentaryWords, withWorthAfter } from "./words";
+import { benchPointsWords, columnHeadWords, commentaryColumnWords, commentaryDelayedWords, fullTimeMen, markedLineLabel, minuteColumnWords, pointsByMan, splitMinute, unreadCommentaryWords, withWorthAfter } from "./words";
 
 /** The matchup's columns: each side's team name, team then opponent, as its lines' `columns` are,
  *  and the man whose breakdown is open, whose lines are marked. */
@@ -27,8 +27,9 @@ export const FILLS_PANEL = "lg:max-h-none lg:min-h-0 lg:flex-1";
 
 /** CM's vidiprinter (spec/10): every line, newest first, each with what it is worth in the figure
  *  colour, and "Commentary delayed" while the stream falls behind. The matchup's (`teams`) gives
- *  each line's minute its own column and each team its own column of what a line is worth to its
- *  men, bench included (spec/10; #2856), under a head row, each man's points after his name too, and
+ *  each line's minute its own column and each team its own column of what a line moves its
+ *  score by, under a head row, each man's points after his name too, a bench man's marked as the bench's
+ *  (S10.38), a goal's match and score after its words (S10.37), and
  *  marks the tapped man's lines with the current one's cyan edge (the approved picture; #1026); on
  *  the desk it fills the room its column has, and says it is delayed on its plate; league home's and
  *  the match page's show what a line is worth to the men it names, the match page's with `minutes` in their own column and each man's points after his
@@ -138,11 +139,16 @@ function Line({ line, teams, minutes, clubs, leagueId }: { line: LineOf; teams: 
         {leagueId !== undefined && "men" in line ? (
           <NamedWords text={rest} men={line.men} leagueId={leagueId} fixtureId={line.fixtureId} />
         ) : minuteApart && line.points !== null ? (
-          <PricedWords text={rest} points={line.points} />
+          <PricedWords text={rest} points={line.points} bench={"bench" in line ? line.bench : []} />
         ) : teams !== undefined ? (
           <FullTimeWords text={rest} clubs={clubs} />
         ) : (
           <ClubWords text={rest} clubs={clubs} />
+        )}
+        {"score" in line && line.score !== null && (
+          <>
+            . <ClubWords text={line.score} clubs={clubs} />
+          </>
         )}
         {marked !== null && <span className="sr-only"> {markedLineLabel(marked.name)}</span>}
       </span>
@@ -176,15 +182,16 @@ function wordAt(text: string, name: string): number {
 }
 
 /** A line's words with what it is worth in them (the approved match picture): each man's points after
- *  his name, "GOAL Gyökeres +4, assist Saka +3", or a lone figure at its end. */
-function PricedWords({ text, points }: { text: string; points: string }) {
+ *  his name, "GOAL Gyökeres +4, assist Saka +3", or a lone figure at its end; one of the `bench`'s says
+ *  so, "GOAL Saka +4 (bench)" (S10.38). */
+function PricedWords({ text, points, bench }: { text: string; points: string; bench: readonly string[] }) {
   const placed = pointsByMan(points)?.map((his) => ({ ...his, at: wordAt(text, his.name) })) ?? [];
-  if (placed.length === 0 || placed.some(({ at }) => at === -1)) return <LineWorth before={withWorthAfter(text)} points={points} />;
+  if (placed.length === 0 || placed.some(({ at }) => at === -1)) return <LineWorth before={withWorthAfter(text)} points={points} bench={bench.length > 0} />;
   const inOrder = placed.toSorted((one, other) => one.at - other.at).map((his) => ({ ...his, end: his.at + his.name.length }));
   return (
     <>
       {inOrder.map(({ name, points, end }, index) => (
-        <LineWorth key={name} before={text.slice(inOrder[index - 1]?.end ?? 0, end)} points={points} />
+        <LineWorth key={name} before={text.slice(inOrder[index - 1]?.end ?? 0, end)} points={points} bench={bench.includes(name)} />
       ))}
       {text.slice(inOrder.at(-1)!.end)}
     </>
@@ -205,11 +212,12 @@ function FullTimeWords({ text, clubs }: { text: string; clubs: readonly LineClub
   );
 }
 
-/** Some of a line's words, then their points in the figure colour. */
-function LineWorth({ before, points }: { before: string; points: string }) {
+/** Some of a line's words, then their points in the figure colour, and whether they are the bench's. */
+function LineWorth({ before, points, bench = false }: { before: string; points: string; bench?: boolean }) {
   return (
     <>
       {before} <span className="whitespace-nowrap font-bold text-figure">{points}</span>
+      {bench && ` ${benchPointsWords}`}
     </>
   );
 }
